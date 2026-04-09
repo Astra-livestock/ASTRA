@@ -1,5 +1,8 @@
 from rest_framework import serializers
 
+from apps.core.mixins import TenantFilteredSerializerMixin
+from apps.core.models import Animal, HousingGroup
+
 from .models import VetDrug, VeterinaryAction, VetSchedule
 
 
@@ -23,7 +26,9 @@ class VetDrugSerializer(serializers.ModelSerializer):
         return value
 
 
-class VeterinaryActionSerializer(serializers.ModelSerializer):
+class VeterinaryActionSerializer(TenantFilteredSerializerMixin, serializers.ModelSerializer):
+    tenant_filtered_fields = {"animal": Animal, "drug": VetDrug}
+
     drug_name = serializers.CharField(source="drug.name", read_only=True, default="")
     animal_display = serializers.StringRelatedField(source="animal", read_only=True)
     recorded_by_name = serializers.StringRelatedField(source="recorded_by", read_only=True)
@@ -45,7 +50,9 @@ class VeterinaryActionSerializer(serializers.ModelSerializer):
         ]
 
 
-class VetScheduleSerializer(serializers.ModelSerializer):
+class VetScheduleSerializer(TenantFilteredSerializerMixin, serializers.ModelSerializer):
+    tenant_filtered_fields = {"animal": Animal, "housing_group": HousingGroup, "drug": VetDrug}
+
     animal_display = serializers.StringRelatedField(source="animal", read_only=True)
     group_display = serializers.StringRelatedField(source="housing_group", read_only=True)
 

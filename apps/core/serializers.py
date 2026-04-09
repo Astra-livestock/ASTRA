@@ -1,5 +1,6 @@
 from rest_framework import serializers
 
+from .mixins import TenantFilteredSerializerMixin
 from .models import (
     Animal,
     AnimalGroupHistory,
@@ -32,7 +33,9 @@ class LocationSerializer(serializers.ModelSerializer):
         read_only_fields = ("tenant",)
 
 
-class HousingGroupSerializer(serializers.ModelSerializer):
+class HousingGroupSerializer(TenantFilteredSerializerMixin, serializers.ModelSerializer):
+    tenant_filtered_fields = {"location": Location}
+
     location_name = serializers.CharField(source="location.name", read_only=True)
     species_name = serializers.CharField(source="species.name", read_only=True)
     animal_count = serializers.SerializerMethodField()
@@ -81,7 +84,13 @@ class AnimalDetailSerializer(serializers.ModelSerializer):
         read_only_fields = ("tenant", "created_at", "updated_at", "last_weight")
 
 
-class AnimalCreateSerializer(serializers.ModelSerializer):
+class AnimalCreateSerializer(TenantFilteredSerializerMixin, serializers.ModelSerializer):
+    tenant_filtered_fields = {
+        "mother": Animal,
+        "father": Animal,
+        "current_group": HousingGroup,
+    }
+
     class Meta:
         model = Animal
         fields = (
@@ -107,8 +116,10 @@ class AnimalGroupHistorySerializer(serializers.ModelSerializer):
         read_only_fields = ("moved_at", "moved_by", "tenant")
 
 
-class AttachmentSerializer(serializers.ModelSerializer):
+class AttachmentSerializer(TenantFilteredSerializerMixin, serializers.ModelSerializer):
+    tenant_filtered_fields = {"animal": Animal}
+
     class Meta:
         model = Attachment
-        fields = ("id", "animal", "file", "description", "uploaded_by", "created_at")
+        fields = ("id", "animal", "vet_action", "weighing", "file", "description", "uploaded_by", "created_at")
         read_only_fields = ("uploaded_by", "created_at", "tenant")

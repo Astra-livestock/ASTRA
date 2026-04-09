@@ -1,10 +1,14 @@
 from rest_framework import serializers
 
+from apps.core.mixins import TenantFilteredSerializerMixin
+from apps.core.models import Animal, HousingGroup
+
 from .models import CullingDecision, TransferRecord, WeighingRecord
 
 
-class WeighingRecordSerializer(serializers.ModelSerializer):
+class WeighingRecordSerializer(TenantFilteredSerializerMixin, serializers.ModelSerializer):
     animal_display = serializers.StringRelatedField(source="animal", read_only=True)
+    tenant_filtered_fields = {"animal": Animal}
 
     class Meta:
         model = WeighingRecord
@@ -17,10 +21,11 @@ class WeighingRecordSerializer(serializers.ModelSerializer):
         read_only_fields = ("recorded_by", "is_effective", "created_at", "tenant")
 
 
-class TransferRecordSerializer(serializers.ModelSerializer):
+class TransferRecordSerializer(TenantFilteredSerializerMixin, serializers.ModelSerializer):
     animal_display = serializers.StringRelatedField(source="animal", read_only=True)
     from_group_name = serializers.CharField(source="from_group.name", read_only=True, default="")
     to_group_name = serializers.CharField(source="to_group.name", read_only=True)
+    tenant_filtered_fields = {"animal": Animal, "to_group": HousingGroup, "from_group": HousingGroup}
 
     class Meta:
         model = TransferRecord
@@ -34,8 +39,9 @@ class TransferRecordSerializer(serializers.ModelSerializer):
         read_only_fields = ("recorded_by", "is_effective", "created_at", "tenant")
 
 
-class CullingDecisionSerializer(serializers.ModelSerializer):
+class CullingDecisionSerializer(TenantFilteredSerializerMixin, serializers.ModelSerializer):
     animal_display = serializers.StringRelatedField(source="animal", read_only=True)
+    tenant_filtered_fields = {"animal": Animal}
 
     class Meta:
         model = CullingDecision
