@@ -3,9 +3,12 @@ FROM python:3.12-slim
 # Non-root user (§12.3)
 RUN groupadd -r django && useradd -r -g django -d /app -s /sbin/nologin django
 
-# System deps: PostgreSQL client (pg_dump for backups) + curl (healthcheck)
+# System deps: PostgreSQL client (pg_dump), curl (healthcheck), WeasyPrint (FIX P1-3)
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends postgresql-client curl && \
+    apt-get install -y --no-install-recommends \
+        postgresql-client curl \
+        libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf2.0-0 \
+        libcairo2 libffi-dev shared-mime-info && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

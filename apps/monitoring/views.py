@@ -2,9 +2,11 @@ import structlog
 from django.conf import settings
 from django.core.cache import cache
 from django.db import connection
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
+
+from apps.accounts.permissions import IsSupport, TenantPermission
 
 logger = structlog.get_logger(__name__)
 
@@ -13,44 +15,38 @@ class HealthCheckView(APIView):
     """
     Phase-aware health check (§10.1).
     GET /api/health/ — проверяет все активные сервисы.
-    Доступен без аутентификации.
+    Доступен для admin и support (FIX P1: убран AllowAny).
     """
 
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated, TenantPermission, IsSupport]
 
     def get(self, request):
         checks = {}
-        healthy = True
 
-        # PostgreSQL — always (Phase 0+)
         checks["db"] = self._check_db()
-
-        # Redis — always (Phase 0+)
         checks["redis"] = self._check_redis()
-
-        # Celery — always (Phase 0+)
         checks["celery"] = self._check_celery()
 
-        # MinIO — Phase 2+ (TABLE 22: S3 ListBuckets)
         if getattr(settings, "MINIO_ENABLED", False):
             checks["minio"] = self._check_minio()
 
-        # Mosquitto — Phase 3+
         if getattr(settings, "MQTT_ENABLED", False):
             checks["mosquitto"] = {"status": "skipped", "detail": "Phase 3+"}
 
-        # Channels — Phase 3+
         if getattr(settings, "CHANNELS_ENABLED", False):
             checks["channels"] = {"status": "skipped", "detail": "Phase 3+"}
 
-        for name, result in checks.items():
-            if result["status"] != "ok" and result["status"] != "skipped":
-                healthy = False
+        healthy = all(
+            r["status"] in ("ok", "skipped") for r in checks.values()
+        )
 
-        status_code = 200 if healthy else 503
         return Response(
-            {"status": "healthy" if healthy else "unhealthy", "checks": checks},
-            status=status_code,
+            {
+                "status": "healthy" if healthy else "unhealthy",
+                "phase": "1.5",
+                "checks": checks,
+            },
+            status=200 if healthy else 503,
         )
 
     def _check_db(self):
@@ -60,7 +56,7 @@ class HealthCheckView(APIView):
             return {"status": "ok"}
         except Exception as e:
             logger.error("health_check_db_failed", error=str(e))
-            return {"status": "error", "detail": str(e)}
+            return {"status": "error", "detail": "database unreachable"}
 
     def _check_redis(self):
         try:
@@ -68,10 +64,10 @@ class HealthCheckView(APIView):
             value = cache.get("health_check")
             if value == "ok":
                 return {"status": "ok"}
-            return {"status": "error", "detail": "Redis read/write failed"}
+            return {"status": "error", "detail": "cache read/write failed"}
         except Exception as e:
             logger.error("health_check_redis_failed", error=str(e))
-            return {"status": "error", "detail": str(e)}
+            return {"status": "error", "detail": "cache unreachable"}
 
     def _check_celery(self):
         try:
@@ -80,13 +76,12 @@ class HealthCheckView(APIView):
             ping = inspect.ping()
             if ping:
                 return {"status": "ok", "workers": len(ping)}
-            return {"status": "warning", "detail": "No workers responded"}
+            return {"status": "warning", "detail": "no workers responded"}
         except Exception as e:
             logger.error("health_check_celery_failed", error=str(e))
-            return {"status": "error", "detail": str(e)}
+            return {"status": "error", "detail": "celery unreachable"}
 
     def _check_minio(self):
-        """MinIO health check — S3 ListBuckets (TABLE 22)."""
         try:
             import boto3
             endpoint = getattr(settings, "MINIO_ENDPOINT", "minio:9000")
@@ -103,4 +98,17 @@ class HealthCheckView(APIView):
             return {"status": "warning", "detail": "boto3 not installed"}
         except Exception as e:
             logger.error("health_check_minio_failed", error=str(e))
-            return {"status": "error", "detail": str(e)}
+            return {"status": "error", "detail": "s3 unreachable"}
+
+
+class LivenessView(APIView):
+    """
+    Лёгкий liveness probe для docker-healthcheck.
+    Не требует аутентификации, не дёргает сервисы.
+    """
+
+    permission_classes = []
+    authentication_classes = []
+
+    def get(self, request):
+        return Response({"status": "alive"})

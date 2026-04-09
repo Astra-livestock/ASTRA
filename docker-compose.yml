@@ -15,6 +15,11 @@ services:
     depends_on:
       web:
         condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
     restart: unless-stopped
 
   # ---------------------------------------------------------------------------
@@ -24,11 +29,12 @@ services:
     build: .
     env_file: .env
     environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
       DB_HOST: db
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
       REDIS_URL: redis://redis:6379/1
-      ALLOWED_HOSTS: localhost,127.0.0.1,web
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,web}
     volumes:
       - static_files:/app/staticfiles
       - media_files:/app/media
@@ -39,7 +45,7 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health/"]
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/livez/"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -66,10 +72,6 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
-    # DB доступна только из Docker-сети (§12.2)
-    # Раскомментировать для отладки:
-    # ports:
-    #   - "5432:5432"
 
   # ---------------------------------------------------------------------------
   # Redis 7 — Celery broker + cache (§15)
@@ -79,6 +81,9 @@ services:
     command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
       - redis_data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -94,6 +99,7 @@ services:
     command: celery -A config worker -l info -Q default -c 2
     env_file: .env
     environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
       DB_HOST: db
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
@@ -115,6 +121,7 @@ services:
     command: celery -A config beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler
     env_file: .env
     environment:
+      DJANGO_SETTINGS_MODULE: config.settings.prod
       DB_HOST: db
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
@@ -126,27 +133,6 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
-  # ---------------------------------------------------------------------------
-  # MinIO — S3-совместимое хранилище (Phase 2, §11, TABLE 22)
-  # ---------------------------------------------------------------------------
-  minio:
-    image: minio/minio:latest
-    command: server /data --console-address ":9001"
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
-    volumes:
-      - minio_data:/data
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-    restart: unless-stopped
-
 volumes:
   pg_data:
   pg_wal_archive:
@@ -154,4 +140,3 @@ volumes:
   static_files:
   media_files:
   backup_data:
-  minio_data:

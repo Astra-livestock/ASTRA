@@ -1,11 +1,14 @@
 #!/bin/bash
 set -e
 
-echo "=== Applying database migrations ==="
-python manage.py migrate --noinput
+# Только web-контейнер выполняет migrate + collectstatic (FIX P1: migration stampede)
+if [ "$1" = "gunicorn" ]; then
+    echo "=== Applying database migrations ==="
+    python manage.py migrate --noinput
 
-echo "=== Collecting static files ==="
-python manage.py collectstatic --noinput
+    echo "=== Collecting static files ==="
+    python manage.py collectstatic --noinput
+fi
 
-echo "=== Starting application ==="
+echo "=== Starting: $@ ==="
 exec "$@"
