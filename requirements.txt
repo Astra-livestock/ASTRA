@@ -30,6 +30,9 @@ weasyprint==63.1
 boto3==1.36.7
 django-storages==1.14.4
 
+# HTTP client (Herriot/VetIS integration)
+httpx==0.28.1
+
 # Server
 gunicorn==23.0.0
 

@@ -211,7 +211,21 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.integration.tasks.dead_letter_notify",
         "schedule": crontab(minute=0),
     },
+    "overdue-vet-reminders": {
+        "task": "apps.notifications.tasks.send_overdue_vet_reminders",
+        "schedule": crontab(hour=7, minute=0),
+    },
 }
+
+# ---------------------------------------------------------------------------
+# Herriot / ВетИС integration (§3.4)
+# ---------------------------------------------------------------------------
+HERRIOT_API_URL = env("HERRIOT_API_URL", default="")
+HERRIOT_API_KEY = env("HERRIOT_API_KEY", default="")
+HERRIOT_API_LOGIN = env("HERRIOT_API_LOGIN", default="")
+HERRIOT_ISSUER_ID = env("HERRIOT_ISSUER_ID", default="")
+HERRIOT_TIMEOUT = env.int("HERRIOT_TIMEOUT", default=30)
+HERRIOT_ENABLED = env.bool("HERRIOT_ENABLED", default=False)
 
 # ---------------------------------------------------------------------------
 # Cache — Redis

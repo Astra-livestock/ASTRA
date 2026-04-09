@@ -55,7 +55,8 @@ def generate_animal_card_pdf(animal) -> bytes:
 
 def generate_herd_report_pdf(tenant, species=None) -> bytes:
     """PDF-отчёт по стаду."""
-    from django.db.models import Avg, Count
+    from django.db.models import Avg, Count, Q
+    from django.utils import timezone
 
     from apps.core.models import Animal
 
@@ -65,7 +66,7 @@ def generate_herd_report_pdf(tenant, species=None) -> bytes:
 
     stats = qs.aggregate(
         total=Count("id"),
-        active=Count("id", filter=__import__("django.db.models", fromlist=["Q"]).Q(status="active")),
+        active=Count("id", filter=Q(status="active")),
         avg_weight=Avg("last_weight"),
     )
 
@@ -79,5 +80,5 @@ def generate_herd_report_pdf(tenant, species=None) -> bytes:
         "tenant": tenant,
         "stats": stats,
         "by_species": by_species,
-        "generated_at": __import__("django.utils.timezone", fromlist=["now"]).now(),
+        "generated_at": timezone.now(),
     })

@@ -1,0 +1,99 @@
+"""
+Celery-задачи для уведомлений (§6.1).
+- send_email_task: асинхронная отправка email
+- send_overdue_vet_reminders: ежедневная проверка просроченных вет. процедур
+"""
+
+import structlog
+from celery import shared_task
+from django.conf import settings
+from django.core.mail import send_mail
+
+logger = structlog.get_logger(__name__)
+
+
+@shared_task(
+    name="apps.notifications.tasks.send_email_task",
+    bind=True,
+    max_retries=3,
+    default_retry_delay=60,
+)
+def send_email_task(self, notification_id: str):
+    """
+    Асинхронная отправка email по ID уведомления.
+    Retry: до 3 раз с интервалом 60 сек.
+    """
+    from .models import Notification
+
+    try:
+        notification = Notification.objects.select_related("user").get(pk=notification_id)
+    except Notification.DoesNotExist:
+        logger.warning("email_task_notification_not_found", notification_id=notification_id)
+        return
+
+    if notification.email_sent:
+        return
+
+    if not notification.user.email:
+        logger.warning("email_task_no_email", user=str(notification.user))
+        return
+
+    try:
+        send_mail(
+            subject=f"[МРС-Учёт] {notification.title}",
+            message=notification.message,
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=[notification.user.email],
+            fail_silently=False,
+        )
+        notification.email_sent = True
+        notification.save(update_fields=["email_sent"])
+        logger.info("email_sent_async", notification_id=notification_id, user=str(notification.user))
+
+    except Exception as exc:
+        logger.error("email_send_failed", notification_id=notification_id, error=str(exc))
+        raise self.retry(exc=exc)
+
+
+@shared_task(name="apps.notifications.tasks.send_overdue_vet_reminders")
+def send_overdue_vet_reminders():
+    """
+    Celery Beat: ежедневно в 07:00.
+    Проверяет просроченные ветеринарные планы и создаёт уведомления.
+    """
+    from datetime import date
+
+    from apps.veterinary.models import VetSchedule
+
+    from .services import notify_by_event
+
+    today = date.today()
+    overdue_schedules = VetSchedule.objects.filter(
+        scheduled_date__lt=today,
+        status="planned",
+    ).select_related("animal", "tenant")
+
+    tenant_counts = {}
+    for schedule in overdue_schedules:
+        tid = schedule.tenant_id
+        tenant_counts.setdefault(tid, {"tenant": schedule.tenant, "count": 0, "items": []})
+        tenant_counts[tid]["count"] += 1
+        if len(tenant_counts[tid]["items"]) < 5:
+            target = schedule.animal or schedule.housing_group or "—"
+            tenant_counts[tid]["items"].append(
+                f"  • {schedule.get_action_type_display()} — {target} (план: {schedule.scheduled_date})"
+            )
+
+    for tid, data in tenant_counts.items():
+        items_text = "\n".join(data["items"])
+        extra = f"\n  ... и ещё {data['count'] - 5}" if data["count"] > 5 else ""
+        notify_by_event(
+            tenant=data["tenant"],
+            event_type="vet_overdue",
+            title=f"Просрочено вет. процедур: {data['count']}",
+            message=f"Следующие процедуры просрочены:\n{items_text}{extra}\n\nПроверьте раздел ветеринарии.",
+        )
+
+    if tenant_counts:
+        total = sum(d["count"] for d in tenant_counts.values())
+        logger.info("overdue_vet_reminders_sent", tenants=len(tenant_counts), total_overdue=total)

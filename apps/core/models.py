@@ -360,6 +360,70 @@ class Attachment(models.Model):
         return self.description or self.file.name
 
 
+class AnimalIdentifier(models.Model):
+    """
+    Средства маркирования животного (§4.2 v4.5).
+    Поддерживает множественные идентификаторы (ушная бирка, RFID, УИН Хорриот и т.д.).
+    """
+
+    class IdentifierType(models.TextChoices):
+        EAR_TAG = "ear_tag", "Ушная бирка"
+        RFID = "rfid", "RFID-транспондер"
+        MICROCHIP = "microchip", "Микрочип"
+        TATTOO = "tattoo", "Татуировка"
+        BRAND = "brand", "Тавро"
+        COLLAR = "collar", "Ошейник с номером"
+        UIN = "uin", "УИН Хорриот"
+        BOLUS = "bolus", "Болюс"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    animal = models.ForeignKey(
+        Animal,
+        on_delete=models.PROTECT,
+        related_name="identifiers",
+        verbose_name="Животное",
+    )
+    identifier_type = models.CharField(
+        "Тип идентификатора",
+        max_length=30,
+        choices=IdentifierType.choices,
+    )
+    value = models.CharField("Значение", max_length=100)
+    is_primary = models.BooleanField("Основной", default=False)
+    is_active = models.BooleanField("Активен", default=True)
+    applied_at = models.DateField("Дата установки")
+    removed_at = models.DateField("Дата снятия", null=True, blank=True)
+    location_on_body = models.CharField("Место на теле", max_length=50, blank=True)
+    herriot_synced = models.BooleanField("Синхронизирован с Хорриот", default=False)
+    tenant = models.ForeignKey(
+        "accounts.Tenant",
+        on_delete=models.PROTECT,
+        related_name="animal_identifiers",
+        verbose_name="Хозяйство",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Идентификатор животного"
+        verbose_name_plural = "Идентификаторы животных"
+        ordering = ["-is_primary", "-is_active", "-applied_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "identifier_type", "value"],
+                name="unique_identifier_per_tenant",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.get_identifier_type_display()}: {self.value}"
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.animal_id and hasattr(self.animal, "tenant_id"):
+            if self.animal.tenant_id != self.tenant_id:
+                raise ValidationError("Животное принадлежит другому хозяйству.")
+
+
 class BaseEvent(models.Model):
     """
     Абстрактная модель для всех событий (§4.2).

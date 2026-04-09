@@ -2,11 +2,9 @@ import structlog
 from django.conf import settings
 from django.core.cache import cache
 from django.db import connection
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
-
-from apps.accounts.permissions import IsSupport, TenantPermission
 
 logger = structlog.get_logger(__name__)
 
@@ -15,10 +13,11 @@ class HealthCheckView(APIView):
     """
     Phase-aware health check (§10.1).
     GET /api/health/ — проверяет все активные сервисы.
-    Доступен для admin и support (FIX P1: убран AllowAny).
+    Публичный endpoint для мониторинга и load balancer.
     """
 
-    permission_classes = [IsAuthenticated, TenantPermission, IsSupport]
+    permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         checks = {}

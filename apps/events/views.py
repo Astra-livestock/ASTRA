@@ -36,6 +36,11 @@ class BaseEventViewSet(ImmutableEventViewSet):
             recorded_by=self.request.user,
             tenant=self.request.user.tenant,
         )
+
+        if event.correction_of_id:
+            from apps.core.services import mark_corrected
+            mark_corrected(event.correction_of, event)
+
         self._post_create(event)
 
         log_action(

@@ -21,22 +21,25 @@ class EffectiveStateService:
     def recalculate_animal(animal):
         from apps.events.models import CullingDecision, TransferRecord, WeighingRecord
 
+        # Базовый фильтр: effective + не cancel/correction (только "реальные" события)
+        effective_q = {"animal": animal, "is_effective": True, "cancels__isnull": True}
+
         # last_weight: последний effective WeighingRecord по event_date
         effective_weight = WeighingRecord.objects.filter(
-            animal=animal, is_effective=True
+            **effective_q,
         ).order_by("-event_date", "-created_at").first()
         animal.last_weight = effective_weight.weight if effective_weight else None
 
         # current_group: последний effective TransferRecord по event_date
         effective_transfer = TransferRecord.objects.filter(
-            animal=animal, is_effective=True
+            **effective_q,
         ).order_by("-event_date", "-created_at").first()
         if effective_transfer:
             animal.current_group = effective_transfer.to_group
 
         # status: проверить effective CullingDecision
         effective_culling = CullingDecision.objects.filter(
-            animal=animal, is_effective=True
+            **effective_q,
         ).order_by("-event_date", "-created_at").first()
         if effective_culling:
             animal.status = "culled"

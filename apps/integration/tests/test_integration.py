@@ -23,18 +23,20 @@ class TestOutboxEvent:
         assert event.idempotency_key is not None
         assert event.attempts == 0
 
-    def test_process_outbox_event_success(self):
+    def test_process_outbox_event_success_disabled(self):
+        """Если HERRIOT_ENABLED=False — событие помечается sent/skipped."""
+        from django.test.utils import override_settings
         event = OutboxEvent.objects.create(
             event_type="weighing.created",
             payload={"weight": 45.5},
             tenant=self.tenant,
         )
-        process_outbox_event(event)
+        with override_settings(HERRIOT_ENABLED=False):
+            process_outbox_event(event)
         event.refresh_from_db()
         assert event.status == "sent"
         assert event.sent_at is not None
-        # SyncLog should be created
-        assert SyncLog.objects.filter(tenant=self.tenant, status="ok").exists()
+        assert SyncLog.objects.filter(tenant=self.tenant, status="skipped").exists()
 
     def test_exponential_backoff(self):
         event = OutboxEvent.objects.create(

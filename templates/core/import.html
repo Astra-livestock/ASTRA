@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Импорт из Excel — АСТРА{% endblock %}
+{% block title %}Импорт из Excel — МРС-Учёт{% endblock %}
 
 {% block content %}
 <div class="top-bar">
@@ -14,26 +14,67 @@
     <strong>date_of_birth</strong> (YYYY-MM-DD), <strong>rfid_tag</strong> (опционально).
   </p>
 
-  {% if result %}
-  <div class="alert alert-{{ result.status }}">
-    <strong>{{ result.message }}</strong>
-    {% if result.errors %}
-    <ul class="mt-2 mb-0">
-      {% for e in result.errors %}
-      <li>Строка {{ e.row }}: {{ e.error }}</li>
-      {% endfor %}
-    </ul>
-    {% endif %}
-  </div>
-  {% endif %}
+  <div id="import-result" style="display:none;"></div>
 
-  <form method="post" enctype="multipart/form-data">
+  <div id="import-progress" style="display:none;">
+    <div class="alert alert-info">
+      <div class="d-flex align-items-center">
+        <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+        <span id="progress-text">Обработка...</span>
+      </div>
+    </div>
+  </div>
+
+  <form id="import-form" method="post" enctype="multipart/form-data">
     {% csrf_token %}
     <div class="mb-3">
       <label class="form-label">Файл Excel (.xlsx) *</label>
       <input type="file" name="file" class="form-control" accept=".xlsx" required>
     </div>
-    <button type="submit" class="btn btn-primary"><i class="bi bi-upload"></i> Импортировать</button>
+    <button type="submit" id="import-btn" class="btn btn-primary">
+      <i class="bi bi-upload"></i> Импортировать
+    </button>
   </form>
 </div>
+
+{% if task_key %}
+<script>
+(function() {
+  const taskKey = "{{ task_key }}";
+  const progressEl = document.getElementById("import-progress");
+  const resultEl = document.getElementById("import-result");
+  const progressText = document.getElementById("progress-text");
+  const formEl = document.getElementById("import-form");
+  const btnEl = document.getElementById("import-btn");
+
+  progressEl.style.display = "block";
+  btnEl.disabled = true;
+
+  function poll() {
+    fetch(`/import/status/${taskKey}/`, {credentials: "same-origin"})
+      .then(r => r.json())
+      .then(data => {
+        if (data.done) {
+          progressEl.style.display = "none";
+          btnEl.disabled = false;
+
+          let errHtml = "";
+          if (data.errors && data.errors.length) {
+            errHtml = "<ul class='mt-2 mb-0'>" +
+              data.errors.map(e => `<li>Строка ${e.row}: ${e.error}</li>`).join("") +
+              "</ul>";
+          }
+          resultEl.innerHTML = `<div class="alert alert-${data.status}"><strong>${data.message}</strong>${errHtml}</div>`;
+          resultEl.style.display = "block";
+        } else {
+          progressText.textContent = data.message || "Обработка...";
+          setTimeout(poll, 2000);
+        }
+      })
+      .catch(() => setTimeout(poll, 3000));
+  }
+  poll();
+})();
+</script>
+{% endif %}
 {% endblock %}

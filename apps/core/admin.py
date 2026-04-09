@@ -4,6 +4,7 @@ from simple_history.admin import SimpleHistoryAdmin
 from .models import (
     Animal,
     AnimalGroupHistory,
+    AnimalIdentifier,
     Attachment,
     Breed,
     HousingGroup,
@@ -57,6 +58,14 @@ class AnimalGroupHistoryAdmin(admin.ModelAdmin):
 
     def has_delete_permission(self, request, obj=None):
         return False
+
+
+@admin.register(AnimalIdentifier)
+class AnimalIdentifierAdmin(admin.ModelAdmin):
+    list_display = ("value", "identifier_type", "animal", "is_primary", "is_active", "applied_at")
+    list_filter = ("identifier_type", "is_active", "is_primary", "tenant")
+    search_fields = ("value", "animal__inventory_number", "animal__name")
+    readonly_fields = ("id", "created_at")
 
 
 @admin.register(Attachment)

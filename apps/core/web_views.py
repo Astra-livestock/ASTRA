@@ -5,12 +5,14 @@ Web views для Bootstrap UI (Phase 1).
 
 import csv
 import io
+import uuid
 from datetime import date
 
 from django.contrib import messages
 from apps.accounts.decorators import role_required
+from django.core.cache import cache
 from django.db.models import Count, Q
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.accounts.services import log_action
@@ -387,106 +389,43 @@ def transfer_create(request):
 
 @role_required("admin", "zootech")
 def import_animals(request):
+    """Загрузка Excel → Celery task → уведомление по готовности."""
     result = None
+    task_key = None
+
     if request.method == "POST" and request.FILES.get("file"):
-        result = _process_import(request.FILES["file"], request.user)
+        import os
+        import tempfile
 
-    return render(request, "core/import.html", {"result": result})
+        uploaded = request.FILES["file"]
+        # Сохраняем во временный файл для Celery worker
+        suffix = os.path.splitext(uploaded.name)[1] or ".xlsx"
+        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix, prefix="import_") as tmp:
+            for chunk in uploaded.chunks():
+                tmp.write(chunk)
+            tmp_path = tmp.name
 
+        task_key = f"import_{uuid.uuid4().hex}"
+        cache.set(task_key, {"status": "processing", "message": "Задача поставлена в очередь..."}, 3600)
 
-def _process_import(file, user):
-    """Импорт животных из Excel (openpyxl)."""
-    try:
-        import openpyxl
-    except ImportError:
-        return {"status": "danger", "message": "openpyxl не установлен.", "errors": []}
-
-    tenant = user.tenant
-    if not tenant:
-        return {"status": "danger", "message": "Нет привязки к хозяйству.", "errors": []}
-
-    try:
-        wb = openpyxl.load_workbook(file, read_only=True)
-        ws = wb.active
-    except Exception as e:
-        return {"status": "danger", "message": f"Не удалось открыть файл: {e}", "errors": []}
-
-    rows = list(ws.iter_rows(min_row=2, values_only=True))
-    if not rows:
-        return {"status": "warning", "message": "Файл пуст.", "errors": []}
-
-    # Cache species/breeds
-    species_map = {s.code: s for s in Species.objects.all()}
-    breed_cache = {}
-
-    created = 0
-    errors = []
-
-    for i, row in enumerate(rows, start=2):
-        if len(row) < 6:
-            errors.append({"row": i, "error": "Недостаточно колонок"})
-            continue
-
-        inv_num, name, species_code, breed_name, sex, dob = row[:6]
-        rfid_tag = row[6] if len(row) > 6 else ""
-
-        if not inv_num or not species_code or not sex or not dob:
-            errors.append({"row": i, "error": "Пустые обязательные поля"})
-            continue
-
-        species = species_map.get(str(species_code).strip())
-        if not species:
-            errors.append({"row": i, "error": f"Вид «{species_code}» не найден"})
-            continue
-
-        if sex not in ("male", "female"):
-            errors.append({"row": i, "error": f"Пол «{sex}» — ожидается male/female"})
-            continue
-
-        # Get or create breed
-        breed_key = (species.id, str(breed_name).strip())
-        if breed_key not in breed_cache:
-            breed, _ = Breed.objects.get_or_create(
-                species=species, name=str(breed_name).strip(),
-            )
-            breed_cache[breed_key] = breed
-        breed = breed_cache[breed_key]
-
-        # Parse date
-        from datetime import date as dt_date, datetime
-        if isinstance(dob, datetime):
-            dob = dob.date()
-        elif isinstance(dob, str):
-            try:
-                dob = datetime.strptime(dob.strip(), "%Y-%m-%d").date()
-            except ValueError:
-                errors.append({"row": i, "error": f"Дата «{dob}» — ожидается YYYY-MM-DD"})
-                continue
-
-        inv_num = str(inv_num).strip()
-
-        if Animal.objects.filter(tenant=tenant, inventory_number=inv_num).exists():
-            errors.append({"row": i, "error": f"Номер «{inv_num}» уже существует"})
-            continue
-
-        Animal.objects.create(
-            inventory_number=inv_num,
-            name=str(name or "").strip(),
-            species=species,
-            breed=breed,
-            sex=sex,
-            date_of_birth=dob,
-            rfid_tag=str(rfid_tag or "").strip(),
-            tenant=tenant,
+        from .tasks import import_animals_task
+        import_animals_task.delay(
+            file_path=tmp_path,
+            user_id=str(request.user.id),
+            tenant_id=str(request.user.tenant_id),
+            task_key=task_key,
         )
-        created += 1
 
-    status = "success" if not errors else ("warning" if created else "danger")
-    return {
-        "status": status,
-        "message": f"Импортировано: {created}. Ошибок: {len(errors)}.",
-        "errors": errors[:20],
-    }
+    return render(request, "core/import.html", {"result": result, "task_key": task_key})
+
+
+@role_required("admin", "zootech")
+def import_status(request, task_key):
+    """AJAX-эндпоинт для проверки статуса импорта."""
+    data = cache.get(task_key)
+    if data is None:
+        return JsonResponse({"status": "unknown", "message": "Задача не найдена."})
+    return JsonResponse(data)
 
 
 # ---------------------------------------------------------------------------
@@ -563,3 +502,186 @@ def export_animals_file(request):
     except ImportError:
         # Fallback to CSV
         return redirect(f"{request.path}?format=csv&{request.GET.urlencode()}")
+
+
+# ---------------------------------------------------------------------------
+# СЕЛЭКС — обмен данными с системой племенного учёта (§D.8)
+# Формат: CSV, кодировка Windows-1251, разделитель «;»
+# ---------------------------------------------------------------------------
+
+SELEKS_HEADERS = [
+    "ИНВНОМЕР", "КЛИЧКА", "ВИД", "ПОРОДА", "ПОЛ",
+    "ДАТА_РОЖДЕНИЯ", "СТАТУС", "ГРУППА", "МАССА_КГ",
+    "RFID", "МАТЬ_ИНВНОМЕР", "ОТЕЦ_ИНВНОМЕР",
+]
+
+SELEKS_SEX_MAP = {"male": "БЫК", "female": "КОР"}
+SELEKS_SEX_REVERSE = {"БЫК": "male", "КОР": "female", "ТЁЛКА": "female", "БЫЧОК": "male"}
+
+SELEKS_STATUS_MAP = {
+    "active": "АКТИВ", "quarantine": "КАРАНТИН", "sick": "БОЛЕН",
+    "culled": "ВЫБР", "deceased": "ПОГИБ", "archived": "АРХИВ",
+}
+SELEKS_STATUS_REVERSE = {v: k for k, v in SELEKS_STATUS_MAP.items()}
+
+
+@role_required("admin", "zootech")
+def export_seleks(request):
+    """Экспорт в формат СЕЛЭКС (CSV, Windows-1251, ';')."""
+    tenant = request.user.tenant
+    if not tenant:
+        return HttpResponse("Нет хозяйства", status=400)
+
+    qs = Animal.objects.filter(tenant=tenant).select_related(
+        "species", "breed", "current_group", "mother", "father",
+    )
+    species_code = request.GET.get("species")
+    if species_code:
+        qs = qs.filter(species__code=species_code)
+
+    output = io.StringIO()
+    writer = csv.writer(output, delimiter=";")
+    writer.writerow(SELEKS_HEADERS)
+
+    for a in qs:
+        writer.writerow([
+            a.inventory_number,
+            a.name,
+            a.species.name,
+            a.breed.name,
+            SELEKS_SEX_MAP.get(a.sex, a.sex),
+            a.date_of_birth.strftime("%d.%m.%Y"),
+            SELEKS_STATUS_MAP.get(a.status, a.status),
+            a.current_group.name if a.current_group else "",
+            str(a.last_weight or ""),
+            a.rfid_tag,
+            a.mother.inventory_number if a.mother else "",
+            a.father.inventory_number if a.father else "",
+        ])
+
+    content = output.getvalue().encode("cp1251", errors="replace")
+    response = HttpResponse(content, content_type="text/csv; charset=windows-1251")
+    response["Content-Disposition"] = 'attachment; filename="seleks_export.csv"'
+    return response
+
+
+@role_required("admin", "zootech")
+def import_seleks(request):
+    """Импорт из формата СЕЛЭКС (CSV, Windows-1251, ';')."""
+    result = None
+
+    if request.method == "POST" and request.FILES.get("file"):
+        result = _process_seleks_import(request.FILES["file"], request.user)
+
+    return render(request, "core/import_seleks.html", {"result": result})
+
+
+def _process_seleks_import(file, user):
+    """Парсинг СЕЛЭКС CSV и создание записей Animal."""
+    tenant = user.tenant
+    if not tenant:
+        return {"status": "danger", "message": "Нет привязки к хозяйству.", "errors": []}
+
+    try:
+        raw = file.read()
+        # Пробуем Windows-1251, затем UTF-8
+        try:
+            text = raw.decode("cp1251")
+        except UnicodeDecodeError:
+            text = raw.decode("utf-8")
+    except Exception as e:
+        return {"status": "danger", "message": f"Ошибка чтения файла: {e}", "errors": []}
+
+    reader = csv.reader(io.StringIO(text), delimiter=";")
+    rows = list(reader)
+
+    if len(rows) < 2:
+        return {"status": "warning", "message": "Файл пуст или содержит только заголовок.", "errors": []}
+
+    # Пропускаем заголовок
+    data_rows = rows[1:]
+
+    species_map = {s.name: s for s in Species.objects.all()}
+    species_code_map = {s.code: s for s in Species.objects.all()}
+    breed_cache = {}
+
+    created = 0
+    errors = []
+
+    for i, row in enumerate(data_rows, start=2):
+        if len(row) < 6:
+            errors.append({"row": i, "error": "Недостаточно колонок (мин. 6)"})
+            continue
+
+        inv_num = row[0].strip()
+        name = row[1].strip() if len(row) > 1 else ""
+        species_name = row[2].strip() if len(row) > 2 else ""
+        breed_name = row[3].strip() if len(row) > 3 else ""
+        sex_raw = row[4].strip() if len(row) > 4 else ""
+        dob_raw = row[5].strip() if len(row) > 5 else ""
+        rfid_tag = row[9].strip() if len(row) > 9 else ""
+
+        if not inv_num or not species_name or not sex_raw or not dob_raw:
+            errors.append({"row": i, "error": "Пустые обязательные поля"})
+            continue
+
+        # Вид: по имени или коду
+        species = species_map.get(species_name) or species_code_map.get(species_name)
+        if not species:
+            errors.append({"row": i, "error": f"Вид «{species_name}» не найден"})
+            continue
+
+        # Пол
+        sex = SELEKS_SEX_REVERSE.get(sex_raw.upper())
+        if not sex and sex_raw.lower() in ("male", "female"):
+            sex = sex_raw.lower()
+        if not sex:
+            errors.append({"row": i, "error": f"Пол «{sex_raw}» не распознан"})
+            continue
+
+        # Порода
+        if breed_name:
+            breed_key = (species.id, breed_name)
+            if breed_key not in breed_cache:
+                breed, _ = Breed.objects.get_or_create(species=species, name=breed_name)
+                breed_cache[breed_key] = breed
+            breed = breed_cache[breed_key]
+        else:
+            errors.append({"row": i, "error": "Порода не указана"})
+            continue
+
+        # Дата (ДД.ММ.ГГГГ или YYYY-MM-DD)
+        from datetime import datetime as dt
+        dob = None
+        for fmt in ("%d.%m.%Y", "%Y-%m-%d"):
+            try:
+                dob = dt.strptime(dob_raw, fmt).date()
+                break
+            except ValueError:
+                continue
+        if not dob:
+            errors.append({"row": i, "error": f"Дата «{dob_raw}» — ожидается ДД.ММ.ГГГГ"})
+            continue
+
+        if Animal.objects.filter(tenant=tenant, inventory_number=inv_num).exists():
+            errors.append({"row": i, "error": f"Номер «{inv_num}» уже существует"})
+            continue
+
+        Animal.objects.create(
+            inventory_number=inv_num,
+            name=name,
+            species=species,
+            breed=breed,
+            sex=sex,
+            date_of_birth=dob,
+            rfid_tag=rfid_tag,
+            tenant=tenant,
+        )
+        created += 1
+
+    status = "success" if not errors else ("warning" if created else "danger")
+    return {
+        "status": status,
+        "message": f"Импортировано: {created}. Ошибок: {len(errors)}.",
+        "errors": errors[:20],
+    }

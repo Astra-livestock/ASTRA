@@ -1,10 +1,8 @@
 """
-Сервис уведомлений — email + in-app (§6.1).
+Сервис уведомлений — email (async Celery) + in-app (§6.1).
 """
 
 import structlog
-from django.conf import settings
-from django.core.mail import send_mail
 
 from .models import Notification, NotificationRule
 
@@ -20,7 +18,7 @@ def create_notification(
     object_type: str = "",
     object_id=None,
 ):
-    """Создать in-app уведомление и при необходимости отправить email."""
+    """Создать in-app уведомление и при необходимости поставить email в очередь Celery."""
     tenant = tenant or user.tenant
 
     notification = Notification.objects.create(
@@ -47,27 +45,17 @@ def create_notification(
                 send_email = True
                 break
 
-    if send_email:
-        _send_email_notification(notification)
+    if send_email and user.email:
+        _queue_email(notification)
 
     return notification
 
 
-def _send_email_notification(notification: Notification):
-    """Отправить email-уведомление."""
-    try:
-        send_mail(
-            subject=f"[АСТРА] {notification.title}",
-            message=notification.message,
-            from_email=settings.DEFAULT_FROM_EMAIL,
-            recipient_list=[notification.user.email],
-            fail_silently=True,
-        )
-        notification.email_sent = True
-        notification.save(update_fields=["email_sent"])
-        logger.info("email_notification_sent", user=str(notification.user), title=notification.title)
-    except Exception as e:
-        logger.error("email_notification_failed", error=str(e), user=str(notification.user))
+def _queue_email(notification: Notification):
+    """Поставить email-уведомление в очередь Celery."""
+    from .tasks import send_email_task
+    send_email_task.delay(str(notification.id))
+    logger.info("email_queued", notification_id=str(notification.id), user=str(notification.user))
 
 
 def notify_by_event(tenant, event_type: str, title: str, message: str, **kwargs):

@@ -47,6 +47,10 @@ class VeterinaryActionViewSet(ImmutableEventViewSet):
             tenant=self.request.user.tenant,
         )
 
+        if event.correction_of_id:
+            from apps.core.services import mark_corrected
+            mark_corrected(event.correction_of, event)
+
         log_action(
             user=self.request.user,
             action="vet_action_created",

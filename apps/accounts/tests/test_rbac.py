@@ -1,7 +1,7 @@
 import pytest
 from rest_framework.test import APIClient
 
-from apps.accounts.permissions import has_perm
+from apps.accounts.permissions import user_has_permission as has_perm
 
 from .factories import TenantFactory, UserFactory
 
@@ -12,38 +12,38 @@ class TestRBACMatrix:
 
     def test_admin_has_all_permissions(self):
         user = UserFactory(role="admin")
-        assert has_perm(user, "animal:create") is True
-        assert has_perm(user, "vet_action:create") is True
+        assert has_perm(user, "animal:write") is True
+        assert has_perm(user, "vet:write") is True
         assert has_perm(user, "user:manage") is True
-        assert has_perm(user, "audit_log:view") is True
+        assert has_perm(user, "audit:read") is True
 
     def test_vet_permissions(self):
         user = UserFactory(role="vet")
-        assert has_perm(user, "vet_action:create") is True
-        assert has_perm(user, "vet_action:correct") is True
+        assert has_perm(user, "vet:write") is True
+        assert has_perm(user, "vet:correct") is True
         assert has_perm(user, "report:export") is True
-        assert has_perm(user, "animal:create") is False
+        assert has_perm(user, "animal:write") is False
         assert has_perm(user, "user:manage") is False
 
     def test_zootech_permissions(self):
         user = UserFactory(role="zootech")
-        assert has_perm(user, "animal:create") is True
-        assert has_perm(user, "weighing:create") is True
-        assert has_perm(user, "transfer:create") is True
-        assert has_perm(user, "vet_action:create") is False
+        assert has_perm(user, "animal:write") is True
+        assert has_perm(user, "weighing:write") is True
+        assert has_perm(user, "transfer:write") is True
+        assert has_perm(user, "vet:write") is False
         assert has_perm(user, "user:manage") is False
 
     def test_viewer_permissions(self):
         user = UserFactory(role="viewer")
         assert has_perm(user, "animal:read") is True
         assert has_perm(user, "report:export") is True
-        assert has_perm(user, "animal:create") is False
-        assert has_perm(user, "vet_action:create") is False
+        assert has_perm(user, "animal:write") is False
+        assert has_perm(user, "vet:write") is False
 
     def test_support_permissions(self):
         user = UserFactory(role="support")
-        assert has_perm(user, "health:view") is True
-        assert has_perm(user, "outbox:view") is True
+        assert has_perm(user, "health:read") is True
+        assert has_perm(user, "outbox:read") is True
         assert has_perm(user, "animal:read") is False
         assert has_perm(user, "user:manage") is False
 

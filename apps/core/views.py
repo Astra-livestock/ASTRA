@@ -10,6 +10,7 @@ from apps.accounts.services import log_action
 from .models import (
     Animal,
     AnimalGroupHistory,
+    AnimalIdentifier,
     Attachment,
     Breed,
     HousingGroup,
@@ -20,6 +21,7 @@ from .serializers import (
     AnimalCreateSerializer,
     AnimalDetailSerializer,
     AnimalGroupHistorySerializer,
+    AnimalIdentifierSerializer,
     AnimalListSerializer,
     AttachmentSerializer,
     BreedSerializer,
@@ -173,6 +175,29 @@ class AnimalViewSet(viewsets.ModelViewSet):
         attachments = Attachment.objects.filter(animal=animal)
         serializer = AttachmentSerializer(attachments, many=True)
         return Response(serializer.data)
+
+
+class AnimalIdentifierViewSet(viewsets.ModelViewSet):
+    """CRUD /api/identifiers/ — средства маркирования."""
+
+    serializer_class = AnimalIdentifierSerializer
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "identifier:read"
+    write_permission = "identifier:write"
+
+    def get_queryset(self):
+        if self.request.user.tenant_id:
+            qs = AnimalIdentifier.objects.filter(
+                tenant=self.request.user.tenant,
+            ).select_related("animal")
+            animal = self.request.query_params.get("animal")
+            if animal:
+                qs = qs.filter(animal_id=animal)
+            return qs
+        return AnimalIdentifier.objects.none()
+
+    def perform_create(self, serializer):
+        serializer.save(tenant=self.request.user.tenant)
 
 
 class AttachmentViewSet(viewsets.ModelViewSet):

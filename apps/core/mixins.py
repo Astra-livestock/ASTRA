@@ -21,9 +21,18 @@ class TenantFilteredSerializerMixin:
         if request and hasattr(request, "user") and hasattr(request.user, "tenant"):
             tenant = request.user.tenant
             if tenant:
-                for field_name, model_class in self.tenant_filtered_fields.items():
+                for field_name, model_ref in self.tenant_filtered_fields.items():
                     if field_name in self.fields:
+                        model_class = self._resolve_model(model_ref)
                         self.fields[field_name].queryset = model_class.objects.filter(tenant=tenant)
+
+    @staticmethod
+    def _resolve_model(model_ref):
+        """Resolve model class from string 'app_label.ModelName' or direct class."""
+        if isinstance(model_ref, str):
+            from django.apps import apps
+            return apps.get_model(model_ref)
+        return model_ref
 
 
 class TenantFKValidationMixin:

@@ -23,6 +23,10 @@ urlpatterns = [
     path("transfers/create/", web_views.transfer_create, name="transfer_create"),
     # Import / Export
     path("import/", web_views.import_animals, name="import_animals"),
+    path("import/status/<str:task_key>/", web_views.import_status, name="import_status"),
     path("export/", web_views.export_animals, name="export_animals"),
     path("export/file/", web_views.export_animals_file, name="export_animals_file"),
+    # СЕЛЭКС
+    path("seleks/export/", web_views.export_seleks, name="export_seleks"),
+    path("seleks/import/", web_views.import_seleks, name="import_seleks"),
 ]

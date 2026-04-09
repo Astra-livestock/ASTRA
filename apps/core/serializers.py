@@ -4,6 +4,7 @@ from .mixins import TenantFilteredSerializerMixin
 from .models import (
     Animal,
     AnimalGroupHistory,
+    AnimalIdentifier,
     Attachment,
     Breed,
     HousingGroup,
@@ -116,8 +117,30 @@ class AnimalGroupHistorySerializer(serializers.ModelSerializer):
         read_only_fields = ("moved_at", "moved_by", "tenant")
 
 
-class AttachmentSerializer(TenantFilteredSerializerMixin, serializers.ModelSerializer):
+class AnimalIdentifierSerializer(TenantFilteredSerializerMixin, serializers.ModelSerializer):
+    animal_display = serializers.StringRelatedField(source="animal", read_only=True)
+    identifier_type_display = serializers.CharField(
+        source="get_identifier_type_display", read_only=True,
+    )
     tenant_filtered_fields = {"animal": Animal}
+
+    class Meta:
+        model = AnimalIdentifier
+        fields = (
+            "id", "animal", "animal_display", "identifier_type",
+            "identifier_type_display", "value", "is_primary", "is_active",
+            "applied_at", "removed_at", "location_on_body",
+            "herriot_synced", "created_at",
+        )
+        read_only_fields = ("created_at", "tenant")
+
+
+class AttachmentSerializer(TenantFilteredSerializerMixin, serializers.ModelSerializer):
+    tenant_filtered_fields = {
+        "animal": Animal,
+        "vet_action": "veterinary.VeterinaryAction",
+        "weighing": "events.WeighingRecord",
+    }
 
     class Meta:
         model = Attachment
