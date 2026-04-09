@@ -1,10 +1,10 @@
 from django.db.models import Q
-from rest_framework import filters, status, viewsets
+from rest_framework import filters, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from apps.accounts.permissions import IsAdmin, IsViewer, IsZootech, RBACPermission, TenantPermission
+from apps.accounts.permissions import RBACPermission, TenantPermission
 from apps.accounts.services import log_action
 
 from .models import (
@@ -34,15 +34,19 @@ class SpeciesViewSet(viewsets.ReadOnlyModelViewSet):
 
     queryset = Species.objects.all()
     serializer_class = SpeciesSerializer
-    permission_classes = [IsAuthenticated, TenantPermission, IsViewer]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "species:read"
+    write_permission = "species:write"
     pagination_class = None
 
 
 class BreedViewSet(viewsets.ModelViewSet):
-    """CRUD /api/breeds/."""
+    """CRUD /api/breeds/ — RBAC: read для всех, write для admin/zootech."""
 
     serializer_class = BreedSerializer
-    permission_classes = [IsAuthenticated, TenantPermission, IsViewer]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "breed:read"
+    write_permission = "breed:write"
     filter_backends = [filters.SearchFilter]
     search_fields = ["name"]
 
@@ -58,7 +62,9 @@ class LocationViewSet(viewsets.ModelViewSet):
     """CRUD /api/locations/."""
 
     serializer_class = LocationSerializer
-    permission_classes = [IsAuthenticated, TenantPermission]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "animal:read"
+    write_permission = "animal:write"
 
     def get_queryset(self):
         if self.request.user.tenant_id:
@@ -73,7 +79,9 @@ class HousingGroupViewSet(viewsets.ModelViewSet):
     """CRUD /api/groups/."""
 
     serializer_class = HousingGroupSerializer
-    permission_classes = [IsAuthenticated, TenantPermission]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "animal:read"
+    write_permission = "animal:write"
 
     def get_queryset(self):
         if self.request.user.tenant_id:
@@ -93,7 +101,9 @@ class HousingGroupViewSet(viewsets.ModelViewSet):
 class AnimalViewSet(viewsets.ModelViewSet):
     """CRUD /api/animals/."""
 
-    permission_classes = [IsAuthenticated, TenantPermission]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "animal:read"
+    write_permission = "animal:write"
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["inventory_number", "name", "rfid_tag"]
     ordering_fields = ["inventory_number", "name", "date_of_birth", "status", "created_at"]
@@ -112,7 +122,6 @@ class AnimalViewSet(viewsets.ModelViewSet):
         qs = Animal.objects.filter(tenant=self.request.user.tenant).select_related(
             "species", "breed", "current_group", "mother", "father",
         )
-        # Фильтры
         species = self.request.query_params.get("species")
         if species:
             qs = qs.filter(species_id=species)
@@ -170,7 +179,9 @@ class AttachmentViewSet(viewsets.ModelViewSet):
     """CRUD /api/attachments/."""
 
     serializer_class = AttachmentSerializer
-    permission_classes = [IsAuthenticated, TenantPermission]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "animal:read"
+    write_permission = "animal:write"
 
     def get_queryset(self):
         if self.request.user.tenant_id:

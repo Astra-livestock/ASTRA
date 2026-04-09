@@ -1,14 +1,14 @@
 """Web views для интеграции — страница конфликтов синхронизации."""
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+from apps.accounts.decorators import role_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from .models import SyncConflictLog
 
 
-@login_required
+@role_required("admin", "support")
 def conflict_list(request):
     tenant = request.user.tenant
     if not tenant:
@@ -29,7 +29,7 @@ def conflict_list(request):
     })
 
 
-@login_required
+@role_required("admin", "support")
 def conflict_resolve(request, pk):
     tenant = request.user.tenant
     conflict = get_object_or_404(SyncConflictLog, pk=pk, tenant=tenant)

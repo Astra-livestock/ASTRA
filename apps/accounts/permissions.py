@@ -1,4 +1,4 @@
-from rest_framework.permissions import BasePermission
+from rest_framework.permissions import BasePermission, SAFE_METHODS
 
 from .middleware import load_tenant
 
@@ -28,19 +28,109 @@ class TenantPermission(BasePermission):
         return True
 
 
+# ---------------------------------------------------------------------------
+# RBAC matrix (§5.2 архитектуры v4.5)
+# ---------------------------------------------------------------------------
+RBAC_MATRIX = {
+    "admin":   {
+        "animal:read", "animal:write", "animal:cull",
+        "vet:read", "vet:write", "vet:correct",
+        "weighing:read", "weighing:write", "weighing:correct",
+        "transfer:read", "transfer:write",
+        "species:read", "species:write",
+        "report:read", "report:export",
+        "import:excel",
+        "user:manage", "tenant:settings",
+        "audit:read", "health:read",
+        "outbox:read", "sync:read",
+        "identifier:read", "identifier:write",
+        "breed:read", "breed:write",
+    },
+    "vet":     {
+        "animal:read",
+        "vet:read", "vet:write", "vet:correct",
+        "weighing:read", "transfer:read",
+        "species:read",
+        "report:read", "report:export",
+        "identifier:read",
+        "breed:read",
+    },
+    "zootech": {
+        "animal:read", "animal:write", "animal:cull",
+        "weighing:read", "weighing:write", "weighing:correct",
+        "transfer:read", "transfer:write",
+        "species:read", "species:write",
+        "report:read", "report:export",
+        "import:excel",
+        "identifier:read", "identifier:write",
+        "breed:read", "breed:write",
+        "vet:read",
+    },
+    "viewer":  {
+        "animal:read", "weighing:read", "transfer:read",
+        "vet:read", "species:read",
+        "report:read", "report:export",
+        "identifier:read",
+        "breed:read",
+    },
+    "support": {"health:read", "outbox:read", "sync:read"},
+    "temp_admin": None,  # = admin (полный доступ)
+}
+
+
+def user_has_permission(user, permission: str) -> bool:
+    """Проверка права по RBAC-матрице."""
+    if not user or not user.is_authenticated:
+        return False
+    role = getattr(user, "role", None)
+    if role == "temp_admin":
+        return True
+    perms = RBAC_MATRIX.get(role, set())
+    return permission in perms if perms else False
+
+
+class RBACPermission(BasePermission):
+    """
+    RBAC enforcement для ViewSets (§5.2).
+
+    Использование:
+        class AnimalViewSet(ModelViewSet):
+            permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+            read_permission = "animal:read"
+            write_permission = "animal:write"
+    """
+
+    def has_permission(self, request, view):
+        if not request.user.is_authenticated:
+            return False
+
+        if request.method in SAFE_METHODS:
+            perm = getattr(view, "read_permission", None)
+        else:
+            perm = getattr(view, "write_permission", None)
+
+        if perm is None:
+            return False  # Если permission не задан — запрет по умолчанию
+
+        return user_has_permission(request.user, perm)
+
+
+# ---------------------------------------------------------------------------
+# Простые role-based permissions (обратная совместимость)
+# ---------------------------------------------------------------------------
 class IsAdmin(BasePermission):
     def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role == "admin"
+        return request.user.is_authenticated and request.user.role in ("admin", "temp_admin")
 
 
 class IsVet(BasePermission):
     def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role in ("admin", "vet")
+        return request.user.is_authenticated and request.user.role in ("admin", "vet", "temp_admin")
 
 
 class IsZootech(BasePermission):
     def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role in ("admin", "zootech")
+        return request.user.is_authenticated and request.user.role in ("admin", "zootech", "temp_admin")
 
 
 class IsViewer(BasePermission):
@@ -48,7 +138,7 @@ class IsViewer(BasePermission):
 
     def has_permission(self, request, view):
         return request.user.is_authenticated and request.user.role in (
-            "admin", "vet", "zootech", "viewer",
+            "admin", "vet", "zootech", "viewer", "temp_admin",
         )
 
 
@@ -56,7 +146,7 @@ class IsSupport(BasePermission):
     """Support: только health/logs, без данных животных (§5.3)."""
 
     def has_permission(self, request, view):
-        return request.user.is_authenticated and request.user.role in ("admin", "support")
+        return request.user.is_authenticated and request.user.role in ("admin", "support", "temp_admin")
 
 
 class IsTenantUser(BasePermission):
@@ -68,58 +158,3 @@ class IsTenantUser(BasePermission):
         if not hasattr(request, "tenant"):
             return False
         return request.user.tenant_id == request.tenant.id
-
-
-# ---------------------------------------------------------------------------
-# RBAC matrix helper (§5.2)
-# ---------------------------------------------------------------------------
-RBAC_MATRIX = {
-    "animal:create": {"admin", "zootech"},
-    "animal:read": {"admin", "vet", "zootech", "viewer"},
-    "animal:update": {"admin", "zootech"},
-    "animal:delete": {"admin", "zootech"},
-    "animal:cull": {"admin", "zootech"},
-    "vet_action:create": {"admin", "vet"},
-    "vet_action:correct": {"admin", "vet"},
-    "vet_drug:manage": {"admin", "vet"},
-    "weighing:create": {"admin", "zootech"},
-    "weighing:correct": {"admin", "zootech"},
-    "transfer:create": {"admin", "zootech"},
-    "species_event:create": {"admin", "zootech"},
-    "report:export": {"admin", "vet", "zootech", "viewer"},
-    "import:excel": {"admin", "zootech"},
-    "user:manage": {"admin"},
-    "tenant:settings": {"admin"},
-    "license:view": {"admin"},
-    "audit_log:view": {"admin"},
-    "health:view": {"admin", "support"},
-    "outbox:view": {"admin", "support"},
-    "iot:manage": {"admin"},
-    "cv:manage": {"admin"},
-    "ml:manage": {"admin"},
-}
-
-
-def has_perm(user, action: str) -> bool:
-    """Проверка права по RBAC-матрице."""
-    allowed_roles = RBAC_MATRIX.get(action, set())
-    return user.role in allowed_roles
-
-
-class RBACPermission(BasePermission):
-    """
-    Использование во ViewSet:
-        permission_classes = [RBACPermission]
-        rbac_action = "animal:create"  # на уровне view
-    Или через get_rbac_action() для action-specific контроля.
-    """
-
-    def has_permission(self, request, view):
-        if not request.user.is_authenticated:
-            return False
-        action = getattr(view, "rbac_action", None)
-        if action is None:
-            action = getattr(view, "get_rbac_action", lambda: None)()
-        if action is None:
-            return True
-        return has_perm(request.user, action)

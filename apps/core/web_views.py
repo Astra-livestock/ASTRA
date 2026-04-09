@@ -8,7 +8,7 @@ import io
 from datetime import date
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+from apps.accounts.decorators import role_required
 from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -25,7 +25,7 @@ from .services import update_animal_weight
 # Dashboard
 # ---------------------------------------------------------------------------
 
-@login_required
+@role_required("admin", "vet", "zootech", "viewer")
 def dashboard(request):
     tenant = request.user.tenant
     if not tenant:
@@ -107,7 +107,7 @@ def dashboard(request):
 # Animal CRUD
 # ---------------------------------------------------------------------------
 
-@login_required
+@role_required("admin", "vet", "zootech", "viewer")
 def animal_list(request):
     tenant = request.user.tenant
     if not tenant:
@@ -148,7 +148,7 @@ def animal_list(request):
     })
 
 
-@login_required
+@role_required("admin", "vet", "zootech", "viewer")
 def animal_detail(request, pk):
     tenant = request.user.tenant
     animal = get_object_or_404(
@@ -171,7 +171,7 @@ def animal_detail(request, pk):
     })
 
 
-@login_required
+@role_required("admin", "zootech")
 def animal_create(request):
     tenant = request.user.tenant
     if request.method == "POST":
@@ -198,7 +198,7 @@ def animal_create(request):
     })
 
 
-@login_required
+@role_required("admin", "zootech")
 def animal_edit(request, pk):
     tenant = request.user.tenant
     animal = get_object_or_404(Animal, pk=pk, tenant=tenant)
@@ -229,7 +229,7 @@ def animal_edit(request, pk):
 # Groups
 # ---------------------------------------------------------------------------
 
-@login_required
+@role_required("admin", "vet", "zootech", "viewer")
 def group_list(request):
     tenant = request.user.tenant
     groups = (
@@ -241,7 +241,7 @@ def group_list(request):
     return render(request, "core/group_list.html", {"groups": groups})
 
 
-@login_required
+@role_required("admin", "zootech")
 def group_create(request):
     tenant = request.user.tenant
     if request.method == "POST":
@@ -266,7 +266,7 @@ def group_create(request):
 # Breeds
 # ---------------------------------------------------------------------------
 
-@login_required
+@role_required("admin", "vet", "zootech", "viewer")
 def breed_list(request):
     breeds = Breed.objects.select_related("species").annotate(
         animal_count=Count("animals"),
@@ -275,7 +275,7 @@ def breed_list(request):
     return render(request, "core/breed_list.html", {"breeds": breeds})
 
 
-@login_required
+@role_required("admin", "zootech")
 def breed_create(request):
     if request.method == "POST":
         form = BreedForm(request.POST)
@@ -296,7 +296,7 @@ def breed_create(request):
 # Weighings (web)
 # ---------------------------------------------------------------------------
 
-@login_required
+@role_required("admin", "vet", "zootech", "viewer")
 def weighing_list(request):
     tenant = request.user.tenant
     weighings = (
@@ -308,7 +308,7 @@ def weighing_list(request):
     return render(request, "events/weighing_list.html", {"weighings": weighings})
 
 
-@login_required
+@role_required("admin", "zootech")
 def weighing_create(request):
     tenant = request.user.tenant
 
@@ -339,7 +339,7 @@ def weighing_create(request):
 # Transfers (web)
 # ---------------------------------------------------------------------------
 
-@login_required
+@role_required("admin", "vet", "zootech", "viewer")
 def transfer_list(request):
     tenant = request.user.tenant
     transfers = (
@@ -351,7 +351,7 @@ def transfer_list(request):
     return render(request, "events/transfer_list.html", {"transfers": transfers})
 
 
-@login_required
+@role_required("admin", "zootech")
 def transfer_create(request):
     tenant = request.user.tenant
 
@@ -386,7 +386,7 @@ def transfer_create(request):
 # Import Excel
 # ---------------------------------------------------------------------------
 
-@login_required
+@role_required("admin", "zootech")
 def import_animals(request):
     result = None
     if request.method == "POST" and request.FILES.get("file"):
@@ -494,14 +494,14 @@ def _process_import(file, user):
 # Export
 # ---------------------------------------------------------------------------
 
-@login_required
+@role_required("admin", "vet", "zootech", "viewer")
 def export_animals(request):
     return render(request, "core/export.html", {
         "species_list": Species.objects.all(),
     })
 
 
-@login_required
+@role_required("admin", "vet", "zootech", "viewer")
 def export_animals_file(request):
     """Экспорт в CSV или XLSX."""
     tenant = request.user.tenant

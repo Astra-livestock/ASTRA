@@ -1,6 +1,6 @@
 from rest_framework.permissions import IsAuthenticated
 
-from apps.accounts.permissions import TenantPermission
+from apps.accounts.permissions import RBACPermission, TenantPermission
 from apps.accounts.services import log_action
 from apps.core.viewsets import ImmutableEventViewSet
 
@@ -15,7 +15,7 @@ from .serializers import (
 class BaseEventViewSet(ImmutableEventViewSet):
     """Общая логика для всех event-viewsets."""
 
-    permission_classes = [IsAuthenticated, TenantPermission]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
 
     def get_queryset(self):
         if not self.request.user.tenant_id:
@@ -56,6 +56,8 @@ class BaseEventViewSet(ImmutableEventViewSet):
 class WeighingRecordViewSet(BaseEventViewSet):
     model = WeighingRecord
     serializer_class = WeighingRecordSerializer
+    read_permission = "weighing:read"
+    write_permission = "weighing:write"
 
     def _post_create(self, event):
         if event.is_effective:
@@ -66,6 +68,8 @@ class WeighingRecordViewSet(BaseEventViewSet):
 class TransferRecordViewSet(BaseEventViewSet):
     model = TransferRecord
     serializer_class = TransferRecordSerializer
+    read_permission = "transfer:read"
+    write_permission = "transfer:write"
 
     def _post_create(self, event):
         if event.is_effective:
@@ -82,6 +86,8 @@ class TransferRecordViewSet(BaseEventViewSet):
 class CullingDecisionViewSet(BaseEventViewSet):
     model = CullingDecision
     serializer_class = CullingDecisionSerializer
+    read_permission = "animal:read"
+    write_permission = "animal:cull"
 
     def _post_create(self, event):
         if event.is_effective:

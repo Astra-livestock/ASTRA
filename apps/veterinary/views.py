@@ -1,7 +1,7 @@
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 
-from apps.accounts.permissions import IsVet, TenantPermission
+from apps.accounts.permissions import IsVet, RBACPermission, TenantPermission
 from apps.accounts.services import log_action
 from apps.core.viewsets import ImmutableEventViewSet
 
@@ -16,7 +16,9 @@ class VeterinaryActionViewSet(ImmutableEventViewSet):
     """
 
     serializer_class = VeterinaryActionSerializer
-    permission_classes = [IsAuthenticated, TenantPermission, IsVet]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "vet:read"
+    write_permission = "vet:write"
 
     def get_queryset(self):
         if not self.request.user.tenant_id:
@@ -66,7 +68,9 @@ class VetDrugViewSet(viewsets.ModelViewSet):
     """
 
     serializer_class = VetDrugSerializer
-    permission_classes = [IsAuthenticated, TenantPermission, IsVet]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "vet:read"
+    write_permission = "vet:write"
 
     def get_queryset(self):
         if not self.request.user.tenant_id:
@@ -81,7 +85,9 @@ class VetScheduleViewSet(viewsets.ModelViewSet):
     """Плановые ветеринарные мероприятия."""
 
     serializer_class = VetScheduleSerializer
-    permission_classes = [IsAuthenticated, TenantPermission, IsVet]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "vet:read"
+    write_permission = "vet:write"
 
     def get_queryset(self):
         if not self.request.user.tenant_id:

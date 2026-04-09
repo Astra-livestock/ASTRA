@@ -1,19 +1,19 @@
 """Web views для аналитики — Chart.js дашборд + PDF-экспорт (Phase 2)."""
 
-from django.contrib.auth.decorators import login_required
+from apps.accounts.decorators import role_required
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, render
 
 from apps.core.models import Animal, Species
 
 
-@login_required
+@role_required("admin", "vet", "zootech", "viewer")
 def analytics_dashboard(request):
     """Страница аналитики с Chart.js графиками."""
     return render(request, "analytics/dashboard.html")
 
 
-@login_required
+@role_required("admin", "vet", "zootech", "viewer")
 def pdf_animal_card(request, pk):
     """PDF-карточка животного."""
     tenant = request.user.tenant
@@ -35,7 +35,7 @@ def pdf_animal_card(request, pk):
         )
 
 
-@login_required
+@role_required("admin", "vet", "zootech", "viewer")
 def pdf_herd_report(request):
     """PDF-отчёт по стаду."""
     tenant = request.user.tenant

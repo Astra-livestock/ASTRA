@@ -3,7 +3,7 @@
 from datetime import date
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+from apps.accounts.decorators import role_required
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.accounts.services import log_action
@@ -13,7 +13,7 @@ from .forms import VetDrugForm, VeterinaryActionForm, VetScheduleForm
 from .models import VetDrug, VeterinaryAction, VetSchedule
 
 
-@login_required
+@role_required("admin", "vet")
 def vet_action_list(request):
     tenant = request.user.tenant
     qs = (
@@ -41,7 +41,7 @@ def vet_action_list(request):
     })
 
 
-@login_required
+@role_required("admin", "vet")
 def vet_action_create(request):
     tenant = request.user.tenant
 
@@ -71,7 +71,7 @@ def vet_action_create(request):
     })
 
 
-@login_required
+@role_required("admin", "vet")
 def vet_action_detail(request, pk):
     tenant = request.user.tenant
     action = get_object_or_404(
@@ -103,7 +103,7 @@ def vet_action_detail(request, pk):
     })
 
 
-@login_required
+@role_required("admin", "vet")
 def drug_list(request):
     tenant = request.user.tenant
     drugs = VetDrug.objects.filter(tenant=tenant) if tenant else VetDrug.objects.none()
@@ -111,7 +111,7 @@ def drug_list(request):
     return render(request, "veterinary/drug_list.html", {"drugs": drugs})
 
 
-@login_required
+@role_required("admin", "vet")
 def drug_create(request):
     tenant = request.user.tenant
 
@@ -129,7 +129,7 @@ def drug_create(request):
     return render(request, "veterinary/drug_form.html", {"form": form})
 
 
-@login_required
+@role_required("admin", "vet")
 def schedule_list(request):
     tenant = request.user.tenant
     qs = (
@@ -148,7 +148,7 @@ def schedule_list(request):
     })
 
 
-@login_required
+@role_required("admin", "vet")
 def schedule_create(request):
     tenant = request.user.tenant
 

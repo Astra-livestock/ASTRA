@@ -1,12 +1,12 @@
 """Web views для уведомлений (Phase 2)."""
 
-from django.contrib.auth.decorators import login_required
+from apps.accounts.decorators import role_required
 from django.shortcuts import redirect, render
 
 from .models import Notification
 
 
-@login_required
+@role_required("admin", "vet", "zootech", "viewer")
 def notification_list(request):
     notifications = Notification.objects.filter(user=request.user).order_by("-created_at")[:100]
     unread_count = Notification.objects.filter(user=request.user, is_read=False).count()
@@ -17,13 +17,13 @@ def notification_list(request):
     })
 
 
-@login_required
+@role_required("admin", "vet", "zootech", "viewer")
 def mark_read(request, pk):
     Notification.objects.filter(pk=pk, user=request.user).update(is_read=True)
     return redirect("notification_list")
 
 
-@login_required
+@role_required("admin", "vet", "zootech", "viewer")
 def mark_all_read(request):
     Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
     return redirect("notification_list")
