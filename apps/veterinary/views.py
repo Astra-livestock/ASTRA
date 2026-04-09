@@ -3,15 +3,15 @@ from rest_framework.permissions import IsAuthenticated
 
 from apps.accounts.permissions import IsVet, TenantPermission
 from apps.accounts.services import log_action
-from apps.core.services import mark_cancelled, mark_corrected
+from apps.core.viewsets import ImmutableEventViewSet
 
 from .models import VetDrug, VeterinaryAction, VetSchedule
 from .serializers import VetDrugSerializer, VeterinaryActionSerializer, VetScheduleSerializer
 
 
-class VeterinaryActionViewSet(viewsets.ModelViewSet):
+class VeterinaryActionViewSet(ImmutableEventViewSet):
     """
-    CRUD для ветеринарных действий.
+    Immutable ViewSet для ветеринарных действий.
     RBAC: создание/коррекция — admin, vet (TABLE 14).
     """
 
@@ -44,10 +44,6 @@ class VeterinaryActionViewSet(viewsets.ModelViewSet):
             recorded_by=self.request.user,
             tenant=self.request.user.tenant,
         )
-        if event.correction_of_id:
-            mark_corrected(event.correction_of, event)
-        if event.cancels_id:
-            mark_cancelled(event.cancels, event)
 
         log_action(
             user=self.request.user,
@@ -56,6 +52,11 @@ class VeterinaryActionViewSet(viewsets.ModelViewSet):
             object_id=event.id,
             ip_address=self.request.META.get("REMOTE_ADDR"),
         )
+
+    def _get_cancel_defaults(self, original):
+        return {
+            "action_type": original.action_type,
+        }
 
 
 class VetDrugViewSet(viewsets.ModelViewSet):

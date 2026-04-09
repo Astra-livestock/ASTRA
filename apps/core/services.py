@@ -1,8 +1,63 @@
-from django.utils import timezone
+"""
+Сервисы ядра: EffectiveStateService, transfer, weight update.
+"""
+from decimal import Decimal
+
+from django.db import transaction
 
 from apps.accounts.services import log_action
 
 from .models import Animal, AnimalGroupHistory
+
+
+class EffectiveStateService:
+    """
+    Вычисляет актуальное состояние животного из event chain.
+    Вызывается при: создании события, коррекции, отмене.
+    """
+
+    @staticmethod
+    @transaction.atomic
+    def recalculate_animal(animal):
+        from apps.events.models import CullingDecision, TransferRecord, WeighingRecord
+
+        # last_weight: последний effective WeighingRecord по event_date
+        effective_weight = WeighingRecord.objects.filter(
+            animal=animal, is_effective=True
+        ).order_by("-event_date", "-created_at").first()
+        animal.last_weight = effective_weight.weight if effective_weight else None
+
+        # current_group: последний effective TransferRecord по event_date
+        effective_transfer = TransferRecord.objects.filter(
+            animal=animal, is_effective=True
+        ).order_by("-event_date", "-created_at").first()
+        if effective_transfer:
+            animal.current_group = effective_transfer.to_group
+
+        # status: проверить effective CullingDecision
+        effective_culling = CullingDecision.objects.filter(
+            animal=animal, is_effective=True
+        ).order_by("-event_date", "-created_at").first()
+        if effective_culling:
+            animal.status = "culled"
+        elif animal.status == "culled":
+            animal.status = "active"
+
+        animal.save(update_fields=["last_weight", "current_group", "status", "updated_at"])
+
+    @staticmethod
+    def ensure_group_history(transfer):
+        """Создать запись AnimalGroupHistory при TransferRecord."""
+        if not transfer.is_effective:
+            return
+
+        AnimalGroupHistory.objects.create(
+            animal=transfer.animal,
+            from_group=transfer.from_group,
+            to_group=transfer.to_group,
+            moved_by=transfer.recorded_by,
+            tenant=transfer.tenant,
+        )
 
 
 def transfer_animal(animal: Animal, to_group, user, event_date=None):
@@ -41,12 +96,15 @@ def update_animal_weight(animal: Animal, weight):
 
 
 def mark_corrected(event, correcting_event):
-    """Пометить событие как неактуальное при коррекции."""
-    event.is_effective = False
-    event.save(update_fields=["is_effective"])
+    """Пометить событие как неактуальное при коррекции (через queryset.update)."""
+    type(event).objects.filter(pk=event.pk).update(
+        is_effective=False,
+        superseded_by=correcting_event,
+    )
 
 
 def mark_cancelled(event, cancelling_event):
-    """Пометить событие как отменённое."""
-    event.is_effective = False
-    event.save(update_fields=["is_effective"])
+    """Пометить событие как отменённое (через queryset.update)."""
+    type(event).objects.filter(pk=event.pk).update(
+        is_effective=False,
+    )

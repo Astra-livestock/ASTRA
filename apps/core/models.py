@@ -434,3 +434,16 @@ class BaseEvent(models.Model):
     class Meta:
         abstract = True
         ordering = ["-event_date", "-created_at"]
+
+    def save(self, *args, **kwargs):
+        if self.pk and not self._state.adding:
+            # Разрешаем только служебные обновления через queryset.update()
+            allowed = kwargs.pop("_allow_update", False)
+            if not allowed:
+                raise ValueError(
+                    "События immutable. Используйте correction/cancellation."
+                )
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("Удаление событий запрещено.")

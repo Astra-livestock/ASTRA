@@ -1,9 +1,8 @@
-from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 
 from apps.accounts.permissions import TenantPermission
 from apps.accounts.services import log_action
-from apps.core.services import mark_cancelled, mark_corrected, update_animal_weight
+from apps.core.viewsets import ImmutableEventViewSet
 
 from .models import CullingDecision, TransferRecord, WeighingRecord
 from .serializers import (
@@ -13,7 +12,7 @@ from .serializers import (
 )
 
 
-class BaseEventViewSet(viewsets.ModelViewSet):
+class BaseEventViewSet(ImmutableEventViewSet):
     """Общая логика для всех event-viewsets."""
 
     permission_classes = [IsAuthenticated, TenantPermission]
@@ -24,7 +23,6 @@ class BaseEventViewSet(viewsets.ModelViewSet):
         qs = self.model.objects.filter(tenant=self.request.user.tenant).select_related(
             "animal", "recorded_by",
         )
-        # Фильтр: только актуальные или все
         show_all = self.request.query_params.get("all", "").lower() == "true"
         if not show_all:
             qs = qs.filter(is_effective=True)
@@ -38,12 +36,6 @@ class BaseEventViewSet(viewsets.ModelViewSet):
             recorded_by=self.request.user,
             tenant=self.request.user.tenant,
         )
-        # Correction policy: помечаем оригинал как неактуальный
-        if event.correction_of_id:
-            mark_corrected(event.correction_of, event)
-        if event.cancels_id:
-            mark_cancelled(event.cancels, event)
-
         self._post_create(event)
 
         log_action(
@@ -55,8 +47,10 @@ class BaseEventViewSet(viewsets.ModelViewSet):
         )
 
     def _post_create(self, event):
-        """Хук для дополнительных действий после создания."""
-        pass
+        """Хук для действий после создания — пересчёт состояния."""
+        if event.is_effective:
+            from apps.core.services import EffectiveStateService
+            EffectiveStateService.recalculate_animal(event.animal)
 
 
 class WeighingRecordViewSet(BaseEventViewSet):
@@ -65,7 +59,8 @@ class WeighingRecordViewSet(BaseEventViewSet):
 
     def _post_create(self, event):
         if event.is_effective:
-            update_animal_weight(event.animal, event.weight)
+            from apps.core.services import EffectiveStateService
+            EffectiveStateService.recalculate_animal(event.animal)
 
 
 class TransferRecordViewSet(BaseEventViewSet):
@@ -74,11 +69,14 @@ class TransferRecordViewSet(BaseEventViewSet):
 
     def _post_create(self, event):
         if event.is_effective:
-            from apps.core.services import transfer_animal
-            # transfer_animal создаёт AnimalGroupHistory, но т.к. TransferRecord уже создан
-            # мы просто обновляем current_group
-            event.animal.current_group = event.to_group
-            event.animal.save(update_fields=["current_group", "updated_at"])
+            from apps.core.services import EffectiveStateService
+            EffectiveStateService.recalculate_animal(event.animal)
+            EffectiveStateService.ensure_group_history(event)
+
+    def _get_cancel_defaults(self, original):
+        return {
+            "to_group": str(original.to_group_id),
+        }
 
 
 class CullingDecisionViewSet(BaseEventViewSet):
@@ -87,5 +85,10 @@ class CullingDecisionViewSet(BaseEventViewSet):
 
     def _post_create(self, event):
         if event.is_effective:
-            event.animal.status = "culled"
-            event.animal.save(update_fields=["status", "updated_at"])
+            from apps.core.services import EffectiveStateService
+            EffectiveStateService.recalculate_animal(event.animal)
+
+    def _get_cancel_defaults(self, original):
+        return {
+            "reason": original.reason,
+        }
