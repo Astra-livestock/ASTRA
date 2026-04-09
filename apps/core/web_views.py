@@ -18,7 +18,7 @@ from apps.events.models import TransferRecord, WeighingRecord
 
 from .forms import AnimalForm, BreedForm, HousingGroupForm
 from .models import Animal, Breed, HousingGroup, Location, Species
-from .services import update_animal_weight
+from .services import EffectiveStateService, update_animal_weight
 
 
 # ---------------------------------------------------------------------------
@@ -320,7 +320,7 @@ def weighing_create(request):
             w.tenant = tenant
             w.recorded_by = request.user
             w.save()
-            update_animal_weight(w.animal, w.weight)
+            EffectiveStateService.recalculate_animal(w.animal)
             messages.success(request, f"Взвешивание записано: {w.animal} — {w.weight} кг")
             return redirect("weighing_list")
     else:
@@ -364,9 +364,8 @@ def transfer_create(request):
             t.recorded_by = request.user
             t.from_group = t.animal.current_group
             t.save()
-            # Update animal's current_group
-            t.animal.current_group = t.to_group
-            t.animal.save(update_fields=["current_group", "updated_at"])
+            EffectiveStateService.recalculate_animal(t.animal)
+            EffectiveStateService.ensure_group_history(t)
             messages.success(request, f"Перемещение записано: {t.animal} → {t.to_group}")
             return redirect("transfer_list")
     else:
