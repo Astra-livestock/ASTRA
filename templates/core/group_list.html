@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Группы — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h4 class="mb-0">Группы содержания</h4>
+  <a href="{% url 'group_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Добавить</a>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr><th>Название</th><th>Локация</th><th>Вид</th><th>Вместимость</th><th>Животных</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for g in groups %}
+        <tr>
+          <td><strong>{{ g.name }}</strong></td>
+          <td>{{ g.location.name }}</td>
+          <td>{{ g.species.name }}</td>
+          <td>{{ g.capacity|default:"—" }}</td>
+          <td>{{ g.animal_count }}</td>
+          <td><a href="{% url 'animal_list' %}?group={{ g.pk }}" class="btn btn-sm btn-outline-secondary">Посмотреть</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-muted py-4">Нет групп. <a href="{% url 'group_create' %}">Создайте первую</a>.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

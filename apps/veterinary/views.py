@@ -1,0 +1,102 @@
+from rest_framework import viewsets
+from rest_framework.permissions import IsAuthenticated
+
+from apps.accounts.permissions import IsVet, TenantPermission
+from apps.accounts.services import log_action
+from apps.core.services import mark_cancelled, mark_corrected
+
+from .models import VetDrug, VeterinaryAction, VetSchedule
+from .serializers import VetDrugSerializer, VeterinaryActionSerializer, VetScheduleSerializer
+
+
+class VeterinaryActionViewSet(viewsets.ModelViewSet):
+    """
+    CRUD для ветеринарных действий.
+    RBAC: создание/коррекция — admin, vet (TABLE 14).
+    """
+
+    serializer_class = VeterinaryActionSerializer
+    permission_classes = [IsAuthenticated, TenantPermission, IsVet]
+
+    def get_queryset(self):
+        if not self.request.user.tenant_id:
+            return VeterinaryAction.objects.none()
+        qs = VeterinaryAction.objects.filter(
+            tenant=self.request.user.tenant,
+        ).select_related("animal", "drug", "recorded_by")
+
+        show_all = self.request.query_params.get("all", "").lower() == "true"
+        if not show_all:
+            qs = qs.filter(is_effective=True)
+
+        animal = self.request.query_params.get("animal")
+        if animal:
+            qs = qs.filter(animal_id=animal)
+
+        action_type = self.request.query_params.get("action_type")
+        if action_type:
+            qs = qs.filter(action_type=action_type)
+
+        return qs
+
+    def perform_create(self, serializer):
+        event = serializer.save(
+            recorded_by=self.request.user,
+            tenant=self.request.user.tenant,
+        )
+        if event.correction_of_id:
+            mark_corrected(event.correction_of, event)
+        if event.cancels_id:
+            mark_cancelled(event.cancels, event)
+
+        log_action(
+            user=self.request.user,
+            action="vet_action_created",
+            object_type="VeterinaryAction",
+            object_id=event.id,
+            ip_address=self.request.META.get("REMOTE_ADDR"),
+        )
+
+
+class VetDrugViewSet(viewsets.ModelViewSet):
+    """
+    Справочник ветпрепаратов.
+    RBAC: admin, vet (TABLE 14).
+    """
+
+    serializer_class = VetDrugSerializer
+    permission_classes = [IsAuthenticated, TenantPermission, IsVet]
+
+    def get_queryset(self):
+        if not self.request.user.tenant_id:
+            return VetDrug.objects.none()
+        return VetDrug.objects.filter(tenant=self.request.user.tenant)
+
+    def perform_create(self, serializer):
+        serializer.save(tenant=self.request.user.tenant)
+
+
+class VetScheduleViewSet(viewsets.ModelViewSet):
+    """Плановые ветеринарные мероприятия."""
+
+    serializer_class = VetScheduleSerializer
+    permission_classes = [IsAuthenticated, TenantPermission, IsVet]
+
+    def get_queryset(self):
+        if not self.request.user.tenant_id:
+            return VetSchedule.objects.none()
+        qs = VetSchedule.objects.filter(
+            tenant=self.request.user.tenant,
+        ).select_related("animal", "housing_group", "drug")
+
+        status = self.request.query_params.get("status")
+        if status:
+            qs = qs.filter(status=status)
+
+        return qs
+
+    def perform_create(self, serializer):
+        serializer.save(
+            created_by=self.request.user,
+            tenant=self.request.user.tenant,
+        )

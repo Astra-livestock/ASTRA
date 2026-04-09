@@ -1,0 +1,436 @@
+import uuid
+
+from django.db import models
+from simple_history.models import HistoricalRecords
+
+
+class Species(models.Model):
+    """Вид животного (§4.3)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField("Название", max_length=100)
+    code = models.CharField(
+        "Код",
+        max_length=30,
+        unique=True,
+        help_text="sheep / goat / cattle_dairy / cattle_beef / horse / pig",
+    )
+
+    class Meta:
+        verbose_name = "Вид"
+        verbose_name_plural = "Виды"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class Breed(models.Model):
+    """Порода (§4.3)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField("Название", max_length=200)
+    species = models.ForeignKey(
+        Species,
+        on_delete=models.PROTECT,
+        related_name="breeds",
+        verbose_name="Вид",
+    )
+
+    class Meta:
+        verbose_name = "Порода"
+        verbose_name_plural = "Породы"
+        ordering = ["name"]
+        constraints = [
+            models.UniqueConstraint(fields=["species", "name"], name="breed_unique_species_name"),
+        ]
+
+    def __str__(self):
+        return f"{self.name} ({self.species.name})"
+
+
+class Location(models.Model):
+    """Локация на ферме (§4.3)."""
+
+    class LocationType(models.TextChoices):
+        BUILDING = "building", "Здание"
+        PEN = "pen", "Загон"
+        PASTURE = "pasture", "Пастбище"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField("Название", max_length=200)
+    tenant = models.ForeignKey(
+        "accounts.Tenant",
+        on_delete=models.PROTECT,
+        related_name="locations",
+        verbose_name="Хозяйство",
+    )
+    parent = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="children",
+        verbose_name="Родительская локация",
+    )
+    type = models.CharField(
+        "Тип",
+        max_length=20,
+        choices=LocationType.choices,
+        default=LocationType.BUILDING,
+    )
+
+    class Meta:
+        verbose_name = "Локация"
+        verbose_name_plural = "Локации"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class HousingGroup(models.Model):
+    """Группа содержания (§4.3)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField("Название", max_length=200)
+    location = models.ForeignKey(
+        Location,
+        on_delete=models.PROTECT,
+        related_name="groups",
+        verbose_name="Локация",
+    )
+    capacity = models.PositiveIntegerField("Вместимость", null=True, blank=True)
+    species = models.ForeignKey(
+        Species,
+        on_delete=models.PROTECT,
+        related_name="housing_groups",
+        verbose_name="Вид",
+    )
+    tenant = models.ForeignKey(
+        "accounts.Tenant",
+        on_delete=models.PROTECT,
+        related_name="housing_groups",
+        verbose_name="Хозяйство",
+    )
+
+    class Meta:
+        verbose_name = "Группа содержания"
+        verbose_name_plural = "Группы содержания"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class Animal(models.Model):
+    """Животное (§4.1). Основная сущность платформы."""
+
+    class Sex(models.TextChoices):
+        MALE = "male", "Самец"
+        FEMALE = "female", "Самка"
+
+    class Status(models.TextChoices):
+        ACTIVE = "active", "Активен"
+        QUARANTINE = "quarantine", "Карантин"
+        SICK = "sick", "Болен"
+        CULLED = "culled", "Выбракован"
+        DECEASED = "deceased", "Погиб"
+        ARCHIVED = "archived", "Архив"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    inventory_number = models.CharField("Инвентарный номер", max_length=50)
+    name = models.CharField("Кличка", max_length=200, blank=True)
+    species = models.ForeignKey(
+        Species,
+        on_delete=models.PROTECT,
+        related_name="animals",
+        verbose_name="Вид",
+    )
+    breed = models.ForeignKey(
+        Breed,
+        on_delete=models.PROTECT,
+        related_name="animals",
+        verbose_name="Порода",
+    )
+    sex = models.CharField("Пол", max_length=10, choices=Sex.choices)
+    date_of_birth = models.DateField("Дата рождения")
+    mother = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="offspring_as_mother",
+        verbose_name="Мать",
+    )
+    father = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="offspring_as_father",
+        verbose_name="Отец",
+    )
+    current_group = models.ForeignKey(
+        HousingGroup,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="animals",
+        verbose_name="Текущая группа",
+    )
+    status = models.CharField(
+        "Статус",
+        max_length=20,
+        choices=Status.choices,
+        default=Status.ACTIVE,
+    )
+    rfid_tag = models.CharField("RFID метка", max_length=100, blank=True)
+    last_weight = models.DecimalField(
+        "Последний вес (кг)",
+        max_digits=8,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+    photo = models.ImageField("Фото", upload_to="animals/photos/", blank=True)
+    custom_fields = models.JSONField(
+        "Пользовательские поля",
+        default=dict,
+        blank=True,
+        help_text="Метки хозяйства. Только для отображения.",
+    )
+    species_data = models.JSONField(
+        "Видовые атрибуты",
+        default=dict,
+        blank=True,
+        help_text="Лёгкие видовые данные для карточки.",
+    )
+    tenant = models.ForeignKey(
+        "accounts.Tenant",
+        on_delete=models.PROTECT,
+        related_name="animals",
+        verbose_name="Хозяйство",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    history = HistoricalRecords()
+
+    class Meta:
+        verbose_name = "Животное"
+        verbose_name_plural = "Животные"
+        ordering = ["-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tenant", "inventory_number"],
+                name="animal_unique_tenant_inventory",
+            ),
+            models.UniqueConstraint(
+                fields=["tenant", "rfid_tag"],
+                name="animal_unique_tenant_rfid",
+                condition=models.Q(rfid_tag__gt=""),
+            ),
+        ]
+
+    def __str__(self):
+        label = self.name or self.inventory_number
+        return f"{label} ({self.species.name})"
+
+
+class AnimalGroupHistory(models.Model):
+    """Immutable история перемещений между группами (§4.3)."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    animal = models.ForeignKey(
+        Animal,
+        on_delete=models.PROTECT,
+        related_name="group_history",
+        verbose_name="Животное",
+    )
+    from_group = models.ForeignKey(
+        HousingGroup,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+        verbose_name="Из группы",
+    )
+    to_group = models.ForeignKey(
+        HousingGroup,
+        on_delete=models.PROTECT,
+        related_name="+",
+        verbose_name="В группу",
+    )
+    moved_at = models.DateTimeField("Время перемещения", auto_now_add=True)
+    moved_by = models.ForeignKey(
+        "accounts.User",
+        null=True,
+        on_delete=models.SET_NULL,
+        verbose_name="Переместил",
+    )
+    tenant = models.ForeignKey(
+        "accounts.Tenant",
+        on_delete=models.PROTECT,
+        related_name="group_history",
+        verbose_name="Хозяйство",
+    )
+
+    class Meta:
+        verbose_name = "История перемещений"
+        verbose_name_plural = "История перемещений"
+        ordering = ["-moved_at"]
+
+    def __str__(self):
+        return f"{self.animal} → {self.to_group} ({self.moved_at:%d.%m.%Y})"
+
+    def save(self, *args, **kwargs):
+        if self.pk and AnimalGroupHistory.objects.filter(pk=self.pk).exists():
+            raise ValueError("AnimalGroupHistory is immutable.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("AnimalGroupHistory is immutable.")
+
+
+class Attachment(models.Model):
+    """
+    Вложения с явными nullable FK + CheckConstraint (§3.2).
+    Текущая схема (Фазы 0–3): ровно один FK не NULL.
+    При 6+ типах → миграция на AttachmentBinding (Фаза 4+).
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    animal = models.ForeignKey(
+        Animal,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="attachments",
+        verbose_name="Животное",
+    )
+    vet_action = models.ForeignKey(
+        "veterinary.VeterinaryAction",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="attachments",
+        verbose_name="Вет. действие",
+    )
+    weighing = models.ForeignKey(
+        "events.WeighingRecord",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="attachments",
+        verbose_name="Взвешивание",
+    )
+    file = models.FileField("Файл", upload_to="attachments/%Y/%m/")
+    description = models.CharField("Описание", max_length=255, blank=True)
+    uploaded_by = models.ForeignKey(
+        "accounts.User",
+        null=True,
+        on_delete=models.SET_NULL,
+        verbose_name="Загрузил",
+    )
+    tenant = models.ForeignKey(
+        "accounts.Tenant",
+        on_delete=models.PROTECT,
+        related_name="attachments",
+        verbose_name="Хозяйство",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Вложение"
+        verbose_name_plural = "Вложения"
+        ordering = ["-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                check=(
+                    models.Q(animal__isnull=False, vet_action__isnull=True, weighing__isnull=True)
+                    | models.Q(animal__isnull=True, vet_action__isnull=False, weighing__isnull=True)
+                    | models.Q(animal__isnull=True, vet_action__isnull=True, weighing__isnull=False)
+                ),
+                name="attachment_exactly_one_fk",
+            ),
+        ]
+
+    def __str__(self):
+        return self.description or self.file.name
+
+
+class BaseEvent(models.Model):
+    """
+    Абстрактная модель для всех событий (§4.2).
+    Immutable + correction policy.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    animal = models.ForeignKey(
+        "core.Animal",
+        on_delete=models.PROTECT,
+        verbose_name="Животное",
+    )
+    event_date = models.DateField("Дата события")
+    recorded_by = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="%(app_label)s_%(class)s_recorded",
+        verbose_name="Записал",
+    )
+    comment = models.TextField("Комментарий", blank=True)
+    tenant = models.ForeignKey(
+        "accounts.Tenant",
+        on_delete=models.PROTECT,
+        verbose_name="Хозяйство",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    # --- Correction policy ---
+    correction_of = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="corrections",
+        verbose_name="Коррекция к",
+    )
+    cancels = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="cancelled_by",
+        verbose_name="Отменяет",
+    )
+    superseded_by = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="supersedes",
+        verbose_name="Заменено на",
+    )
+    is_effective = models.BooleanField(
+        "Актуальное",
+        default=True,
+        db_index=True,
+        help_text="Денормализованный флаг: True если событие действующее.",
+    )
+    reason_code = models.CharField("Код причины коррекции", max_length=50, blank=True)
+    correction_note = models.TextField("Примечание к коррекции", blank=True)
+    corrected_by = models.ForeignKey(
+        "accounts.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="%(app_label)s_%(class)s_corrections_made",
+        verbose_name="Кто исправил",
+    )
+    corrected_at = models.DateTimeField("Когда исправлено", null=True, blank=True)
+
+    class Meta:
+        abstract = True
+        ordering = ["-event_date", "-created_at"]

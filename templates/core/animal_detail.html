@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}{{ animal }} — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <div>
+    <a href="{% url 'animal_list' %}" class="text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> Животные</a>
+    <h4 class="mb-0 mt-1">{{ animal.name|default:animal.inventory_number }}</h4>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'animal_edit' animal.pk %}" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Редактировать</a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <!-- Main info -->
+  <div class="col-md-8">
+    <div class="card p-4 mb-3">
+      <h6 class="mb-3">Основные данные</h6>
+      <div class="row g-3">
+        <div class="col-sm-6">
+          <small class="text-muted">Инвентарный номер</small>
+          <div class="fw-bold">{{ animal.inventory_number }}</div>
+        </div>
+        <div class="col-sm-6">
+          <small class="text-muted">Кличка</small>
+          <div>{{ animal.name|default:"—" }}</div>
+        </div>
+        <div class="col-sm-6">
+          <small class="text-muted">Вид</small>
+          <div>{{ animal.species.name }}</div>
+        </div>
+        <div class="col-sm-6">
+          <small class="text-muted">Порода</small>
+          <div>{{ animal.breed.name }}</div>
+        </div>
+        <div class="col-sm-6">
+          <small class="text-muted">Пол</small>
+          <div>{{ animal.get_sex_display }}</div>
+        </div>
+        <div class="col-sm-6">
+          <small class="text-muted">Дата рождения</small>
+          <div>{{ animal.date_of_birth|date:"d.m.Y" }}</div>
+        </div>
+        <div class="col-sm-6">
+          <small class="text-muted">Статус</small>
+          <div>
+            {% if animal.status == "active" %}
+            <span class="badge bg-success">Активен</span>
+            {% elif animal.status == "quarantine" %}
+            <span class="badge bg-warning text-dark">Карантин</span>
+            {% elif animal.status == "sick" %}
+            <span class="badge bg-danger">Болен</span>
+            {% elif animal.status == "culled" %}
+            <span class="badge bg-secondary">Выбракован</span>
+            {% else %}
+            <span class="badge bg-dark">{{ animal.get_status_display }}</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <small class="text-muted">RFID</small>
+          <div>{{ animal.rfid_tag|default:"—" }}</div>
+        </div>
+        <div class="col-sm-6">
+          <small class="text-muted">Текущая группа</small>
+          <div>{{ animal.current_group.name|default:"Не назначена" }}</div>
+        </div>
+        <div class="col-sm-6">
+          <small class="text-muted">Последний вес</small>
+          <div>{% if animal.last_weight %}{{ animal.last_weight }} кг{% else %}—{% endif %}</div>
+        </div>
+        <div class="col-sm-6">
+          <small class="text-muted">Мать</small>
+          <div>{% if animal.mother %}<a href="{% url 'animal_detail' animal.mother_id %}">{{ animal.mother }}</a>{% else %}—{% endif %}</div>
+        </div>
+        <div class="col-sm-6">
+          <small class="text-muted">Отец</small>
+          <div>{% if animal.father %}<a href="{% url 'animal_detail' animal.father_id %}">{{ animal.father }}</a>{% else %}—{% endif %}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Weighings -->
+    <div class="card p-4 mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="mb-0"><i class="bi bi-speedometer"></i> Взвешивания</h6>
+        <a href="{% url 'weighing_create' %}?animal={{ animal.pk }}" class="btn btn-sm btn-outline-primary">+ Взвесить</a>
+      </div>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Дата</th><th>Вес</th><th>Записал</th><th>Коммент.</th></tr></thead>
+        <tbody>
+        {% for w in weighings %}
+        <tr{% if not w.is_effective %} class="text-decoration-line-through text-muted"{% endif %}>
+          <td>{{ w.event_date|date:"d.m.Y" }}</td>
+          <td>{{ w.weight }} кг</td>
+          <td>{{ w.recorded_by|default:"—" }}</td>
+          <td>{{ w.comment|truncatewords:5 }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="text-muted text-center">Нет записей</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Transfers -->
+    <div class="card p-4 mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="mb-0"><i class="bi bi-arrow-left-right"></i> Перемещения</h6>
+        <a href="{% url 'transfer_create' %}?animal={{ animal.pk }}" class="btn btn-sm btn-outline-primary">+ Переместить</a>
+      </div>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Дата</th><th>Из группы</th><th>В группу</th><th>Записал</th></tr></thead>
+        <tbody>
+        {% for t in transfers %}
+        <tr>
+          <td>{{ t.event_date|date:"d.m.Y" }}</td>
+          <td>{{ t.from_group.name|default:"—" }}</td>
+          <td>{{ t.to_group.name }}</td>
+          <td>{{ t.recorded_by|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4" class="text-muted text-center">Нет записей</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="col-md-4">
+    {% if animal.photo %}
+    <div class="card mb-3 overflow-hidden">
+      <img src="{{ animal.photo.url }}" alt="{{ animal }}" class="img-fluid">
+    </div>
+    {% endif %}
+
+    <div class="card p-3 mb-3">
+      <small class="text-muted">Создано</small>
+      <div>{{ animal.created_at|date:"d.m.Y H:i" }}</div>
+      <small class="text-muted mt-2">Обновлено</small>
+      <div>{{ animal.updated_at|date:"d.m.Y H:i" }}</div>
+    </div>
+
+    {% if animal.custom_fields %}
+    <div class="card p-3 mb-3">
+      <h6 class="mb-2">Пользовательские поля</h6>
+      {% for key, value in animal.custom_fields.items %}
+      <div class="mb-1"><small class="text-muted">{{ key }}</small>: {{ value }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

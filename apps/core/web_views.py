@@ -1,0 +1,566 @@
+"""
+Web views для Bootstrap UI (Phase 1).
+Серверный рендеринг — не DRF, а обычные Django views.
+"""
+
+import csv
+import io
+from datetime import date
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db.models import Count, Q
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+
+from apps.accounts.services import log_action
+from apps.events.models import TransferRecord, WeighingRecord
+
+from .forms import AnimalForm, BreedForm, HousingGroupForm
+from .models import Animal, Breed, HousingGroup, Location, Species
+from .services import update_animal_weight
+
+
+# ---------------------------------------------------------------------------
+# Dashboard
+# ---------------------------------------------------------------------------
+
+@login_required
+def dashboard(request):
+    tenant = request.user.tenant
+    if not tenant:
+        return render(request, "dashboard.html", {"stats": {}, "tenant": None})
+
+    animals = Animal.objects.filter(tenant=tenant)
+    today = date.today()
+    role = request.user.role
+
+    stats = {
+        "total_animals": animals.count(),
+        "active_animals": animals.filter(status="active").count(),
+        "groups_count": HousingGroup.objects.filter(tenant=tenant).count(),
+        "events_today": WeighingRecord.objects.filter(
+            tenant=tenant, event_date=today, is_effective=True,
+        ).count() + TransferRecord.objects.filter(
+            tenant=tenant, event_date=today, is_effective=True,
+        ).count(),
+    }
+
+    species_stats = (
+        animals.filter(status="active")
+        .values("species__name")
+        .annotate(count=Count("id"))
+        .order_by("-count")
+    )
+
+    context = {
+        "tenant": tenant,
+        "stats": stats,
+        "species_stats": species_stats,
+        "recent_events": [],
+        "user_role": role,
+    }
+
+    # --- Vet-specific data ---
+    if role in ("vet", "admin"):
+        from apps.veterinary.models import VetSchedule, VeterinaryAction
+
+        context["upcoming_schedules"] = (
+            VetSchedule.objects.filter(tenant=tenant, status__in=["planned", "overdue"])
+            .select_related("animal", "housing_group", "drug")
+            .order_by("scheduled_date")[:10]
+        )
+        context["quarantine_animals"] = animals.filter(
+            status__in=["quarantine", "sick"]
+        ).select_related("species", "current_group")[:10]
+        context["recent_vet_actions"] = (
+            VeterinaryAction.objects.filter(tenant=tenant, is_effective=True)
+            .select_related("animal", "drug", "recorded_by")
+            .order_by("-event_date")[:5]
+        )
+
+    # --- Zootech-specific data ---
+    if role in ("zootech", "admin"):
+        context["recent_weighings"] = (
+            WeighingRecord.objects.filter(tenant=tenant, is_effective=True)
+            .select_related("animal", "recorded_by")
+            .order_by("-event_date")[:10]
+        )
+        context["recent_transfers"] = (
+            TransferRecord.objects.filter(tenant=tenant, is_effective=True)
+            .select_related("animal", "from_group", "to_group")
+            .order_by("-event_date")[:5]
+        )
+
+    # --- Notifications for all ---
+    from apps.notifications.models import Notification
+
+    context["unread_notifications"] = (
+        Notification.objects.filter(user=request.user, is_read=False, tenant=tenant)
+        .order_by("-created_at")[:5]
+    )
+
+    return render(request, "dashboard.html", context)
+
+
+# ---------------------------------------------------------------------------
+# Animal CRUD
+# ---------------------------------------------------------------------------
+
+@login_required
+def animal_list(request):
+    tenant = request.user.tenant
+    if not tenant:
+        return render(request, "core/animal_list.html", {"animals": []})
+
+    qs = Animal.objects.filter(tenant=tenant).select_related("species", "breed", "current_group")
+
+    # Filters
+    species_id = request.GET.get("species")
+    if species_id:
+        qs = qs.filter(species_id=species_id)
+    status = request.GET.get("status")
+    if status:
+        qs = qs.filter(status=status)
+    group_id = request.GET.get("group")
+    if group_id:
+        qs = qs.filter(current_group_id=group_id)
+    q = request.GET.get("q")
+    if q:
+        qs = qs.filter(
+            Q(inventory_number__icontains=q) |
+            Q(name__icontains=q) |
+            Q(rfid_tag__icontains=q)
+        )
+
+    qs = qs.order_by("-created_at")
+
+    # Simple pagination
+    from django.core.paginator import Paginator
+    paginator = Paginator(qs, 50)
+    page_obj = paginator.get_page(request.GET.get("page"))
+
+    return render(request, "core/animal_list.html", {
+        "animals": page_obj,
+        "page_obj": page_obj,
+        "species_list": Species.objects.all(),
+        "groups_list": HousingGroup.objects.filter(tenant=tenant),
+    })
+
+
+@login_required
+def animal_detail(request, pk):
+    tenant = request.user.tenant
+    animal = get_object_or_404(
+        Animal.objects.select_related("species", "breed", "current_group", "mother", "father"),
+        pk=pk, tenant=tenant,
+    )
+
+    weighings = WeighingRecord.objects.filter(
+        animal=animal,
+    ).order_by("-event_date")[:20]
+
+    transfers = TransferRecord.objects.filter(
+        animal=animal, is_effective=True,
+    ).select_related("from_group", "to_group").order_by("-event_date")[:20]
+
+    return render(request, "core/animal_detail.html", {
+        "animal": animal,
+        "weighings": weighings,
+        "transfers": transfers,
+    })
+
+
+@login_required
+def animal_create(request):
+    tenant = request.user.tenant
+    if request.method == "POST":
+        form = AnimalForm(request.POST, request.FILES)
+        if form.is_valid():
+            animal = form.save(commit=False)
+            animal.tenant = tenant
+            animal.save()
+            log_action(
+                user=request.user, action="animal_created",
+                object_type="Animal", object_id=animal.id,
+                ip_address=request.META.get("REMOTE_ADDR"),
+            )
+            messages.success(request, f"Животное {animal} создано.")
+            return redirect("animal_detail", pk=animal.pk)
+    else:
+        form = AnimalForm()
+
+    return render(request, "core/animal_form.html", {
+        "form": form,
+        "species_list": Species.objects.all(),
+        "breeds_list": Breed.objects.select_related("species").all(),
+        "groups_list": HousingGroup.objects.filter(tenant=tenant) if tenant else [],
+    })
+
+
+@login_required
+def animal_edit(request, pk):
+    tenant = request.user.tenant
+    animal = get_object_or_404(Animal, pk=pk, tenant=tenant)
+
+    if request.method == "POST":
+        form = AnimalForm(request.POST, request.FILES, instance=animal)
+        if form.is_valid():
+            form.save()
+            log_action(
+                user=request.user, action="animal_updated",
+                object_type="Animal", object_id=animal.id,
+                ip_address=request.META.get("REMOTE_ADDR"),
+            )
+            messages.success(request, f"Животное {animal} обновлено.")
+            return redirect("animal_detail", pk=animal.pk)
+    else:
+        form = AnimalForm(instance=animal)
+
+    return render(request, "core/animal_form.html", {
+        "form": form,
+        "species_list": Species.objects.all(),
+        "breeds_list": Breed.objects.select_related("species").all(),
+        "groups_list": HousingGroup.objects.filter(tenant=tenant) if tenant else [],
+    })
+
+
+# ---------------------------------------------------------------------------
+# Groups
+# ---------------------------------------------------------------------------
+
+@login_required
+def group_list(request):
+    tenant = request.user.tenant
+    groups = (
+        HousingGroup.objects.filter(tenant=tenant)
+        .select_related("location", "species")
+        .annotate(animal_count=Count("animals"))
+    ) if tenant else []
+
+    return render(request, "core/group_list.html", {"groups": groups})
+
+
+@login_required
+def group_create(request):
+    tenant = request.user.tenant
+    if request.method == "POST":
+        form = HousingGroupForm(request.POST)
+        if form.is_valid():
+            group = form.save(commit=False)
+            group.tenant = tenant
+            group.save()
+            messages.success(request, f"Группа «{group.name}» создана.")
+            return redirect("group_list")
+    else:
+        form = HousingGroupForm()
+
+    return render(request, "core/group_form.html", {
+        "form": form,
+        "locations": Location.objects.filter(tenant=tenant) if tenant else [],
+        "species_list": Species.objects.all(),
+    })
+
+
+# ---------------------------------------------------------------------------
+# Breeds
+# ---------------------------------------------------------------------------
+
+@login_required
+def breed_list(request):
+    breeds = Breed.objects.select_related("species").annotate(
+        animal_count=Count("animals"),
+    ).order_by("species__name", "name")
+
+    return render(request, "core/breed_list.html", {"breeds": breeds})
+
+
+@login_required
+def breed_create(request):
+    if request.method == "POST":
+        form = BreedForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"Порода «{form.instance.name}» добавлена.")
+            return redirect("breed_list")
+    else:
+        form = BreedForm()
+
+    return render(request, "core/breed_form.html", {
+        "form": form,
+        "species_list": Species.objects.all(),
+    })
+
+
+# ---------------------------------------------------------------------------
+# Weighings (web)
+# ---------------------------------------------------------------------------
+
+@login_required
+def weighing_list(request):
+    tenant = request.user.tenant
+    weighings = (
+        WeighingRecord.objects.filter(tenant=tenant)
+        .select_related("animal", "recorded_by")
+        .order_by("-event_date")[:100]
+    ) if tenant else []
+
+    return render(request, "events/weighing_list.html", {"weighings": weighings})
+
+
+@login_required
+def weighing_create(request):
+    tenant = request.user.tenant
+
+    if request.method == "POST":
+        from apps.events.forms import WeighingForm
+        form = WeighingForm(request.POST)
+        if form.is_valid():
+            w = form.save(commit=False)
+            w.tenant = tenant
+            w.recorded_by = request.user
+            w.save()
+            update_animal_weight(w.animal, w.weight)
+            messages.success(request, f"Взвешивание записано: {w.animal} — {w.weight} кг")
+            return redirect("weighing_list")
+    else:
+        from apps.events.forms import WeighingForm
+        form = WeighingForm()
+
+    return render(request, "events/weighing_form.html", {
+        "form": form,
+        "animals": Animal.objects.filter(tenant=tenant, status="active").select_related("species") if tenant else [],
+        "selected_animal": request.GET.get("animal", ""),
+        "today": date.today().isoformat(),
+    })
+
+
+# ---------------------------------------------------------------------------
+# Transfers (web)
+# ---------------------------------------------------------------------------
+
+@login_required
+def transfer_list(request):
+    tenant = request.user.tenant
+    transfers = (
+        TransferRecord.objects.filter(tenant=tenant, is_effective=True)
+        .select_related("animal", "from_group", "to_group", "recorded_by")
+        .order_by("-event_date")[:100]
+    ) if tenant else []
+
+    return render(request, "events/transfer_list.html", {"transfers": transfers})
+
+
+@login_required
+def transfer_create(request):
+    tenant = request.user.tenant
+
+    if request.method == "POST":
+        from apps.events.forms import TransferForm
+        form = TransferForm(request.POST)
+        if form.is_valid():
+            t = form.save(commit=False)
+            t.tenant = tenant
+            t.recorded_by = request.user
+            t.from_group = t.animal.current_group
+            t.save()
+            # Update animal's current_group
+            t.animal.current_group = t.to_group
+            t.animal.save(update_fields=["current_group", "updated_at"])
+            messages.success(request, f"Перемещение записано: {t.animal} → {t.to_group}")
+            return redirect("transfer_list")
+    else:
+        from apps.events.forms import TransferForm
+        form = TransferForm()
+
+    return render(request, "events/transfer_form.html", {
+        "form": form,
+        "animals": Animal.objects.filter(tenant=tenant, status="active").select_related("species") if tenant else [],
+        "groups": HousingGroup.objects.filter(tenant=tenant) if tenant else [],
+        "selected_animal": request.GET.get("animal", ""),
+        "today": date.today().isoformat(),
+    })
+
+
+# ---------------------------------------------------------------------------
+# Import Excel
+# ---------------------------------------------------------------------------
+
+@login_required
+def import_animals(request):
+    result = None
+    if request.method == "POST" and request.FILES.get("file"):
+        result = _process_import(request.FILES["file"], request.user)
+
+    return render(request, "core/import.html", {"result": result})
+
+
+def _process_import(file, user):
+    """Импорт животных из Excel (openpyxl)."""
+    try:
+        import openpyxl
+    except ImportError:
+        return {"status": "danger", "message": "openpyxl не установлен.", "errors": []}
+
+    tenant = user.tenant
+    if not tenant:
+        return {"status": "danger", "message": "Нет привязки к хозяйству.", "errors": []}
+
+    try:
+        wb = openpyxl.load_workbook(file, read_only=True)
+        ws = wb.active
+    except Exception as e:
+        return {"status": "danger", "message": f"Не удалось открыть файл: {e}", "errors": []}
+
+    rows = list(ws.iter_rows(min_row=2, values_only=True))
+    if not rows:
+        return {"status": "warning", "message": "Файл пуст.", "errors": []}
+
+    # Cache species/breeds
+    species_map = {s.code: s for s in Species.objects.all()}
+    breed_cache = {}
+
+    created = 0
+    errors = []
+
+    for i, row in enumerate(rows, start=2):
+        if len(row) < 6:
+            errors.append({"row": i, "error": "Недостаточно колонок"})
+            continue
+
+        inv_num, name, species_code, breed_name, sex, dob = row[:6]
+        rfid_tag = row[6] if len(row) > 6 else ""
+
+        if not inv_num or not species_code or not sex or not dob:
+            errors.append({"row": i, "error": "Пустые обязательные поля"})
+            continue
+
+        species = species_map.get(str(species_code).strip())
+        if not species:
+            errors.append({"row": i, "error": f"Вид «{species_code}» не найден"})
+            continue
+
+        if sex not in ("male", "female"):
+            errors.append({"row": i, "error": f"Пол «{sex}» — ожидается male/female"})
+            continue
+
+        # Get or create breed
+        breed_key = (species.id, str(breed_name).strip())
+        if breed_key not in breed_cache:
+            breed, _ = Breed.objects.get_or_create(
+                species=species, name=str(breed_name).strip(),
+            )
+            breed_cache[breed_key] = breed
+        breed = breed_cache[breed_key]
+
+        # Parse date
+        from datetime import date as dt_date, datetime
+        if isinstance(dob, datetime):
+            dob = dob.date()
+        elif isinstance(dob, str):
+            try:
+                dob = datetime.strptime(dob.strip(), "%Y-%m-%d").date()
+            except ValueError:
+                errors.append({"row": i, "error": f"Дата «{dob}» — ожидается YYYY-MM-DD"})
+                continue
+
+        inv_num = str(inv_num).strip()
+
+        if Animal.objects.filter(tenant=tenant, inventory_number=inv_num).exists():
+            errors.append({"row": i, "error": f"Номер «{inv_num}» уже существует"})
+            continue
+
+        Animal.objects.create(
+            inventory_number=inv_num,
+            name=str(name or "").strip(),
+            species=species,
+            breed=breed,
+            sex=sex,
+            date_of_birth=dob,
+            rfid_tag=str(rfid_tag or "").strip(),
+            tenant=tenant,
+        )
+        created += 1
+
+    status = "success" if not errors else ("warning" if created else "danger")
+    return {
+        "status": status,
+        "message": f"Импортировано: {created}. Ошибок: {len(errors)}.",
+        "errors": errors[:20],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Export
+# ---------------------------------------------------------------------------
+
+@login_required
+def export_animals(request):
+    return render(request, "core/export.html", {
+        "species_list": Species.objects.all(),
+    })
+
+
+@login_required
+def export_animals_file(request):
+    """Экспорт в CSV или XLSX."""
+    tenant = request.user.tenant
+    if not tenant:
+        return HttpResponse("Нет хозяйства", status=400)
+
+    fmt = request.GET.get("format", "xlsx")
+    qs = Animal.objects.filter(tenant=tenant).select_related("species", "breed", "current_group")
+
+    species_code = request.GET.get("species")
+    if species_code:
+        qs = qs.filter(species__code=species_code)
+    status_filter = request.GET.get("status")
+    if status_filter:
+        qs = qs.filter(status=status_filter)
+
+    headers = [
+        "inventory_number", "name", "species", "breed", "sex",
+        "date_of_birth", "status", "group", "last_weight", "rfid_tag",
+    ]
+
+    rows = []
+    for a in qs:
+        rows.append([
+            a.inventory_number, a.name, a.species.name, a.breed.name,
+            a.sex, str(a.date_of_birth), a.status,
+            a.current_group.name if a.current_group else "",
+            str(a.last_weight or ""), a.rfid_tag,
+        ])
+
+    if fmt == "csv":
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="animals.csv"'
+        response.write("\ufeff")  # BOM for Excel
+        writer = csv.writer(response)
+        writer.writerow(headers)
+        writer.writerows(rows)
+        return response
+
+    # XLSX
+    try:
+        import openpyxl
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.title = "Животные"
+        ws.append(headers)
+        for row in rows:
+            ws.append(row)
+        # Style header
+        from openpyxl.styles import Font
+        for cell in ws[1]:
+            cell.font = Font(bold=True)
+
+        response = HttpResponse(
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        response["Content-Disposition"] = 'attachment; filename="animals.xlsx"'
+        wb.save(response)
+        return response
+    except ImportError:
+        # Fallback to CSV
+        return redirect(f"{request.path}?format=csv&{request.GET.urlencode()}")

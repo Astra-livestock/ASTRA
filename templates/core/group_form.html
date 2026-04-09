@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{% if form.instance.pk %}Редактировать группу{% else %}Новая группа{% endif %} — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <div>
+    <a href="{% url 'group_list' %}" class="text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> Группы</a>
+    <h4 class="mb-0 mt-1">{% if form.instance.pk %}Редактировать: {{ form.instance }}{% else %}Новая группа{% endif %}</h4>
+  </div>
+</div>
+
+<div class="card p-4" style="max-width: 600px;">
+  <form method="post">
+    {% csrf_token %}
+    {% if form.errors %}
+    <div class="alert alert-danger">
+      <ul class="mb-0">{% for field, errors in form.errors.items %}{% for e in errors %}<li>{{ field }}: {{ e }}</li>{% endfor %}{% endfor %}</ul>
+    </div>
+    {% endif %}
+    <div class="row g-3">
+      <div class="col-12">
+        <label class="form-label">Название *</label>
+        <input type="text" name="name" class="form-control" value="{{ form.name.value|default:'' }}" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Локация *</label>
+        <select name="location" class="form-select" required>
+          <option value="">—</option>
+          {% for loc in locations %}
+          <option value="{{ loc.id }}" {% if form.location.value == loc.id|slugify or form.location.value == loc.id %}selected{% endif %}>{{ loc.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Вид *</label>
+        <select name="species" class="form-select" required>
+          <option value="">—</option>
+          {% for s in species_list %}
+          <option value="{{ s.id }}" {% if form.species.value == s.id|slugify or form.species.value == s.id %}selected{% endif %}>{{ s.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Вместимость</label>
+        <input type="number" name="capacity" class="form-control" value="{{ form.capacity.value|default:'' }}" min="0">
+      </div>
+    </div>
+    <div class="mt-4 d-flex gap-2">
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Сохранить</button>
+      <a href="{% url 'group_list' %}" class="btn btn-outline-secondary">Отмена</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

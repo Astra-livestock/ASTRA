@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Новое вет. действие — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h4 class="mb-0">Новое ветеринарное действие</h4>
+</div>
+
+<div class="card p-4" style="max-width: 700px;">
+  <form method="post">
+    {% csrf_token %}
+
+    <div class="mb-3">
+      <label class="form-label">Животное *</label>
+      <select name="animal" class="form-select" required>
+        <option value="">— выберите —</option>
+        {% for a in animals %}
+        <option value="{{ a.id }}">{{ a.inventory_number }} — {{ a.name|default:a.species.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="row mb-3">
+      <div class="col-md-6">
+        <label class="form-label">Дата *</label>
+        <input type="date" name="event_date" class="form-control" value="{{ today }}" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Тип действия *</label>
+        <select name="action_type" class="form-select" required>
+          {% for val, label in action_types %}
+          <option value="{{ val }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="row mb-3">
+      <div class="col-md-6">
+        <label class="form-label">Препарат</label>
+        <select name="drug" class="form-select">
+          <option value="">— без препарата —</option>
+          {% for d in drugs %}
+          <option value="{{ d.id }}">{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Дозировка</label>
+        <input type="text" name="dose" class="form-control" placeholder="напр. 2 мл в/м">
+      </div>
+    </div>
+
+    <div class="row mb-3">
+      <div class="col-md-6">
+        <label class="form-label">Температура тела</label>
+        <input type="number" name="body_temperature" class="form-control" step="0.1" placeholder="38.5">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Дата след. процедуры</label>
+        <input type="date" name="next_scheduled_date" class="form-control">
+      </div>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Диагноз</label>
+      <textarea name="diagnosis" class="form-control" rows="2"></textarea>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Результат / заключение</label>
+      <textarea name="result" class="form-control" rows="2"></textarea>
+    </div>
+
+    <div class="mb-3">
+      <label class="form-label">Комментарий</label>
+      <textarea name="comment" class="form-control" rows="2"></textarea>
+    </div>
+
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Сохранить</button>
+      <a href="{% url 'vet_action_list' %}" class="btn btn-outline-secondary">Отмена</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

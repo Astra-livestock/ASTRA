@@ -1,0 +1,174 @@
+"""Web views для ветеринарии (Phase 2)."""
+
+from datetime import date
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect, render
+
+from apps.accounts.services import log_action
+from apps.core.models import Animal, HousingGroup
+
+from .forms import VetDrugForm, VeterinaryActionForm, VetScheduleForm
+from .models import VetDrug, VeterinaryAction, VetSchedule
+
+
+@login_required
+def vet_action_list(request):
+    tenant = request.user.tenant
+    qs = (
+        VeterinaryAction.objects.filter(tenant=tenant, is_effective=True)
+        .select_related("animal", "drug", "recorded_by")
+        .order_by("-event_date")
+    ) if tenant else VeterinaryAction.objects.none()
+
+    action_type = request.GET.get("action_type")
+    if action_type:
+        qs = qs.filter(action_type=action_type)
+
+    animal_id = request.GET.get("animal")
+    if animal_id:
+        qs = qs.filter(animal_id=animal_id)
+
+    from django.core.paginator import Paginator
+    paginator = Paginator(qs, 50)
+    page_obj = paginator.get_page(request.GET.get("page"))
+
+    return render(request, "veterinary/action_list.html", {
+        "actions": page_obj,
+        "page_obj": page_obj,
+        "action_types": VeterinaryAction.ActionType.choices,
+    })
+
+
+@login_required
+def vet_action_create(request):
+    tenant = request.user.tenant
+
+    if request.method == "POST":
+        form = VeterinaryActionForm(request.POST)
+        if form.is_valid():
+            action = form.save(commit=False)
+            action.tenant = tenant
+            action.recorded_by = request.user
+            action.save()
+            log_action(
+                user=request.user, action="vet_action_created",
+                object_type="VeterinaryAction", object_id=action.id,
+                ip_address=request.META.get("REMOTE_ADDR"),
+            )
+            messages.success(request, f"Ветеринарное действие записано: {action}")
+            return redirect("vet_action_list")
+    else:
+        form = VeterinaryActionForm()
+
+    return render(request, "veterinary/action_form.html", {
+        "form": form,
+        "animals": Animal.objects.filter(tenant=tenant, status="active").select_related("species") if tenant else [],
+        "drugs": VetDrug.objects.filter(tenant=tenant, is_active=True) if tenant else [],
+        "action_types": VeterinaryAction.ActionType.choices,
+        "today": date.today().isoformat(),
+    })
+
+
+@login_required
+def vet_action_detail(request, pk):
+    tenant = request.user.tenant
+    action = get_object_or_404(
+        VeterinaryAction.objects.select_related(
+            "animal", "drug", "recorded_by", "corrected_by",
+            "correction_of", "superseded_by",
+        ),
+        pk=pk, tenant=tenant,
+    )
+    corrections = VeterinaryAction.objects.filter(correction_of=action).order_by("created_at")
+
+    # Build full correction chain: original -> correction1 -> correction2 -> ...
+    chain = []
+    if action.correction_of:
+        original = action.correction_of
+        chain.append(original)
+        chain.extend(
+            VeterinaryAction.objects.filter(correction_of=original)
+            .order_by("created_at")
+        )
+    elif corrections.exists():
+        chain.append(action)
+        chain.extend(corrections)
+
+    return render(request, "veterinary/action_detail.html", {
+        "action": action,
+        "corrections": corrections,
+        "correction_chain": chain,
+    })
+
+
+@login_required
+def drug_list(request):
+    tenant = request.user.tenant
+    drugs = VetDrug.objects.filter(tenant=tenant) if tenant else VetDrug.objects.none()
+
+    return render(request, "veterinary/drug_list.html", {"drugs": drugs})
+
+
+@login_required
+def drug_create(request):
+    tenant = request.user.tenant
+
+    if request.method == "POST":
+        form = VetDrugForm(request.POST)
+        if form.is_valid():
+            drug = form.save(commit=False)
+            drug.tenant = tenant
+            drug.save()
+            messages.success(request, f"Препарат «{drug.name}» добавлен.")
+            return redirect("drug_list")
+    else:
+        form = VetDrugForm()
+
+    return render(request, "veterinary/drug_form.html", {"form": form})
+
+
+@login_required
+def schedule_list(request):
+    tenant = request.user.tenant
+    qs = (
+        VetSchedule.objects.filter(tenant=tenant)
+        .select_related("animal", "housing_group", "drug")
+        .order_by("scheduled_date")
+    ) if tenant else VetSchedule.objects.none()
+
+    status = request.GET.get("status")
+    if status:
+        qs = qs.filter(status=status)
+
+    return render(request, "veterinary/schedule_list.html", {
+        "schedules": qs,
+        "statuses": VetSchedule.Status.choices,
+    })
+
+
+@login_required
+def schedule_create(request):
+    tenant = request.user.tenant
+
+    if request.method == "POST":
+        form = VetScheduleForm(request.POST)
+        if form.is_valid():
+            sched = form.save(commit=False)
+            sched.tenant = tenant
+            sched.created_by = request.user
+            sched.save()
+            messages.success(request, f"Плановое мероприятие создано: {sched}")
+            return redirect("schedule_list")
+    else:
+        form = VetScheduleForm()
+
+    return render(request, "veterinary/schedule_form.html", {
+        "form": form,
+        "animals": Animal.objects.filter(tenant=tenant, status="active").select_related("species") if tenant else [],
+        "groups": HousingGroup.objects.filter(tenant=tenant) if tenant else [],
+        "drugs": VetDrug.objects.filter(tenant=tenant, is_active=True) if tenant else [],
+        "action_types": VeterinaryAction.ActionType.choices,
+        "today": date.today().isoformat(),
+    })

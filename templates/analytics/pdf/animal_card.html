@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Карточка животного — {{ animal.inventory_number }}</title>
+  <style>
+    body { font-family: 'DejaVu Sans', sans-serif; font-size: 12px; color: #333; margin: 20mm; }
+    h1 { font-size: 18px; color: #1a2332; border-bottom: 2px solid #4eadea; padding-bottom: 5px; }
+    h2 { font-size: 14px; color: #1a2332; margin-top: 20px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { border: 1px solid #ddd; padding: 5px 8px; text-align: left; }
+    th { background: #f0f2f5; font-weight: 600; }
+    .label { color: #6c757d; font-weight: 600; width: 180px; }
+    .header { display: flex; justify-content: space-between; align-items: center; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; color: #fff; }
+    .badge-active { background: #198754; }
+    .badge-culled { background: #dc3545; }
+    .footer { margin-top: 30px; font-size: 10px; color: #999; text-align: center; border-top: 1px solid #ddd; padding-top: 10px; }
+  </style>
+</head>
+<body>
+  <h1>Карточка животного: {{ animal.inventory_number }}</h1>
+
+  <table>
+    <tr><td class="label">Инвентарный номер</td><td>{{ animal.inventory_number }}</td></tr>
+    <tr><td class="label">Кличка</td><td>{{ animal.name|default:"—" }}</td></tr>
+    <tr><td class="label">Вид</td><td>{{ animal.species.name }}</td></tr>
+    <tr><td class="label">Порода</td><td>{{ animal.breed.name }}</td></tr>
+    <tr><td class="label">Пол</td><td>{{ animal.get_sex_display }}</td></tr>
+    <tr><td class="label">Дата рождения</td><td>{{ animal.date_of_birth|date:"d.m.Y" }}</td></tr>
+    <tr><td class="label">Статус</td><td>{{ animal.get_status_display }}</td></tr>
+    <tr><td class="label">Группа</td><td>{{ animal.current_group|default:"—" }}</td></tr>
+    <tr><td class="label">Последний вес</td><td>{% if animal.last_weight %}{{ animal.last_weight }} кг{% else %}—{% endif %}</td></tr>
+    <tr><td class="label">RFID</td><td>{{ animal.rfid_tag|default:"—" }}</td></tr>
+  </table>
+
+  {% if weighings %}
+  <h2>Взвешивания (последние 10)</h2>
+  <table>
+    <thead><tr><th>Дата</th><th>Вес, кг</th></tr></thead>
+    <tbody>
+    {% for w in weighings %}
+    <tr><td>{{ w.event_date|date:"d.m.Y" }}</td><td>{{ w.weight }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% if vet_actions %}
+  <h2>Ветеринарные действия (последние 10)</h2>
+  <table>
+    <thead><tr><th>Дата</th><th>Тип</th><th>Препарат</th><th>Диагноз</th></tr></thead>
+    <tbody>
+    {% for a in vet_actions %}
+    <tr>
+      <td>{{ a.event_date|date:"d.m.Y" }}</td>
+      <td>{{ a.get_action_type_display }}</td>
+      <td>{{ a.drug.name|default:"—" }}</td>
+      <td>{{ a.diagnosis|truncatewords:10|default:"—" }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  {% if transfers %}
+  <h2>Перемещения (последние 10)</h2>
+  <table>
+    <thead><tr><th>Дата</th><th>Из группы</th><th>В группу</th></tr></thead>
+    <tbody>
+    {% for t in transfers %}
+    <tr><td>{{ t.event_date|date:"d.m.Y" }}</td><td>{{ t.from_group|default:"—" }}</td><td>{{ t.to_group }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <div class="footer">
+    АСТРА — сгенерировано автоматически
+  </div>
+</body>
+</html>

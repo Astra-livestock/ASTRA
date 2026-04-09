@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Уведомления — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h4 class="mb-0"><i class="bi bi-bell"></i> Уведомления {% if unread_count %}<span class="badge bg-danger">{{ unread_count }}</span>{% endif %}</h4>
+  {% if unread_count %}
+  <a href="{% url 'notification_mark_all_read' %}" class="btn btn-outline-secondary btn-sm">Прочитать все</a>
+  {% endif %}
+</div>
+
+<div class="card">
+  {% for n in notifications %}
+  <div class="d-flex align-items-start p-3 border-bottom {% if not n.is_read %}bg-light{% endif %}">
+    <div class="me-3 mt-1">
+      {% if n.notification_type == "vet_schedule" %}<i class="bi bi-calendar-check text-primary fs-5"></i>
+      {% elif n.notification_type == "vet_overdue" %}<i class="bi bi-exclamation-triangle text-danger fs-5"></i>
+      {% elif n.notification_type == "integration_error" %}<i class="bi bi-cloud-slash text-warning fs-5"></i>
+      {% elif n.notification_type == "weight_alert" %}<i class="bi bi-speedometer text-info fs-5"></i>
+      {% else %}<i class="bi bi-info-circle text-secondary fs-5"></i>{% endif %}
+    </div>
+    <div class="flex-grow-1">
+      <div class="d-flex justify-content-between">
+        <strong {% if not n.is_read %}class="text-dark"{% else %}class="text-muted"{% endif %}>{{ n.title }}</strong>
+        <small class="text-muted">{{ n.created_at|timesince }} назад</small>
+      </div>
+      <p class="mb-1 text-muted small">{{ n.message }}</p>
+      {% if not n.is_read %}
+      <a href="{% url 'notification_mark_read' n.pk %}" class="btn btn-outline-secondary btn-sm py-0 px-2">Прочитано</a>
+      {% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="p-4 text-center text-muted">
+    <i class="bi bi-bell-slash fs-1 d-block mb-2"></i>
+    Нет уведомлений
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

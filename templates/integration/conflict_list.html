@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Конфликты синхронизации — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h4 class="mb-0"><i class="bi bi-exclamation-diamond"></i> Конфликты синхронизации</h4>
+  <div class="d-flex gap-2">
+    <a href="?status=pending" class="btn btn-sm {% if current_status == 'pending' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+      Ожидают
+    </a>
+    <a href="?status=resolved" class="btn btn-sm {% if current_status == 'resolved' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+      Разрешённые
+    </a>
+    <a href="?status=all" class="btn btn-sm {% if current_status == 'all' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+      Все
+    </a>
+  </div>
+</div>
+
+{% if conflicts %}
+<div class="row g-3">
+  {% for c in conflicts %}
+  <div class="col-12">
+    <div class="card p-3">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-2">
+            {% if c.resolved_at %}
+              <span class="badge" style="background: var(--clr-green);">Разрешён</span>
+            {% elif c.requires_operator %}
+              <span class="badge bg-danger">Требует оператора</span>
+            {% else %}
+              <span class="badge" style="background: var(--clr-ochre);">Ожидает</span>
+            {% endif %}
+            <strong>{{ c.entity_type }}</strong>
+            <span class="text-muted">/ поле: <code>{{ c.field }}</code></span>
+          </div>
+
+          <div class="row g-3 mb-2">
+            <div class="col-md-5">
+              <div class="p-2 rounded" style="background: rgba(47,107,59,.08); border: 1px solid rgba(47,107,59,.2);">
+                <small class="text-muted d-block mb-1"><i class="bi bi-database"></i> Локальное значение</small>
+                <strong style="color: var(--clr-green-text);">{{ c.local_value }}</strong>
+              </div>
+            </div>
+            <div class="col-md-2 d-flex align-items-center justify-content-center">
+              <i class="bi bi-arrow-left-right" style="font-size: 1.5rem; color: var(--clr-ochre);"></i>
+            </div>
+            <div class="col-md-5">
+              <div class="p-2 rounded" style="background: rgba(184,132,58,.08); border: 1px solid rgba(184,132,58,.2);">
+                <small class="text-muted d-block mb-1"><i class="bi bi-cloud"></i> Удалённое значение</small>
+                <strong style="color: var(--clr-ochre);">{{ c.remote_value }}</strong>
+              </div>
+            </div>
+          </div>
+
+          <small class="text-muted">
+            ID сущности: <code>{{ c.entity_id|truncatechars:12 }}</code>
+            &middot; Создан: {{ c.created_at|date:"d.m.Y H:i" }}
+            {% if c.resolved_at %}
+              &middot; Разрешён: {{ c.resolved_at|date:"d.m.Y H:i" }}
+              ({{ c.resolved_by|default:"авто" }}, {{ c.get_resolution_display }})
+            {% endif %}
+          </small>
+        </div>
+
+        {% if not c.resolved_at %}
+        <div class="d-flex flex-column gap-1 ms-3" style="min-width: 160px;">
+          <form method="post" action="{% url 'conflict_resolve' c.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="resolution" value="local">
+            <button type="submit" class="btn btn-sm btn-outline-primary w-100 mb-1">
+              <i class="bi bi-database"></i> Локальная
+            </button>
+          </form>
+          <form method="post" action="{% url 'conflict_resolve' c.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="resolution" value="remote">
+            <button type="submit" class="btn btn-sm btn-outline-secondary w-100 mb-1">
+              <i class="bi bi-cloud"></i> Удалённая
+            </button>
+          </form>
+          <form method="post" action="{% url 'conflict_resolve' c.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="resolution" value="manual">
+            <button type="submit" class="btn btn-sm btn-outline-secondary w-100">
+              <i class="bi bi-pencil"></i> Вручную
+            </button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card p-4 text-center text-muted">
+  <i class="bi bi-check-circle" style="font-size: 2rem; color: var(--clr-green);"></i>
+  <p class="mt-2 mb-0">
+    {% if current_status == 'pending' %}
+      Нет ожидающих конфликтов. Все синхронизации в порядке.
+    {% elif current_status == 'resolved' %}
+      Нет разрешённых конфликтов.
+    {% else %}
+      Конфликтов нет.
+    {% endif %}
+  </p>
+</div>
+{% endif %}
+{% endblock %}

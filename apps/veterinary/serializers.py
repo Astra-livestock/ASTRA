@@ -1,0 +1,60 @@
+from rest_framework import serializers
+
+from .models import VetDrug, VeterinaryAction, VetSchedule
+
+
+class VetDrugSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = VetDrug
+        fields = [
+            "id", "name", "active_ingredient", "manufacturer",
+            "withdrawal_period_meat_days", "withdrawal_period_milk_days",
+            "storage_conditions", "is_active", "created_at",
+        ]
+        read_only_fields = ["id", "created_at"]
+
+    def validate_name(self, value):
+        tenant = self.context["request"].user.tenant
+        qs = VetDrug.objects.filter(tenant=tenant, name=value)
+        if self.instance:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError("Препарат с таким названием уже существует.")
+        return value
+
+
+class VeterinaryActionSerializer(serializers.ModelSerializer):
+    drug_name = serializers.CharField(source="drug.name", read_only=True, default="")
+    animal_display = serializers.StringRelatedField(source="animal", read_only=True)
+    recorded_by_name = serializers.StringRelatedField(source="recorded_by", read_only=True)
+
+    class Meta:
+        model = VeterinaryAction
+        fields = [
+            "id", "animal", "animal_display", "event_date", "action_type",
+            "drug", "drug_name", "dose", "diagnosis", "result",
+            "body_temperature", "next_scheduled_date",
+            "comment", "recorded_by", "recorded_by_name",
+            "is_effective", "correction_of", "cancels", "superseded_by",
+            "reason_code", "correction_note", "corrected_by", "corrected_at",
+            "created_at",
+        ]
+        read_only_fields = [
+            "id", "recorded_by", "is_effective", "superseded_by",
+            "corrected_by", "corrected_at", "created_at",
+        ]
+
+
+class VetScheduleSerializer(serializers.ModelSerializer):
+    animal_display = serializers.StringRelatedField(source="animal", read_only=True)
+    group_display = serializers.StringRelatedField(source="housing_group", read_only=True)
+
+    class Meta:
+        model = VetSchedule
+        fields = [
+            "id", "animal", "animal_display", "housing_group", "group_display",
+            "action_type", "drug", "scheduled_date", "status",
+            "completed_action", "note", "created_by",
+            "created_at", "updated_at",
+        ]
+        read_only_fields = ["id", "created_by", "created_at", "updated_at"]

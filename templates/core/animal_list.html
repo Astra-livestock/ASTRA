@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Животные — АСТРА{% endblock %}
+
+{% block extra_css %}
+<style>
+  .animal-cards { display: none; }
+  @media (max-width: 768px) {
+    .animal-table { display: none; }
+    .animal-cards { display: block; }
+    .animal-card {
+      background: #fff; border-radius: 12px; padding: 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: .75rem;
+    }
+    .animal-card .card-header-row {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem;
+    }
+    .animal-card .card-detail { display: flex; justify-content: space-between; padding: .25rem 0; border-bottom: 1px solid #f0f0f0; font-size: .9rem; }
+    .animal-card .card-detail:last-child { border-bottom: none; }
+    .animal-card .card-detail .label { color: #6c757d; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h4 class="mb-0">Животные</h4>
+  <a href="{% url 'animal_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Добавить</a>
+</div>
+
+<!-- Filters -->
+<div class="card p-3 mb-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-2">
+      <label class="form-label form-label-sm">Вид</label>
+      <select name="species" class="form-select form-select-sm">
+        <option value="">Все</option>
+        {% for s in species_list %}
+        <option value="{{ s.id }}" {% if request.GET.species == s.id|slugify %}selected{% endif %}>{{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label form-label-sm">Статус</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">Все</option>
+        <option value="active" {% if request.GET.status == "active" %}selected{% endif %}>Активен</option>
+        <option value="quarantine" {% if request.GET.status == "quarantine" %}selected{% endif %}>Карантин</option>
+        <option value="sick" {% if request.GET.status == "sick" %}selected{% endif %}>Болен</option>
+        <option value="culled" {% if request.GET.status == "culled" %}selected{% endif %}>Выбракован</option>
+        <option value="deceased" {% if request.GET.status == "deceased" %}selected{% endif %}>Погиб</option>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label form-label-sm">Группа</label>
+      <select name="group" class="form-select form-select-sm">
+        <option value="">Все</option>
+        {% for g in groups_list %}
+        <option value="{{ g.id }}" {% if request.GET.group == g.id|slugify %}selected{% endif %}>{{ g.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label form-label-sm">Поиск</label>
+      <input type="text" name="q" class="form-control form-control-sm" placeholder="Номер, кличка, RFID..." value="{{ request.GET.q }}">
+    </div>
+    <div class="col-md-1">
+      <button type="submit" class="btn btn-sm btn-outline-primary w-100">Найти</button>
+    </div>
+  </form>
+</div>
+
+<!-- Table (desktop) -->
+<div class="card animal-table">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Инв. номер</th>
+          <th>Кличка</th>
+          <th>Вид</th>
+          <th>Порода</th>
+          <th>Пол</th>
+          <th>Дата рожд.</th>
+          <th>Группа</th>
+          <th>Вес</th>
+          <th>Статус</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for animal in animals %}
+        <tr>
+          <td><a href="{% url 'animal_detail' animal.pk %}"><strong>{{ animal.inventory_number }}</strong></a></td>
+          <td>{{ animal.name|default:"—" }}</td>
+          <td>{{ animal.species.name }}</td>
+          <td>{{ animal.breed.name }}</td>
+          <td>{{ animal.get_sex_display }}</td>
+          <td>{{ animal.date_of_birth|date:"d.m.Y" }}</td>
+          <td>{{ animal.current_group.name|default:"—" }}</td>
+          <td>{% if animal.last_weight %}{{ animal.last_weight }} кг{% else %}—{% endif %}</td>
+          <td>
+            {% if animal.status == "active" %}
+            <span class="badge bg-success badge-status">Активен</span>
+            {% elif animal.status == "quarantine" %}
+            <span class="badge bg-warning text-dark badge-status">Карантин</span>
+            {% elif animal.status == "sick" %}
+            <span class="badge bg-danger badge-status">Болен</span>
+            {% elif animal.status == "culled" %}
+            <span class="badge bg-secondary badge-status">Выбракован</span>
+            {% elif animal.status == "deceased" %}
+            <span class="badge bg-dark badge-status">Погиб</span>
+            {% else %}
+            <span class="badge bg-light text-dark badge-status">{{ animal.get_status_display }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{% url 'animal_edit' animal.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="10" class="text-center text-muted py-4">
+            Животных пока нет. <a href="{% url 'animal_create' %}">Добавьте первое</a> или <a href="{% url 'import_animals' %}">импортируйте из Excel</a>.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Cards (mobile) -->
+<div class="animal-cards">
+  {% for animal in animals %}
+  <div class="animal-card">
+    <div class="card-header-row">
+      <div>
+        <a href="{% url 'animal_detail' animal.pk %}" style="font-weight: 700; color: var(--clr-green-text);">{{ animal.inventory_number }}</a>
+        <span class="ms-2">{{ animal.name|default:"" }}</span>
+      </div>
+      {% if animal.status == "active" %}
+      <span class="badge bg-success badge-status">Активен</span>
+      {% elif animal.status == "quarantine" %}
+      <span class="badge bg-warning text-dark badge-status">Карантин</span>
+      {% elif animal.status == "sick" %}
+      <span class="badge bg-danger badge-status">Болен</span>
+      {% elif animal.status == "culled" %}
+      <span class="badge bg-secondary badge-status">Выбракован</span>
+      {% else %}
+      <span class="badge bg-light text-dark badge-status">{{ animal.get_status_display }}</span>
+      {% endif %}
+    </div>
+    <div class="card-detail"><span class="label">Вид / Порода</span><span>{{ animal.species.name }} — {{ animal.breed.name }}</span></div>
+    <div class="card-detail"><span class="label">Пол</span><span>{{ animal.get_sex_display }}</span></div>
+    <div class="card-detail"><span class="label">Группа</span><span>{{ animal.current_group.name|default:"—" }}</span></div>
+    <div class="card-detail"><span class="label">Вес</span><span>{% if animal.last_weight %}{{ animal.last_weight }} кг{% else %}—{% endif %}</span></div>
+    <div class="d-flex gap-2 mt-2">
+      <a href="{% url 'animal_detail' animal.pk %}" class="btn btn-sm btn-outline-primary flex-fill">Подробнее</a>
+      <a href="{% url 'animal_edit' animal.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+    </div>
+  </div>
+  {% empty %}
+  <div class="text-center text-muted py-4">
+    Животных пока нет. <a href="{% url 'animal_create' %}">Добавьте первое</a>.
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if page_obj.has_other_pages %}
+<nav class="mt-3">
+  <ul class="pagination justify-content-center">
+    {% if page_obj.has_previous %}
+    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for k,v in request.GET.items %}{% if k != 'page' %}&{{ k }}={{ v }}{% endif %}{% endfor %}">&laquo;</a></li>
+    {% endif %}
+    {% for num in page_obj.paginator.page_range %}
+      {% if page_obj.number == num %}
+      <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+      {% elif num > page_obj.number|add:"-3" and num < page_obj.number|add:"3" %}
+      <li class="page-item"><a class="page-link" href="?page={{ num }}{% for k,v in request.GET.items %}{% if k != 'page' %}&{{ k }}={{ v }}{% endif %}{% endfor %}">{{ num }}</a></li>
+      {% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}
+    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% for k,v in request.GET.items %}{% if k != 'page' %}&{{ k }}={{ v }}{% endif %}{% endfor %}">&raquo;</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

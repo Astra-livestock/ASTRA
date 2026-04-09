@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Породы — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h4 class="mb-0">Породы</h4>
+  <a href="{% url 'breed_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Добавить</a>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Порода</th><th>Вид</th><th>Животных</th></tr></thead>
+      <tbody>
+        {% for b in breeds %}
+        <tr>
+          <td><strong>{{ b.name }}</strong></td>
+          <td>{{ b.species.name }}</td>
+          <td>{{ b.animal_count }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3" class="text-center text-muted py-4">Нет пород. <a href="{% url 'breed_create' %}">Добавьте первую</a>.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

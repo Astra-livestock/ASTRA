@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}{{ action.get_action_type_display }} — {{ action.animal }} — АСТРА{% endblock %}
+
+{% block extra_css %}
+<style>
+  .correction-chain { position: relative; padding-left: 2rem; }
+  .correction-chain::before {
+    content: ''; position: absolute; left: 0.75rem; top: 0; bottom: 0;
+    width: 2px; background: #D5CEBC;
+  }
+  .chain-item { position: relative; padding: .75rem 0; }
+  .chain-item::before {
+    content: ''; position: absolute; left: -1.25rem; top: 1.1rem;
+    width: 12px; height: 12px; border-radius: 50%;
+    border: 2px solid var(--clr-green); background: #fff; z-index: 1;
+  }
+  .chain-item.current::before { background: var(--clr-green); }
+  .chain-item.ineffective::before { background: #dc3545; border-color: #dc3545; }
+  .chain-item.ineffective .chain-card { opacity: .65; }
+  .chain-card {
+    background: #fff; border: 1px solid #e0e0e0; border-radius: 8px;
+    padding: .75rem 1rem; transition: box-shadow .15s;
+  }
+  .chain-item.current .chain-card {
+    border-color: var(--clr-green); box-shadow: 0 0 0 2px rgba(47,107,59,.15);
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h4 class="mb-0">{{ action.get_action_type_display }} — {{ action.animal }}</h4>
+  <a href="{% url 'vet_action_list' %}" class="btn btn-outline-secondary btn-sm">Назад к списку</a>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-8">
+    <div class="card p-4">
+      <h6 class="mb-3">Основные данные</h6>
+      <table class="table table-sm">
+        <tr><th style="width:200px">Дата</th><td>{{ action.event_date|date:"d.m.Y" }}</td></tr>
+        <tr><th>Тип</th><td><span class="badge" style="background: var(--clr-green);">{{ action.get_action_type_display }}</span></td></tr>
+        <tr><th>Животное</th><td><a href="{% url 'animal_detail' action.animal_id %}">{{ action.animal }}</a></td></tr>
+        <tr><th>Препарат</th><td>{{ action.drug.name|default:"—" }}</td></tr>
+        <tr><th>Дозировка</th><td>{{ action.dose|default:"—" }}</td></tr>
+        <tr><th>Температура</th><td>{% if action.body_temperature %}{{ action.body_temperature }} &deg;C{% else %}—{% endif %}</td></tr>
+        <tr><th>Диагноз</th><td>{{ action.diagnosis|default:"—"|linebreaksbr }}</td></tr>
+        <tr><th>Результат</th><td>{{ action.result|default:"—"|linebreaksbr }}</td></tr>
+        <tr><th>Комментарий</th><td>{{ action.comment|default:"—" }}</td></tr>
+        <tr><th>Записал</th><td>{{ action.recorded_by|default:"—" }}</td></tr>
+        <tr><th>Создано</th><td>{{ action.created_at|date:"d.m.Y H:i" }}</td></tr>
+        {% if action.next_scheduled_date %}
+        <tr><th>След. процедура</th><td>{{ action.next_scheduled_date|date:"d.m.Y" }}</td></tr>
+        {% endif %}
+      </table>
+
+      {% if not action.is_effective %}
+      <div class="alert alert-warning mt-3 mb-0">
+        <i class="bi bi-exclamation-triangle"></i>
+        Это событие <strong>неактуально</strong> (заменено коррекцией)
+        {% if action.reason_code %}<br><small>Причина: <code>{{ action.reason_code }}</code></small>{% endif %}
+        {% if action.correction_note %}<br><small>{{ action.correction_note }}</small>{% endif %}
+        {% if action.superseded_by %}
+        <br><a href="{% url 'vet_action_detail' action.superseded_by_id %}" class="alert-link">Перейти к актуальной версии &rarr;</a>
+        {% endif %}
+      </div>
+      {% endif %}
+
+      {% if action.correction_of %}
+      <div class="alert alert-info mt-3 mb-0">
+        <i class="bi bi-arrow-return-right"></i>
+        Это <strong>коррекция</strong> записи от {{ action.correction_of.event_date|date:"d.m.Y" }}
+        {% if action.correction_note %}<br><small>{{ action.correction_note }}</small>{% endif %}
+        {% if action.corrected_by %}<br><small>Исправил: {{ action.corrected_by }}</small>{% endif %}
+        {% if action.corrected_at %}<small> ({{ action.corrected_at|date:"d.m.Y H:i" }})</small>{% endif %}
+        <br><a href="{% url 'vet_action_detail' action.correction_of_id %}" class="alert-link">&larr; Перейти к оригиналу</a>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if correction_chain|length > 1 %}
+    <div class="card p-4 mt-3">
+      <h6 class="mb-3"><i class="bi bi-clock-history"></i> Цепочка коррекций</h6>
+      <div class="correction-chain">
+        {% for c in correction_chain %}
+        <div class="chain-item {% if c.pk == action.pk %}current{% endif %}{% if not c.is_effective %} ineffective{% endif %}">
+          <div class="chain-card">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                {% if c.pk == action.pk %}
+                  <strong>{{ c.event_date|date:"d.m.Y" }}</strong> — {{ c.get_action_type_display }}
+                  <span class="badge" style="background: var(--clr-green); font-size: .7rem;">Текущая</span>
+                {% else %}
+                  <a href="{% url 'vet_action_detail' c.pk %}">{{ c.event_date|date:"d.m.Y" }}</a> — {{ c.get_action_type_display }}
+                {% endif %}
+                {% if not c.is_effective %}
+                  <span class="badge bg-secondary" style="font-size: .7rem;">Неактуально</span>
+                {% elif c.is_effective and forloop.last %}
+                  <span class="badge" style="background: var(--clr-ochre); font-size: .7rem;">Актуальная версия</span>
+                {% endif %}
+              </div>
+              <small class="text-muted">{{ c.recorded_by|default:"—" }}</small>
+            </div>
+            {% if c.correction_note %}
+            <div class="text-muted mt-1" style="font-size: .85rem;">
+              <i class="bi bi-chat-text"></i> {{ c.correction_note }}
+            </div>
+            {% endif %}
+            {% if c.reason_code %}
+            <div class="mt-1"><small class="text-muted">Причина: <code>{{ c.reason_code }}</code></small></div>
+            {% endif %}
+            {% if c.dose %}
+            <div class="mt-1"><small>Дозировка: {{ c.dose }}</small></div>
+            {% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-md-4">
+    <div class="card p-3">
+      <h6 class="mb-3">Действия</h6>
+      <div class="d-grid gap-2">
+        <a href="{% url 'vet_action_create' %}?animal={{ action.animal_id }}" class="btn btn-outline-primary btn-sm">
+          <i class="bi bi-plus-lg"></i> Новое действие
+        </a>
+        <a href="{% url 'animal_detail' action.animal_id %}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-heart-pulse"></i> Карточка животного
+        </a>
+      </div>
+    </div>
+
+    {% if action.drug %}
+    <div class="card p-3 mt-3">
+      <h6 class="mb-3"><i class="bi bi-capsule"></i> Препарат</h6>
+      <table class="table table-sm mb-0">
+        <tr><td class="text-muted">Название</td><td class="fw-bold">{{ action.drug.name }}</td></tr>
+        <tr><td class="text-muted">Действ. вещество</td><td>{{ action.drug.active_ingredient|default:"—" }}</td></tr>
+        <tr><td class="text-muted">Каренция (мясо)</td><td>{{ action.drug.withdrawal_period_meat_days }} дн.</td></tr>
+        <tr><td class="text-muted">Каренция (молоко)</td><td>{{ action.drug.withdrawal_period_milk_days }} дн.</td></tr>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

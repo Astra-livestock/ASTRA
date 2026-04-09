@@ -1,0 +1,15 @@
+__pycache__
+*.pyc
+.git
+.gitignore
+.env
+.env.*
+.vscode
+.idea
+*.md
+nginx/
+backups/
+media/
+.pytest_cache
+htmlcov
+.coverage

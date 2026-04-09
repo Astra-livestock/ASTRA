@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Новое перемещение — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <div>
+    <a href="{% url 'transfer_list' %}" class="text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> Перемещения</a>
+    <h4 class="mb-0 mt-1">Новое перемещение</h4>
+  </div>
+</div>
+
+<div class="card p-4" style="max-width: 600px;">
+  <form method="post">
+    {% csrf_token %}
+    {% if form.errors %}
+    <div class="alert alert-danger">
+      <ul class="mb-0">{% for field, errors in form.errors.items %}{% for e in errors %}<li>{{ field }}: {{ e }}</li>{% endfor %}{% endfor %}</ul>
+    </div>
+    {% endif %}
+    <div class="row g-3">
+      <div class="col-12">
+        <label class="form-label">Животное *</label>
+        <select name="animal" class="form-select" required>
+          <option value="">—</option>
+          {% for a in animals %}
+          <option value="{{ a.id }}" {% if selected_animal == a.id|slugify or selected_animal == a.id %}selected{% endif %}>{{ a.inventory_number }} — {{ a.name|default:a.species.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Дата *</label>
+        <input type="date" name="event_date" class="form-control" value="{{ today }}" required>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">В группу *</label>
+        <select name="to_group" class="form-select" required>
+          <option value="">—</option>
+          {% for g in groups %}
+          <option value="{{ g.id }}">{{ g.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-12">
+        <label class="form-label">Комментарий</label>
+        <textarea name="comment" class="form-control" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="mt-4 d-flex gap-2">
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Переместить</button>
+      <a href="{% url 'transfer_list' %}" class="btn btn-outline-secondary">Отмена</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

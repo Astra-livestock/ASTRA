@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Импорт из Excel — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h4 class="mb-0">Импорт животных из Excel</h4>
+</div>
+
+<div class="card p-4" style="max-width: 700px;">
+  <p class="text-muted mb-3">
+    Загрузите файл <code>.xlsx</code> с колонками:
+    <strong>inventory_number</strong>, <strong>name</strong>, <strong>species_code</strong>,
+    <strong>breed_name</strong>, <strong>sex</strong> (male/female),
+    <strong>date_of_birth</strong> (YYYY-MM-DD), <strong>rfid_tag</strong> (опционально).
+  </p>
+
+  {% if result %}
+  <div class="alert alert-{{ result.status }}">
+    <strong>{{ result.message }}</strong>
+    {% if result.errors %}
+    <ul class="mt-2 mb-0">
+      {% for e in result.errors %}
+      <li>Строка {{ e.row }}: {{ e.error }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="mb-3">
+      <label class="form-label">Файл Excel (.xlsx) *</label>
+      <input type="file" name="file" class="form-control" accept=".xlsx" required>
+    </div>
+    <button type="submit" class="btn btn-primary"><i class="bi bi-upload"></i> Импортировать</button>
+  </form>
+</div>
+{% endblock %}

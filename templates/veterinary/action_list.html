@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Ветеринарные действия — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h4 class="mb-0">Ветеринарные действия</h4>
+  <a href="{% url 'vet_action_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Новое действие</a>
+</div>
+
+<!-- Фильтры -->
+<div class="card p-3 mb-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-auto">
+      <label class="form-label form-label-sm">Тип</label>
+      <select name="action_type" class="form-select form-select-sm">
+        <option value="">Все</option>
+        {% for val, label in action_types %}
+        <option value="{{ val }}" {% if request.GET.action_type == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-sm btn-outline-primary">Фильтр</button>
+      <a href="{% url 'vet_action_list' %}" class="btn btn-sm btn-outline-secondary">Сброс</a>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead>
+        <tr>
+          <th>Дата</th>
+          <th>Животное</th>
+          <th>Тип</th>
+          <th>Препарат</th>
+          <th>Диагноз</th>
+          <th>Записал</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in actions %}
+        <tr>
+          <td>{{ a.event_date|date:"d.m.Y" }}</td>
+          <td><a href="{% url 'vet_action_detail' a.pk %}">{{ a.animal }}</a></td>
+          <td>
+            <span class="badge bg-info text-dark">{{ a.get_action_type_display }}</span>
+          </td>
+          <td>{{ a.drug.name|default:"—" }}</td>
+          <td>{{ a.diagnosis|truncatewords:8|default:"—" }}</td>
+          <td>{{ a.recorded_by|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-muted text-center py-4">Нет записей</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if page_obj.has_other_pages %}
+<nav class="mt-3">
+  <ul class="pagination pagination-sm justify-content-center">
+    {% if page_obj.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">&laquo;</a></li>{% endif %}
+    <li class="page-item disabled"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}<li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">&raquo;</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,138 @@
+from rest_framework import generics, status, viewsets
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from .models import User, UserActionLog
+from .permissions import IsAdmin, TenantPermission
+from .serializers import (
+    LoginSerializer,
+    TenantSerializer,
+    UserActionLogSerializer,
+    UserCreateSerializer,
+    UserSerializer,
+)
+from .services import log_action
+
+
+class LoginView(APIView):
+    """POST /api/auth/login/ — получить JWT-токены."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = LoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.validated_data["user"]
+        refresh = RefreshToken.for_user(user)
+
+        log_action(
+            user=user,
+            action="login",
+            ip_address=request.META.get("REMOTE_ADDR"),
+            user_agent=request.META.get("HTTP_USER_AGENT", ""),
+        )
+
+        return Response({
+            "access": str(refresh.access_token),
+            "refresh": str(refresh),
+            "user": UserSerializer(user).data,
+        })
+
+
+class LogoutView(APIView):
+    """POST /api/auth/logout/ — инвалидировать refresh-токен."""
+
+    def post(self, request):
+        refresh_token = request.data.get("refresh")
+        if not refresh_token:
+            return Response(
+                {"detail": "Refresh token обязателен."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            token = RefreshToken(refresh_token)
+            token.blacklist()
+        except Exception:
+            return Response(
+                {"detail": "Невалидный токен."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        log_action(
+            user=request.user,
+            action="logout",
+            ip_address=request.META.get("REMOTE_ADDR"),
+        )
+
+        return Response(status=status.HTTP_205_RESET_CONTENT)
+
+
+class MeView(generics.RetrieveAPIView):
+    """GET /api/auth/me/ — текущий пользователь."""
+
+    serializer_class = UserSerializer
+
+    def get_object(self):
+        return self.request.user
+
+
+class UserViewSet(viewsets.ModelViewSet):
+    """CRUD пользователей — только admin (§5.2)."""
+
+    permission_classes = [IsAuthenticated, TenantPermission, IsAdmin]
+    serializer_class = UserSerializer
+
+    def get_serializer_class(self):
+        if self.action == "create":
+            return UserCreateSerializer
+        return UserSerializer
+
+    def get_queryset(self):
+        if self.request.user.tenant_id:
+            return User.objects.filter(tenant=self.request.user.tenant)
+        return User.objects.none()
+
+    def perform_create(self, serializer):
+        user = serializer.save(tenant=self.request.user.tenant)
+        log_action(
+            user=self.request.user,
+            action="user_created",
+            object_type="User",
+            object_id=user.id,
+            ip_address=self.request.META.get("REMOTE_ADDR"),
+        )
+
+    def perform_destroy(self, instance):
+        log_action(
+            user=self.request.user,
+            action="user_deleted",
+            object_type="User",
+            object_id=instance.id,
+            ip_address=self.request.META.get("REMOTE_ADDR"),
+        )
+        instance.is_active = False
+        instance.save(update_fields=["is_active"])
+
+
+class TenantDetailView(generics.RetrieveUpdateAPIView):
+    """GET/PATCH /api/tenant/ — настройки хозяйства (только admin)."""
+
+    serializer_class = TenantSerializer
+    permission_classes = [IsAuthenticated, TenantPermission, IsAdmin]
+
+    def get_object(self):
+        return self.request.user.tenant
+
+
+class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
+    """GET /api/audit-log/ — только admin (§5.2)."""
+
+    serializer_class = UserActionLogSerializer
+    permission_classes = [IsAuthenticated, TenantPermission, IsAdmin]
+
+    def get_queryset(self):
+        if self.request.user.tenant_id:
+            return UserActionLog.objects.filter(tenant=self.request.user.tenant)
+        return UserActionLog.objects.none()

@@ -1,0 +1,28 @@
+from django.urls import path
+
+from . import web_views
+
+urlpatterns = [
+    # Dashboard
+    path("", web_views.dashboard, name="dashboard"),
+    # Animals
+    path("animals/", web_views.animal_list, name="animal_list"),
+    path("animals/create/", web_views.animal_create, name="animal_create"),
+    path("animals/<uuid:pk>/", web_views.animal_detail, name="animal_detail"),
+    path("animals/<uuid:pk>/edit/", web_views.animal_edit, name="animal_edit"),
+    # Groups
+    path("groups/", web_views.group_list, name="group_list"),
+    path("groups/create/", web_views.group_create, name="group_create"),
+    # Breeds
+    path("breeds/", web_views.breed_list, name="breed_list"),
+    path("breeds/create/", web_views.breed_create, name="breed_create"),
+    # Events (web)
+    path("weighings/", web_views.weighing_list, name="weighing_list"),
+    path("weighings/create/", web_views.weighing_create, name="weighing_create"),
+    path("transfers/", web_views.transfer_list, name="transfer_list"),
+    path("transfers/create/", web_views.transfer_create, name="transfer_create"),
+    # Import / Export
+    path("import/", web_views.import_animals, name="import_animals"),
+    path("export/", web_views.export_animals, name="export_animals"),
+    path("export/file/", web_views.export_animals_file, name="export_animals_file"),
+]

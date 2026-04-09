@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% block title %}Дашборд — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h4 class="mb-0">Дашборд</h4>
+  <span class="text-muted">{{ tenant.name|default:"Хозяйство" }}</span>
+</div>
+
+<!-- Stat cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card stat-card">
+      <div class="number" style="color: var(--clr-green)">{{ stats.total_animals }}</div>
+      <div class="label">Всего животных</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card">
+      <div class="number" style="color: #5A9E6F">{{ stats.active_animals }}</div>
+      <div class="label">Активных</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card">
+      <div class="number" style="color: var(--clr-ochre)">{{ stats.groups_count }}</div>
+      <div class="label">Групп</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card">
+      <div class="number" style="color: #D4A85C">{{ stats.events_today }}</div>
+      <div class="label">Событий сегодня</div>
+    </div>
+  </div>
+</div>
+
+{% if unread_notifications %}
+<!-- Notifications -->
+<div class="card p-3 mb-4" style="border-left: 4px solid var(--clr-ochre);">
+  <h6 class="mb-3"><i class="bi bi-bell"></i> Непрочитанные уведомления ({{ unread_notifications|length }})</h6>
+  <ul class="list-unstyled mb-0">
+    {% for n in unread_notifications %}
+    <li class="d-flex justify-content-between align-items-start py-2 {% if not forloop.last %}border-bottom{% endif %}">
+      <div>
+        <strong>{{ n.title }}</strong>
+        <div class="text-muted" style="font-size: .85rem;">{{ n.message|truncatewords:20 }}</div>
+      </div>
+      <small class="text-muted text-nowrap ms-3">{{ n.created_at|date:"d.m H:i" }}</small>
+    </li>
+    {% endfor %}
+  </ul>
+  <a href="{% url 'notification_list' %}" class="btn btn-sm btn-outline-primary mt-2">Все уведомления</a>
+</div>
+{% endif %}
+
+{% if user_role == 'vet' or user_role == 'admin' %}
+<!-- VET section -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card p-3">
+      <h6 class="mb-3"><i class="bi bi-calendar-check"></i> Ближайшие процедуры</h6>
+      {% if upcoming_schedules %}
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Дата</th><th>Тип</th><th>Животное / Группа</th><th>Статус</th></tr></thead>
+        <tbody>
+        {% for s in upcoming_schedules %}
+        <tr>
+          <td>{{ s.scheduled_date|date:"d.m.Y" }}</td>
+          <td>{{ s.get_action_type_display }}</td>
+          <td>{% if s.animal %}{{ s.animal }}{% elif s.housing_group %}{{ s.housing_group.name }}{% else %}—{% endif %}</td>
+          <td>
+            {% if s.status == 'overdue' %}
+              <span class="badge bg-danger">Просрочено</span>
+            {% else %}
+              <span class="badge" style="background: var(--clr-green);">Запланировано</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="text-muted mb-0">Нет запланированных процедур.</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card p-3">
+      <h6 class="mb-3"><i class="bi bi-exclamation-triangle"></i> На карантине / больные</h6>
+      {% if quarantine_animals %}
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Номер</th><th>Кличка</th><th>Вид</th><th>Статус</th></tr></thead>
+        <tbody>
+        {% for a in quarantine_animals %}
+        <tr>
+          <td><a href="{% url 'animal_detail' a.pk %}">{{ a.inventory_number }}</a></td>
+          <td>{{ a.name }}</td>
+          <td>{{ a.species.name }}</td>
+          <td>
+            {% if a.status == 'quarantine' %}
+              <span class="badge" style="background: var(--clr-ochre);">Карантин</span>
+            {% elif a.status == 'sick' %}
+              <span class="badge bg-danger">Болен</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="text-muted mb-0">Все животные здоровы.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if recent_vet_actions %}
+<div class="card p-3 mb-4">
+  <h6 class="mb-3"><i class="bi bi-clipboard2-pulse"></i> Последние вет. действия</h6>
+  <table class="table table-sm mb-0">
+    <thead><tr><th>Дата</th><th>Тип</th><th>Животное</th><th>Препарат</th><th>Записал</th></tr></thead>
+    <tbody>
+    {% for v in recent_vet_actions %}
+    <tr>
+      <td>{{ v.event_date|date:"d.m.Y" }}</td>
+      <td>{{ v.get_action_type_display }}</td>
+      <td><a href="{% url 'animal_detail' v.animal_id %}">{{ v.animal }}</a></td>
+      <td>{{ v.drug.name|default:"—" }}</td>
+      <td>{{ v.recorded_by.email|truncatechars:20 }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endif %}
+
+{% if user_role == 'zootech' or user_role == 'admin' %}
+<!-- ZOOTECH section -->
+<div class="row g-3 mb-4">
+  <div class="col-md-7">
+    <div class="card p-3">
+      <h6 class="mb-3"><i class="bi bi-speedometer"></i> Последние взвешивания</h6>
+      {% if recent_weighings %}
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Дата</th><th>Животное</th><th>Вес, кг</th><th>Записал</th></tr></thead>
+        <tbody>
+        {% for w in recent_weighings %}
+        <tr>
+          <td>{{ w.event_date|date:"d.m.Y" }}</td>
+          <td><a href="{% url 'animal_detail' w.animal_id %}">{{ w.animal }}</a></td>
+          <td class="fw-bold">{{ w.weight }}</td>
+          <td>{{ w.recorded_by.email|truncatechars:20 }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="text-muted mb-0">Нет взвешиваний.</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-5">
+    <div class="card p-3">
+      <h6 class="mb-3"><i class="bi bi-arrow-left-right"></i> Последние перемещения</h6>
+      {% if recent_transfers %}
+      <ul class="list-unstyled mb-0">
+        {% for t in recent_transfers %}
+        <li class="py-2 {% if not forloop.last %}border-bottom{% endif %}">
+          <div><a href="{% url 'animal_detail' t.animal_id %}">{{ t.animal }}</a></div>
+          <small class="text-muted">{{ t.from_group.name|default:"—" }} → {{ t.to_group.name }} &middot; {{ t.event_date|date:"d.m.Y" }}</small>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-muted mb-0">Нет перемещений.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- By species (all roles) -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card p-3">
+      <h6 class="mb-3"><i class="bi bi-pie-chart"></i> По видам</h6>
+      {% if species_stats %}
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Вид</th><th class="text-end">Кол-во</th></tr></thead>
+        <tbody>
+        {% for s in species_stats %}
+        <tr><td>{{ s.species__name }}</td><td class="text-end fw-bold">{{ s.count }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="text-muted mb-0">Нет данных. <a href="{% url 'animal_create' %}">Добавьте первое животное</a>.</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card p-3">
+      <h6 class="mb-3"><i class="bi bi-clock-history"></i> Последние события</h6>
+      {% if recent_events %}
+      <ul class="list-unstyled mb-0">
+        {% for e in recent_events %}
+        <li class="d-flex justify-content-between py-1 border-bottom">
+          <span>{{ e.get_type_display }} — <a href="{% url 'animal_detail' e.animal_id %}">{{ e.animal }}</a></span>
+          <small class="text-muted">{{ e.event_date|date:"d.m.Y" }}</small>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-muted mb-0">Нет событий.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Quick actions (not for viewer) -->
+{% if user_role != 'viewer' %}
+<div class="card p-3">
+  <h6 class="mb-3"><i class="bi bi-lightning"></i> Быстрые действия</h6>
+  <div class="d-flex flex-wrap gap-2">
+    {% if user_role == 'admin' or user_role == 'zootech' %}
+    <a href="{% url 'animal_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Добавить животное</a>
+    <a href="{% url 'weighing_create' %}" class="btn btn-outline-primary"><i class="bi bi-speedometer"></i> Взвешивание</a>
+    <a href="{% url 'transfer_create' %}" class="btn btn-outline-primary"><i class="bi bi-arrow-left-right"></i> Перемещение</a>
+    {% endif %}
+    {% if user_role == 'admin' or user_role == 'vet' %}
+    <a href="{% url 'vet_action_create' %}" class="btn btn-outline-primary"><i class="bi bi-clipboard2-pulse"></i> Вет. действие</a>
+    <a href="{% url 'schedule_create' %}" class="btn btn-outline-primary"><i class="bi bi-calendar-check"></i> Вет. план</a>
+    {% endif %}
+    {% if user_role == 'admin' %}
+    <a href="{% url 'analytics_dashboard' %}" class="btn btn-outline-primary"><i class="bi bi-graph-up"></i> Аналитика</a>
+    <a href="{% url 'import_animals' %}" class="btn btn-outline-secondary"><i class="bi bi-upload"></i> Импорт Excel</a>
+    <a href="{% url 'export_animals' %}" class="btn btn-outline-secondary"><i class="bi bi-download"></i> Экспорт</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

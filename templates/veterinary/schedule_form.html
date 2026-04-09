@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Новое плановое мероприятие — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h4 class="mb-0">Новое плановое мероприятие</h4>
+</div>
+
+<div class="card p-4" style="max-width: 600px;">
+  <form method="post">
+    {% csrf_token %}
+    <div class="mb-3">
+      <label class="form-label">Животное (или группа ниже)</label>
+      <select name="animal" class="form-select">
+        <option value="">— индивидуально или группа —</option>
+        {% for a in animals %}
+        <option value="{{ a.id }}">{{ a.inventory_number }} — {{ a.name|default:a.species.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Группа (для групповых мероприятий)</label>
+      <select name="housing_group" class="form-select">
+        <option value="">— без группы —</option>
+        {% for g in groups %}
+        <option value="{{ g.id }}">{{ g.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="row mb-3">
+      <div class="col-md-6">
+        <label class="form-label">Тип действия *</label>
+        <select name="action_type" class="form-select" required>
+          {% for val, label in action_types %}
+          <option value="{{ val }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Дата *</label>
+        <input type="date" name="scheduled_date" class="form-control" value="{{ today }}" required>
+      </div>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Препарат</label>
+      <select name="drug" class="form-select">
+        <option value="">— без препарата —</option>
+        {% for d in drugs %}
+        <option value="{{ d.id }}">{{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">Примечание</label>
+      <textarea name="note" class="form-control" rows="2"></textarea>
+    </div>
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Сохранить</button>
+      <a href="{% url 'schedule_list' %}" class="btn btn-outline-secondary">Отмена</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

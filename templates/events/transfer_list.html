@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Перемещения — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h4 class="mb-0">Перемещения</h4>
+  <a href="{% url 'transfer_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Новое перемещение</a>
+</div>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover mb-0">
+      <thead><tr><th>Дата</th><th>Животное</th><th>Из группы</th><th>В группу</th><th>Записал</th></tr></thead>
+      <tbody>
+        {% for t in transfers %}
+        <tr>
+          <td>{{ t.event_date|date:"d.m.Y" }}</td>
+          <td><a href="{% url 'animal_detail' t.animal_id %}">{{ t.animal }}</a></td>
+          <td>{{ t.from_group.name|default:"—" }}</td>
+          <td>{{ t.to_group.name }}</td>
+          <td>{{ t.recorded_by|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-center text-muted py-4">Нет записей.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

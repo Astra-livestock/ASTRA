@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Отчёт по стаду — {{ tenant.name }}</title>
+  <style>
+    body { font-family: 'DejaVu Sans', sans-serif; font-size: 12px; color: #333; margin: 20mm; }
+    h1 { font-size: 18px; color: #1a2332; border-bottom: 2px solid #4eadea; padding-bottom: 5px; }
+    h2 { font-size: 14px; color: #1a2332; margin-top: 20px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { border: 1px solid #ddd; padding: 5px 8px; text-align: left; }
+    th { background: #f0f2f5; font-weight: 600; }
+    .stats-row { display: flex; gap: 20px; margin: 15px 0; }
+    .stat-box { flex: 1; text-align: center; padding: 10px; border: 1px solid #ddd; border-radius: 6px; }
+    .stat-box .number { font-size: 24px; font-weight: 700; color: #1a2332; }
+    .stat-box .label { font-size: 10px; color: #6c757d; }
+    .footer { margin-top: 30px; font-size: 10px; color: #999; text-align: center; border-top: 1px solid #ddd; padding-top: 10px; }
+  </style>
+</head>
+<body>
+  <h1>Отчёт по стаду: {{ tenant.name }}</h1>
+  <p style="color: #666; font-size: 11px;">Дата формирования: {{ generated_at|date:"d.m.Y H:i" }}</p>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="number">{{ stats.total }}</div>
+      <div class="label">Всего голов</div>
+    </div>
+    <div class="stat-box">
+      <div class="number">{{ stats.active }}</div>
+      <div class="label">Активных</div>
+    </div>
+    <div class="stat-box">
+      <div class="number">{% if stats.avg_weight %}{{ stats.avg_weight|floatformat:1 }} кг{% else %}—{% endif %}</div>
+      <div class="label">Ср. вес</div>
+    </div>
+  </div>
+
+  {% if by_species %}
+  <h2>По видам</h2>
+  <table>
+    <thead>
+      <tr><th>Вид</th><th>Количество</th><th>Ср. вес, кг</th></tr>
+    </thead>
+    <tbody>
+    {% for row in by_species %}
+    <tr>
+      <td>{{ row.species__name }}</td>
+      <td>{{ row.count }}</td>
+      <td>{% if row.avg_weight %}{{ row.avg_weight|floatformat:1 }}{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <div class="footer">
+    АСТРА — сгенерировано автоматически
+  </div>
+</body>
+</html>

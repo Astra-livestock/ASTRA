@@ -1,0 +1,158 @@
+"""
+API-эндпоинты для аналитики — данные для Chart.js (§6.1, TABLE 16).
+"""
+
+from datetime import date, timedelta
+
+from rest_framework.authentication import SessionAuthentication
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+from rest_framework_simplejwt.authentication import JWTAuthentication
+
+from django.db.models import Avg, Count, Max, Q, Sum
+from django.db.models.functions import TruncMonth
+
+from apps.accounts.permissions import IsViewer, TenantPermission
+from apps.core.models import Animal, HousingGroup, Species
+from apps.events.models import CullingDecision, TransferRecord, WeighingRecord
+
+
+class HerdCompositionView(APIView):
+    """Распределение стада по видам и статусам — для Chart.js pie/bar."""
+
+    authentication_classes = [SessionAuthentication, JWTAuthentication]
+    permission_classes = [IsAuthenticated, TenantPermission, IsViewer]
+
+    def get(self, request):
+        tenant = request.user.tenant
+        if not tenant:
+            return Response({"by_species": [], "by_status": []})
+
+        animals = Animal.objects.filter(tenant=tenant)
+
+        by_species = list(
+            animals.values("species__name", "species__code")
+            .annotate(count=Count("id"))
+            .order_by("-count")
+        )
+
+        by_status = list(
+            animals.values("status")
+            .annotate(count=Count("id"))
+            .order_by("-count")
+        )
+
+        return Response({
+            "by_species": by_species,
+            "by_status": by_status,
+            "total": animals.count(),
+        })
+
+
+class WeightAnalyticsView(APIView):
+    """Аналитика привесов: средний вес по месяцам, по видам."""
+
+    authentication_classes = [SessionAuthentication, JWTAuthentication]
+    permission_classes = [IsAuthenticated, TenantPermission, IsViewer]
+
+    def get(self, request):
+        tenant = request.user.tenant
+        if not tenant:
+            return Response({"monthly": [], "by_species": []})
+
+        months = int(request.query_params.get("months", 12))
+        since = date.today() - timedelta(days=months * 30)
+
+        weighings = WeighingRecord.objects.filter(
+            tenant=tenant, is_effective=True, event_date__gte=since,
+        )
+
+        monthly = list(
+            weighings.annotate(month=TruncMonth("event_date"))
+            .values("month")
+            .annotate(avg_weight=Avg("weight"), count=Count("id"))
+            .order_by("month")
+        )
+        for item in monthly:
+            item["month"] = item["month"].isoformat()
+            item["avg_weight"] = float(item["avg_weight"])
+
+        by_species = list(
+            weighings.values("animal__species__name")
+            .annotate(avg_weight=Avg("weight"), count=Count("id"))
+            .order_by("-avg_weight")
+        )
+        for item in by_species:
+            item["avg_weight"] = float(item["avg_weight"])
+
+        return Response({"monthly": monthly, "by_species": by_species})
+
+
+class EventsAnalyticsView(APIView):
+    """Статистика событий: количество по типам и месяцам."""
+
+    authentication_classes = [SessionAuthentication, JWTAuthentication]
+    permission_classes = [IsAuthenticated, TenantPermission, IsViewer]
+
+    def get(self, request):
+        tenant = request.user.tenant
+        if not tenant:
+            return Response({"summary": {}, "monthly": []})
+
+        months = int(request.query_params.get("months", 6))
+        since = date.today() - timedelta(days=months * 30)
+
+        summary = {
+            "weighings": WeighingRecord.objects.filter(
+                tenant=tenant, is_effective=True, event_date__gte=since,
+            ).count(),
+            "transfers": TransferRecord.objects.filter(
+                tenant=tenant, is_effective=True, event_date__gte=since,
+            ).count(),
+            "cullings": CullingDecision.objects.filter(
+                tenant=tenant, is_effective=True, event_date__gte=since,
+            ).count(),
+        }
+
+        try:
+            from apps.veterinary.models import VeterinaryAction
+            summary["vet_actions"] = VeterinaryAction.objects.filter(
+                tenant=tenant, is_effective=True, event_date__gte=since,
+            ).count()
+        except Exception:
+            summary["vet_actions"] = 0
+
+        return Response({"summary": summary, "period_months": months})
+
+
+class GroupOccupancyView(APIView):
+    """Заполненность групп содержания."""
+
+    authentication_classes = [SessionAuthentication, JWTAuthentication]
+    permission_classes = [IsAuthenticated, TenantPermission, IsViewer]
+
+    def get(self, request):
+        tenant = request.user.tenant
+        if not tenant:
+            return Response({"groups": []})
+
+        groups = (
+            HousingGroup.objects.filter(tenant=tenant)
+            .select_related("location", "species")
+            .annotate(animal_count=Count("animals", filter=Q(animals__status="active")))
+        )
+
+        data = []
+        for g in groups:
+            data.append({
+                "id": str(g.id),
+                "name": g.name,
+                "location": g.location.name,
+                "species": g.species.name,
+                "capacity": g.capacity,
+                "animal_count": g.animal_count,
+                "occupancy_pct": round(g.animal_count / g.capacity * 100, 1) if g.capacity else None,
+            })
+
+        return Response({"groups": data})

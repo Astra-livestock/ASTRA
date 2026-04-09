@@ -1,0 +1,159 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}АСТРА{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --sidebar-width: 260px;
+      --clr-green: #2F6B3B;
+      --clr-green-dark: #1B3A26;
+      --clr-green-text: #275E33;
+      --clr-ochre: #B8843A;
+      --clr-ochre-hover: #A0722F;
+      --clr-bg: #F6F4EF;
+      --clr-sidebar-text: #C5D5C0;
+      --clr-sidebar-muted: #7A9A70;
+    }
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--clr-bg); }
+    .sidebar {
+      position: fixed; top: 0; left: 0; bottom: 0;
+      width: var(--sidebar-width); background: var(--clr-green-dark); color: #fff;
+      padding-top: 1rem; overflow-y: auto; z-index: 1000;
+    }
+    .sidebar .brand { padding: 0 1.25rem 1.5rem; font-size: 1.25rem; font-weight: 700; color: var(--clr-ochre); }
+    .sidebar .nav-link {
+      color: var(--clr-sidebar-text); padding: .75rem 1.25rem; border-radius: 8px; margin: 2px 8px;
+      transition: all .15s; min-height: 44px; display: flex; align-items: center; gap: 8px;
+    }
+    .sidebar .nav-link:hover, .sidebar .nav-link.active { color: #fff; background: rgba(255,255,255,.1); }
+    .sidebar .nav-link i { width: 24px; flex-shrink: 0; }
+    .sidebar .nav-section { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--clr-sidebar-muted); padding: .8rem 1.25rem .3rem; }
+    .main-content { margin-left: var(--sidebar-width); padding: 1.5rem 2rem; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .card { border: none; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); background: #fff; }
+    .stat-card { text-align: center; padding: 1.5rem; }
+    .stat-card .number { font-size: 2rem; font-weight: 700; color: var(--clr-green-text); }
+    .stat-card .label { color: #6c757d; font-size: .85rem; }
+    .table th { font-weight: 600; color: #555; font-size: .85rem; text-transform: uppercase; letter-spacing: .03em; }
+    .badge-status { font-size: .8rem; font-weight: 500; }
+    /* Bootstrap overrides */
+    .btn-primary { background: var(--clr-ochre); border-color: var(--clr-ochre); min-height: 44px; }
+    .btn-primary:hover, .btn-primary:focus { background: var(--clr-ochre-hover); border-color: var(--clr-ochre-hover); }
+    .btn-outline-primary { color: var(--clr-green); border-color: var(--clr-green); min-height: 44px; }
+    .btn-outline-primary:hover { background: var(--clr-green); border-color: var(--clr-green); color: #fff; }
+    .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    a.text-primary, .text-primary { color: var(--clr-green-text) !important; }
+    .bg-primary { background-color: var(--clr-green) !important; }
+    .page-link { color: var(--clr-green); }
+    .page-item.active .page-link { background-color: var(--clr-green); border-color: var(--clr-green); }
+    .form-control:focus, .form-select:focus { border-color: var(--clr-green); box-shadow: 0 0 0 .2rem rgba(47,107,59,.25); }
+    @media (max-width: 992px) {
+      .sidebar { transform: translateX(-100%); transition: transform .3s; }
+      .sidebar.show { transform: translateX(0); }
+      .main-content { margin-left: 0; }
+    }
+  </style>
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="brand"><i class="bi bi-flower3"></i> АСТРА</div>
+  <div class="nav-section">Основное</div>
+  <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+    <i class="bi bi-speedometer2"></i> Дашборд
+  </a>
+  <a href="{% url 'animal_list' %}" class="nav-link {% if 'animal' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-heart-pulse"></i> Животные
+  </a>
+  {% if request.user.role == 'admin' or request.user.role == 'zootech' %}
+  <div class="nav-section">Справочники</div>
+  <a href="{% url 'group_list' %}" class="nav-link {% if 'group' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-collection"></i> Группы
+  </a>
+  <a href="{% url 'breed_list' %}" class="nav-link {% if 'breed' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-tags"></i> Породы
+  </a>
+  <div class="nav-section">События</div>
+  <a href="{% url 'weighing_list' %}" class="nav-link {% if 'weighing' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-speedometer"></i> Взвешивания
+  </a>
+  <a href="{% url 'transfer_list' %}" class="nav-link {% if 'transfer' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-arrow-left-right"></i> Перемещения
+  </a>
+  {% endif %}
+  {% if request.user.role == 'admin' or request.user.role == 'vet' %}
+  <div class="nav-section">Ветеринария</div>
+  <a href="{% url 'vet_action_list' %}" class="nav-link {% if 'vet_action' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-clipboard2-pulse"></i> Вет. действия
+  </a>
+  <a href="{% url 'drug_list' %}" class="nav-link {% if 'drug' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-capsule"></i> Препараты
+  </a>
+  <a href="{% url 'schedule_list' %}" class="nav-link {% if 'schedule' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-calendar-check"></i> Вет. план
+  </a>
+  {% endif %}
+  {% if request.user.role == 'admin' %}
+  <div class="nav-section">Аналитика</div>
+  <a href="{% url 'analytics_dashboard' %}" class="nav-link {% if 'analytics' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-graph-up"></i> Аналитика
+  </a>
+  <div class="nav-section">Данные</div>
+  <a href="{% url 'import_animals' %}" class="nav-link {% if 'import' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-upload"></i> Импорт
+  </a>
+  <a href="{% url 'export_animals' %}" class="nav-link {% if 'export' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-download"></i> Экспорт
+  </a>
+  {% endif %}
+  <div class="nav-section">Система</div>
+  <a href="{% url 'notification_list' %}" class="nav-link {% if 'notification' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-bell"></i> Уведомления
+  </a>
+  {% if request.user.role == 'admin' or request.user.role == 'support' %}
+  <a href="{% url 'conflict_list' %}" class="nav-link {% if 'conflict' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-exclamation-diamond"></i> Конфликты
+  </a>
+  {% endif %}
+  {% if request.user.is_staff %}
+  <a href="/admin/" class="nav-link"><i class="bi bi-gear"></i> Админ-панель</a>
+  {% endif %}
+  <hr style="border-color: rgba(255,255,255,.1); margin: 1rem .8rem;">
+  <div style="padding: 0 1.25rem; font-size: .85rem;">
+    <div style="color: var(--clr-sidebar-text);"><i class="bi bi-person-circle"></i> {{ request.user.email }}</div>
+    <div style="color: var(--clr-sidebar-muted); font-size: .75rem;">{{ request.user.get_role_display }}</div>
+  </div>
+  <a href="{% url 'web_logout' %}" class="nav-link" style="color: #e57373;">
+    <i class="bi bi-box-arrow-left"></i> Выйти
+  </a>
+</nav>
+
+<!-- Main content -->
+<div class="main-content">
+  <button class="btn btn-outline-secondary d-lg-none mb-3" onclick="document.getElementById('sidebar').classList.toggle('show')">
+    <i class="bi bi-list"></i> Меню
+  </button>
+
+  {% if messages %}
+  {% for message in messages %}
+  <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+    {{ message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+  </div>
+  {% endfor %}
+  {% endif %}
+
+  {% block content %}{% endblock %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>
