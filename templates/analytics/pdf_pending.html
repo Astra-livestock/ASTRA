@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}{{ title|default:"Подготовка PDF" }} — АСТРА{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-6">
+    <div class="card p-4 text-center">
+      {% if error %}
+        <div class="alert alert-danger mb-3">
+          <i class="bi bi-exclamation-triangle"></i> {{ error }}
+        </div>
+        <a href="{{ back_url|default:'/' }}" class="btn btn-secondary">← Назад</a>
+      {% else %}
+        <h5 class="mb-3">{{ title|default:"Подготовка PDF" }}</h5>
+
+        <div id="pdf-status" class="my-4">
+          <div class="spinner-border text-primary mb-3" role="status">
+            <span class="visually-hidden">Загрузка...</span>
+          </div>
+          <p class="text-muted mb-0" id="pdf-status-text">Файл готовится…</p>
+        </div>
+
+        <div id="pdf-error" class="alert alert-danger d-none"></div>
+
+        <div id="pdf-ready" class="d-none">
+          <div class="alert alert-success mb-3">
+            <i class="bi bi-check-circle"></i> Файл готов!
+          </div>
+          <a id="pdf-download" href="#" class="btn btn-primary" download>
+            <i class="bi bi-download"></i> Скачать PDF
+          </a>
+        </div>
+
+        <div class="mt-4">
+          <a href="{{ back_url|default:'/' }}" class="text-muted small">← Назад</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if task_key %}
+<script>
+(function () {
+  const taskKey = "{{ task_key|escapejs }}";
+  const statusUrl = "{% url 'pdf_status' task_key=task_key %}";
+  const statusEl = document.getElementById("pdf-status");
+  const statusText = document.getElementById("pdf-status-text");
+  const errorEl = document.getElementById("pdf-error");
+  const readyEl = document.getElementById("pdf-ready");
+  const downloadEl = document.getElementById("pdf-download");
+
+  let attempts = 0;
+  const maxAttempts = 120; // ~10 минут при 5с интервале
+
+  async function poll() {
+    attempts += 1;
+    if (attempts > maxAttempts) {
+      statusEl.classList.add("d-none");
+      errorEl.textContent = "Слишком долго. Попробуйте обновить страницу.";
+      errorEl.classList.remove("d-none");
+      return;
+    }
+    try {
+      const resp = await fetch(statusUrl, { cache: "no-store" });
+      const data = await resp.json();
+      if (data.status === "ready") {
+        statusEl.classList.add("d-none");
+        downloadEl.href = data.url;
+        readyEl.classList.remove("d-none");
+        return;
+      }
+      if (data.status === "error") {
+        statusEl.classList.add("d-none");
+        errorEl.textContent = data.error || "Не удалось сгенерировать PDF.";
+        errorEl.classList.remove("d-none");
+        return;
+      }
+      if (data.message) {
+        statusText.textContent = data.message;
+      }
+      setTimeout(poll, 2500);
+    } catch (e) {
+      setTimeout(poll, 5000);
+    }
+  }
+  poll();
+})();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,12 +1,14 @@
-from django.core.exceptions import ValidationError
 from django.db import models
 from simple_history.models import HistoricalRecords
 
+from apps.core.mixins import TenantFKValidationMixin
 from apps.core.models import BaseEvent
 
 
-class WeighingRecord(BaseEvent):
+class WeighingRecord(TenantFKValidationMixin, BaseEvent):
     """Запись взвешивания (§4.2, §4.3)."""
+
+    tenant_fk_fields = ["animal"]
 
     weight = models.DecimalField("Вес (кг)", max_digits=8, decimal_places=2)
 
@@ -20,8 +22,10 @@ class WeighingRecord(BaseEvent):
         return f"{self.animal} — {self.weight} кг ({self.event_date})"
 
 
-class TransferRecord(BaseEvent):
+class TransferRecord(TenantFKValidationMixin, BaseEvent):
     """Перемещение между группами (§4.2)."""
+
+    tenant_fk_fields = ["animal", "from_group", "to_group"]
 
     from_group = models.ForeignKey(
         "core.HousingGroup",
@@ -47,18 +51,11 @@ class TransferRecord(BaseEvent):
     def __str__(self):
         return f"{self.animal} → {self.to_group} ({self.event_date})"
 
-    def clean(self):
-        super().clean()
-        if self.tenant_id and self.to_group_id:
-            if hasattr(self.to_group, "tenant_id") and self.to_group.tenant_id != self.tenant_id:
-                raise ValidationError({"to_group": "Группа принадлежит другому хозяйству."})
-        if self.tenant_id and self.from_group_id and self.from_group:
-            if hasattr(self.from_group, "tenant_id") and self.from_group.tenant_id != self.tenant_id:
-                raise ValidationError({"from_group": "Группа принадлежит другому хозяйству."})
 
-
-class CullingDecision(BaseEvent):
+class CullingDecision(TenantFKValidationMixin, BaseEvent):
     """Решение о выбраковке (§4.2)."""
+
+    tenant_fk_fields = ["animal"]
 
     class CullingReason(models.TextChoices):
         AGE = "age", "Возраст"

@@ -1,10 +1,24 @@
-"""Web views для аналитики — Chart.js дашборд + PDF-экспорт (Phase 2)."""
+"""Web views для аналитики — Chart.js дашборд + PDF-экспорт (Phase 2).
+
+PDF-генерация переведена на async-flow через Celery:
+1. POST/GET → создаём task → возвращаем страницу с polling'ом по task_key
+2. AJAX /pdf-status/{task_key}/ → JSON {status, url, error}
+3. Когда status=ready → клиент перенаправляется на url
+"""
+
+import uuid
+from datetime import date, timedelta
 
 from apps.accounts.decorators import role_required
-from django.http import HttpResponse
-from django.shortcuts import get_object_or_404, render
+from django.db.models import Avg, Count, F, Max, Q
+from django.http import JsonResponse
+from django.shortcuts import render
 
-from apps.core.models import Animal, Species
+from .tasks import (
+    generate_animal_card_pdf_task,
+    generate_herd_report_pdf_task,
+    get_status,
+)
 
 
 @role_required("admin", "vet", "zootech", "viewer")
@@ -14,45 +28,232 @@ def analytics_dashboard(request):
 
 
 @role_required("admin", "vet", "zootech", "viewer")
-def pdf_animal_card(request, pk):
-    """PDF-карточка животного."""
+def farm_health_dashboard(request):
+    """
+    Операционный дашборд здоровья стада (C-11).
+    8 метрик, которые отвечают на вопрос "что прямо сейчас не так":
+        1. Животных без взвешивания > 90 дней
+        2. Животных без идентификатора (any active)
+        3. Животных без RFID (legacy + identifier)
+        4. Просроченные ветеринарные процедуры
+        5. ADG (avg daily gain) по группам — последние 90 дней
+        6. Покрытие вакцинацией — последние 365 дней
+        7. Здоровье outbox — pending / failed / dead_letter
+        8. Карантин/больные сейчас
+    """
+    from apps.core.models import Animal, AnimalIdentifier, HousingGroup
+    from apps.events.models import WeighingRecord
+    from apps.integration.models import OutboxEvent
+    from apps.veterinary.models import VetSchedule, VeterinaryAction
+
     tenant = request.user.tenant
-    animal = get_object_or_404(
-        Animal.objects.select_related("species", "breed", "current_group"),
-        pk=pk, tenant=tenant,
+    today = date.today()
+    threshold_90 = today - timedelta(days=90)
+    threshold_365 = today - timedelta(days=365)
+
+    if not tenant:
+        return render(request, "analytics/farm_health.html", {"tenant": None})
+
+    animals = Animal.objects.filter(tenant=tenant).exclude(
+        status__in=["culled", "deceased", "archived"],
+    )
+    total_active = animals.count()
+
+    # 1. Без взвешивания > 90 дней.
+    animals_with_recent_weighing = WeighingRecord.objects.filter(
+        tenant=tenant, is_effective=True, event_date__gte=threshold_90,
+    ).values_list("animal_id", flat=True).distinct()
+    no_weighing = animals.exclude(id__in=animals_with_recent_weighing)
+    no_weighing_count = no_weighing.count()
+    no_weighing_sample = list(no_weighing.values(
+        "id", "inventory_number", "name", "species__name",
+    )[:10])
+
+    # 2. Без любого активного идентификатора.
+    animals_with_identifier = AnimalIdentifier.objects.filter(
+        tenant=tenant, is_active=True,
+    ).values_list("animal_id", flat=True).distinct()
+    no_identifier = animals.exclude(id__in=animals_with_identifier)
+    no_identifier_count = no_identifier.count()
+    no_identifier_sample = list(no_identifier.values(
+        "id", "inventory_number", "name", "species__name",
+    )[:10])
+
+    # 3. Без RFID (ни legacy rfid_tag, ни identifier с типом rfid).
+    rfid_identifier_animals = AnimalIdentifier.objects.filter(
+        tenant=tenant, is_active=True, identifier_type="rfid",
+    ).values_list("animal_id", flat=True).distinct()
+    no_rfid = animals.filter(rfid_tag="").exclude(id__in=rfid_identifier_animals)
+    no_rfid_count = no_rfid.count()
+
+    # 4. Просроченные процедуры.
+    overdue_schedules = VetSchedule.objects.filter(
+        tenant=tenant, status__in=["planned", "overdue"],
+        scheduled_date__lt=today,
+    ).select_related("animal", "housing_group", "drug").order_by("scheduled_date")
+    overdue_count = overdue_schedules.count()
+    overdue_sample = list(overdue_schedules[:10])
+
+    # 5. ADG по группам за последние 90 дней.
+    # ADG = (последний вес − первый вес) / интервал в днях, на животное.
+    # Группируем по current_group; берём среднее по животным группы.
+    adg_by_group = []
+    for group in HousingGroup.objects.filter(tenant=tenant).select_related("species"):
+        animal_ids = animals.filter(current_group=group).values_list("id", flat=True)
+        if not animal_ids:
+            continue
+        per_animal_adg = []
+        weighings = WeighingRecord.objects.filter(
+            tenant=tenant, animal_id__in=list(animal_ids),
+            is_effective=True, event_date__gte=threshold_90,
+        ).order_by("animal_id", "event_date")
+        # Группируем в Python — простой подход для маленьких/средних стад.
+        grouped = {}
+        for w in weighings:
+            grouped.setdefault(w.animal_id, []).append((w.event_date, float(w.weight)))
+        for series in grouped.values():
+            if len(series) < 2:
+                continue
+            (first_d, first_w), (last_d, last_w) = series[0], series[-1]
+            days = (last_d - first_d).days
+            if days <= 0:
+                continue
+            per_animal_adg.append((last_w - first_w) / days)
+        if per_animal_adg:
+            avg_adg = sum(per_animal_adg) / len(per_animal_adg)
+            adg_by_group.append({
+                "group": group.name,
+                "species": group.species.name,
+                "animals_with_adg": len(per_animal_adg),
+                "adg_kg_per_day": round(avg_adg, 3),
+            })
+    adg_by_group.sort(key=lambda x: x["adg_kg_per_day"], reverse=True)
+
+    # 6. Покрытие вакцинацией за 365 дней.
+    vaccinated_animals = VeterinaryAction.objects.filter(
+        tenant=tenant, action_type="vaccination",
+        is_effective=True, event_date__gte=threshold_365,
+    ).values_list("animal_id", flat=True).distinct()
+    vaccination_coverage_count = animals.filter(id__in=vaccinated_animals).count()
+    vaccination_coverage_pct = (
+        round(vaccination_coverage_count / total_active * 100, 1)
+        if total_active else 0.0
     )
 
-    try:
-        from .pdf_export import generate_animal_card_pdf
-        pdf_bytes = generate_animal_card_pdf(animal)
-        response = HttpResponse(pdf_bytes, content_type="application/pdf")
-        response["Content-Disposition"] = f'attachment; filename="animal_{animal.inventory_number}.pdf"'
-        return response
-    except ImportError:
-        return HttpResponse(
-            "WeasyPrint не установлен. Установите: pip install weasyprint",
-            status=500,
-        )
+    # 7. Outbox health.
+    outbox_pending = OutboxEvent.objects.filter(tenant=tenant, status="pending").count()
+    outbox_failed = OutboxEvent.objects.filter(tenant=tenant, status="failed").count()
+    outbox_dead = OutboxEvent.objects.filter(tenant=tenant, status="dead_letter").count()
+    outbox_oldest_failed = OutboxEvent.objects.filter(
+        tenant=tenant, status__in=["failed", "dead_letter"],
+    ).order_by("created_at").first()
+
+    # 8. Карантин / больные.
+    quarantine_count = Animal.objects.filter(
+        tenant=tenant, status__in=["quarantine", "sick"],
+    ).count()
+    quarantine_animals = Animal.objects.filter(
+        tenant=tenant, status__in=["quarantine", "sick"],
+    ).select_related("species", "current_group")[:10]
+
+    context = {
+        "tenant": tenant,
+        "total_active": total_active,
+        "metrics": {
+            "no_weighing": {
+                "count": no_weighing_count,
+                "pct": round(no_weighing_count / total_active * 100, 1) if total_active else 0,
+                "sample": no_weighing_sample,
+            },
+            "no_identifier": {
+                "count": no_identifier_count,
+                "pct": round(no_identifier_count / total_active * 100, 1) if total_active else 0,
+                "sample": no_identifier_sample,
+            },
+            "no_rfid": {
+                "count": no_rfid_count,
+                "pct": round(no_rfid_count / total_active * 100, 1) if total_active else 0,
+            },
+            "overdue_schedules": {
+                "count": overdue_count,
+                "sample": overdue_sample,
+            },
+            "adg_by_group": adg_by_group,
+            "vaccination_coverage": {
+                "covered": vaccination_coverage_count,
+                "total": total_active,
+                "pct": vaccination_coverage_pct,
+            },
+            "outbox": {
+                "pending": outbox_pending,
+                "failed": outbox_failed,
+                "dead_letter": outbox_dead,
+                "oldest_failed": outbox_oldest_failed,
+            },
+            "quarantine": {
+                "count": quarantine_count,
+                "animals": quarantine_animals,
+            },
+        },
+    }
+    return render(request, "analytics/farm_health.html", context)
+
+
+@role_required("admin", "vet", "zootech", "viewer")
+def pdf_animal_card(request, pk):
+    """
+    PDF-карточка животного — async через Celery.
+    GET → создаёт задачу, отдаёт страницу ожидания.
+    """
+    tenant_id = str(request.user.tenant_id) if request.user.tenant_id else None
+    if not tenant_id:
+        return render(request, "analytics/pdf_pending.html", {
+            "error": "Пользователь не привязан к хозяйству.",
+        })
+
+    task_key = f"animal_pdf_{uuid.uuid4().hex}"
+    generate_animal_card_pdf_task.delay(
+        animal_id=str(pk),
+        tenant_id=tenant_id,
+        task_key=task_key,
+    )
+
+    return render(request, "analytics/pdf_pending.html", {
+        "task_key": task_key,
+        "title": "PDF-карточка животного",
+        "back_url": request.META.get("HTTP_REFERER", "/animals/"),
+    })
 
 
 @role_required("admin", "vet", "zootech", "viewer")
 def pdf_herd_report(request):
-    """PDF-отчёт по стаду."""
-    tenant = request.user.tenant
-    species_code = request.GET.get("species")
-    species = None
-    if species_code:
-        species = Species.objects.filter(code=species_code).first()
+    """PDF-отчёт по стаду — async."""
+    tenant_id = str(request.user.tenant_id) if request.user.tenant_id else None
+    if not tenant_id:
+        return render(request, "analytics/pdf_pending.html", {
+            "error": "Пользователь не привязан к хозяйству.",
+        })
 
-    try:
-        from .pdf_export import generate_herd_report_pdf
-        pdf_bytes = generate_herd_report_pdf(tenant, species=species)
-        response = HttpResponse(pdf_bytes, content_type="application/pdf")
-        filename = f"herd_report{'_' + species_code if species_code else ''}.pdf"
-        response["Content-Disposition"] = f'attachment; filename="{filename}"'
-        return response
-    except ImportError:
-        return HttpResponse(
-            "WeasyPrint не установлен. Установите: pip install weasyprint",
-            status=500,
-        )
+    species_code = request.GET.get("species") or None
+
+    task_key = f"herd_pdf_{uuid.uuid4().hex}"
+    generate_herd_report_pdf_task.delay(
+        tenant_id=tenant_id,
+        species_code=species_code,
+        task_key=task_key,
+    )
+
+    return render(request, "analytics/pdf_pending.html", {
+        "task_key": task_key,
+        "title": "PDF-отчёт по стаду",
+        "back_url": request.META.get("HTTP_REFERER", "/analytics/"),
+    })
+
+
+@role_required("admin", "vet", "zootech", "viewer")
+def pdf_status(request, task_key):
+    """AJAX-endpoint для опроса статуса PDF-задачи."""
+    data = get_status(task_key)
+    if data is None:
+        return JsonResponse({"status": "unknown", "message": "Задача не найдена или истекла."})
+    return JsonResponse(data)

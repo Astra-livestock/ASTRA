@@ -176,6 +176,77 @@ class AnimalViewSet(viewsets.ModelViewSet):
         serializer = AttachmentSerializer(attachments, many=True)
         return Response(serializer.data)
 
+    @action(detail=False, methods=["get"], url_path="by-identifier")
+    def by_identifier(self, request):
+        """
+        GET /api/animals/by-identifier/?value=XXX[&type=qr_code]
+
+        Поиск животного по идентификатору (QR, RFID, ушная бирка, УИН).
+        Основа мобильного сценария: камера → сканер → карточка.
+
+        Параметры:
+            value (обязательный) — точное значение
+            type (опциональный) — фильтр по типу идентификатора
+                                  (ear_tag/rfid/qr_code/uin/...)
+            include_inactive (опциональный) — учитывать снятые идентификаторы
+
+        Возвращает: AnimalDetailSerializer + identifier_meta
+        """
+        from rest_framework import status
+
+        value = (request.query_params.get("value") or "").strip()
+        if not value:
+            return Response(
+                {"detail": "Параметр 'value' обязателен."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not request.user.tenant_id:
+            return Response(
+                {"detail": "Пользователь не привязан к хозяйству."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        identifier_qs = AnimalIdentifier.objects.filter(
+            tenant=request.user.tenant,
+            value=value,
+        ).select_related("animal__species", "animal__breed", "animal__current_group")
+
+        identifier_type = request.query_params.get("type")
+        if identifier_type:
+            identifier_qs = identifier_qs.filter(identifier_type=identifier_type)
+
+        include_inactive = request.query_params.get("include_inactive", "").lower() == "true"
+        if not include_inactive:
+            identifier_qs = identifier_qs.filter(is_active=True)
+
+        # Берём primary, если есть; иначе самый свежий по applied_at.
+        identifier = identifier_qs.order_by("-is_primary", "-applied_at").first()
+
+        if identifier is None:
+            return Response(
+                {"detail": "Животное с таким идентификатором не найдено."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        animal = identifier.animal
+        animal_data = AnimalDetailSerializer(
+            animal, context={"request": request},
+        ).data
+
+        return Response({
+            "animal": animal_data,
+            "identifier": {
+                "id": str(identifier.id),
+                "type": identifier.identifier_type,
+                "type_display": identifier.get_identifier_type_display(),
+                "value": identifier.value,
+                "is_primary": identifier.is_primary,
+                "is_active": identifier.is_active,
+                "applied_at": identifier.applied_at.isoformat() if identifier.applied_at else None,
+            },
+        })
+
 
 class AnimalIdentifierViewSet(viewsets.ModelViewSet):
     """CRUD /api/identifiers/ — средства маркирования."""

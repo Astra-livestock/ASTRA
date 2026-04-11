@@ -1,6 +1,22 @@
 {% extends "base.html" %}
 {% block title %}Ветеринарные действия — АСТРА{% endblock %}
 
+{% block extra_css %}
+<style>
+  .mobile-cards { display: none; }
+  @media (max-width: 768px) {
+    .desktop-table { display: none; }
+    .mobile-cards { display: block; }
+    .event-card {
+      background: #fff; border-radius: 10px; padding: 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: .75rem;
+    }
+    .event-card .row-detail { display: flex; justify-content: space-between; padding: .2rem 0; font-size: .9rem; }
+    .event-card .row-detail .label { color: #6c757d; }
+  }
+</style>
+{% endblock %}
+
 {% block content %}
 <div class="top-bar">
   <h4 class="mb-0">Ветеринарные действия</h4>
@@ -26,7 +42,7 @@
   </form>
 </div>
 
-<div class="card">
+<div class="card desktop-table">
   <div class="table-responsive">
     <table class="table table-hover mb-0">
       <thead>
@@ -57,6 +73,23 @@
       </tbody>
     </table>
   </div>
+</div>
+
+<div class="mobile-cards">
+  {% for a in actions %}
+  <div class="event-card">
+    <div class="d-flex justify-content-between align-items-center mb-1">
+      <a href="{% url 'vet_action_detail' a.pk %}" style="font-weight: 700; color: var(--clr-green-text);">{{ a.animal }}</a>
+      <span class="badge bg-info text-dark">{{ a.get_action_type_display }}</span>
+    </div>
+    <div class="row-detail"><span class="label">Дата</span><span>{{ a.event_date|date:"d.m.Y" }}</span></div>
+    <div class="row-detail"><span class="label">Препарат</span><span>{{ a.drug.name|default:"—" }}</span></div>
+    {% if a.diagnosis %}<div class="row-detail"><span class="label">Диагноз</span><span>{{ a.diagnosis|truncatewords:6 }}</span></div>{% endif %}
+    <div class="row-detail"><span class="label">Записал</span><span>{{ a.recorded_by|default:"—" }}</span></div>
+  </div>
+  {% empty %}
+  <div class="text-center text-muted py-4">Нет записей</div>
+  {% endfor %}
 </div>
 
 {% if page_obj.has_other_pages %}

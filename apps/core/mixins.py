@@ -1,12 +1,14 @@
 """
 Миксины для tenant-safe сериализаторов и моделей.
 """
-from django.core.exceptions import ValidationError
+from django.core.exceptions import ValidationError as DjangoValidationError
 
 
 class TenantFilteredSerializerMixin:
     """
-    Автоматическая фильтрация FK-полей по tenant текущего пользователя.
+    Автоматическая фильтрация FK-полей по tenant текущего пользователя
+    + вызов model.full_clean() в save() для срабатывания clean() (cross-FK
+    проверки в TenantFKValidationMixin).
 
     Использование:
         class TransferRecordSerializer(TenantFilteredSerializerMixin, ModelSerializer):
@@ -34,6 +36,26 @@ class TenantFilteredSerializerMixin:
             return apps.get_model(model_ref)
         return model_ref
 
+    def save(self, **kwargs):
+        """
+        Гарантированно вызывает model.full_clean() после сохранения.
+        Атомарная транзакция: при ошибке валидации запись откатывается.
+        Без этого Django не дёргает clean() для DRF-flow → cross-FK
+        проверки в TenantFKValidationMixin молча игнорируются.
+        """
+        from django.db import transaction
+        from rest_framework import serializers as drf_serializers
+
+        with transaction.atomic():
+            instance = super().save(**kwargs)
+            try:
+                instance.full_clean(validate_unique=False)
+            except DjangoValidationError as exc:
+                if hasattr(exc, "message_dict"):
+                    raise drf_serializers.ValidationError(exc.message_dict)
+                raise drf_serializers.ValidationError(exc.messages)
+        return instance
+
 
 class TenantFKValidationMixin:
     """
@@ -50,6 +72,7 @@ class TenantFKValidationMixin:
         super().clean()
         if not self.tenant_id:
             return
+        errors = {}
         for field_name in self.tenant_fk_fields:
             fk_id = getattr(self, f"{field_name}_id", None)
             if fk_id is None:
@@ -59,6 +82,8 @@ class TenantFKValidationMixin:
                 continue
             fk_tenant = getattr(fk_obj, "tenant_id", None)
             if fk_tenant is not None and fk_tenant != self.tenant_id:
-                raise ValidationError(
-                    {field_name: f"Объект «{field_name}» принадлежит другому хозяйству."}
+                errors[field_name] = (
+                    f"Объект «{field_name}» принадлежит другому хозяйству."
                 )
+        if errors:
+            raise DjangoValidationError(errors)

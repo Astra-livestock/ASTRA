@@ -3,6 +3,7 @@ import uuid
 from django.db import models
 from simple_history.models import HistoricalRecords
 
+from apps.core.mixins import TenantFKValidationMixin
 from apps.core.models import BaseEvent
 
 
@@ -48,12 +49,14 @@ class VetDrug(models.Model):
         return self.name
 
 
-class VeterinaryAction(BaseEvent):
+class VeterinaryAction(TenantFKValidationMixin, BaseEvent):
     """
     Ветеринарное действие (§6.1, TABLE 14).
     Расширяет BaseEvent — immutable + correction policy.
     RBAC: создание и коррекция — admin, vet.
     """
+
+    tenant_fk_fields = ["animal", "drug"]
 
     class ActionType(models.TextChoices):
         VACCINATION = "vaccination", "Вакцинация"
@@ -104,8 +107,10 @@ class VeterinaryAction(BaseEvent):
         return f"{self.animal} — {self.get_action_type_display()} ({self.event_date})"
 
 
-class VetSchedule(models.Model):
+class VetSchedule(TenantFKValidationMixin, models.Model):
     """Плановые ветеринарные мероприятия."""
+
+    tenant_fk_fields = ["animal", "housing_group", "drug"]
 
     class Status(models.TextChoices):
         PLANNED = "planned", "Запланировано"

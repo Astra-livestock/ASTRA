@@ -94,3 +94,104 @@ class TestNotificationAPI:
         self.client.force_authenticate(user=viewer)
         resp = self.client.get("/api/notification-rules/")
         assert resp.status_code == 403
+
+
+@pytest.mark.django_db
+class TestNotificationRBACFixes:
+    """C-2: NotificationViewSet под RBACPermission, PUT запрещён, PATCH whitelist."""
+
+    def setup_method(self):
+        self.client = APIClient()
+        self.tenant = TenantFactory()
+        self.other_tenant = TenantFactory()
+        self.user = UserFactory(role="vet", tenant=self.tenant)
+        self.notification = Notification.objects.create(
+            user=self.user, title="N", message="M", tenant=self.tenant,
+        )
+
+    def test_put_method_forbidden(self):
+        """PUT возвращает 405 — менять можно только через PATCH."""
+        self.client.force_authenticate(user=self.user)
+        resp = self.client.put(
+            f"/api/notifications/{self.notification.id}/",
+            {"title": "Hacked", "message": "Hacked"}, format="json",
+        )
+        assert resp.status_code == 405
+
+    def test_patch_only_is_read_whitelisted(self):
+        """PATCH с попыткой изменить title/message — игнорируется."""
+        self.client.force_authenticate(user=self.user)
+        resp = self.client.patch(
+            f"/api/notifications/{self.notification.id}/",
+            {"is_read": True, "title": "Hacked", "message": "Hacked"},
+            format="json",
+        )
+        assert resp.status_code == 200
+        self.notification.refresh_from_db()
+        assert self.notification.is_read is True
+        assert self.notification.title == "N"
+        assert self.notification.message == "M"
+
+    def test_cross_tenant_notification_invisible(self):
+        """Уведомление другого tenant не видно даже своему пользователю."""
+        other_user = UserFactory(role="vet", tenant=self.other_tenant)
+        Notification.objects.create(
+            user=other_user, title="ALIEN", message="ALIEN",
+            tenant=self.other_tenant,
+        )
+        self.client.force_authenticate(user=self.user)
+        resp = self.client.get("/api/notifications/")
+        titles = [r["title"] for r in resp.json()["results"]]
+        assert "ALIEN" not in titles
+        assert "N" in titles
+
+    def test_unauthenticated_403(self):
+        """Без auth — 401/403."""
+        resp = self.client.get("/api/notifications/")
+        assert resp.status_code in (401, 403)
+
+    def test_other_user_notification_invisible(self):
+        """Уведомление коллеги в том же tenant — не видно."""
+        coworker = UserFactory(role="vet", tenant=self.tenant)
+        Notification.objects.create(
+            user=coworker, title="OTHER", message="OTHER", tenant=self.tenant,
+        )
+        self.client.force_authenticate(user=self.user)
+        resp = self.client.get("/api/notifications/")
+        titles = [r["title"] for r in resp.json()["results"]]
+        assert "OTHER" not in titles
+
+
+@pytest.mark.django_db
+class TestNotificationRulesRBAC:
+    """C-2: NotificationRuleViewSet под RBACPermission (notification_rule:write)."""
+
+    def setup_method(self):
+        self.client = APIClient()
+        self.tenant = TenantFactory()
+
+    def test_admin_can_create_rule(self):
+        admin = UserFactory(role="admin", tenant=self.tenant)
+        self.client.force_authenticate(user=admin)
+        resp = self.client.post("/api/notification-rules/", {
+            "event_type": "vet_overdue",
+            "channel": "in_app",
+            "target_roles": ["admin"],
+        }, format="json")
+        assert resp.status_code == 201
+
+    def test_vet_cannot_create_rule(self):
+        vet = UserFactory(role="vet", tenant=self.tenant)
+        self.client.force_authenticate(user=vet)
+        resp = self.client.post("/api/notification-rules/", {
+            "event_type": "vet_overdue",
+            "channel": "in_app",
+            "target_roles": ["admin"],
+        }, format="json")
+        assert resp.status_code == 403
+
+    def test_zootech_cannot_view_rules(self):
+        zoo = UserFactory(role="zootech", tenant=self.tenant)
+        self.client.force_authenticate(user=zoo)
+        resp = self.client.get("/api/notification-rules/")
+        assert resp.status_code == 403

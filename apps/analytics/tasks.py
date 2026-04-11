@@ -1,0 +1,116 @@
+"""
+Celery-задачи для асинхронной генерации PDF (Phase 2).
+
+Почему async:
+- WeasyPrint рендерит большие отчёты (стадо 500+) 10-30 секунд.
+- Синхронный flow блокирует gunicorn worker → DDoS своими силами.
+- Async-task пишет результат в default storage (S3/MinIO/локальная FS),
+  возвращает URL/path. Клиент опрашивает статус и качает по готовности.
+
+Кеш-схема:
+    pdf_task:{task_key} → {
+        "status": "processing|ready|error",
+        "url": "/media/pdfs/...",   # при ready
+        "filename": "...",          # при ready
+        "error": "...",             # при error
+    }
+TTL = 1 час.
+"""
+import os
+import tempfile
+import uuid
+
+import structlog
+from celery import shared_task
+from django.conf import settings
+from django.core.cache import cache
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
+
+logger = structlog.get_logger(__name__)
+
+
+PDF_CACHE_PREFIX = "pdf_task:"
+PDF_CACHE_TTL = 3600  # 1 hour
+PDF_STORAGE_DIR = "pdfs/exports"
+
+
+def _set_status(task_key: str, payload: dict):
+    cache.set(PDF_CACHE_PREFIX + task_key, payload, PDF_CACHE_TTL)
+
+
+def get_status(task_key: str) -> dict | None:
+    return cache.get(PDF_CACHE_PREFIX + task_key)
+
+
+def _persist_pdf(pdf_bytes: bytes, filename: str) -> str:
+    """Сохранить PDF в default_storage и вернуть URL."""
+    relative_path = f"{PDF_STORAGE_DIR}/{uuid.uuid4().hex}_{filename}"
+    saved_path = default_storage.save(relative_path, ContentFile(pdf_bytes))
+    try:
+        return default_storage.url(saved_path)
+    except Exception:
+        # Локальная FS без MEDIA_URL — отдаём относительный путь.
+        return saved_path
+
+
+@shared_task(name="apps.analytics.tasks.generate_animal_card_pdf_task", bind=True)
+def generate_animal_card_pdf_task(self, animal_id: str, tenant_id: str, task_key: str):
+    """Async-генерация PDF-карточки животного."""
+    _set_status(task_key, {"status": "processing", "message": "Генерация..."})
+
+    try:
+        from apps.core.models import Animal
+        from .pdf_export import generate_animal_card_pdf
+
+        animal = Animal.objects.select_related(
+            "species", "breed", "current_group",
+        ).get(pk=animal_id, tenant_id=tenant_id)
+
+        pdf_bytes = generate_animal_card_pdf(animal)
+        filename = f"animal_{animal.inventory_number}.pdf"
+        url = _persist_pdf(pdf_bytes, filename)
+
+        _set_status(task_key, {
+            "status": "ready",
+            "url": url,
+            "filename": filename,
+        })
+        logger.info("pdf_animal_card_ready", animal_id=animal_id, task_key=task_key)
+    except Animal.DoesNotExist:
+        _set_status(task_key, {"status": "error", "error": "Животное не найдено."})
+    except ImportError as exc:
+        _set_status(task_key, {"status": "error", "error": f"WeasyPrint недоступен: {exc}"})
+    except Exception as exc:
+        logger.error("pdf_animal_card_failed", animal_id=animal_id, error=str(exc))
+        _set_status(task_key, {"status": "error", "error": str(exc)})
+
+
+@shared_task(name="apps.analytics.tasks.generate_herd_report_pdf_task", bind=True)
+def generate_herd_report_pdf_task(self, tenant_id: str, species_code: str | None, task_key: str):
+    """Async-генерация PDF-отчёта по стаду."""
+    _set_status(task_key, {"status": "processing", "message": "Сбор данных..."})
+
+    try:
+        from apps.accounts.models import Tenant
+        from apps.core.models import Species
+        from .pdf_export import generate_herd_report_pdf
+
+        tenant = Tenant.objects.get(pk=tenant_id)
+        species = Species.objects.filter(code=species_code).first() if species_code else None
+
+        pdf_bytes = generate_herd_report_pdf(tenant, species=species)
+        filename = f"herd_report{'_' + species_code if species_code else ''}.pdf"
+        url = _persist_pdf(pdf_bytes, filename)
+
+        _set_status(task_key, {
+            "status": "ready",
+            "url": url,
+            "filename": filename,
+        })
+        logger.info("pdf_herd_report_ready", tenant_id=tenant_id, task_key=task_key)
+    except ImportError as exc:
+        _set_status(task_key, {"status": "error", "error": f"WeasyPrint недоступен: {exc}"})
+    except Exception as exc:
+        logger.error("pdf_herd_report_failed", tenant_id=tenant_id, error=str(exc))
+        _set_status(task_key, {"status": "error", "error": str(exc)})

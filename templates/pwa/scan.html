@@ -1,0 +1,331 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1B3A26">
+  <title>АСТРА — Сканер</title>
+  <link rel="manifest" href="{% static 'pwa/manifest.webmanifest' %}">
+  <link rel="icon" type="image/svg+xml" href="{% static 'pwa/icon-192.svg' %}">
+  <link rel="apple-touch-icon" href="{% static 'pwa/icon-192.svg' %}">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --clr-green-dark: #1B3A26;
+      --clr-green: #2F6B3B;
+      --clr-ochre: #B8843A;
+      --clr-bg: #F6F4EF;
+    }
+    html, body {
+      height: 100%; margin: 0; background: var(--clr-green-dark); color: #fff;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      overscroll-behavior: none;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: env(safe-area-inset-top) 1rem 0.75rem;
+      background: var(--clr-green-dark);
+    }
+    .topbar .brand { color: var(--clr-ochre); font-weight: 700; font-size: 1.1rem; }
+    .topbar a, .topbar button {
+      color: #fff; text-decoration: none; background: none; border: none;
+      min-height: 44px; min-width: 44px; display: flex; align-items: center; justify-content: center;
+      font-size: 1.25rem;
+    }
+    #reader {
+      width: 100%; max-width: 540px; margin: 0 auto;
+      border-radius: 12px; overflow: hidden; background: #000;
+      box-shadow: 0 4px 16px rgba(0,0,0,.3);
+    }
+    #reader video { width: 100% !important; height: auto !important; }
+    .scan-frame {
+      position: absolute; inset: 0; pointer-events: none;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .panel {
+      padding: 1rem; max-width: 540px; margin: 0 auto;
+    }
+    .manual-input {
+      background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2);
+      color: #fff; min-height: 48px; font-size: 1rem;
+    }
+    .manual-input::placeholder { color: rgba(255,255,255,.5); }
+    .manual-input:focus {
+      background: rgba(255,255,255,.12); color: #fff;
+      border-color: var(--clr-ochre); box-shadow: 0 0 0 .2rem rgba(184,132,58,.25);
+    }
+    .btn-pwa {
+      background: var(--clr-ochre); color: #fff; border: none;
+      min-height: 48px; font-weight: 600;
+    }
+    .btn-pwa:hover, .btn-pwa:focus { background: #A0722F; color: #fff; }
+    .result-card {
+      background: #fff; color: #222; border-radius: 12px;
+      padding: 1rem; margin-top: 1rem;
+      box-shadow: 0 4px 16px rgba(0,0,0,.2);
+    }
+    .result-card h5 { margin: 0 0 .5rem; color: var(--clr-green-dark); }
+    .result-card .meta { font-size: .85rem; color: #555; }
+    .result-card .badge-status { background: var(--clr-green); }
+    .status-text {
+      text-align: center; font-size: .9rem; color: rgba(255,255,255,.7);
+      padding: .5rem;
+    }
+    .error-msg {
+      background: rgba(220,53,69,.15); color: #ffb3b8;
+      border: 1px solid rgba(220,53,69,.3); border-radius: 8px;
+      padding: .75rem; margin-top: .75rem; font-size: .9rem;
+    }
+    .toggle-flash {
+      background: rgba(255,255,255,.1); color: #fff;
+      border: 1px solid rgba(255,255,255,.2); border-radius: 24px;
+      padding: .4rem .9rem; font-size: .85rem; min-height: 40px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <a href="{% url 'dashboard' %}" title="К дашборду"><i class="bi bi-arrow-left"></i></a>
+  <span class="brand"><i class="bi bi-flower3"></i> АСТРА · Сканер</span>
+  <button type="button" id="btn-flash" class="toggle-flash d-none" title="Вспышка">
+    <i class="bi bi-lightning-fill"></i>
+  </button>
+</div>
+
+<div class="panel">
+  <div id="reader" style="position: relative;">
+    <div class="status-text" id="reader-placeholder">
+      <i class="bi bi-camera-video"></i> Нажмите «Запустить» для старта камеры
+    </div>
+  </div>
+
+  <div class="d-flex gap-2 mt-3">
+    <button id="btn-start" class="btn btn-pwa flex-grow-1">
+      <i class="bi bi-camera"></i> Запустить камеру
+    </button>
+    <button id="btn-stop" class="btn btn-outline-light d-none">
+      <i class="bi bi-stop-circle"></i> Стоп
+    </button>
+  </div>
+
+  <hr class="my-3" style="border-color: rgba(255,255,255,.2);">
+
+  <form id="manual-form" class="d-flex gap-2">
+    <input type="text" id="manual-value" class="form-control manual-input"
+           placeholder="Ввести значение вручную (бирка / RFID / QR)"
+           autocomplete="off" inputmode="text">
+    <button type="submit" class="btn btn-pwa">
+      <i class="bi bi-search"></i>
+    </button>
+  </form>
+
+  <div id="status" class="status-text"></div>
+  <div id="error" class="error-msg d-none"></div>
+  <div id="result"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+(function () {
+  const LOOKUP_URL = "{% url 'pwa_lookup' %}";
+  const readerEl = document.getElementById("reader");
+  const placeholderEl = document.getElementById("reader-placeholder");
+  const btnStart = document.getElementById("btn-start");
+  const btnStop = document.getElementById("btn-stop");
+  const btnFlash = document.getElementById("btn-flash");
+  const statusEl = document.getElementById("status");
+  const errorEl = document.getElementById("error");
+  const resultEl = document.getElementById("result");
+  const manualForm = document.getElementById("manual-form");
+  const manualValue = document.getElementById("manual-value");
+
+  let html5QrCode = null;
+  let isScanning = false;
+  let lastValue = null;
+  let lastValueAt = 0;
+  let torchOn = false;
+
+  function setStatus(text) { statusEl.textContent = text || ""; }
+  function showError(text) {
+    if (!text) { errorEl.classList.add("d-none"); errorEl.textContent = ""; return; }
+    errorEl.textContent = text;
+    errorEl.classList.remove("d-none");
+  }
+
+  function vibrate(ms) {
+    if ("vibrate" in navigator) try { navigator.vibrate(ms); } catch (e) {}
+  }
+
+  function renderResult(data) {
+    if (!data || !data.found) {
+      resultEl.innerHTML = "";
+      return;
+    }
+    const a = data.animal;
+    resultEl.innerHTML = `
+      <div class="result-card">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <h5>${a.name || a.inventory_number}</h5>
+            <div class="meta">
+              <div><i class="bi bi-tag"></i> ${a.inventory_number}</div>
+              <div><i class="bi bi-heart"></i> ${a.species} · ${a.breed}</div>
+              ${a.current_group ? `<div><i class="bi bi-collection"></i> ${a.current_group}</div>` : ""}
+              <div class="mt-1"><span class="badge badge-status">${a.status}</span></div>
+            </div>
+          </div>
+          <a href="${a.url}" class="btn btn-pwa">
+            <i class="bi bi-arrow-right-circle"></i> Открыть
+          </a>
+        </div>
+      </div>
+    `;
+  }
+
+  async function lookup(value) {
+    showError("");
+    setStatus("Поиск животного…");
+    try {
+      const url = LOOKUP_URL + "?value=" + encodeURIComponent(value);
+      const resp = await fetch(url, {
+        method: "GET",
+        credentials: "same-origin",
+        headers: { "Accept": "application/json" },
+        cache: "no-store",
+      });
+      if (resp.status === 401 || resp.status === 403) {
+        showError("Сессия истекла. Войдите снова: " + window.location.origin + "/accounts/login/");
+        setStatus("");
+        return;
+      }
+      const data = await resp.json();
+      if (!resp.ok) {
+        showError(data.detail || "Ошибка поиска.");
+        setStatus("");
+        return;
+      }
+      vibrate(80);
+      setStatus("Найдено: " + data.animal.inventory_number);
+      renderResult(data);
+    } catch (e) {
+      showError("Сеть недоступна. Проверьте подключение.");
+      setStatus("");
+    }
+  }
+
+  function onScanSuccess(decodedText) {
+    const now = Date.now();
+    // Дедуп: один и тот же код за 2.5с не повторяем.
+    if (decodedText === lastValue && (now - lastValueAt) < 2500) return;
+    lastValue = decodedText;
+    lastValueAt = now;
+    lookup(decodedText.trim());
+  }
+
+  async function startScanner() {
+    showError("");
+    if (!window.Html5Qrcode) {
+      showError("Библиотека сканера не загружена. Проверьте сеть.");
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showError("Камера недоступна на этом устройстве/браузере.");
+      return;
+    }
+    if (placeholderEl) placeholderEl.style.display = "none";
+    html5QrCode = new Html5Qrcode("reader");
+    const config = {
+      fps: 10,
+      qrbox: function (vw, vh) {
+        const m = Math.min(vw, vh);
+        const size = Math.floor(m * 0.7);
+        return { width: size, height: size };
+      },
+      aspectRatio: 1.333,
+      formatsToSupport: [
+        Html5QrcodeSupportedFormats.QR_CODE,
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.CODE_39,
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.DATA_MATRIX,
+      ],
+    };
+    try {
+      await html5QrCode.start(
+        { facingMode: "environment" },
+        config,
+        onScanSuccess,
+        () => { /* per-frame errors — игнорируем */ },
+      );
+      isScanning = true;
+      btnStart.classList.add("d-none");
+      btnStop.classList.remove("d-none");
+      // Torch capability detection.
+      try {
+        const caps = html5QrCode.getRunningTrackCapabilities();
+        if (caps && caps.torch) {
+          btnFlash.classList.remove("d-none");
+        }
+      } catch (e) {}
+      setStatus("Наведите камеру на код…");
+    } catch (err) {
+      showError("Не удалось запустить камеру: " + (err && err.message ? err.message : err));
+      if (placeholderEl) placeholderEl.style.display = "";
+    }
+  }
+
+  async function stopScanner() {
+    if (html5QrCode && isScanning) {
+      try {
+        await html5QrCode.stop();
+        await html5QrCode.clear();
+      } catch (e) {}
+      isScanning = false;
+    }
+    btnStart.classList.remove("d-none");
+    btnStop.classList.add("d-none");
+    btnFlash.classList.add("d-none");
+    if (placeholderEl) placeholderEl.style.display = "";
+    setStatus("");
+  }
+
+  btnStart.addEventListener("click", startScanner);
+  btnStop.addEventListener("click", stopScanner);
+  btnFlash.addEventListener("click", async function () {
+    if (!html5QrCode || !isScanning) return;
+    torchOn = !torchOn;
+    try {
+      await html5QrCode.applyVideoConstraints({ advanced: [{ torch: torchOn }] });
+      btnFlash.style.background = torchOn ? "rgba(184,132,58,.4)" : "rgba(255,255,255,.1)";
+    } catch (e) {
+      torchOn = !torchOn;
+      showError("Вспышка не поддерживается.");
+    }
+  });
+
+  manualForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    const v = manualValue.value.trim();
+    if (!v) return;
+    lookup(v);
+  });
+
+  // Service Worker.
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function (e) {
+      console.warn("SW registration failed:", e);
+    });
+  }
+
+  // Auto-stop при переключении вкладки (экономия батареи).
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && isScanning) stopScanner();
+  });
+})();
+</script>
+</body>
+</html>

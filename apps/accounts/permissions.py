@@ -45,6 +45,10 @@ RBAC_MATRIX = {
         "outbox:read", "sync:read",
         "identifier:read", "identifier:write",
         "breed:read", "breed:write",
+        "notification:read", "notification:write",
+        "notification_rule:read", "notification_rule:write",
+        "attachment:read", "attachment:write",
+        "scan:read", "scan:write",
     },
     "vet":     {
         "animal:read",
@@ -54,6 +58,9 @@ RBAC_MATRIX = {
         "report:read", "report:export",
         "identifier:read",
         "breed:read",
+        "notification:read", "notification:write",
+        "attachment:read", "attachment:write",
+        "scan:read", "scan:write",
     },
     "zootech": {
         "animal:read", "animal:write", "animal:cull",
@@ -65,6 +72,9 @@ RBAC_MATRIX = {
         "identifier:read", "identifier:write",
         "breed:read", "breed:write",
         "vet:read",
+        "notification:read", "notification:write",
+        "attachment:read", "attachment:write",
+        "scan:read", "scan:write",
     },
     "viewer":  {
         "animal:read", "weighing:read", "transfer:read",
@@ -72,8 +82,13 @@ RBAC_MATRIX = {
         "report:read", "report:export",
         "identifier:read",
         "breed:read",
+        "notification:read", "notification:write",
+        "attachment:read",
     },
-    "support": {"health:read", "outbox:read", "sync:read"},
+    "support": {
+        "health:read", "outbox:read", "sync:read",
+        "notification:read",
+    },
     "temp_admin": None,  # = admin (полный доступ)
 }
 

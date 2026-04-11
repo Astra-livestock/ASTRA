@@ -38,14 +38,8 @@ class ImmutableEventViewSet(
             corrected_at=timezone.now(),
         )
 
-        # Пометить оригинал как неэффективный через queryset.update()
-        type(original).objects.filter(pk=original.pk).update(
-            is_effective=False,
-            superseded_by=correction,
-        )
-
-        # Пересчитать состояние животного
-        from apps.core.services import EffectiveStateService
+        from apps.core.services import EffectiveStateService, mark_corrected
+        mark_corrected(original, correction)
         EffectiveStateService.recalculate_animal(original.animal)
 
         return Response(
@@ -77,9 +71,8 @@ class ImmutableEventViewSet(
             corrected_at=timezone.now(),
         )
 
-        type(original).objects.filter(pk=original.pk).update(is_effective=False)
-
-        from apps.core.services import EffectiveStateService
+        from apps.core.services import EffectiveStateService, mark_cancelled
+        mark_cancelled(original, cancel_event)
         EffectiveStateService.recalculate_animal(original.animal)
 
         return Response(

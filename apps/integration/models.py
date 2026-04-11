@@ -64,7 +64,10 @@ class OutboxEvent(models.Model):
         return f"{self.event_type} [{self.status}] ({self.created_at:%d.%m.%Y %H:%M})"
 
     def schedule_retry(self):
-        """Exponential backoff: 1 мин, 5 мин, 30 мин, 2 ч, 12 ч."""
+        """
+        Exponential backoff: 1 мин, 5 мин, 30 мин, 2 ч, 12 ч.
+        Сохраняет последнюю ошибку (error должен быть установлен ДО вызова).
+        """
         delays = [60, 300, 1800, 7200, 43200]
         delay = delays[min(self.attempts, len(delays) - 1)]
         self.attempts += 1
@@ -73,12 +76,15 @@ class OutboxEvent(models.Model):
             self.status = self.EventStatus.DEAD_LETTER
         else:
             self.status = self.EventStatus.FAILED
-        self.save(update_fields=["attempts", "next_retry_at", "status"])
+        # Включаем error в update_fields, чтобы трекать причину последней неудачи.
+        self.save(update_fields=["attempts", "next_retry_at", "status", "error"])
 
     def mark_sent(self):
         self.status = self.EventStatus.SENT
         self.sent_at = timezone.now()
-        self.save(update_fields=["status", "sent_at"])
+        # Очищаем error при успешной отправке, но сохраняем предыдущие attempts.
+        self.error = ""
+        self.save(update_fields=["status", "sent_at", "error"])
 
 
 class SyncLog(models.Model):

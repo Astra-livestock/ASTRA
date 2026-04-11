@@ -1,108 +1,107 @@
 """
 Сигналы для автоматического создания Outbox-событий (§3.4).
+
 При создании события (WeighingRecord, TransferRecord, и т.д.)
 автоматически создаётся OutboxEvent для отправки в Хорриот.
+
+Payload строится через apps.integration.mappers — это гарантирует:
+- валидацию структуры (Pydantic) ДО постановки в очередь;
+- единый источник истины для контракта с внешней системой;
+- юнит-тестируемость преобразования.
 """
 
 import structlog
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
+from .mappers import (
+    map_culling_to_herriot,
+    map_identifier_to_herriot,
+    map_transfer_to_herriot,
+    map_vet_action_to_herriot,
+    map_weighing_to_herriot,
+)
+
 logger = structlog.get_logger(__name__)
 
 
-def _safe_create_outbox(tenant, event_type: str, payload: dict):
-    """Создать outbox-событие, не ломая основной flow при ошибке."""
+def _safe_create_outbox(tenant, event_type: str, payload_obj):
+    """
+    Создать outbox-событие через mapper-payload.
+
+    payload_obj — Pydantic-модель из apps.integration.mappers.
+    Если валидация не прошла или БД-операция упала — логируем,
+    но НЕ ломаем основной flow создания доменного события.
+    """
     try:
         from .services import create_outbox_event
+        # Pydantic уже валидировал поля при создании; .model_dump() даст dict.
+        payload = payload_obj.model_dump(mode="json", exclude_none=False)
         create_outbox_event(tenant=tenant, event_type=event_type, payload=payload)
-    except Exception as e:
-        logger.error("outbox_signal_failed", event_type=event_type, error=str(e))
+    except Exception as exc:
+        logger.error(
+            "outbox_signal_failed",
+            event_type=event_type,
+            error=str(exc),
+            error_type=type(exc).__name__,
+        )
 
 
 @receiver(post_save, sender="events.WeighingRecord")
 def on_weighing_created(sender, instance, created, **kwargs):
     if not created:
         return
-    _safe_create_outbox(
-        tenant=instance.tenant,
-        event_type="weighing.created",
-        payload={
-            "animal_id": str(instance.animal_id),
-            "animal_inv": getattr(instance.animal, "inventory_number", ""),
-            "weight": str(instance.weight),
-            "event_date": str(instance.event_date),
-            "event_id": str(instance.id),
-        },
-    )
+    try:
+        payload = map_weighing_to_herriot(instance)
+    except Exception as exc:
+        logger.error("herriot_mapper_weighing_failed", error=str(exc), event_id=str(instance.id))
+        return
+    _safe_create_outbox(instance.tenant, "weighing.created", payload)
 
 
 @receiver(post_save, sender="events.TransferRecord")
 def on_transfer_created(sender, instance, created, **kwargs):
     if not created:
         return
-    _safe_create_outbox(
-        tenant=instance.tenant,
-        event_type="transfer.created",
-        payload={
-            "animal_id": str(instance.animal_id),
-            "animal_inv": getattr(instance.animal, "inventory_number", ""),
-            "from_group_id": str(instance.from_group_id) if instance.from_group_id else None,
-            "to_group_id": str(instance.to_group_id),
-            "event_date": str(instance.event_date),
-            "event_id": str(instance.id),
-        },
-    )
+    try:
+        payload = map_transfer_to_herriot(instance)
+    except Exception as exc:
+        logger.error("herriot_mapper_transfer_failed", error=str(exc), event_id=str(instance.id))
+        return
+    _safe_create_outbox(instance.tenant, "transfer.created", payload)
 
 
 @receiver(post_save, sender="events.CullingDecision")
 def on_culling_created(sender, instance, created, **kwargs):
     if not created:
         return
-    _safe_create_outbox(
-        tenant=instance.tenant,
-        event_type="culling.created",
-        payload={
-            "animal_id": str(instance.animal_id),
-            "animal_inv": getattr(instance.animal, "inventory_number", ""),
-            "reason": instance.reason,
-            "event_date": str(instance.event_date),
-            "event_id": str(instance.id),
-        },
-    )
+    try:
+        payload = map_culling_to_herriot(instance)
+    except Exception as exc:
+        logger.error("herriot_mapper_culling_failed", error=str(exc), event_id=str(instance.id))
+        return
+    _safe_create_outbox(instance.tenant, "culling.created", payload)
 
 
 @receiver(post_save, sender="veterinary.VeterinaryAction")
 def on_vet_action_created(sender, instance, created, **kwargs):
     if not created:
         return
-    _safe_create_outbox(
-        tenant=instance.tenant,
-        event_type="vet_action.created",
-        payload={
-            "animal_id": str(instance.animal_id),
-            "animal_inv": getattr(instance.animal, "inventory_number", ""),
-            "action_type": instance.action_type,
-            "event_date": str(instance.event_date),
-            "event_id": str(instance.id),
-            "drug_id": str(instance.drug_id) if instance.drug_id else None,
-            "dose": instance.dose,
-        },
-    )
+    try:
+        payload = map_vet_action_to_herriot(instance)
+    except Exception as exc:
+        logger.error("herriot_mapper_vet_failed", error=str(exc), event_id=str(instance.id))
+        return
+    _safe_create_outbox(instance.tenant, "vet_action.created", payload)
 
 
 @receiver(post_save, sender="core.AnimalIdentifier")
 def on_identifier_created(sender, instance, created, **kwargs):
     if not created:
         return
-    _safe_create_outbox(
-        tenant=instance.tenant,
-        event_type="identifier.created",
-        payload={
-            "animal_id": str(instance.animal_id),
-            "identifier_type": instance.identifier_type,
-            "value": instance.value,
-            "applied_at": str(instance.applied_at),
-            "identifier_id": str(instance.id),
-        },
-    )
+    try:
+        payload = map_identifier_to_herriot(instance)
+    except Exception as exc:
+        logger.error("herriot_mapper_identifier_failed", error=str(exc), identifier_id=str(instance.id))
+        return
+    _safe_create_outbox(instance.tenant, "identifier.created", payload)

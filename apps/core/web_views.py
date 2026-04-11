@@ -20,7 +20,7 @@ from apps.events.models import TransferRecord, WeighingRecord
 
 from .forms import AnimalForm, BreedForm, HousingGroupForm
 from .models import Animal, Breed, HousingGroup, Location, Species
-from .services import EffectiveStateService, update_animal_weight
+from .services import EffectiveStateService
 
 
 # ---------------------------------------------------------------------------
@@ -106,6 +106,113 @@ def dashboard(request):
 
 
 # ---------------------------------------------------------------------------
+# PWA — мобильный QR/RFID-сканер
+# ---------------------------------------------------------------------------
+
+@role_required("admin", "vet", "zootech", "viewer")
+def pwa_scan(request):
+    """
+    Мобильный сканер идентификаторов (PWA).
+    Использует html5-qrcode + камеру устройства, ищет животное
+    через GET /m/lookup/?value=… и редиректит на карточку.
+    """
+    return render(request, "pwa/scan.html")
+
+
+@role_required("admin", "vet", "zootech", "viewer")
+def pwa_lookup(request):
+    """
+    Web-аналог /api/animals/by-identifier/ для PWA-сканера.
+    Работает на сессионной аутентификации (DRF использует JWT,
+    что неудобно из browser-PWA — здесь session+CSRF проще).
+
+    GET /m/lookup/?value=XXX[&type=ear_tag] → JSON.
+    """
+    from .models import AnimalIdentifier
+
+    tenant = request.user.tenant
+    if not tenant:
+        return JsonResponse(
+            {"detail": "Пользователь не привязан к хозяйству."},
+            status=403,
+        )
+
+    value = (request.GET.get("value") or "").strip()
+    if not value:
+        return JsonResponse({"detail": "Параметр 'value' обязателен."}, status=400)
+
+    qs = AnimalIdentifier.objects.filter(
+        tenant=tenant, value=value, is_active=True,
+    ).select_related("animal__species", "animal__breed", "animal__current_group")
+
+    identifier_type = request.GET.get("type")
+    if identifier_type:
+        qs = qs.filter(identifier_type=identifier_type)
+
+    identifier = qs.order_by("-is_primary", "-applied_at").first()
+    if identifier is None:
+        # Fallback: legacy rfid_tag на самом Animal.
+        animal = Animal.objects.filter(tenant=tenant, rfid_tag=value).first()
+        if animal is None:
+            return JsonResponse(
+                {"detail": "Животное с таким идентификатором не найдено."},
+                status=404,
+            )
+        return JsonResponse({
+            "found": True,
+            "animal": {
+                "id": str(animal.id),
+                "inventory_number": animal.inventory_number,
+                "name": animal.name or "",
+                "species": animal.species.name,
+                "breed": animal.breed.name,
+                "status": animal.get_status_display(),
+                "current_group": animal.current_group.name if animal.current_group else None,
+                "url": f"/animals/{animal.id}/",
+            },
+            "identifier": {"type": "rfid_legacy", "value": value},
+        })
+
+    animal = identifier.animal
+    return JsonResponse({
+        "found": True,
+        "animal": {
+            "id": str(animal.id),
+            "inventory_number": animal.inventory_number,
+            "name": animal.name or "",
+            "species": animal.species.name,
+            "breed": animal.breed.name,
+            "status": animal.get_status_display(),
+            "current_group": animal.current_group.name if animal.current_group else None,
+            "url": f"/animals/{animal.id}/",
+        },
+        "identifier": {
+            "id": str(identifier.id),
+            "type": identifier.identifier_type,
+            "type_display": identifier.get_identifier_type_display(),
+            "value": identifier.value,
+            "is_primary": identifier.is_primary,
+        },
+    })
+
+
+def pwa_service_worker(request):
+    """
+    Отдаёт service-worker.js с правильным Content-Type и Service-Worker-Allowed.
+    Регистрация под /sw.js нужна, чтобы scope=/m/ работал
+    (иначе SW из /static/ имеет scope только /static/).
+    """
+    from django.http import FileResponse
+    from django.conf import settings as dj_settings
+
+    sw_path = dj_settings.BASE_DIR / "static" / "pwa" / "service-worker.js"
+    response = FileResponse(open(sw_path, "rb"), content_type="application/javascript")
+    response["Service-Worker-Allowed"] = "/"
+    response["Cache-Control"] = "no-cache"
+    return response
+
+
+# ---------------------------------------------------------------------------
 # Animal CRUD
 # ---------------------------------------------------------------------------
 
@@ -160,17 +267,205 @@ def animal_detail(request, pk):
 
     weighings = WeighingRecord.objects.filter(
         animal=animal,
-    ).order_by("-event_date")[:20]
+    ).select_related("recorded_by").order_by("-event_date")[:20]
 
     transfers = TransferRecord.objects.filter(
         animal=animal, is_effective=True,
-    ).select_related("from_group", "to_group").order_by("-event_date")[:20]
+    ).select_related("from_group", "to_group", "recorded_by").order_by("-event_date")[:20]
+
+    # AnimalIdentifier — все идентификаторы (RFID, ушная бирка, УИН Хорриот, QR)
+    identifiers = animal.identifiers.all().order_by(
+        "-is_primary", "-is_active", "-applied_at",
+    )
+
+    # Attachments — файлы, привязанные к животному
+    from .models import Attachment
+    attachments = Attachment.objects.filter(animal=animal).select_related(
+        "uploaded_by",
+    ).order_by("-created_at")
+
+    # VeterinaryAction — последние ветеринарные действия
+    vet_actions = []
+    upcoming_schedules = []
+    try:
+        from apps.veterinary.models import VeterinaryAction, VetSchedule
+        from datetime import date
+        vet_actions = VeterinaryAction.objects.filter(
+            animal=animal, is_effective=True,
+        ).select_related("drug", "recorded_by").order_by("-event_date")[:20]
+        upcoming_schedules = VetSchedule.objects.filter(
+            animal=animal, status__in=["planned", "overdue"],
+            scheduled_date__gte=date.today(),
+        ).select_related("drug").order_by("scheduled_date")[:10]
+    except Exception:
+        pass
+
+    # Group history (timeline перемещений)
+    from .models import AnimalGroupHistory
+    group_history = AnimalGroupHistory.objects.filter(animal=animal).select_related(
+        "from_group", "to_group", "moved_by",
+    ).order_by("-moved_at")[:20]
+
+    # Последняя синхронизация с Хорриот
+    herriot_sync = None
+    try:
+        from apps.integration.models import SyncLog
+        herriot_sync = SyncLog.objects.filter(
+            tenant=tenant, system="herriot", entity_id=animal.id,
+        ).order_by("-created_at").first()
+    except Exception:
+        pass
 
     return render(request, "core/animal_detail.html", {
         "animal": animal,
         "weighings": weighings,
         "transfers": transfers,
+        "identifiers": identifiers,
+        "attachments": attachments,
+        "vet_actions": vet_actions,
+        "upcoming_schedules": upcoming_schedules,
+        "group_history": group_history,
+        "herriot_sync": herriot_sync,
     })
+
+
+@role_required("admin", "zootech", "vet")
+def attachment_upload(request, animal_pk):
+    """Загрузка файла к карточке животного."""
+    tenant = request.user.tenant
+    animal = get_object_or_404(Animal, pk=animal_pk, tenant=tenant)
+
+    if request.method == "POST" and request.FILES.get("file"):
+        from .models import Attachment
+        from django.core.exceptions import ValidationError as DjangoValidationError
+
+        attachment = Attachment(
+            animal=animal,
+            file=request.FILES["file"],
+            description=request.POST.get("description", "")[:255],
+            uploaded_by=request.user,
+            tenant=tenant,
+        )
+        try:
+            attachment.full_clean()
+            attachment.save()
+            log_action(
+                user=request.user, action="attachment_uploaded",
+                object_type="Attachment", object_id=attachment.id,
+                ip_address=request.META.get("REMOTE_ADDR"),
+            )
+            messages.success(request, "Файл загружен.")
+        except DjangoValidationError as exc:
+            errors = exc.message_dict if hasattr(exc, "message_dict") else {"file": exc.messages}
+            for field, errs in errors.items():
+                for err in errs if isinstance(errs, list) else [errs]:
+                    messages.error(request, f"{field}: {err}")
+
+    return redirect("animal_detail", pk=animal.pk)
+
+
+@role_required("admin", "zootech", "vet")
+def attachment_delete(request, pk):
+    """Удаление вложения (только владелец tenant)."""
+    from .models import Attachment
+
+    tenant = request.user.tenant
+    attachment = get_object_or_404(Attachment, pk=pk, tenant=tenant)
+    animal_pk = attachment.animal_id
+    if request.method == "POST":
+        attachment.delete()
+        log_action(
+            user=request.user, action="attachment_deleted",
+            object_type="Attachment", object_id=pk,
+            ip_address=request.META.get("REMOTE_ADDR"),
+        )
+        messages.success(request, "Файл удалён.")
+    if animal_pk:
+        return redirect("animal_detail", pk=animal_pk)
+    return redirect("animal_list")
+
+
+@role_required("admin", "zootech", "vet")
+def identifier_create(request, animal_pk):
+    """Добавление идентификатора (бирка, RFID, УИН, QR) к животному."""
+    from datetime import date as _date
+    from django.core.exceptions import ValidationError as DjangoValidationError
+
+    from .models import AnimalIdentifier
+
+    tenant = request.user.tenant
+    animal = get_object_or_404(Animal, pk=animal_pk, tenant=tenant)
+
+    if request.method == "POST":
+        identifier_type = request.POST.get("identifier_type", "").strip()
+        value = request.POST.get("value", "").strip()
+        location_on_body = request.POST.get("location_on_body", "")[:50]
+        is_primary = request.POST.get("is_primary") == "on"
+        applied_at_raw = request.POST.get("applied_at", "")
+
+        if not identifier_type or not value:
+            messages.error(request, "Тип и значение идентификатора обязательны.")
+            return redirect("animal_detail", pk=animal.pk)
+
+        try:
+            applied_at = _date.fromisoformat(applied_at_raw) if applied_at_raw else _date.today()
+        except ValueError:
+            messages.error(request, "Некорректная дата установки.")
+            return redirect("animal_detail", pk=animal.pk)
+
+        identifier = AnimalIdentifier(
+            animal=animal,
+            identifier_type=identifier_type,
+            value=value,
+            is_primary=is_primary,
+            applied_at=applied_at,
+            location_on_body=location_on_body,
+            tenant=tenant,
+        )
+        try:
+            identifier.full_clean()
+            # Если новый primary — снимаем флаг с остальных
+            if is_primary:
+                AnimalIdentifier.objects.filter(
+                    animal=animal, is_primary=True,
+                ).update(is_primary=False)
+            identifier.save()
+            log_action(
+                user=request.user, action="identifier_created",
+                object_type="AnimalIdentifier", object_id=identifier.id,
+                ip_address=request.META.get("REMOTE_ADDR"),
+            )
+            messages.success(request, "Идентификатор добавлен.")
+        except DjangoValidationError as exc:
+            errors = exc.message_dict if hasattr(exc, "message_dict") else {"_": exc.messages}
+            for field, errs in errors.items():
+                for err in errs if isinstance(errs, list) else [errs]:
+                    messages.error(request, f"{field}: {err}")
+
+    return redirect("animal_detail", pk=animal.pk)
+
+
+@role_required("admin", "zootech", "vet")
+def identifier_deactivate(request, pk):
+    """Снять идентификатор (is_active=False, removed_at=сегодня)."""
+    from datetime import date as _date
+
+    from .models import AnimalIdentifier
+
+    tenant = request.user.tenant
+    identifier = get_object_or_404(AnimalIdentifier, pk=pk, tenant=tenant)
+    if request.method == "POST":
+        identifier.is_active = False
+        identifier.is_primary = False
+        identifier.removed_at = _date.today()
+        identifier.save(update_fields=["is_active", "is_primary", "removed_at"])
+        log_action(
+            user=request.user, action="identifier_deactivated",
+            object_type="AnimalIdentifier", object_id=identifier.id,
+            ip_address=request.META.get("REMOTE_ADDR"),
+        )
+        messages.success(request, "Идентификатор снят.")
+    return redirect("animal_detail", pk=identifier.animal_id)
 
 
 @role_required("admin", "zootech")

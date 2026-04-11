@@ -6,42 +6,70 @@ Celery-задачи для Outbox (§3.4, TABLE 8).
 
 import structlog
 from celery import shared_task
+from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 logger = structlog.get_logger(__name__)
 
 
+def _ready_filter(now):
+    """pending без next_retry_at OR failed с истёкшим backoff."""
+    return Q(next_retry_at__isnull=True) | Q(next_retry_at__lte=now)
+
+
 @shared_task(name="apps.integration.tasks.outbox_retry")
-def outbox_retry():
+def outbox_retry(batch_size: int = 50):
     """
     Celery Beat: каждые 5 минут.
-    Отправляет pending и failed-with-retry события по created_at ASC
-    для гарантии хронологического порядка (TABLE 8).
+    Отправляет pending и failed-with-retry события по created_at ASC.
+
+    Race-safety:
+    - select_for_update(skip_locked=True) — если в кластере несколько worker'ов,
+      каждый берёт свою партию событий и не конфликтует с другими.
+    - Транзакция держится только на время выборки + локов;
+      собственно HTTP-вызов выполняется ВНЕ транзакции (slow path),
+      чтобы не держать лок на время сетевого I/O.
     """
     from .models import OutboxEvent
     from .services import process_outbox_event
 
     now = timezone.now()
 
-    events = OutboxEvent.objects.filter(
-        status__in=["pending", "failed"],
-    ).filter(
-        models_Q_next_retry_at_ready(now),
-    ).order_by("created_at")[:50]
+    # Шаг 1: атомарная выборка с локом — собираем id'шники.
+    with transaction.atomic():
+        locked_ids = list(
+            OutboxEvent.objects
+            .select_for_update(skip_locked=True)
+            .filter(status__in=["pending", "failed"])
+            .filter(_ready_filter(now))
+            .order_by("created_at")
+            .values_list("id", flat=True)[:batch_size]
+        )
 
+    if not locked_ids:
+        return 0
+
+    # Шаг 2: обработка вне транзакции (HTTP I/O может быть долгим).
     processed = 0
-    for event in events:
-        process_outbox_event(event)
-        processed += 1
+    for event_id in locked_ids:
+        try:
+            event = OutboxEvent.objects.get(pk=event_id)
+        except OutboxEvent.DoesNotExist:
+            continue
+        try:
+            process_outbox_event(event)
+            processed += 1
+        except Exception as exc:
+            logger.error(
+                "outbox_retry_event_failed",
+                event_id=str(event_id),
+                error=str(exc),
+            )
 
     if processed:
         logger.info("outbox_retry_completed", processed=processed)
-
-
-def models_Q_next_retry_at_ready(now):
-    """Фильтр: pending (без next_retry_at) или failed с наступившим retry."""
-    from django.db.models import Q
-    return Q(next_retry_at__isnull=True) | Q(next_retry_at__lte=now)
+    return processed
 
 
 @shared_task(name="apps.integration.tasks.dead_letter_notify")

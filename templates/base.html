@@ -52,10 +52,50 @@
     .page-link { color: var(--clr-green); }
     .page-item.active .page-link { background-color: var(--clr-green); border-color: var(--clr-green); }
     .form-control:focus, .form-select:focus { border-color: var(--clr-green); box-shadow: 0 0 0 .2rem rgba(47,107,59,.25); }
+    /* Mobile: sidebar overlay */
+    .sidebar-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5);
+      z-index: 999; transition: opacity .3s;
+    }
+    .sidebar-overlay.show { display: block; }
+    .mobile-header {
+      display: none; position: sticky; top: 0; z-index: 998;
+      background: var(--clr-green-dark); padding: .6rem 1rem;
+      align-items: center; justify-content: space-between;
+    }
+    .mobile-header .brand { color: var(--clr-ochre); font-weight: 700; font-size: 1.1rem; }
+    .mobile-header .btn-menu {
+      background: none; border: none; color: #fff; font-size: 1.5rem; padding: 4px 8px;
+      min-height: 44px; min-width: 44px; display: flex; align-items: center; justify-content: center;
+    }
     @media (max-width: 992px) {
-      .sidebar { transform: translateX(-100%); transition: transform .3s; }
+      .sidebar {
+        transform: translateX(-100%); transition: transform .3s ease;
+        box-shadow: 4px 0 20px rgba(0,0,0,.3);
+      }
       .sidebar.show { transform: translateX(0); }
-      .main-content { margin-left: 0; }
+      .main-content { margin-left: 0; padding: 1rem; }
+      .mobile-header { display: flex; }
+      .top-bar { flex-direction: column; align-items: flex-start; gap: .5rem; }
+      /* Таблицы: горизонтальный скролл */
+      .table-responsive { -webkit-overflow-scrolling: touch; }
+      .table th, .table td { white-space: nowrap; font-size: .85rem; }
+      /* Формы: полная ширина */
+      .row.g-2 > [class*="col-md"] { flex: 0 0 100%; max-width: 100%; }
+      /* Кнопки: стек */
+      .d-flex.flex-wrap.gap-2 { flex-direction: column; }
+      .d-flex.flex-wrap.gap-2 .btn { width: 100%; }
+      /* Stat cards: 2 в ряд */
+      .stat-card .number { font-size: 1.4rem; }
+      .stat-card .label { font-size: .75rem; }
+      /* Модальные окна */
+      .modal-dialog { margin: .5rem; }
+    }
+    @media (max-width: 576px) {
+      .main-content { padding: .75rem; }
+      .card { border-radius: 8px; }
+      .card.p-3 { padding: .75rem !important; }
+      h4 { font-size: 1.1rem; }
     }
   </style>
   {% block extra_css %}{% endblock %}
@@ -71,6 +111,9 @@
   </a>
   <a href="{% url 'animal_list' %}" class="nav-link {% if 'animal' in request.resolver_match.url_name %}active{% endif %}">
     <i class="bi bi-heart-pulse"></i> Животные
+  </a>
+  <a href="{% url 'pwa_scan' %}" class="nav-link {% if request.resolver_match.url_name == 'pwa_scan' %}active{% endif %}" target="_blank" rel="noopener">
+    <i class="bi bi-qr-code-scan"></i> Сканер (PWA)
   </a>
   {% if request.user.role == 'admin' or request.user.role == 'zootech' %}
   <div class="nav-section">Справочники</div>
@@ -100,9 +143,14 @@
     <i class="bi bi-calendar-check"></i> Вет. план
   </a>
   {% endif %}
-  {% if request.user.role == 'admin' %}
+  {% if request.user.role == 'admin' or request.user.role == 'vet' or request.user.role == 'zootech' %}
   <div class="nav-section">Аналитика</div>
-  <a href="{% url 'analytics_dashboard' %}" class="nav-link {% if 'analytics' in request.resolver_match.url_name %}active{% endif %}">
+  <a href="{% url 'farm_health_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'farm_health_dashboard' %}active{% endif %}">
+    <i class="bi bi-heart-pulse"></i> Здоровье стада
+  </a>
+  {% endif %}
+  {% if request.user.role == 'admin' %}
+  <a href="{% url 'analytics_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'analytics_dashboard' %}active{% endif %}">
     <i class="bi bi-graph-up"></i> Аналитика
   </a>
   <div class="nav-section">Данные</div>
@@ -122,8 +170,17 @@
     <i class="bi bi-exclamation-diamond"></i> Конфликты
   </a>
   {% endif %}
-  {% if request.user.is_staff %}
-  <a href="/admin/" class="nav-link"><i class="bi bi-gear"></i> Админ-панель</a>
+  {% if request.user.role == 'admin' %}
+  <div class="nav-section">Управление</div>
+  <a href="{% url 'pending_users' %}" class="nav-link {% if request.resolver_match.url_name == 'pending_users' %}active{% endif %}">
+    <i class="bi bi-person-check"></i> Заявки
+  </a>
+  <a href="{% url 'admin_users' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_users' %}active{% endif %}">
+    <i class="bi bi-people"></i> Пользователи
+  </a>
+  <a href="{% url 'admin_settings' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_settings' %}active{% endif %}">
+    <i class="bi bi-gear"></i> Настройки
+  </a>
   {% endif %}
   <hr style="border-color: rgba(255,255,255,.1); margin: 1rem .8rem;">
   <div style="padding: 0 1.25rem; font-size: .85rem;">
@@ -135,11 +192,18 @@
   </a>
 </nav>
 
+<!-- Mobile header -->
+<div class="mobile-header">
+  <button class="btn-menu" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+  <span class="brand"><i class="bi bi-flower3"></i> АСТРА</span>
+  <a href="{% url 'web_logout' %}" class="btn-menu"><i class="bi bi-box-arrow-left"></i></a>
+</div>
+
+<!-- Sidebar overlay -->
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
 <!-- Main content -->
 <div class="main-content">
-  <button class="btn btn-outline-secondary d-lg-none mb-3" onclick="document.getElementById('sidebar').classList.toggle('show')">
-    <i class="bi bi-list"></i> Меню
-  </button>
 
   {% if messages %}
   {% for message in messages %}
@@ -154,6 +218,21 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('show');
+  document.getElementById('sidebarOverlay').classList.toggle('show');
+}
+// Close sidebar on nav click (mobile)
+document.querySelectorAll('.sidebar .nav-link').forEach(function(link){
+  link.addEventListener('click', function(){
+    if(window.innerWidth <= 992){
+      document.getElementById('sidebar').classList.remove('show');
+      document.getElementById('sidebarOverlay').classList.remove('show');
+    }
+  });
+});
+</script>
 {% block extra_js %}{% endblock %}
 </body>
 </html>

@@ -1,0 +1,60 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Заявка отправлена — АСТРА</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    body {
+      background: linear-gradient(135deg, #1B3A26 0%, #2F6B3B 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+    .pending-card {
+      background: #F6F4EF;
+      border-radius: 16px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.3);
+      padding: 2.5rem;
+      width: 100%;
+      max-width: 460px;
+      text-align: center;
+    }
+    .pending-icon {
+      font-size: 4rem;
+      color: #B8843A;
+      margin-bottom: 1rem;
+    }
+    .pending-card h2 {
+      color: #1B3A26;
+      font-weight: 700;
+      font-size: 1.4rem;
+    }
+    .pending-card p {
+      color: #6c757d;
+      font-size: .95rem;
+    }
+    @media (max-width: 576px) {
+      .pending-card { margin: 1rem; padding: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="pending-card">
+    <div class="pending-icon"><i class="bi bi-hourglass-split"></i></div>
+    <h2>Заявка отправлена</h2>
+    <p class="mb-4">
+      Ваша заявка на регистрацию принята. Администратор рассмотрит её
+      и назначит вам роль в системе. Вы получите доступ после подтверждения.
+    </p>
+    <a href="{% url 'web_login' %}" class="btn btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> Вернуться на страницу входа
+    </a>
+  </div>
+</body>
+</html>

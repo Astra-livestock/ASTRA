@@ -5,90 +5,326 @@
 <div class="top-bar">
   <div>
     <a href="{% url 'animal_list' %}" class="text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> Животные</a>
-    <h4 class="mb-0 mt-1">{{ animal.name|default:animal.inventory_number }}</h4>
+    <h4 class="mb-0 mt-1">
+      {{ animal.name|default:animal.inventory_number }}
+      {% if herriot_sync %}
+        {% if herriot_sync.status == "success" %}
+          <span class="badge bg-success" title="Синхронизировано с Хорриот {{ herriot_sync.created_at|date:'d.m.Y H:i' }}">
+            <i class="bi bi-cloud-check"></i> Хорриот
+          </span>
+        {% elif herriot_sync.status == "pending" %}
+          <span class="badge bg-warning text-dark" title="Ожидает отправки в Хорриот">
+            <i class="bi bi-cloud-arrow-up"></i> Хорриот
+          </span>
+        {% else %}
+          <span class="badge bg-danger" title="Ошибка синхронизации с Хорриот">
+            <i class="bi bi-cloud-slash"></i> Хорриот
+          </span>
+        {% endif %}
+      {% endif %}
+    </h4>
   </div>
   <div class="d-flex gap-2">
+    <a href="{% url 'pdf_animal_card' animal.pk %}" class="btn btn-outline-secondary"><i class="bi bi-file-pdf"></i> PDF</a>
     <a href="{% url 'animal_edit' animal.pk %}" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Редактировать</a>
   </div>
 </div>
 
-<div class="row g-3">
-  <!-- Main info -->
-  <div class="col-md-8">
-    <div class="card p-4 mb-3">
-      <h6 class="mb-3">Основные данные</h6>
-      <div class="row g-3">
-        <div class="col-sm-6">
-          <small class="text-muted">Инвентарный номер</small>
-          <div class="fw-bold">{{ animal.inventory_number }}</div>
-        </div>
-        <div class="col-sm-6">
-          <small class="text-muted">Кличка</small>
-          <div>{{ animal.name|default:"—" }}</div>
-        </div>
-        <div class="col-sm-6">
-          <small class="text-muted">Вид</small>
-          <div>{{ animal.species.name }}</div>
-        </div>
-        <div class="col-sm-6">
-          <small class="text-muted">Порода</small>
-          <div>{{ animal.breed.name }}</div>
-        </div>
-        <div class="col-sm-6">
-          <small class="text-muted">Пол</small>
-          <div>{{ animal.get_sex_display }}</div>
-        </div>
-        <div class="col-sm-6">
-          <small class="text-muted">Дата рождения</small>
-          <div>{{ animal.date_of_birth|date:"d.m.Y" }}</div>
-        </div>
-        <div class="col-sm-6">
-          <small class="text-muted">Статус</small>
-          <div>
-            {% if animal.status == "active" %}
-            <span class="badge bg-success">Активен</span>
-            {% elif animal.status == "quarantine" %}
-            <span class="badge bg-warning text-dark">Карантин</span>
-            {% elif animal.status == "sick" %}
-            <span class="badge bg-danger">Болен</span>
-            {% elif animal.status == "culled" %}
-            <span class="badge bg-secondary">Выбракован</span>
-            {% else %}
-            <span class="badge bg-dark">{{ animal.get_status_display }}</span>
-            {% endif %}
+{% if messages %}
+  {% for message in messages %}
+  <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+    {{ message }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+  </div>
+  {% endfor %}
+{% endif %}
+
+<ul class="nav nav-tabs mb-3" id="animalTabs" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link active" id="tab-info-tab" data-bs-toggle="tab" data-bs-target="#tab-info" type="button" role="tab">
+      <i class="bi bi-info-circle"></i> Карточка
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="tab-identifiers-tab" data-bs-toggle="tab" data-bs-target="#tab-identifiers" type="button" role="tab">
+      <i class="bi bi-tag"></i> Идентификаторы
+      {% if identifiers %}<span class="badge bg-secondary">{{ identifiers|length }}</span>{% endif %}
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="tab-events-tab" data-bs-toggle="tab" data-bs-target="#tab-events" type="button" role="tab">
+      <i class="bi bi-list-check"></i> События
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="tab-vet-tab" data-bs-toggle="tab" data-bs-target="#tab-vet" type="button" role="tab">
+      <i class="bi bi-clipboard2-pulse"></i> Ветеринария
+      {% if upcoming_schedules %}<span class="badge bg-warning text-dark">{{ upcoming_schedules|length }}</span>{% endif %}
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="tab-attachments-tab" data-bs-toggle="tab" data-bs-target="#tab-attachments" type="button" role="tab">
+      <i class="bi bi-paperclip"></i> Файлы
+      {% if attachments %}<span class="badge bg-secondary">{{ attachments|length }}</span>{% endif %}
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="tab-history-tab" data-bs-toggle="tab" data-bs-target="#tab-history" type="button" role="tab">
+      <i class="bi bi-clock-history"></i> История
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content" id="animalTabContent">
+
+  <!-- ============== TAB: КАРТОЧКА ============== -->
+  <div class="tab-pane fade show active" id="tab-info" role="tabpanel">
+    <div class="row g-3">
+      <div class="col-md-8">
+        <div class="card p-4 mb-3">
+          <h6 class="mb-3">Основные данные</h6>
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <small class="text-muted">Инвентарный номер</small>
+              <div class="fw-bold">{{ animal.inventory_number }}</div>
+            </div>
+            <div class="col-sm-6">
+              <small class="text-muted">Кличка</small>
+              <div>{{ animal.name|default:"—" }}</div>
+            </div>
+            <div class="col-sm-6">
+              <small class="text-muted">Вид</small>
+              <div>{{ animal.species.name }}</div>
+            </div>
+            <div class="col-sm-6">
+              <small class="text-muted">Порода</small>
+              <div>{{ animal.breed.name }}</div>
+            </div>
+            <div class="col-sm-6">
+              <small class="text-muted">Пол</small>
+              <div>{{ animal.get_sex_display }}</div>
+            </div>
+            <div class="col-sm-6">
+              <small class="text-muted">Дата рождения</small>
+              <div>{{ animal.date_of_birth|date:"d.m.Y" }}</div>
+            </div>
+            <div class="col-sm-6">
+              <small class="text-muted">Статус</small>
+              <div>
+                {% if animal.status == "active" %}
+                <span class="badge bg-success">Активен</span>
+                {% elif animal.status == "quarantine" %}
+                <span class="badge bg-warning text-dark">Карантин</span>
+                {% elif animal.status == "sick" %}
+                <span class="badge bg-danger">Болен</span>
+                {% elif animal.status == "culled" %}
+                <span class="badge bg-secondary">Выбракован</span>
+                {% else %}
+                <span class="badge bg-dark">{{ animal.get_status_display }}</span>
+                {% endif %}
+              </div>
+            </div>
+            <div class="col-sm-6">
+              <small class="text-muted">RFID (legacy)</small>
+              <div>{{ animal.rfid_tag|default:"—" }}</div>
+            </div>
+            <div class="col-sm-6">
+              <small class="text-muted">Текущая группа</small>
+              <div>{{ animal.current_group.name|default:"Не назначена" }}</div>
+            </div>
+            <div class="col-sm-6">
+              <small class="text-muted">Последний вес</small>
+              <div>{% if animal.last_weight %}{{ animal.last_weight }} кг{% else %}—{% endif %}</div>
+            </div>
+            <div class="col-sm-6">
+              <small class="text-muted">Мать</small>
+              <div>{% if animal.mother %}<a href="{% url 'animal_detail' animal.mother_id %}">{{ animal.mother }}</a>{% else %}—{% endif %}</div>
+            </div>
+            <div class="col-sm-6">
+              <small class="text-muted">Отец</small>
+              <div>{% if animal.father %}<a href="{% url 'animal_detail' animal.father_id %}">{{ animal.father }}</a>{% else %}—{% endif %}</div>
+            </div>
           </div>
         </div>
-        <div class="col-sm-6">
-          <small class="text-muted">RFID</small>
-          <div>{{ animal.rfid_tag|default:"—" }}</div>
+
+        {% if animal.species_data %}
+        <div class="card p-4 mb-3">
+          <h6 class="mb-2">Видовые атрибуты</h6>
+          <dl class="row mb-0">
+            {% for key, value in animal.species_data.items %}
+            <dt class="col-sm-4 text-muted small">{{ key }}</dt>
+            <dd class="col-sm-8">{{ value }}</dd>
+            {% endfor %}
+          </dl>
         </div>
-        <div class="col-sm-6">
-          <small class="text-muted">Текущая группа</small>
-          <div>{{ animal.current_group.name|default:"Не назначена" }}</div>
+        {% endif %}
+
+        {% if animal.custom_fields %}
+        <div class="card p-4 mb-3">
+          <h6 class="mb-2">Пользовательские поля</h6>
+          <dl class="row mb-0">
+            {% for key, value in animal.custom_fields.items %}
+            <dt class="col-sm-4 text-muted small">{{ key }}</dt>
+            <dd class="col-sm-8">{{ value }}</dd>
+            {% endfor %}
+          </dl>
         </div>
-        <div class="col-sm-6">
-          <small class="text-muted">Последний вес</small>
-          <div>{% if animal.last_weight %}{{ animal.last_weight }} кг{% else %}—{% endif %}</div>
+        {% endif %}
+      </div>
+
+      <div class="col-md-4">
+        {% if animal.photo %}
+        <div class="card mb-3 overflow-hidden">
+          <img src="{{ animal.photo.url }}" alt="{{ animal }}" class="img-fluid">
         </div>
-        <div class="col-sm-6">
-          <small class="text-muted">Мать</small>
-          <div>{% if animal.mother %}<a href="{% url 'animal_detail' animal.mother_id %}">{{ animal.mother }}</a>{% else %}—{% endif %}</div>
+        {% endif %}
+
+        <div class="card p-3 mb-3">
+          <small class="text-muted">Создано</small>
+          <div>{{ animal.created_at|date:"d.m.Y H:i" }}</div>
+          <small class="text-muted mt-2">Обновлено</small>
+          <div>{{ animal.updated_at|date:"d.m.Y H:i" }}</div>
         </div>
-        <div class="col-sm-6">
-          <small class="text-muted">Отец</small>
-          <div>{% if animal.father %}<a href="{% url 'animal_detail' animal.father_id %}">{{ animal.father }}</a>{% else %}—{% endif %}</div>
+
+        {% if herriot_sync %}
+        <div class="card p-3 mb-3">
+          <h6 class="mb-2"><i class="bi bi-cloud"></i> Хорриот</h6>
+          <small class="text-muted">Последняя синхронизация</small>
+          <div>{{ herriot_sync.created_at|date:"d.m.Y H:i" }}</div>
+          <small class="text-muted mt-2">Статус</small>
+          <div>
+            {% if herriot_sync.status == "success" %}
+              <span class="badge bg-success">Успешно</span>
+            {% elif herriot_sync.status == "pending" %}
+              <span class="badge bg-warning text-dark">Ожидает</span>
+            {% else %}
+              <span class="badge bg-danger">{{ herriot_sync.status }}</span>
+            {% endif %}
+          </div>
+          {% if herriot_sync.error %}
+          <small class="text-danger d-block mt-2">{{ herriot_sync.error|truncatechars:200 }}</small>
+          {% endif %}
         </div>
+        {% endif %}
       </div>
     </div>
+  </div>
 
-    <!-- Weighings -->
+  <!-- ============== TAB: ИДЕНТИФИКАТОРЫ ============== -->
+  <div class="tab-pane fade" id="tab-identifiers" role="tabpanel">
+    <div class="card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="mb-0">Средства маркирования</h6>
+        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#identifierForm">
+          <i class="bi bi-plus-lg"></i> Добавить
+        </button>
+      </div>
+
+      <div class="collapse mb-3" id="identifierForm">
+        <form method="post" action="{% url 'identifier_create' animal.pk %}" class="border rounded p-3 bg-light">
+          {% csrf_token %}
+          <div class="row g-2">
+            <div class="col-md-3">
+              <label class="form-label small">Тип</label>
+              <select name="identifier_type" class="form-select form-select-sm" required>
+                <option value="">— Выберите —</option>
+                <option value="ear_tag">Ушная бирка</option>
+                <option value="rfid">RFID-транспондер</option>
+                <option value="microchip">Микрочип</option>
+                <option value="tattoo">Татуировка</option>
+                <option value="brand">Тавро</option>
+                <option value="collar">Ошейник</option>
+                <option value="uin">УИН Хорриот</option>
+                <option value="bolus">Болюс</option>
+              </select>
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small">Значение</label>
+              <input type="text" name="value" class="form-control form-control-sm" required maxlength="100">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small">Дата установки</label>
+              <input type="date" name="applied_at" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small">Место на теле</label>
+              <input type="text" name="location_on_body" class="form-control form-control-sm" maxlength="50">
+            </div>
+            <div class="col-md-2 d-flex align-items-end">
+              <div class="form-check me-2">
+                <input class="form-check-input" type="checkbox" name="is_primary" id="id_is_primary">
+                <label class="form-check-label small" for="id_is_primary">Основной</label>
+              </div>
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-sm btn-primary">Сохранить</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <table class="table table-sm align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Тип</th>
+            <th>Значение</th>
+            <th>Установлен</th>
+            <th>Место</th>
+            <th>Хорриот</th>
+            <th>Статус</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for ident in identifiers %}
+          <tr{% if not ident.is_active %} class="text-muted"{% endif %}>
+            <td>{{ ident.get_identifier_type_display }}</td>
+            <td><code>{{ ident.value }}</code></td>
+            <td>{{ ident.applied_at|date:"d.m.Y" }}</td>
+            <td>{{ ident.location_on_body|default:"—" }}</td>
+            <td>
+              {% if ident.herriot_synced %}
+                <i class="bi bi-cloud-check text-success"></i>
+              {% else %}
+                <i class="bi bi-dash text-muted"></i>
+              {% endif %}
+            </td>
+            <td>
+              {% if ident.is_primary %}<span class="badge bg-primary">Основной</span>{% endif %}
+              {% if ident.is_active %}
+                <span class="badge bg-success">Активен</span>
+              {% else %}
+                <span class="badge bg-secondary">Снят {{ ident.removed_at|date:"d.m.Y" }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if ident.is_active %}
+              <form method="post" action="{% url 'identifier_deactivate' ident.pk %}" class="d-inline" onsubmit="return confirm('Снять идентификатор?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Снять">
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="text-muted text-center py-3">Нет идентификаторов</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ============== TAB: СОБЫТИЯ ============== -->
+  <div class="tab-pane fade" id="tab-events" role="tabpanel">
     <div class="card p-4 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <h6 class="mb-0"><i class="bi bi-speedometer"></i> Взвешивания</h6>
         <a href="{% url 'weighing_create' %}?animal={{ animal.pk }}" class="btn btn-sm btn-outline-primary">+ Взвесить</a>
       </div>
       <table class="table table-sm mb-0">
-        <thead><tr><th>Дата</th><th>Вес</th><th>Записал</th><th>Коммент.</th></tr></thead>
+        <thead><tr><th>Дата</th><th>Вес</th><th>Записал</th><th>Коммент.</th><th>Статус</th></tr></thead>
         <tbody>
         {% for w in weighings %}
         <tr{% if not w.is_effective %} class="text-decoration-line-through text-muted"{% endif %}>
@@ -96,15 +332,23 @@
           <td>{{ w.weight }} кг</td>
           <td>{{ w.recorded_by|default:"—" }}</td>
           <td>{{ w.comment|truncatewords:5 }}</td>
+          <td>
+            {% if w.is_effective %}
+              <span class="badge bg-success">Действует</span>
+            {% elif w.superseded_by_id %}
+              <span class="badge bg-warning text-dark">Заменён</span>
+            {% else %}
+              <span class="badge bg-secondary">Отменён</span>
+            {% endif %}
+          </td>
         </tr>
         {% empty %}
-        <tr><td colspan="4" class="text-muted text-center">Нет записей</td></tr>
+        <tr><td colspan="5" class="text-muted text-center">Нет записей</td></tr>
         {% endfor %}
         </tbody>
       </table>
     </div>
 
-    <!-- Transfers -->
     <div class="card p-4 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <h6 class="mb-0"><i class="bi bi-arrow-left-right"></i> Перемещения</h6>
@@ -128,29 +372,161 @@
     </div>
   </div>
 
-  <!-- Sidebar -->
-  <div class="col-md-4">
-    {% if animal.photo %}
-    <div class="card mb-3 overflow-hidden">
-      <img src="{{ animal.photo.url }}" alt="{{ animal }}" class="img-fluid">
+  <!-- ============== TAB: ВЕТЕРИНАРИЯ ============== -->
+  <div class="tab-pane fade" id="tab-vet" role="tabpanel">
+    {% if upcoming_schedules %}
+    <div class="card p-4 mb-3">
+      <h6 class="mb-3"><i class="bi bi-calendar-event text-warning"></i> Запланированные процедуры</h6>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Дата</th><th>Тип</th><th>Препарат</th><th>Статус</th></tr></thead>
+        <tbody>
+          {% for s in upcoming_schedules %}
+          <tr>
+            <td>{{ s.scheduled_date|date:"d.m.Y" }}</td>
+            <td>{{ s.get_action_type_display|default:s.action_type }}</td>
+            <td>{{ s.drug.name|default:"—" }}</td>
+            <td>
+              {% if s.status == "planned" %}
+                <span class="badge bg-info">Запланировано</span>
+              {% elif s.status == "overdue" %}
+                <span class="badge bg-danger">Просрочено</span>
+              {% else %}
+                <span class="badge bg-secondary">{{ s.status }}</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
     {% endif %}
 
-    <div class="card p-3 mb-3">
-      <small class="text-muted">Создано</small>
-      <div>{{ animal.created_at|date:"d.m.Y H:i" }}</div>
-      <small class="text-muted mt-2">Обновлено</small>
-      <div>{{ animal.updated_at|date:"d.m.Y H:i" }}</div>
+    <div class="card p-4">
+      <h6 class="mb-3"><i class="bi bi-clipboard2-pulse"></i> Ветеринарные действия</h6>
+      <table class="table table-sm mb-0">
+        <thead><tr><th>Дата</th><th>Тип</th><th>Препарат</th><th>Дозировка</th><th>Записал</th><th>Статус</th></tr></thead>
+        <tbody>
+          {% for a in vet_actions %}
+          <tr{% if not a.is_effective %} class="text-decoration-line-through text-muted"{% endif %}>
+            <td>{{ a.event_date|date:"d.m.Y" }}</td>
+            <td>{{ a.get_action_type_display|default:a.action_type }}</td>
+            <td>{{ a.drug.name|default:"—" }}</td>
+            <td>{{ a.dosage|default:"—" }}</td>
+            <td>{{ a.recorded_by|default:"—" }}</td>
+            <td>
+              {% if a.is_effective %}
+                <span class="badge bg-success">Действует</span>
+              {% else %}
+                <span class="badge bg-secondary">Отменено</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="text-muted text-center">Нет записей</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
+  </div>
 
-    {% if animal.custom_fields %}
-    <div class="card p-3 mb-3">
-      <h6 class="mb-2">Пользовательские поля</h6>
-      {% for key, value in animal.custom_fields.items %}
-      <div class="mb-1"><small class="text-muted">{{ key }}</small>: {{ value }}</div>
-      {% endfor %}
+  <!-- ============== TAB: ФАЙЛЫ ============== -->
+  <div class="tab-pane fade" id="tab-attachments" role="tabpanel">
+    <div class="card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="mb-0"><i class="bi bi-paperclip"></i> Прикреплённые файлы</h6>
+        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#attachmentForm">
+          <i class="bi bi-upload"></i> Загрузить
+        </button>
+      </div>
+
+      <div class="collapse mb-3" id="attachmentForm">
+        <form method="post" enctype="multipart/form-data" action="{% url 'attachment_upload' animal.pk %}" class="border rounded p-3 bg-light">
+          {% csrf_token %}
+          <div class="row g-2">
+            <div class="col-md-6">
+              <label class="form-label small">Файл</label>
+              <input type="file" name="file" class="form-control form-control-sm" required
+                     accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx,.ods,.odt,.txt,.csv">
+              <small class="text-muted">Макс. 25 МБ. Изображения, PDF, документы Office.</small>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small">Описание</label>
+              <input type="text" name="description" class="form-control form-control-sm" maxlength="255">
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-sm btn-primary">Загрузить</button>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <table class="table table-sm align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Файл</th>
+            <th>Описание</th>
+            <th>Размер</th>
+            <th>Загрузил</th>
+            <th>Дата</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for att in attachments %}
+          <tr>
+            <td>
+              <a href="{{ att.file.url }}" target="_blank" rel="noopener">
+                <i class="bi bi-file-earmark"></i> {{ att.file.name|cut:"attachments/"|truncatechars:40 }}
+              </a>
+            </td>
+            <td>{{ att.description|default:"—" }}</td>
+            <td>
+              {% if att.size_bytes %}
+                {% widthratio att.size_bytes 1024 1 %} КБ
+              {% else %}—{% endif %}
+            </td>
+            <td>{{ att.uploaded_by|default:"—" }}</td>
+            <td>{{ att.created_at|date:"d.m.Y H:i" }}</td>
+            <td>
+              <form method="post" action="{% url 'attachment_delete' att.pk %}" class="d-inline" onsubmit="return confirm('Удалить файл?');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Удалить">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6" class="text-muted text-center py-3">Нет вложений</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
     </div>
-    {% endif %}
+  </div>
+
+  <!-- ============== TAB: ИСТОРИЯ ============== -->
+  <div class="tab-pane fade" id="tab-history" role="tabpanel">
+    <div class="card p-4">
+      <h6 class="mb-3"><i class="bi bi-clock-history"></i> Хронология перемещений</h6>
+      {% if group_history %}
+      <ul class="list-group list-group-flush">
+        {% for gh in group_history %}
+        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+          <div>
+            <div>
+              {% if gh.from_group %}{{ gh.from_group.name }}{% else %}<span class="text-muted">—</span>{% endif %}
+              <i class="bi bi-arrow-right mx-1 text-muted"></i>
+              <strong>{{ gh.to_group.name }}</strong>
+            </div>
+            <small class="text-muted">{{ gh.moved_at|date:"d.m.Y H:i" }} · {{ gh.moved_by|default:"система" }}</small>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-muted text-center py-3 mb-0">Нет истории перемещений</p>
+      {% endif %}
+    </div>
   </div>
 </div>
 {% endblock %}

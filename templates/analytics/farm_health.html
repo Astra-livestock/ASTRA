@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% block title %}Здоровье стада — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <div>
+    <h4 class="mb-0"><i class="bi bi-heart-pulse"></i> Здоровье стада</h4>
+    <small class="text-muted">Операционный дашборд: что прямо сейчас требует внимания</small>
+  </div>
+  <div>
+    <a href="{% url 'analytics_dashboard' %}" class="btn btn-outline-primary">
+      <i class="bi bi-graph-up"></i> Аналитика
+    </a>
+  </div>
+</div>
+
+{% if not tenant %}
+  <div class="alert alert-warning">Пользователь не привязан к хозяйству.</div>
+{% else %}
+
+<div class="row g-3 mb-3">
+  <div class="col-12">
+    <div class="card p-3">
+      <div class="d-flex align-items-center">
+        <div class="me-3" style="font-size: 2rem; color: var(--clr-green-text);">
+          <i class="bi bi-heart-pulse-fill"></i>
+        </div>
+        <div>
+          <div class="text-muted small">Активных животных в хозяйстве</div>
+          <div style="font-size: 1.75rem; font-weight: 700; color: var(--clr-green-text);">{{ total_active }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Row 1: Критические показатели ============ -->
+<div class="row g-3 mb-3">
+  <!-- Без взвешивания -->
+  <div class="col-md-4">
+    <div class="card p-3 h-100 {% if metrics.no_weighing.count %}border-start border-4 border-warning{% endif %}">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <h6 class="mb-0"><i class="bi bi-speedometer text-warning"></i> Без взвешивания &gt; 90 дней</h6>
+        <span class="badge bg-{% if metrics.no_weighing.count %}warning text-dark{% else %}success{% endif %}">
+          {{ metrics.no_weighing.count }}
+        </span>
+      </div>
+      <div class="text-muted small mb-2">{{ metrics.no_weighing.pct }}% от стада</div>
+      {% if metrics.no_weighing.sample %}
+      <div class="small">
+        <strong class="text-muted">Первые 10:</strong>
+        <ul class="mb-0 ps-3">
+          {% for a in metrics.no_weighing.sample %}
+          <li><a href="{% url 'animal_detail' a.id %}">{{ a.inventory_number }}</a> · {{ a.species__name }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Без идентификатора -->
+  <div class="col-md-4">
+    <div class="card p-3 h-100 {% if metrics.no_identifier.count %}border-start border-4 border-danger{% endif %}">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <h6 class="mb-0"><i class="bi bi-tag text-danger"></i> Без идентификатора</h6>
+        <span class="badge bg-{% if metrics.no_identifier.count %}danger{% else %}success{% endif %}">
+          {{ metrics.no_identifier.count }}
+        </span>
+      </div>
+      <div class="text-muted small mb-2">{{ metrics.no_identifier.pct }}% — критично для Хорриот</div>
+      {% if metrics.no_identifier.sample %}
+      <div class="small">
+        <strong class="text-muted">Первые 10:</strong>
+        <ul class="mb-0 ps-3">
+          {% for a in metrics.no_identifier.sample %}
+          <li><a href="{% url 'animal_detail' a.id %}">{{ a.inventory_number }}</a> · {{ a.species__name }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Без RFID -->
+  <div class="col-md-4">
+    <div class="card p-3 h-100 {% if metrics.no_rfid.count %}border-start border-4 border-info{% endif %}">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <h6 class="mb-0"><i class="bi bi-broadcast text-info"></i> Без RFID</h6>
+        <span class="badge bg-{% if metrics.no_rfid.count %}info text-dark{% else %}success{% endif %}">
+          {{ metrics.no_rfid.count }}
+        </span>
+      </div>
+      <div class="text-muted small mb-2">{{ metrics.no_rfid.pct }}% — нет ни legacy, ни identifier-RFID</div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Row 2: Ветеринария ============ -->
+<div class="row g-3 mb-3">
+  <!-- Просроченные процедуры -->
+  <div class="col-md-6">
+    <div class="card p-3 h-100 {% if metrics.overdue_schedules.count %}border-start border-4 border-danger{% endif %}">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <h6 class="mb-0"><i class="bi bi-calendar-x text-danger"></i> Просроченные процедуры</h6>
+        <span class="badge bg-{% if metrics.overdue_schedules.count %}danger{% else %}success{% endif %}">
+          {{ metrics.overdue_schedules.count }}
+        </span>
+      </div>
+      {% if metrics.overdue_schedules.sample %}
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Дата</th><th>Тип</th><th>Цель</th></tr></thead>
+          <tbody>
+            {% for s in metrics.overdue_schedules.sample %}
+            <tr>
+              <td class="text-danger">{{ s.scheduled_date|date:"d.m.Y" }}</td>
+              <td>{{ s.get_action_type_display }}</td>
+              <td>
+                {% if s.animal %}
+                  <a href="{% url 'animal_detail' s.animal.pk %}">{{ s.animal.inventory_number }}</a>
+                {% elif s.housing_group %}
+                  <i class="bi bi-collection"></i> {{ s.housing_group.name }}
+                {% else %}—{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-muted mb-0 small">Все запланированные процедуры в срок.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Покрытие вакцинацией -->
+  <div class="col-md-6">
+    <div class="card p-3 h-100">
+      <h6 class="mb-2"><i class="bi bi-shield-check text-success"></i> Покрытие вакцинацией (12 мес)</h6>
+      <div class="d-flex align-items-end gap-3 mb-2">
+        <div style="font-size: 2.5rem; font-weight: 700; color: var(--clr-green-text);">
+          {{ metrics.vaccination_coverage.pct }}%
+        </div>
+        <div class="text-muted small mb-2">
+          {{ metrics.vaccination_coverage.covered }} / {{ metrics.vaccination_coverage.total }} животных
+        </div>
+      </div>
+      <div class="progress" style="height: 12px;">
+        <div class="progress-bar
+                    {% if metrics.vaccination_coverage.pct >= 90 %}bg-success
+                    {% elif metrics.vaccination_coverage.pct >= 70 %}bg-warning
+                    {% else %}bg-danger{% endif %}"
+             style="width: {{ metrics.vaccination_coverage.pct }}%"
+             role="progressbar"></div>
+      </div>
+      <small class="text-muted mt-2">Цель: ≥ 90% за последние 365 дней</small>
+    </div>
+  </div>
+</div>
+
+<!-- ============ Row 3: ADG + Карантин ============ -->
+<div class="row g-3 mb-3">
+  <!-- ADG by group -->
+  <div class="col-md-7">
+    <div class="card p-3 h-100">
+      <h6 class="mb-3"><i class="bi bi-graph-up-arrow text-success"></i> Среднесуточный привес (ADG) по группам — 90 дней</h6>
+      {% if metrics.adg_by_group %}
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead>
+            <tr>
+              <th>Группа</th>
+              <th>Вид</th>
+              <th class="text-end">Животных в расчёте</th>
+              <th class="text-end">ADG, кг/день</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in metrics.adg_by_group %}
+            <tr>
+              <td>{{ row.group }}</td>
+              <td><span class="text-muted small">{{ row.species }}</span></td>
+              <td class="text-end">{{ row.animals_with_adg }}</td>
+              <td class="text-end">
+                <span class="badge bg-{% if row.adg_kg_per_day > 0 %}success{% else %}danger{% endif %}">
+                  {{ row.adg_kg_per_day }}
+                </span>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-muted mb-0">Недостаточно данных: нужно ≥ 2 взвешиваний на животное за 90 дней.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Карантин -->
+  <div class="col-md-5">
+    <div class="card p-3 h-100 {% if metrics.quarantine.count %}border-start border-4 border-warning{% endif %}">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <h6 class="mb-0"><i class="bi bi-exclamation-triangle text-warning"></i> Карантин / больные</h6>
+        <span class="badge bg-{% if metrics.quarantine.count %}warning text-dark{% else %}success{% endif %}">
+          {{ metrics.quarantine.count }}
+        </span>
+      </div>
+      {% if metrics.quarantine.animals %}
+      <ul class="list-unstyled small mb-0">
+        {% for a in metrics.quarantine.animals %}
+        <li class="mb-1">
+          <a href="{% url 'animal_detail' a.pk %}">{{ a.inventory_number }}</a>
+          {% if a.name %}<span class="text-muted">· {{ a.name }}</span>{% endif %}
+          <span class="badge bg-{% if a.status == 'sick' %}danger{% else %}warning text-dark{% endif %}">
+            {{ a.get_status_display }}
+          </span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="text-muted small mb-0">Больных и карантинных нет.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- ============ Row 4: Outbox health ============ -->
+<div class="row g-3">
+  <div class="col-12">
+    <div class="card p-3 {% if metrics.outbox.dead_letter %}border-start border-4 border-danger{% elif metrics.outbox.failed %}border-start border-4 border-warning{% endif %}">
+      <h6 class="mb-3"><i class="bi bi-cloud-arrow-up text-info"></i> Состояние Outbox (Хорриот / ВетИС)</h6>
+      <div class="row g-3">
+        <div class="col-sm-3">
+          <div class="text-muted small">В очереди</div>
+          <div style="font-size: 1.5rem; font-weight: 700;">{{ metrics.outbox.pending }}</div>
+        </div>
+        <div class="col-sm-3">
+          <div class="text-muted small">С ошибками (retry)</div>
+          <div style="font-size: 1.5rem; font-weight: 700; color: {% if metrics.outbox.failed %}#B8843A{% else %}#275E33{% endif %};">
+            {{ metrics.outbox.failed }}
+          </div>
+        </div>
+        <div class="col-sm-3">
+          <div class="text-muted small">Мёртвая очередь</div>
+          <div style="font-size: 1.5rem; font-weight: 700; color: {% if metrics.outbox.dead_letter %}#dc3545{% else %}#275E33{% endif %};">
+            {{ metrics.outbox.dead_letter }}
+          </div>
+        </div>
+        <div class="col-sm-3">
+          <div class="text-muted small">Старейшая ошибка</div>
+          <div>
+            {% if metrics.outbox.oldest_failed %}
+              <strong>{{ metrics.outbox.oldest_failed.created_at|date:"d.m.Y H:i" }}</strong><br>
+              <small class="text-muted">{{ metrics.outbox.oldest_failed.event_type }}</small>
+            {% else %}
+              <span class="text-success">— чисто —</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% if metrics.outbox.dead_letter %}
+      <div class="alert alert-danger mt-3 mb-0 small">
+        <i class="bi bi-exclamation-octagon"></i>
+        Есть события в мёртвой очереди — требуется ручное вмешательство (см. логи Celery / админку).
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% endif %}
+{% endblock %}

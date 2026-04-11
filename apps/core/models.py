@@ -1,7 +1,12 @@
 import uuid
 
+from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
 from django.db import models
 from simple_history.models import HistoricalRecords
+
+from .mixins import TenantFKValidationMixin
+from .validators import validate_attachment_size
 
 
 class Species(models.Model):
@@ -293,12 +298,14 @@ class AnimalGroupHistory(models.Model):
         raise ValueError("AnimalGroupHistory is immutable.")
 
 
-class Attachment(models.Model):
+class Attachment(TenantFKValidationMixin, models.Model):
     """
     Вложения с явными nullable FK + CheckConstraint (§3.2).
     Текущая схема (Фазы 0–3): ровно один FK не NULL.
     При 6+ типах → миграция на AttachmentBinding (Фаза 4+).
     """
+
+    tenant_fk_fields = ["animal", "vet_action", "weighing"]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     animal = models.ForeignKey(
@@ -325,7 +332,30 @@ class Attachment(models.Model):
         related_name="attachments",
         verbose_name="Взвешивание",
     )
-    file = models.FileField("Файл", upload_to="attachments/%Y/%m/")
+    file = models.FileField(
+        "Файл",
+        upload_to="attachments/%Y/%m/",
+        validators=[
+            FileExtensionValidator(allowed_extensions=[
+                "jpg", "jpeg", "png", "webp", "gif", "heic", "heif",
+                "pdf",
+                "doc", "docx", "xls", "xlsx", "ods", "odt",
+                "txt", "csv",
+            ]),
+            validate_attachment_size,
+        ],
+    )
+    content_type = models.CharField(
+        "MIME-тип",
+        max_length=100,
+        blank=True,
+        help_text="Заполняется автоматически при загрузке.",
+    )
+    size_bytes = models.PositiveBigIntegerField(
+        "Размер (байт)",
+        null=True,
+        blank=True,
+    )
     description = models.CharField("Описание", max_length=255, blank=True)
     uploaded_by = models.ForeignKey(
         "accounts.User",
@@ -359,12 +389,40 @@ class Attachment(models.Model):
     def __str__(self):
         return self.description or self.file.name
 
+    def clean(self):
+        super().clean()
+        # Cross-FK уже проверяется TenantFKValidationMixin.
+        # Проверяем, что заполнен ровно один FK (на уровне Python — до БД).
+        filled = sum(
+            1 for fk in (self.animal_id, self.vet_action_id, self.weighing_id) if fk
+        )
+        if filled != 1:
+            raise ValidationError(
+                "Вложение должно быть привязано ровно к одной сущности "
+                "(животному, вет. действию или взвешиванию).",
+            )
 
-class AnimalIdentifier(models.Model):
+    def save(self, *args, **kwargs):
+        # Денормализуем content_type и размер при первой записи файла.
+        if self.file and not self.size_bytes:
+            try:
+                self.size_bytes = self.file.size
+            except (OSError, ValueError):
+                pass
+        if self.file and not self.content_type:
+            ct = getattr(self.file.file, "content_type", None) if hasattr(self.file, "file") else None
+            if ct:
+                self.content_type = ct
+        super().save(*args, **kwargs)
+
+
+class AnimalIdentifier(TenantFKValidationMixin, models.Model):
     """
     Средства маркирования животного (§4.2 v4.5).
     Поддерживает множественные идентификаторы (ушная бирка, RFID, УИН Хорриот и т.д.).
     """
+
+    tenant_fk_fields = ["animal"]
 
     class IdentifierType(models.TextChoices):
         EAR_TAG = "ear_tag", "Ушная бирка"
@@ -416,12 +474,6 @@ class AnimalIdentifier(models.Model):
 
     def __str__(self):
         return f"{self.get_identifier_type_display()}: {self.value}"
-
-    def clean(self):
-        from django.core.exceptions import ValidationError
-        if self.animal_id and hasattr(self.animal, "tenant_id"):
-            if self.animal.tenant_id != self.tenant_id:
-                raise ValidationError("Животное принадлежит другому хозяйству.")
 
 
 class BaseEvent(models.Model):
