@@ -1,9 +1,17 @@
 """
 Production hardened settings.
 """
+from django.core.exceptions import ImproperlyConfigured
+
 from .base import *  # noqa: F401,F403
 
 DEBUG = False
+
+if not SECRET_KEY or SECRET_KEY.startswith("change-me"):  # noqa: F405
+    raise ImproperlyConfigured(
+        "SECRET_KEY не задан. В Docker он генерируется автоматически "
+        "(scripts/entrypoint.sh); вне Docker задайте его в .env."
+    )
 
 # ---------------------------------------------------------------------------
 # Security hardening (§12.2)

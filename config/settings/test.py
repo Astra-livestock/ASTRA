@@ -5,7 +5,7 @@
 SQLite-fallback удалён: расхождения (JSONB, GIN-индексы, SELECT FOR UPDATE SKIP LOCKED,
 bytea, транзакционная семантика) приводят к ложно-зелёным тестам.
 
-Локально без Docker: подними Postgres+Redis в docker compose up -d db redis.
+Локально: docker compose -f docker-compose.dev.yml up -d, затем pytest.
 
 Celery: по умолчанию EAGER для скорости юнит-тестов.
 Для интеграционных тестов задать CELERY_EAGER=0 — тогда используется реальный broker.
@@ -25,10 +25,14 @@ DATABASES = {
         "NAME": os.environ.get("TEST_DB_NAME", "test_farmdb"),
         "HOST": os.environ.get("TEST_DB_HOST", "localhost"),
         "PORT": os.environ.get("TEST_DB_PORT", "5432"),
-        "USER": os.environ.get("TEST_DB_USER", "postgres"),
-        "PASSWORD": os.environ.get("TEST_DB_PASSWORD", "postgres"),
+        # По умолчанию — те же учётные данные, что у docker-compose.dev.yml (.env)
+        "USER": os.environ.get("TEST_DB_USER", os.environ.get("DB_USER", "farmuser")),
+        "PASSWORD": os.environ.get("TEST_DB_PASSWORD", os.environ.get("DB_PASSWORD", "astra_db_password")),
     }
 }
+
+if not SECRET_KEY:  # noqa: F405
+    SECRET_KEY = "test-secret-key-not-for-production"
 
 # ---------------------------------------------------------------------------
 # Cache — Redis only

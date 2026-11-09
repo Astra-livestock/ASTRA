@@ -124,9 +124,7 @@ AVAILABLE_MODULES = [
     ("species_mrs", "МРС (овцы, козы)"),
     ("species_cattle_dairy", "КРС молочный"),
     ("species_cattle_beef", "КРС мясной"),
-    ("species_horse", "Лошади"),
-    ("species_poultry", "Птица"),
-    ("species_pig", "Свиньи"),
+    ("species_equine", "Лошади"),
 ]
 
 
@@ -253,7 +251,8 @@ def admin_settings_view(request):
         section = request.POST.get("section", "")
 
         if section == "modules":
-            modules = request.POST.getlist("modules")
+            known = {code for code, _ in AVAILABLE_MODULES}
+            modules = [m for m in request.POST.getlist("modules") if m in known]
             tenant.species_modules = modules
             tenant.save(update_fields=["species_modules", "updated_at"])
             messages.success(request, "Модули обновлены.")

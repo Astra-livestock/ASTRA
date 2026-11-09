@@ -22,7 +22,9 @@ env_file = BASE_DIR / ".env"
 if env_file.exists():
     environ.Env.read_env(str(env_file))
 
-SECRET_KEY = env("SECRET_KEY")
+# Пустой SECRET_KEY допустим только в dev (см. dev.py); в Docker ключ
+# генерируется entrypoint'ом автоматически, prod.py проверяет его наличие.
+SECRET_KEY = env("SECRET_KEY", default="")
 DEBUG = env("DEBUG")
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 
@@ -114,11 +116,14 @@ DATABASES = {
 # Auth
 # ---------------------------------------------------------------------------
 AUTH_USER_MODEL = "accounts.User"
+# Дополнительные origin'ы (через запятую), например https://farm.example.ru.
+# Запросы через nginx проходят проверку и без этого: nginx передаёт Host с портом.
 CSRF_TRUSTED_ORIGINS = [
     "https://localhost",
     "https://127.0.0.1",
     "http://localhost",
     "http://127.0.0.1",
+    *env.list("CSRF_TRUSTED_ORIGINS", default=[]),
 ]
 
 LOGIN_URL = "/accounts/login/"

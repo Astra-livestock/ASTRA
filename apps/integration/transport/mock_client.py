@@ -36,6 +36,36 @@ from .exceptions import VetisAuthError, VetisValidationError
 
 logger = structlog.get_logger(__name__)
 
+# Заявки дублируются в Django cache (Redis), чтобы submit и poll работали
+# из разных процессов Celery (prefork, -c N) и разных контейнеров.
+_CACHE_PREFIX = "vetis_mock:"
+_CACHE_TTL = 24 * 3600
+
+
+def _cache_get(key):
+    try:
+        from django.core.cache import cache
+        return cache.get(_CACHE_PREFIX + key)
+    except Exception:  # Redis недоступен — работаем только с памятью процесса
+        return None
+
+
+def _cache_set(key, value) -> bool:
+    try:
+        from django.core.cache import cache
+        cache.set(_CACHE_PREFIX + key, value, _CACHE_TTL)
+        return True
+    except Exception:
+        return False
+
+
+def _cache_delete_many(keys) -> None:
+    try:
+        from django.core.cache import cache
+        cache.delete_many([_CACHE_PREFIX + k for k in keys])
+    except Exception:
+        pass
+
 
 @dataclass
 class _MockApplication:
@@ -52,10 +82,9 @@ class _MockApplication:
 
 class MockVetisClient(VetisClient):
     """
-    Симулятор T2. Хранит заявки в памяти процесса.
-
-    ⚠️ Не использовать в multi-worker production — состояние НЕ шарится между
-    процессами. Для prod используется SoapVetisClient.
+    Симулятор T2. Хранит заявки в памяти процесса и дублирует их в Django
+    cache, поэтому корректно работает при нескольких процессах Celery.
+    Для prod используется SoapVetisClient.
     """
 
     env = "mock"
@@ -64,6 +93,8 @@ class MockVetisClient(VetisClient):
     # клиента в рамках одного процесса (Celery worker).
     _store: dict[str, _MockApplication] = {}
     _lock = threading.Lock()
+    # Ключи, записанные этим процессом в cache, — чтобы reset() их удалил.
+    _cache_keys: set[str] = set()
 
     # Reconciliation: инъекция фейковых изменений от mock "удалённой" стороны.
     # Ключ — entity_type ("animal"|"vet_event"|"identifier"), значение — список
@@ -126,9 +157,10 @@ class MockVetisClient(VetisClient):
                 operation_code=operation_code,
                 body_xml=body_xml,
                 local_transaction_id=local_transaction_id,
-                created_at=time.monotonic(),
+                created_at=time.time(),
                 scenario=scenario,
             )
+            self._persist(self._store[app_id])
 
         logger.info(
             "mock_vetis_submit_accepted",
@@ -142,6 +174,11 @@ class MockVetisClient(VetisClient):
         with self._lock:
             app = self._store.get(application_id)
         if app is None:
+            app = _cache_get(f"app:{application_id}")
+            if app is not None:
+                with self._lock:
+                    self._store[application_id] = app
+        if app is None:
             # Симулируем "результат не найден" — ВетИС возвращает Fault
             return PollResult(
                 state="REJECTED",
@@ -151,7 +188,7 @@ class MockVetisClient(VetisClient):
             )
 
         app.poll_count += 1
-        elapsed = time.monotonic() - app.created_at
+        elapsed = time.time() - app.created_at
         delay = self.SLOW_DELAY_SEC if app.scenario == "slow" else self.HAPPY_DELAY_SEC
 
         # Первый poll быстрее delay → ACCEPTED
@@ -263,6 +300,8 @@ class MockVetisClient(VetisClient):
         with cls._lock:
             cls._store.clear()
             cls._changes.clear()
+            _cache_delete_many(cls._cache_keys)
+            cls._cache_keys.clear()
 
     @classmethod
     def submitted_applications(cls) -> list[_MockApplication]:
@@ -293,4 +332,16 @@ class MockVetisClient(VetisClient):
         for app in self._store.values():
             if app.local_transaction_id == local_transaction_id:
                 return app
+        app_id = _cache_get(f"ltx:{local_transaction_id}")
+        if app_id:
+            return _cache_get(f"app:{app_id}")
         return None
+
+    @classmethod
+    def _persist(cls, app: _MockApplication) -> None:
+        for key, value in (
+            (f"app:{app.application_id}", app),
+            (f"ltx:{app.local_transaction_id}", app.application_id),
+        ):
+            if _cache_set(key, value):
+                cls._cache_keys.add(key)

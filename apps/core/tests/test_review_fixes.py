@@ -440,3 +440,94 @@ def test_tasks_routed_to_queue_consumed_by_worker():
     compose = (Path(settings.BASE_DIR) / "docker-compose.yml").read_text(encoding="utf-8")
     worker_queues = set(re.search(r"celery -A config worker[^\n]*-Q (\S+)", compose).group(1).split(","))
     assert app.conf.task_default_queue in worker_queues
+
+
+# ---------------------------------------------------------------------------
+# Стабильность (11.2026, второй проход)
+# ---------------------------------------------------------------------------
+
+
+def test_mock_vetis_poll_works_from_another_process(monkeypatch):
+    """Mock ВетИС хранил заявки только в памяти: poll из другого процесса
+    Celery (prefork -c 2) получал REJECTED «not found»."""
+    from apps.integration.transport.mock_client import MockVetisClient
+
+    MockVetisClient.reset()
+    monkeypatch.setattr(MockVetisClient, "HAPPY_DELAY_SEC", 0.0)
+    try:
+        result = MockVetisClient().submit(
+            operation_code="RegisterAnimal", body_xml="<a/>", local_transaction_id="ltx-xproc",
+        )
+        # «Другой процесс»: память пуста, остаётся только общий cache
+        MockVetisClient._store.clear()
+        poll = MockVetisClient().poll(result.application_id)
+        assert poll.state == "COMPLETED"
+
+        # Дедупликация по localTransactionId тоже работает через cache
+        MockVetisClient._store.clear()
+        again = MockVetisClient().submit(
+            operation_code="RegisterAnimal", body_xml="<a/>", local_transaction_id="ltx-xproc",
+        )
+        assert again.application_id == result.application_id
+    finally:
+        MockVetisClient.reset()
+
+
+@pytest.mark.django_db
+def test_dead_letter_notify_only_for_new_events():
+    """dead_letter_notify каждый час заново уведомлял об одних и тех же событиях."""
+    from django.core.cache import cache
+
+    from apps.integration.models import OutboxEvent
+    from apps.integration.tasks import dead_letter_notify
+    from apps.notifications.models import Notification
+
+    admin = UserFactory(role="admin")
+    cache.delete(f"vetis_dlq_notified:{admin.tenant_id}")
+
+    def make_failed():
+        return OutboxEvent.objects.create(
+            event_type="animal.created", payload={}, tenant=admin.tenant,
+            status=OutboxEvent.EventStatus.DEAD_LETTER,
+        )
+
+    make_failed()
+    dead_letter_notify()
+    dead_letter_notify()  # те же события — без повторного уведомления
+    assert Notification.objects.filter(user=admin, title="Ошибки интеграции ВетИС").count() == 1
+
+    make_failed()  # новое событие — уведомляем снова
+    dead_letter_notify()
+    assert Notification.objects.filter(user=admin, title="Ошибки интеграции ВетИС").count() == 2
+    cache.delete(f"vetis_dlq_notified:{admin.tenant_id}")
+
+
+@pytest.mark.django_db
+def test_admin_settings_ignores_unknown_modules():
+    """В настройках хозяйства были модули без приложений (species_horse/pig/poultry)."""
+    admin = UserFactory(role="admin")
+    resp = _web_client(admin).post("/admin-panel/settings/", {
+        "section": "modules", "modules": ["species_mrs", "species_equine", "species_unicorn"],
+    })
+    assert resp.status_code == 302
+    admin.tenant.refresh_from_db()
+    assert admin.tenant.species_modules == ["species_mrs", "species_equine"]
+
+
+def test_prod_settings_reject_placeholder_secret_key(monkeypatch):
+    """prod.py: пустой или шаблонный SECRET_KEY — явная ошибка конфигурации."""
+    import importlib
+    import sys
+
+    from django.core.exceptions import ImproperlyConfigured
+
+    monkeypatch.setenv("SECRET_KEY", "change-me-to-random-50-char-string")
+    monkeypatch.setenv("ALLOWED_HOSTS", "localhost")
+    for mod in ("config.settings.prod", "config.settings.base"):
+        sys.modules.pop(mod, None)
+    try:
+        with pytest.raises(ImproperlyConfigured):
+            importlib.import_module("config.settings.prod")
+    finally:
+        for mod in ("config.settings.prod", "config.settings.base"):
+            sys.modules.pop(mod, None)

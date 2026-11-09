@@ -208,11 +208,29 @@ def dead_letter_notify():
 
     logger.warning("vetis_failed_events_found", count=count)
 
+    from django.core.cache import cache
+
     from apps.accounts.models import User
 
     tenant_ids = bad_events.values_list("tenant_id", flat=True).distinct()
     for tenant_id in tenant_ids:
         per_tenant = bad_events.filter(tenant_id=tenant_id)
+
+        # Уведомляем только при появлении НОВЫХ проблемных событий —
+        # иначе админ каждый час получал бы одно и то же.
+        current_ids = {str(pk) for pk in per_tenant.values_list("id", flat=True)}
+        cache_key = f"vetis_dlq_notified:{tenant_id}"
+        try:
+            notified_ids = cache.get(cache_key) or set()
+        except Exception:
+            notified_ids = set()
+        if current_ids <= notified_ids:
+            continue
+        try:
+            cache.set(cache_key, current_ids, 30 * 24 * 3600)
+        except Exception:
+            pass
+
         breakdown = {
             status: per_tenant.filter(status=status).count()
             for status in failed_statuses
