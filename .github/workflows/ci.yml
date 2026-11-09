@@ -74,6 +74,8 @@ jobs:
           scan-type: fs
           scan-ref: .
           severity: CRITICAL,HIGH
+          # без этого при format: sarif фильтр severity игнорируется → LOW/MEDIUM валят сборку
+          limit-severities-for-sarif: true
           ignore-unfixed: true
           format: sarif
           output: trivy-fs.sarif
@@ -88,6 +90,8 @@ jobs:
           scan-type: image
           image-ref: farm-app:ci
           severity: CRITICAL,HIGH
+          # без этого при format: sarif фильтр severity игнорируется → LOW/MEDIUM валят сборку
+          limit-severities-for-sarif: true
           ignore-unfixed: true
           format: sarif
           output: trivy-image.sarif
