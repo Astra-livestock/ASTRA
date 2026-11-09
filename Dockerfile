@@ -4,7 +4,9 @@ FROM python:3.12-slim
 RUN groupadd -r django && useradd -r -g django -d /app -s /sbin/nologin django
 
 # System deps: PostgreSQL client (pg_dump), curl (healthcheck), WeasyPrint (FIX P1-3)
+# upgrade: security-обновления пакетов базового образа (Trivy, §12.1)
 RUN apt-get update && \
+    apt-get upgrade -y --no-install-recommends && \
     apt-get install -y --no-install-recommends \
         postgresql-client curl \
         libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf-2.0-0 \
