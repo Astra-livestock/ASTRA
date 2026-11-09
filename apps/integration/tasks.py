@@ -32,6 +32,12 @@ def _ready_to_poll(now):
     return Q(next_poll_at__isnull=True) | Q(next_poll_at__lte=now)
 
 
+def _claim(queryset):
+    """Заблокировать строку события (внутри atomic) или None, если её уже
+    обрабатывает другой воркер либо статус успел измениться."""
+    return queryset.select_for_update(skip_locked=True).first()
+
+
 # ---------------------------------------------------------------------------
 # Submit-фаза
 # ---------------------------------------------------------------------------
@@ -66,11 +72,19 @@ def outbox_retry(batch_size: int = 50):
     processed = 0
     for event_id in locked_ids:
         try:
-            event = OutboxEvent.objects.get(pk=event_id)
-        except OutboxEvent.DoesNotExist:
-            continue
-        try:
-            process_outbox_event(event)
+            # Строка блокируется на всё время отправки и статус перепроверяется:
+            # параллельный запуск задачи (несколько воркеров) пропустит событие,
+            # а не отправит его в ВетИС второй раз.
+            with transaction.atomic():
+                event = _claim(
+                    OutboxEvent.objects.filter(
+                        pk=event_id,
+                        status__in=[OutboxEvent.EventStatus.PENDING, OutboxEvent.EventStatus.FAILED],
+                    ).filter(_ready_filter(now))
+                )
+                if event is None:
+                    continue
+                process_outbox_event(event)
             processed += 1
         except Exception as exc:
             logger.error(
@@ -117,11 +131,15 @@ def outbox_poll_results(batch_size: int = 100):
     polled = 0
     for event_id in locked_ids:
         try:
-            event = OutboxEvent.objects.get(pk=event_id)
-        except OutboxEvent.DoesNotExist:
-            continue
-        try:
-            poll_outbox_event(event)
+            with transaction.atomic():
+                event = _claim(
+                    OutboxEvent.objects.filter(
+                        pk=event_id, status=OutboxEvent.EventStatus.AWAITING_RESULT,
+                    ).filter(_ready_to_poll(now))
+                )
+                if event is None:
+                    continue
+                poll_outbox_event(event)
             polled += 1
         except Exception as exc:
             logger.error(

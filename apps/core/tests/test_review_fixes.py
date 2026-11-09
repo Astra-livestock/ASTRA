@@ -531,3 +531,28 @@ def test_prod_settings_reject_placeholder_secret_key(monkeypatch):
     finally:
         for mod in ("config.settings.prod", "config.settings.base"):
             sys.modules.pop(mod, None)
+
+
+
+@pytest.mark.django_db
+def test_outbox_retry_rechecks_status_before_submit(monkeypatch):
+    """outbox_retry держал блокировку только на время выборки id и не
+    перепроверял статус: событие, уже обработанное другим воркером, уходило
+    в ВетИС повторно."""
+    from apps.integration import services
+    from apps.integration.models import OutboxEvent
+    from apps.integration.tasks import outbox_retry
+
+    tenant = TenantFactory()
+    first = OutboxEvent.objects.create(event_type="animal.created", payload={}, tenant=tenant)
+    second = OutboxEvent.objects.create(event_type="animal.created", payload={}, tenant=tenant)
+    submitted = []
+
+    def fake_process(event):
+        submitted.append(event.pk)
+        # Пока обрабатывается первое, «другой воркер» уже отправил второе
+        OutboxEvent.objects.filter(pk=second.pk).update(status=OutboxEvent.EventStatus.AWAITING_RESULT)
+
+    monkeypatch.setattr(services, "process_outbox_event", fake_process)
+    assert outbox_retry() == 1
+    assert submitted == [first.pk]
