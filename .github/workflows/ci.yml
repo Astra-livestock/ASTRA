@@ -51,8 +51,10 @@ jobs:
       - name: Lint (ruff)
         run: ruff check .
 
+      # makemigrations --check: модели и миграции синхронны.
+      # (migrate --check на пустой CI-базе падает всегда — миграции ещё не применены.)
       - name: Check migrations
-        run: python manage.py migrate --check --settings=config.settings.test
+        run: python manage.py makemigrations --check --dry-run --settings=config.settings.test
 
       - name: Run tests
         run: pytest --ds=config.settings.test -x -v
@@ -67,7 +69,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Trivy — filesystem scan (deps, IaC)
-        uses: aquasecurity/trivy-action@0.24.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -81,7 +83,7 @@ jobs:
         run: docker build -t farm-app:ci .
 
       - name: Trivy — image scan
-        uses: aquasecurity/trivy-action@0.24.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
           scan-type: image
           image-ref: farm-app:ci
