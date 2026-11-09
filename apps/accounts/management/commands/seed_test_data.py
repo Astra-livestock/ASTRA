@@ -590,8 +590,6 @@ class Command(BaseCommand):
             return
 
         vet_user = users.get(User.Role.VET) or users.get(User.Role.ADMIN)
-        admin_user = users.get(User.Role.ADMIN)
-        drug_list = list(drugs.values())
         active_animals = [a for a in animals if a.status in ("active", "quarantine", "sick")]
 
         action_templates = [
@@ -693,9 +691,10 @@ class Command(BaseCommand):
 
         # --- Пример коррекции: неправильная дозировка ---
         if original_action:
-            original_action.is_effective = False
-            original_action.superseded_by = None  # заполним ниже
-            original_action.save(update_fields=["is_effective"])
+            # События immutable (BaseEvent.save запрещает update) — сначала
+            # создаём корректирующее событие, затем помечаем оригинал через
+            # mark_corrected() (queryset.update, штатный путь коррекции).
+            from apps.core.services import mark_corrected
 
             corrected = VeterinaryAction.objects.create(
                 animal=original_action.animal,
@@ -714,8 +713,7 @@ class Command(BaseCommand):
                 corrected_by=vet_user,
                 corrected_at=timezone.now(),
             )
-            original_action.superseded_by = corrected
-            original_action.save(update_fields=["superseded_by"])
+            mark_corrected(original_action, corrected)
             count += 1
             self.stdout.write("  + Пример коррекции (неверная дозировка)")
 
@@ -732,7 +730,6 @@ class Command(BaseCommand):
 
         vet_user = users.get(User.Role.VET) or users.get(User.Role.ADMIN)
         active_animals = [a for a in animals if a.status in ("active", "quarantine")]
-        group_list = list(groups.values())
 
         schedule_defs = [
             # Индивидуальные

@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}{% if form.instance.pk %}Редактировать породу{% else %}Новая порода{% endif %} — АСТРА{% endblock %}
+{% block title %}{% if is_edit %}Редактировать породу{% else %}Новая порода{% endif %} — АСТРА{% endblock %}
 
 {% block content %}
 <div class="top-bar">
   <div>
     <a href="{% url 'breed_list' %}" class="text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> Породы</a>
-    <h4 class="mb-0 mt-1">{% if form.instance.pk %}Редактировать{% else %}Новая порода{% endif %}</h4>
+    <h4 class="mb-0 mt-1">{% if is_edit %}Редактировать{% else %}Новая порода{% endif %}</h4>
   </div>
 </div>
 

@@ -26,7 +26,7 @@ def render_pdf(template_name: str, context: dict) -> bytes:
 
 def generate_animal_card_pdf(animal) -> bytes:
     """PDF-карточка животного."""
-    from apps.events.models import WeighingRecord, TransferRecord
+    from apps.events.models import TransferRecord, WeighingRecord
 
     weighings = WeighingRecord.objects.filter(
         animal=animal, is_effective=True,

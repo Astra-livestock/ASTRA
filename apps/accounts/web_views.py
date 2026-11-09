@@ -159,6 +159,12 @@ def admin_user_create_view(request):
             messages.error(request, "Email и пароль обязательны.")
             return redirect("admin_users")
 
+        # Через UI нельзя выдать служебные роли support/temp_admin —
+        # они выдаются только командой issue_support_token (§5.3).
+        if role not in {r[0] for r in ASSIGNABLE_ROLES}:
+            messages.error(request, "Недопустимая роль.")
+            return redirect("admin_users")
+
         if User.objects.filter(email=email).exists():
             messages.error(request, f"Пользователь {email} уже существует.")
             return redirect("admin_users")
@@ -290,13 +296,28 @@ def _notify_admins_about_registration(new_user):
 
 
 def _notify_user_approved(user):
-    """Уведомить пользователя об одобрении (email через Celery)."""
+    """
+    Уведомить пользователя об одобрении: in-app уведомление + email через Celery.
+
+    send_email_task принимает только notification_id, поэтому сначала создаём
+    Notification, затем ставим задачу отправки письма по её id.
+    """
     try:
+        from apps.notifications.models import Notification
         from apps.notifications.tasks import send_email_task
-        send_email_task.delay(
-            subject="Заявка одобрена — АСТРА",
-            body=f"Здравствуйте, {user.first_name}!\n\nВаша заявка на доступ к системе АСТРА одобрена.\nВам назначена роль: {user.get_role_display()}.\n\nТеперь вы можете войти в систему.",
-            to_email=user.email,
+
+        notification = Notification.objects.create(
+            user=user,
+            title="Заявка одобрена — АСТРА",
+            message=(
+                f"Здравствуйте, {user.first_name}!\n\n"
+                f"Ваша заявка на доступ к системе АСТРА одобрена.\n"
+                f"Вам назначена роль: {user.get_role_display()}.\n\n"
+                f"Теперь вы можете войти в систему."
+            ),
+            notification_type="system",
+            tenant=user.tenant,
         )
+        send_email_task.delay(str(notification.id))
     except Exception as e:
         logger.warning("notify_user_approved_failed", error=str(e))

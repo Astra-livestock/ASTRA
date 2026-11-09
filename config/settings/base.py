@@ -196,6 +196,11 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = TIME_ZONE
+# Worker в docker-compose запускается с `-Q default`. Без явной default-очереди
+# Celery кладёт задачи (.delay() и celery-beat) в очередь "celery", которую
+# никто не слушает → PDF, импорт, письма, бэкапы и outbox ВетИС не выполняются.
+CELERY_TASK_DEFAULT_QUEUE = "default"
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
 
 from celery.schedules import crontab  # noqa: E402
 

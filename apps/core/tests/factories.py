@@ -1,9 +1,8 @@
-import uuid
 from datetime import date
 
 import factory
 
-from apps.accounts.tests.factories import TenantFactory, UserFactory
+from apps.accounts.tests.factories import TenantFactory
 from apps.core.models import Animal, Breed, HousingGroup, Location, Species
 
 

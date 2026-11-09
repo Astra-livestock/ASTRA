@@ -5,7 +5,7 @@ from rest_framework.test import APIClient
 
 from apps.accounts.tests.factories import TenantFactory, UserFactory
 from apps.core.tests.factories import AnimalFactory, BreedFactory, HousingGroupFactory, LocationFactory, SpeciesFactory
-from apps.events.models import CullingDecision, TransferRecord, WeighingRecord
+from apps.events.models import WeighingRecord
 
 
 @pytest.mark.django_db

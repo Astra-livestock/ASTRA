@@ -41,3 +41,6 @@ coverage.xml
 
 # Backups
 backups/
+
+# Временные env-файлы
+.env_*

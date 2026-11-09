@@ -9,7 +9,10 @@ from django.conf import settings
 logger = structlog.get_logger(__name__)
 
 
-@shared_task(bind=True, max_retries=2, default_retry_delay=300)
+# Явное имя: без него Celery зарегистрирует задачу как
+# "apps.monitoring.tasks.backup.daily_backup", а CELERY_BEAT_SCHEDULE шлёт
+# "apps.monitoring.tasks.daily_backup" → worker отвергает её как unregistered.
+@shared_task(name="apps.monitoring.tasks.daily_backup", bind=True, max_retries=2, default_retry_delay=300)
 def daily_backup(self):
     """
     pg_dump ежедневный бекап (§9, Celery Beat).

@@ -1,9 +1,13 @@
 from django import forms
 
+from apps.core.forms import TenantScopedFormMixin
+
 from .models import VetDrug, VeterinaryAction, VetSchedule
 
 
-class VeterinaryActionForm(forms.ModelForm):
+class VeterinaryActionForm(TenantScopedFormMixin, forms.ModelForm):
+    tenant_scoped_fields = ("animal", "drug")
+
     class Meta:
         model = VeterinaryAction
         fields = [
@@ -30,7 +34,9 @@ class VetDrugForm(forms.ModelForm):
         ]
 
 
-class VetScheduleForm(forms.ModelForm):
+class VetScheduleForm(TenantScopedFormMixin, forms.ModelForm):
+    tenant_scoped_fields = ("animal", "housing_group", "drug")
+
     class Meta:
         model = VetSchedule
         fields = [

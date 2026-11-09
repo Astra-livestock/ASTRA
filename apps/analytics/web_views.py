@@ -9,10 +9,10 @@ PDF-генерация переведена на async-flow через Celery:
 import uuid
 from datetime import date, timedelta
 
-from apps.accounts.decorators import role_required
-from django.db.models import Avg, Count, F, Max, Q
 from django.http import JsonResponse
 from django.shortcuts import render
+
+from apps.accounts.decorators import role_required
 
 from .tasks import (
     generate_animal_card_pdf_task,
@@ -44,7 +44,7 @@ def farm_health_dashboard(request):
     from apps.core.models import Animal, AnimalIdentifier, HousingGroup
     from apps.events.models import WeighingRecord
     from apps.integration.models import OutboxEvent
-    from apps.veterinary.models import VetSchedule, VeterinaryAction
+    from apps.veterinary.models import VeterinaryAction, VetSchedule
 
     tenant = request.user.tenant
     today = date.today()

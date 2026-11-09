@@ -118,7 +118,7 @@ class TestParseReceiveResponse:
               {extra}
             </ns:receiveApplicationResultResponse>
           </soap:Body>
-        </soap:Envelope>'''.encode("utf-8")
+        </soap:Envelope>'''.encode()
 
     def test_accepted(self):
         result = parse_receive_response(self._wrap("ACCEPTED"))

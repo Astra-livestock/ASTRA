@@ -5,7 +5,7 @@ from rest_framework.test import APIClient
 
 from apps.accounts.tests.factories import TenantFactory, UserFactory
 from apps.core.tests.factories import AnimalFactory, BreedFactory, SpeciesFactory
-from apps.veterinary.models import VetDrug, VeterinaryAction, VetSchedule
+from apps.veterinary.models import VeterinaryAction, VetSchedule
 
 from .factories import VetDrugFactory
 

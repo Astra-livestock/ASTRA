@@ -4,24 +4,32 @@ API-эндпоинты для аналитики — данные для Chart.j
 
 from datetime import date, timedelta
 
+from django.db.models import Avg, Count, Q
+from django.db.models.functions import TruncMonth
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework_simplejwt.authentication import JWTAuthentication
 
-from django.db.models import Avg, Count, Max, Q, Sum
-from django.db.models.functions import TruncMonth
-
+from apps.accounts.authentication import BlacklistAwareJWTAuthentication
 from apps.accounts.permissions import IsViewer, TenantPermission
-from apps.core.models import Animal, HousingGroup, Species
+from apps.core.models import Animal, HousingGroup
 from apps.events.models import CullingDecision, TransferRecord, WeighingRecord
+
+
+def _months_param(request, default: int) -> int:
+    """?months=N — защищённый разбор: мусор не должен давать HTTP 500."""
+    try:
+        months = int(request.query_params.get("months", default))
+    except (TypeError, ValueError):
+        return default
+    return max(1, min(months, 120))
 
 
 class HerdCompositionView(APIView):
     """Распределение стада по видам и статусам — для Chart.js pie/bar."""
 
-    authentication_classes = [SessionAuthentication, JWTAuthentication]
+    authentication_classes = [SessionAuthentication, BlacklistAwareJWTAuthentication]
     permission_classes = [IsAuthenticated, TenantPermission, IsViewer]
 
     def get(self, request):
@@ -53,7 +61,7 @@ class HerdCompositionView(APIView):
 class WeightAnalyticsView(APIView):
     """Аналитика привесов: средний вес по месяцам, по видам."""
 
-    authentication_classes = [SessionAuthentication, JWTAuthentication]
+    authentication_classes = [SessionAuthentication, BlacklistAwareJWTAuthentication]
     permission_classes = [IsAuthenticated, TenantPermission, IsViewer]
 
     def get(self, request):
@@ -61,7 +69,7 @@ class WeightAnalyticsView(APIView):
         if not tenant:
             return Response({"monthly": [], "by_species": []})
 
-        months = int(request.query_params.get("months", 12))
+        months = _months_param(request, 12)
         since = date.today() - timedelta(days=months * 30)
 
         weighings = WeighingRecord.objects.filter(
@@ -92,7 +100,7 @@ class WeightAnalyticsView(APIView):
 class EventsAnalyticsView(APIView):
     """Статистика событий: количество по типам и месяцам."""
 
-    authentication_classes = [SessionAuthentication, JWTAuthentication]
+    authentication_classes = [SessionAuthentication, BlacklistAwareJWTAuthentication]
     permission_classes = [IsAuthenticated, TenantPermission, IsViewer]
 
     def get(self, request):
@@ -100,7 +108,7 @@ class EventsAnalyticsView(APIView):
         if not tenant:
             return Response({"summary": {}, "monthly": []})
 
-        months = int(request.query_params.get("months", 6))
+        months = _months_param(request, 6)
         since = date.today() - timedelta(days=months * 30)
 
         summary = {
@@ -129,7 +137,7 @@ class EventsAnalyticsView(APIView):
 class GroupOccupancyView(APIView):
     """Заполненность групп содержания."""
 
-    authentication_classes = [SessionAuthentication, JWTAuthentication]
+    authentication_classes = [SessionAuthentication, BlacklistAwareJWTAuthentication]
     permission_classes = [IsAuthenticated, TenantPermission, IsViewer]
 
     def get(self, request):

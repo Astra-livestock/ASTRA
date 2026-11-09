@@ -5,8 +5,11 @@ from rest_framework.test import APIClient
 
 from apps.accounts.tests.factories import TenantFactory, UserFactory
 from apps.core.tests.factories import (
-    AnimalFactory, BreedFactory, HousingGroupFactory,
-    LocationFactory, SpeciesFactory,
+    AnimalFactory,
+    BreedFactory,
+    HousingGroupFactory,
+    LocationFactory,
+    SpeciesFactory,
 )
 from apps.events.models import WeighingRecord
 

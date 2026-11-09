@@ -22,6 +22,7 @@ COPY manage.py .
 COPY config ./config
 COPY apps ./apps
 COPY templates ./templates
+COPY static ./static
 COPY scripts ./scripts
 
 # Dirs for static, media, backups

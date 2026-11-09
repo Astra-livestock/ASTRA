@@ -5,7 +5,6 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils.deconstruct import deconstructible
 
-
 # Дефолтный лимит — 25 МБ. Переопределяется через settings.ATTACHMENT_MAX_SIZE_MB.
 DEFAULT_ATTACHMENT_MAX_SIZE_MB = 25
 

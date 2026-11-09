@@ -1,9 +1,13 @@
 from django import forms
 
+from apps.core.forms import TenantScopedFormMixin
+
 from .models import CullingDecision, TransferRecord, WeighingRecord
 
 
-class WeighingForm(forms.ModelForm):
+class WeighingForm(TenantScopedFormMixin, forms.ModelForm):
+    tenant_scoped_fields = ("animal",)
+
     class Meta:
         model = WeighingRecord
         fields = ("animal", "event_date", "weight", "comment")
@@ -12,7 +16,9 @@ class WeighingForm(forms.ModelForm):
         }
 
 
-class TransferForm(forms.ModelForm):
+class TransferForm(TenantScopedFormMixin, forms.ModelForm):
+    tenant_scoped_fields = ("animal", "to_group")
+
     class Meta:
         model = TransferRecord
         fields = ("animal", "event_date", "to_group", "comment")
@@ -21,7 +27,9 @@ class TransferForm(forms.ModelForm):
         }
 
 
-class CullingForm(forms.ModelForm):
+class CullingForm(TenantScopedFormMixin, forms.ModelForm):
+    tenant_scoped_fields = ("animal",)
+
     class Meta:
         model = CullingDecision
         fields = ("animal", "event_date", "reason", "details", "comment")

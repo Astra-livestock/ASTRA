@@ -39,7 +39,6 @@ from apps.integration.mappers.herriot import (
 )
 from apps.veterinary.models import VetDrug, VeterinaryAction
 
-
 # ----------------------------------------------------------------------
 # Pydantic schema unit-tests (без БД)
 # ----------------------------------------------------------------------

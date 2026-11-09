@@ -45,12 +45,21 @@ def _req(tag: str, value, *, ns_prefix: str = "hrt") -> str:
     return f"<{ns_prefix}:{tag}>{escape(str(value))}</{ns_prefix}:{tag}>"
 
 
-def _resolve_dict(dict_name: str, code: str) -> str | None:
+def _resolve_dict(dict_name: str, code: str, *, strict: bool = True) -> str | None:
     """
-    Найти GUID записи по коду. Если справочник ещё не загружен (кэш пуст) —
-    вернуть None без ошибки, чтобы в dev/CI без refresh_vetis_dictionaries
-    события не падали в DEAD_LETTER. В prod справочник обновляется ежедневно
-    Celery-задачей refresh_vetis_dictionaries.
+    Найти GUID записи справочника по локальному коду.
+
+    Порядок поиска в кэше VetisDictionaryEntry:
+        1. точное совпадение кода (sheep → sp-sheep-guid);
+        2. совпадение по названию без учёта регистра — порода хранится
+           локально как название («Романовская»), а не как мнемокод;
+        3. базовый код до «_» — локальные подвиды видов (cattle_dairy,
+           cattle_beef) соответствуют одной записи Цербера (cattle).
+
+    Если справочник ещё не загружен (кэш пуст) — None без ошибки, чтобы
+    в dev/CI без refresh_vetis_dictionaries события не падали в DEAD_LETTER.
+    Если кэш заполнен, но код не найден: strict=True → ValueError
+    (→ DEAD_LETTER), strict=False → None (для необязательных полей).
     """
     if not code:
         return None
@@ -58,10 +67,17 @@ def _resolve_dict(dict_name: str, code: str) -> str | None:
     guid = resolve_guid(dict_name, code)
     if guid:
         return guid
-    cache_has_data = VetisDictionaryEntry.objects.filter(
-        dict_name=dict_name, is_active=True,
-    ).exists()
-    if cache_has_data:
+
+    active = VetisDictionaryEntry.objects.filter(dict_name=dict_name, is_active=True)
+    by_name = active.filter(name__iexact=code).first()
+    if by_name:
+        return by_name.guid
+    if "_" in code:
+        base = resolve_guid(dict_name, code.split("_", 1)[0])
+        if base:
+            return base
+
+    if strict and active.exists():
         raise ValueError(
             f"Код {code!r} не найден в активном справочнике {dict_name!r}. "
             f"Обновите справочники: python manage.py refresh_vetis_dictionaries."
@@ -106,7 +122,7 @@ def _build_register_animal(payload: dict) -> str:
     )
     breed = (
         payload.get("breed_guid")
-        or _resolve_dict(VetisDictionaryEntry.DictName.BREED, payload.get("breed_code", ""))
+        or _resolve_dict(VetisDictionaryEntry.DictName.BREED, payload.get("breed_code", ""), strict=False)
         or payload.get("breed_code")
     )
     inner = (
@@ -261,8 +277,9 @@ def _build_register_vet_event(payload: dict) -> str:
         + _req("eventType", payload.get("action_type"))
         + _req("eventDate", payload.get("event_date"))
         + _opt("description", payload.get("description"))
-        + _opt("drugCode", payload.get("drug_code"))
-        + _opt("dosage", payload.get("dosage"))
+        + _opt("drugCode", payload.get("drug_code") or payload.get("drug_id"))
+        # маппер HerriotVetEventPayload кладёт дозу в "dose"
+        + _opt("dosage", payload.get("dosage") or payload.get("dose"))
         + _opt("vetSpecialist", payload.get("vet_specialist"))
     )
     return _root("RegisterAnimalVeterinaryEventRequest", inner)
@@ -283,7 +300,11 @@ def _on_vet_event_registered(event, poll_result) -> None:
     if not guid_nodes or not guid_nodes[0].text:
         return
 
-    vet_event_id = event.payload.get("vet_event_id") or str(event.entity_id or "")
+    vet_event_id = (
+        event.payload.get("vet_event_id")
+        or event.payload.get("event_id")  # ключ из HerriotVetEventPayload
+        or str(event.entity_id or "")
+    )
     if not vet_event_id:
         return
     VetisEntityRef.objects.update_or_create(
@@ -369,7 +390,8 @@ def _build_register_weighing(payload: dict) -> str:
         _req("animalLocalId", payload.get("animal_id"))
         + _req("eventDate", payload.get("event_date"))
         + '<hrt:eventType>weighing</hrt:eventType>'
-        + _req("weight", payload.get("weight"))
+        # HerriotWeighingPayload кладёт вес в "weight_kg"; "weight" — legacy-ключ.
+        + _req("weight", payload.get("weight_kg") or payload.get("weight"))
         + _opt("unit", unit)
     )
     return _root("RegisterAnimalVeterinaryEventRequest", inner)

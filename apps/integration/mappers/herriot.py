@@ -15,10 +15,8 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-
 
 # ---------------------------------------------------------------------------
 # Pydantic-схемы Хорриот v2
@@ -38,7 +36,7 @@ class _HerriotBase(BaseModel):
     )
 
     @staticmethod
-    def _date_to_iso(value: date | datetime | str | None) -> Optional[str]:
+    def _date_to_iso(value: date | datetime | str | None) -> str | None:
         if value is None:
             return None
         if isinstance(value, str):
@@ -56,12 +54,12 @@ class HerriotAnimalPayload(_HerriotBase):
     animal_id: str = Field(..., description="Локальный UUID")
     inventory_number: str = Field(..., min_length=1, max_length=64)
     species_code: str = Field(..., min_length=1, max_length=32)
-    breed_code: Optional[str] = Field(None, max_length=64)
+    breed_code: str | None = Field(None, max_length=64)
     sex: str = Field(..., pattern="^(male|female)$")
     date_of_birth: str = Field(..., description="ISO date YYYY-MM-DD")
-    name: Optional[str] = Field(None, max_length=200)
-    mother_uin: Optional[str] = Field(None, max_length=64)
-    father_uin: Optional[str] = Field(None, max_length=64)
+    name: str | None = Field(None, max_length=200)
+    mother_uin: str | None = Field(None, max_length=64)
+    father_uin: str | None = Field(None, max_length=64)
 
     @field_validator("date_of_birth", mode="before")
     @classmethod
@@ -77,7 +75,7 @@ class HerriotIdentifierPayload(_HerriotBase):
     identifier_type: str = Field(..., max_length=30)
     value: str = Field(..., min_length=1, max_length=100)
     applied_at: str
-    location_on_body: Optional[str] = Field(None, max_length=50)
+    location_on_body: str | None = Field(None, max_length=50)
 
     @field_validator("applied_at", mode="before")
     @classmethod
@@ -115,7 +113,7 @@ class HerriotTransferPayload(_HerriotBase):
     event_id: str
     animal_id: str
     animal_inv: str
-    from_group_id: Optional[str] = None
+    from_group_id: str | None = None
     to_group_id: str
     event_date: str
 
@@ -147,8 +145,8 @@ class HerriotVetEventPayload(_HerriotBase):
     animal_id: str
     animal_inv: str
     action_type: str
-    drug_id: Optional[str] = None
-    dose: Optional[str] = Field(None, max_length=100)
+    drug_id: str | None = None
+    dose: str | None = Field(None, max_length=100)
     event_date: str
 
     @field_validator("event_date", mode="before")

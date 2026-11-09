@@ -11,6 +11,19 @@ class TenantSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "created_at"]
 
 
+# Роли, которые admin может назначать через API. support/temp_admin выдаются
+# только management-командой issue_support_token (§5.3).
+ASSIGNABLE_ROLES = [r for r, _ in User.Role.choices if r not in ("support", "temp_admin")]
+
+
+def _validate_assignable_role(value):
+    if value not in ASSIGNABLE_ROLES:
+        raise serializers.ValidationError(
+            "Роль недоступна для назначения через API."
+        )
+    return value
+
+
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
@@ -18,7 +31,11 @@ class UserSerializer(serializers.ModelSerializer):
             "id", "email", "first_name", "last_name",
             "role", "tenant", "is_active", "date_joined", "last_login",
         ]
-        read_only_fields = ["id", "date_joined", "last_login"]
+        # tenant read-only: admin не может перенести пользователя в чужое хозяйство.
+        read_only_fields = ["id", "tenant", "date_joined", "last_login"]
+
+    def validate_role(self, value):
+        return _validate_assignable_role(value)
 
 
 class UserCreateSerializer(serializers.ModelSerializer):
@@ -27,7 +44,10 @@ class UserCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ["id", "email", "first_name", "last_name", "role", "tenant", "password"]
-        read_only_fields = ["id"]
+        read_only_fields = ["id", "tenant"]
+
+    def validate_role(self, value):
+        return _validate_assignable_role(value)
 
     def create(self, validated_data):
         password = validated_data.pop("password")

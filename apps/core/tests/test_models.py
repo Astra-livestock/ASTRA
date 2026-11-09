@@ -1,14 +1,12 @@
-from datetime import date
 
 import pytest
 
-from apps.core.models import Animal, AnimalGroupHistory, Breed, HousingGroup, Location, Species
+from apps.core.models import AnimalGroupHistory
 
 from .factories import (
     AnimalFactory,
     BreedFactory,
     HousingGroupFactory,
-    LocationFactory,
     SpeciesFactory,
 )
 

@@ -26,7 +26,7 @@ from .mappers import (
 logger = structlog.get_logger(__name__)
 
 
-def _safe_create_outbox(tenant, event_type: str, payload_obj):
+def _safe_create_outbox(tenant, event_type: str, payload_obj, *, entity_type: str = "", entity_id=None):
     """
     Создать outbox-событие через mapper-payload.
 
@@ -38,7 +38,13 @@ def _safe_create_outbox(tenant, event_type: str, payload_obj):
         from .services import create_outbox_event
         # Pydantic уже валидировал поля при создании; .model_dump() даст dict.
         payload = payload_obj.model_dump(mode="json", exclude_none=False)
-        create_outbox_event(tenant=tenant, event_type=event_type, payload=payload)
+        # entity_type/entity_id связывают outbox-событие с локальной сущностью:
+        # по ним SyncLog показывается в карточке животного, а on_complete
+        # сохраняет VetisEntityRef для reconciliation.
+        create_outbox_event(
+            tenant=tenant, event_type=event_type, payload=payload,
+            entity_type=entity_type, entity_id=entity_id,
+        )
     except Exception as exc:
         logger.error(
             "outbox_signal_failed",
@@ -57,7 +63,7 @@ def on_weighing_created(sender, instance, created, **kwargs):
     except Exception as exc:
         logger.error("herriot_mapper_weighing_failed", error=str(exc), event_id=str(instance.id))
         return
-    _safe_create_outbox(instance.tenant, "weighing.created", payload)
+    _safe_create_outbox(instance.tenant, "weighing.created", payload, entity_type="weighing", entity_id=instance.id)
 
 
 @receiver(post_save, sender="events.TransferRecord")
@@ -69,7 +75,7 @@ def on_transfer_created(sender, instance, created, **kwargs):
     except Exception as exc:
         logger.error("herriot_mapper_transfer_failed", error=str(exc), event_id=str(instance.id))
         return
-    _safe_create_outbox(instance.tenant, "transfer.created", payload)
+    _safe_create_outbox(instance.tenant, "transfer.created", payload, entity_type="transfer", entity_id=instance.id)
 
 
 @receiver(post_save, sender="events.CullingDecision")
@@ -81,7 +87,7 @@ def on_culling_created(sender, instance, created, **kwargs):
     except Exception as exc:
         logger.error("herriot_mapper_culling_failed", error=str(exc), event_id=str(instance.id))
         return
-    _safe_create_outbox(instance.tenant, "culling.created", payload)
+    _safe_create_outbox(instance.tenant, "culling.created", payload, entity_type="culling", entity_id=instance.id)
 
 
 @receiver(post_save, sender="veterinary.VeterinaryAction")
@@ -93,7 +99,7 @@ def on_vet_action_created(sender, instance, created, **kwargs):
     except Exception as exc:
         logger.error("herriot_mapper_vet_failed", error=str(exc), event_id=str(instance.id))
         return
-    _safe_create_outbox(instance.tenant, "vet_action.created", payload)
+    _safe_create_outbox(instance.tenant, "vet_action.created", payload, entity_type="vet_event", entity_id=instance.id)
 
 
 @receiver(post_save, sender="core.AnimalIdentifier")
@@ -105,7 +111,7 @@ def on_identifier_created(sender, instance, created, **kwargs):
     except Exception as exc:
         logger.error("herriot_mapper_identifier_failed", error=str(exc), identifier_id=str(instance.id))
         return
-    _safe_create_outbox(instance.tenant, "identifier.created", payload)
+    _safe_create_outbox(instance.tenant, "identifier.created", payload, entity_type="identifier", entity_id=instance.id)
 
 
 @receiver(post_save, sender="core.Animal")
@@ -123,4 +129,4 @@ def on_animal_created(sender, instance, created, **kwargs):
     except Exception as exc:
         logger.error("herriot_mapper_animal_failed", error=str(exc), animal_id=str(instance.id))
         return
-    _safe_create_outbox(instance.tenant, "animal.created", payload)
+    _safe_create_outbox(instance.tenant, "animal.created", payload, entity_type="animal", entity_id=instance.id)

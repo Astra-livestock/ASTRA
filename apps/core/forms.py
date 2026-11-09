@@ -3,7 +3,38 @@ from django import forms
 from .models import Animal, Breed, HousingGroup, Location
 
 
-class AnimalForm(forms.ModelForm):
+class TenantScopedFormMixin:
+    """
+    Ограничивает queryset'ы FK-полей формы хозяйством текущего пользователя.
+
+    Web-аналог TenantFilteredSerializerMixin для DRF: без него в POST можно
+    подставить UUID животного/группы/препарата чужого хозяйства — ModelForm
+    по умолчанию валидирует FK по всей таблице, а BaseEvent.save() не вызывает
+    full_clean(), так что cross-FK проверка модели не срабатывает.
+
+    Использование:
+        class WeighingForm(TenantScopedFormMixin, forms.ModelForm):
+            tenant_scoped_fields = ("animal",)
+
+        form = WeighingForm(request.POST, tenant=request.user.tenant)
+    """
+
+    tenant_scoped_fields: tuple[str, ...] = ()
+
+    def __init__(self, *args, tenant=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.tenant = tenant
+        for name in self.tenant_scoped_fields:
+            field = self.fields.get(name)
+            if field is None:
+                continue
+            model = field.queryset.model
+            field.queryset = model.objects.filter(tenant=tenant) if tenant else model.objects.none()
+
+
+class AnimalForm(TenantScopedFormMixin, forms.ModelForm):
+    tenant_scoped_fields = ("current_group",)
+
     class Meta:
         model = Animal
         fields = (
@@ -14,8 +45,31 @@ class AnimalForm(forms.ModelForm):
             "date_of_birth": forms.DateInput(attrs={"type": "date"}),
         }
 
+    # UniqueConstraint'ы (tenant, inventory_number) и (tenant, rfid_tag) не
+    # проверяются ModelForm.validate_unique(), т.к. tenant не поле формы —
+    # проверяем явно, иначе дубликат превращается в IntegrityError (HTTP 500).
+    def _others_in_tenant(self):
+        qs = Animal.objects.filter(tenant=self.tenant)
+        if self.instance.pk and not self.instance._state.adding:
+            qs = qs.exclude(pk=self.instance.pk)
+        return qs
 
-class HousingGroupForm(forms.ModelForm):
+    def clean_inventory_number(self):
+        value = self.cleaned_data["inventory_number"]
+        if self.tenant and self._others_in_tenant().filter(inventory_number=value).exists():
+            raise forms.ValidationError("Животное с таким инвентарным номером уже есть в хозяйстве.")
+        return value
+
+    def clean_rfid_tag(self):
+        value = self.cleaned_data.get("rfid_tag", "")
+        if value and self.tenant and self._others_in_tenant().filter(rfid_tag=value).exists():
+            raise forms.ValidationError("Животное с такой RFID-меткой уже есть в хозяйстве.")
+        return value
+
+
+class HousingGroupForm(TenantScopedFormMixin, forms.ModelForm):
+    tenant_scoped_fields = ("location",)
+
     class Meta:
         model = HousingGroup
         fields = ("name", "location", "species", "capacity")
@@ -27,7 +81,9 @@ class BreedForm(forms.ModelForm):
         fields = ("species", "name")
 
 
-class LocationForm(forms.ModelForm):
+class LocationForm(TenantScopedFormMixin, forms.ModelForm):
+    tenant_scoped_fields = ("parent",)
+
     class Meta:
         model = Location
         fields = ("name", "type", "parent")

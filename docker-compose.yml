@@ -37,6 +37,7 @@ services:
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
       REDIS_URL: redis://redis:6379/1
+      BACKUP_DIR: /backups  # том backup_data; не зависит от BACKUP_DIR в .env
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,web}
     volumes:
       - static_files:/app/staticfiles
@@ -143,7 +144,11 @@ services:
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
       REDIS_URL: redis://redis:6379/1
+      BACKUP_DIR: /backups  # том backup_data; не зависит от BACKUP_DIR в .env
     volumes:
+      # media_files общий с web: сюда воркер пишет PDF-отчёты и читает
+      # загруженные Excel для импорта (web и worker — разные контейнеры).
+      - media_files:/app/media
       - backup_data:/backups
     depends_on:
       db:
@@ -165,6 +170,7 @@ services:
       CELERY_BROKER_URL: redis://redis:6379/0
       CELERY_RESULT_BACKEND: redis://redis:6379/0
       REDIS_URL: redis://redis:6379/1
+      BACKUP_DIR: /backups  # том backup_data; не зависит от BACKUP_DIR в .env
     depends_on:
       db:
         condition: service_healthy

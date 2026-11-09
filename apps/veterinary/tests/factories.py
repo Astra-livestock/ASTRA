@@ -1,7 +1,7 @@
 import factory
 
-from apps.accounts.tests.factories import TenantFactory, UserFactory
-from apps.veterinary.models import VetDrug, VeterinaryAction
+from apps.accounts.tests.factories import TenantFactory
+from apps.veterinary.models import VetDrug
 
 
 class VetDrugFactory(factory.django.DjangoModelFactory):

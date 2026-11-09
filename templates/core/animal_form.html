@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}{% if form.instance.pk %}Редактировать{% else %}Новое животное{% endif %} — АСТРА{% endblock %}
+{% block title %}{% if is_edit %}Редактировать{% else %}Новое животное{% endif %} — АСТРА{% endblock %}
 
 {% block content %}
 <div class="top-bar">
   <div>
     <a href="{% url 'animal_list' %}" class="text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> Животные</a>
-    <h4 class="mb-0 mt-1">{% if form.instance.pk %}Редактировать: {{ form.instance }}{% else %}Новое животное{% endif %}</h4>
+    <h4 class="mb-0 mt-1">{% if is_edit %}Редактировать: {{ animal }}{% else %}Новое животное{% endif %}</h4>
   </div>
 </div>
 

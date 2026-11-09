@@ -19,7 +19,7 @@ class Notification(models.Model):
         "accounts.User",
         on_delete=models.CASCADE,
         related_name="notifications",
-        verbose_name="По��учатель",
+        verbose_name="Получатель",
     )
     title = models.CharField("Заголовок", max_length=255)
     message = models.TextField("Сообщение")

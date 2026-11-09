@@ -125,7 +125,7 @@ class TestPullChanges:
         _make_ref(tenant, guid="g-old", record_uuid="")
         _make_ref(tenant, guid="g-new", record_uuid="")
 
-        cp = ReconciliationCheckpoint.objects.create(
+        ReconciliationCheckpoint.objects.create(
             tenant=tenant, entity_type="animal",
             last_synced_at=timezone.now() - timedelta(minutes=5),
         )

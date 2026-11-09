@@ -12,9 +12,8 @@ apps.integration.operations.herriot|cerberus|mercury.
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Optional
-
 
 PayloadBuilder = Callable[[dict], str]
 ResultHandler = Callable[["OutboxEventLike", "PollResultLike"], None]
@@ -26,8 +25,8 @@ class OperationSpec:
     operation_code: str
     service: str = "herriot"
     service_name: str = "ApplicationManagementService"
-    builder: Optional[PayloadBuilder] = None
-    on_complete: Optional[ResultHandler] = None
+    builder: PayloadBuilder | None = None
+    on_complete: ResultHandler | None = None
 
     def build_body(self, payload: dict) -> str:
         if self.builder is None:

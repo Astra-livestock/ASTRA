@@ -3,9 +3,9 @@
 from datetime import date
 
 from django.contrib import messages
-from apps.accounts.decorators import role_required
 from django.shortcuts import get_object_or_404, redirect, render
 
+from apps.accounts.decorators import role_required
 from apps.accounts.services import log_action
 from apps.core.models import Animal, HousingGroup
 
@@ -46,7 +46,7 @@ def vet_action_create(request):
     tenant = request.user.tenant
 
     if request.method == "POST":
-        form = VeterinaryActionForm(request.POST)
+        form = VeterinaryActionForm(request.POST, tenant=tenant)
         if form.is_valid():
             action = form.save(commit=False)
             action.tenant = tenant
@@ -60,7 +60,7 @@ def vet_action_create(request):
             messages.success(request, f"Ветеринарное действие записано: {action}")
             return redirect("vet_action_list")
     else:
-        form = VeterinaryActionForm()
+        form = VeterinaryActionForm(tenant=tenant)
 
     return render(request, "veterinary/action_form.html", {
         "form": form,
@@ -117,6 +117,12 @@ def drug_create(request):
 
     if request.method == "POST":
         form = VetDrugForm(request.POST)
+        # UniqueConstraint(tenant, name): tenant не входит в форму, поэтому
+        # validate_unique() его не видит — без явной проверки дубль = IntegrityError (500).
+        if form.is_valid() and VetDrug.objects.filter(
+            tenant=tenant, name=form.cleaned_data["name"],
+        ).exists():
+            form.add_error("name", "Препарат с таким названием уже существует.")
         if form.is_valid():
             drug = form.save(commit=False)
             drug.tenant = tenant
@@ -153,7 +159,7 @@ def schedule_create(request):
     tenant = request.user.tenant
 
     if request.method == "POST":
-        form = VetScheduleForm(request.POST)
+        form = VetScheduleForm(request.POST, tenant=tenant)
         if form.is_valid():
             sched = form.save(commit=False)
             sched.tenant = tenant
@@ -162,7 +168,7 @@ def schedule_create(request):
             messages.success(request, f"Плановое мероприятие создано: {sched}")
             return redirect("schedule_list")
     else:
-        form = VetScheduleForm()
+        form = VetScheduleForm(tenant=tenant)
 
     return render(request, "veterinary/schedule_form.html", {
         "form": form,

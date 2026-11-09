@@ -6,7 +6,7 @@ from rest_framework.response import Response
 from apps.accounts.permissions import RBACPermission, TenantPermission
 
 from .models import Notification, NotificationRule
-from .serializers import NotificationSerializer, NotificationRuleSerializer
+from .serializers import NotificationRuleSerializer, NotificationSerializer
 
 
 class NotificationViewSet(

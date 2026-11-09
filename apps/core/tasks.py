@@ -3,11 +3,14 @@ Celery-задачи приложения core (FIX P1-5).
 - import_animals_task: асинхронный импорт животных из Excel.
 """
 
-from datetime import date as dt_date, datetime
+import io
+from datetime import datetime
 
 import structlog
 from celery import shared_task
 from django.core.cache import cache
+from django.core.files.storage import default_storage
+from django.db import IntegrityError, transaction
 
 logger = structlog.get_logger(__name__)
 
@@ -46,15 +49,20 @@ def import_animals_task(self, file_path: str, user_id: str, tenant_id: str, task
     cache.set(task_key, {"status": "processing", "message": "Загрузка файла..."}, IMPORT_CACHE_TTL)
 
     try:
-        wb = openpyxl.load_workbook(file_path, read_only=True)
+        # file_path — путь в default_storage (общий для web и worker).
+        with default_storage.open(file_path, "rb") as fh:
+            wb = openpyxl.load_workbook(io.BytesIO(fh.read()), read_only=True)
         ws = wb.active
+        rows = list(ws.iter_rows(min_row=2, values_only=True))
+        wb.close()
     except Exception as e:
         _save_result(task_key, "danger", f"Не удалось открыть файл: {e}", [])
+        _delete_upload(file_path)
         return
 
-    rows = list(ws.iter_rows(min_row=2, values_only=True))
     if not rows:
         _save_result(task_key, "warning", "Файл пуст.", [])
+        _delete_upload(file_path)
         return
 
     total = len(rows)
@@ -110,16 +118,26 @@ def import_animals_task(self, file_path: str, user_id: str, tenant_id: str, task
             errors.append({"row": i, "error": f"Номер «{inv_num}» уже существует"})
             continue
 
-        Animal.objects.create(
-            inventory_number=inv_num,
-            name=str(name or "").strip(),
-            species=species,
-            breed=breed,
-            sex=sex,
-            date_of_birth=dob,
-            rfid_tag=str(rfid_tag or "").strip(),
-            tenant=tenant,
-        )
+        # Savepoint на строку: дубликат RFID / некорректная дата не должны
+        # обрушить весь импорт (иначе статус навсегда застревает в "processing").
+        try:
+            with transaction.atomic():
+                Animal.objects.create(
+                    inventory_number=inv_num,
+                    name=str(name or "").strip(),
+                    species=species,
+                    breed=breed,
+                    sex=sex,
+                    date_of_birth=dob,
+                    rfid_tag=str(rfid_tag or "").strip(),
+                    tenant=tenant,
+                )
+        except IntegrityError:
+            errors.append({"row": i, "error": f"Дубликат номера или RFID «{rfid_tag}»"})
+            continue
+        except Exception as exc:  # noqa: BLE001 — ошибка конкретной строки
+            errors.append({"row": i, "error": f"Некорректные данные: {exc}"})
+            continue
         created += 1
 
         # Обновляем прогресс каждые 50 строк
@@ -145,12 +163,7 @@ def import_animals_task(self, file_path: str, user_id: str, tenant_id: str, task
         tenant=tenant,
     )
 
-    # Удаляем временный файл
-    import os
-    try:
-        os.remove(file_path)
-    except OSError:
-        pass
+    _delete_upload(file_path)
 
     logger.info("import_completed", created=created, errors=len(errors), user=str(user))
 
@@ -163,3 +176,11 @@ def _save_result(task_key: str, status: str, message: str, errors: list):
         "errors": errors,
         "done": True,
     }, IMPORT_CACHE_TTL)
+
+
+def _delete_upload(file_path: str):
+    """Удалить загруженный файл импорта из storage (ошибки игнорируем)."""
+    try:
+        default_storage.delete(file_path)
+    except Exception:  # noqa: BLE001
+        logger.warning("import_upload_delete_failed", file_path=file_path)

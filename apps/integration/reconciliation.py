@@ -27,7 +27,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 
 import structlog
 from django.db import transaction
@@ -175,22 +175,25 @@ def _apply_change(tenant, local_entity_type: str, change: ChangeRecord) -> str:
     Если наш record_uuid пуст (например, мы только что создали запись
     в ВетИС и ещё не дождались applicationResult) — просто обновляем.
     """
-    try:
-        ref = VetisEntityRef.objects.select_for_update().get(
-            service=VetisEntityRef.Service.HERRIOT,
-            entity_guid=change.entity_guid,
-        )
-    except VetisEntityRef.DoesNotExist:
-        logger.info(
-            "vetis_reconciliation_unknown_entity",
-            entity_guid=change.entity_guid, entity_type=local_entity_type,
-        )
-        return "unknown"
-
-    if ref.record_uuid and ref.record_uuid == change.record_uuid:
-        return "noop"
-
+    # select_for_update() обязан выполняться внутри транзакции: в autocommit
+    # (Celery-задача) Django бросает TransactionManagementError. Поэтому
+    # блокировка и все изменения ref — в одном atomic-блоке.
     with transaction.atomic():
+        try:
+            ref = VetisEntityRef.objects.select_for_update().get(
+                service=VetisEntityRef.Service.HERRIOT,
+                entity_guid=change.entity_guid,
+            )
+        except VetisEntityRef.DoesNotExist:
+            logger.info(
+                "vetis_reconciliation_unknown_entity",
+                entity_guid=change.entity_guid, entity_type=local_entity_type,
+            )
+            return "unknown"
+
+        if ref.record_uuid and ref.record_uuid == change.record_uuid:
+            return "noop"
+
         local_uuid_before = ref.record_uuid
         if local_uuid_before and local_uuid_before != change.record_uuid:
             ReconciliationConflict.objects.create(

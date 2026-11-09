@@ -2,9 +2,11 @@
 Базовый ViewSet для immutable event моделей (§4.2).
 Только create + read. Коррекция и отмена — через actions.
 """
+from django.db import transaction
 from django.utils import timezone
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
 
@@ -20,10 +22,24 @@ class ImmutableEventViewSet(
     Коррекция и отмена — через POST /correct/ и POST /cancel/.
     """
 
+    @staticmethod
+    def _ensure_correctable(original):
+        """
+        Корректировать/отменять можно только действующее «первичное» событие:
+        повторная коррекция уже заменённой записи порождает ветвление цепочки,
+        а отмена события-отмены ломает пересчёт состояния.
+        """
+        if not original.is_effective:
+            raise ValidationError({"detail": "Событие уже скорректировано или отменено."})
+        if original.cancels_id:
+            raise ValidationError({"detail": "Событие-отмену нельзя корректировать или отменять."})
+
     @action(detail=True, methods=["post"])
+    @transaction.atomic
     def correct(self, request, pk=None):
         """Создать корректирующее событие."""
         original = self.get_object()
+        self._ensure_correctable(original)
         data = request.data.copy()
         data["correction_of"] = str(original.pk)
         data.setdefault("animal", str(original.animal_id))
@@ -48,9 +64,11 @@ class ImmutableEventViewSet(
         )
 
     @action(detail=True, methods=["post"])
+    @transaction.atomic
     def cancel(self, request, pk=None):
         """Отменить событие."""
         original = self.get_object()
+        self._ensure_correctable(original)
         data = request.data.copy()
         data["cancels"] = str(original.pk)
         data.setdefault("animal", str(original.animal_id))

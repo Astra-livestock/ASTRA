@@ -10,6 +10,7 @@
 """
 import base64
 import hashlib
+from datetime import UTC
 
 import pytest
 
@@ -25,8 +26,8 @@ class TestUsernameToken:
     def test_digest_matches_spec(self):
         """PasswordDigest = base64(SHA1(Nonce_bytes + Created_utf8 + Password_utf8))."""
         nonce = b"x" * 16
-        from datetime import datetime, timezone
-        created = datetime(2026, 4, 16, 12, 0, 0, 123000, tzinfo=timezone.utc)
+        from datetime import datetime
+        created = datetime(2026, 4, 16, 12, 0, 0, 123000, tzinfo=UTC)
         password = "secret-pass"
 
         token = build_username_token(

@@ -28,7 +28,7 @@
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from lxml import etree
 
@@ -51,7 +51,7 @@ NSMAP = {
 
 def _utc_iso() -> str:
     """ISO-8601 UTC с миллисекундной точностью, как требует ВетИС."""
-    now = datetime.now(tz=timezone.utc)
+    now = datetime.now(tz=UTC)
     return now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z"
 
 

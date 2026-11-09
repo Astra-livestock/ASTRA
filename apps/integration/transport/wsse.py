@@ -19,8 +19,7 @@ import base64
 import hashlib
 import os
 from dataclasses import dataclass
-from datetime import datetime, timezone
-
+from datetime import UTC, datetime
 
 WSSE_NS = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd"
 WSU_NS = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd"
@@ -72,10 +71,10 @@ def build_username_token(
     if nonce_bytes is None:
         nonce_bytes = os.urandom(16)
     if created is None:
-        created = datetime.now(tz=timezone.utc)
+        created = datetime.now(tz=UTC)
 
     # ВетИС/SOAP-стандарт: ISO-8601 UTC с миллисекундной точностью и суффиксом 'Z'
-    created_iso = created.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.") + \
+    created_iso = created.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.") + \
         f"{created.microsecond // 1000:03d}Z"
 
     # PasswordDigest = Base64(SHA1(nonce_bytes + created_utf8 + password_utf8))

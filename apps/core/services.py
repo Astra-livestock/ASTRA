@@ -36,6 +36,17 @@ class EffectiveStateService:
         ).order_by("-event_date", "-created_at").first()
         if effective_transfer:
             animal.current_group = effective_transfer.to_group
+        else:
+            # Ни одного действующего перемещения (например, отменено
+            # единственное) — возвращаем животное в исходную группу:
+            # from_group самого раннего «первичного» перемещения.
+            first_transfer = TransferRecord.objects.filter(
+                animal=animal,
+                cancels__isnull=True,
+                correction_of__isnull=True,
+            ).order_by("event_date", "created_at").first()
+            if first_transfer:
+                animal.current_group = first_transfer.from_group
 
         # status: проверить effective CullingDecision
         effective_culling = CullingDecision.objects.filter(

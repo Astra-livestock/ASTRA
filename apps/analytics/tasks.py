@@ -16,13 +16,10 @@ Celery-задачи для асинхронной генерации PDF (Phase 
     }
 TTL = 1 час.
 """
-import os
-import tempfile
 import uuid
 
 import structlog
 from celery import shared_task
-from django.conf import settings
 from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
@@ -61,6 +58,7 @@ def generate_animal_card_pdf_task(self, animal_id: str, tenant_id: str, task_key
 
     try:
         from apps.core.models import Animal
+
         from .pdf_export import generate_animal_card_pdf
 
         animal = Animal.objects.select_related(
@@ -94,6 +92,7 @@ def generate_herd_report_pdf_task(self, tenant_id: str, species_code: str | None
     try:
         from apps.accounts.models import Tenant
         from apps.core.models import Species
+
         from .pdf_export import generate_herd_report_pdf
 
         tenant = Tenant.objects.get(pk=tenant_id)

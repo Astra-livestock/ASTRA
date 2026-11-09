@@ -248,7 +248,7 @@ class VetisOutboxProcessor:
 
     def _handle_submit_error(self, event: OutboxEvent, exc: VetisError):
         event.error = f"{type(exc).__name__}: {exc}"
-        if isinstance(exc, (VetisAuthError, VetisValidationError)):
+        if isinstance(exc, VetisAuthError | VetisValidationError):
             event.status = OutboxEvent.EventStatus.DEAD_LETTER
             event.save(update_fields=["status", "error", "updated_at"])
             self._log_sync(event, "submit", status="rejected", error=str(exc))

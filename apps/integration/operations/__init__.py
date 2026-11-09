@@ -11,7 +11,7 @@
     body_xml = spec.builder(payload)
     spec.on_complete(outbox_event, result_xml)  # сохранить guid/uuid
 """
-from .base import OperationSpec, get_operation, register_operation
 from . import herriot  # noqa: F401  — регистрирует все операции при импорте
+from .base import OperationSpec, get_operation, register_operation
 
 __all__ = ["OperationSpec", "get_operation", "register_operation"]

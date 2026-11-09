@@ -1,7 +1,7 @@
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 
-from apps.accounts.permissions import IsVet, RBACPermission, TenantPermission
+from apps.accounts.permissions import RBACPermission, TenantPermission
 from apps.accounts.services import log_action
 from apps.core.viewsets import ImmutableEventViewSet
 

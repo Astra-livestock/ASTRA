@@ -21,7 +21,6 @@ from apps.integration.dictionaries import (
     resolve_guid,
     validate_code,
 )
-from apps.integration.dictionaries.service import DictionaryEntry
 from apps.integration.models import VetisDictionaryEntry
 
 

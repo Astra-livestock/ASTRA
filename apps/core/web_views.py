@@ -9,19 +9,18 @@ import uuid
 from datetime import date
 
 from django.contrib import messages
-from apps.accounts.decorators import role_required
 from django.core.cache import cache
 from django.db.models import Count, Q
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
+from apps.accounts.decorators import role_required
 from apps.accounts.services import log_action
 from apps.events.models import TransferRecord, WeighingRecord
 
 from .forms import AnimalForm, BreedForm, HousingGroupForm
 from .models import Animal, Breed, HousingGroup, Location, Species
 from .services import EffectiveStateService
-
 
 # ---------------------------------------------------------------------------
 # Dashboard
@@ -65,7 +64,7 @@ def dashboard(request):
 
     # --- Vet-specific data ---
     if role in ("vet", "admin"):
-        from apps.veterinary.models import VetSchedule, VeterinaryAction
+        from apps.veterinary.models import VeterinaryAction, VetSchedule
 
         context["upcoming_schedules"] = (
             VetSchedule.objects.filter(tenant=tenant, status__in=["planned", "overdue"])
@@ -202,8 +201,8 @@ def pwa_service_worker(request):
     Регистрация под /sw.js нужна, чтобы scope=/m/ работал
     (иначе SW из /static/ имеет scope только /static/).
     """
-    from django.http import FileResponse
     from django.conf import settings as dj_settings
+    from django.http import FileResponse
 
     sw_path = dj_settings.BASE_DIR / "static" / "pwa" / "service-worker.js"
     response = FileResponse(open(sw_path, "rb"), content_type="application/javascript")
@@ -288,8 +287,9 @@ def animal_detail(request, pk):
     vet_actions = []
     upcoming_schedules = []
     try:
-        from apps.veterinary.models import VeterinaryAction, VetSchedule
         from datetime import date
+
+        from apps.veterinary.models import VeterinaryAction, VetSchedule
         vet_actions = VeterinaryAction.objects.filter(
             animal=animal, is_effective=True,
         ).select_related("drug", "recorded_by").order_by("-event_date")[:20]
@@ -336,8 +336,9 @@ def attachment_upload(request, animal_pk):
     animal = get_object_or_404(Animal, pk=animal_pk, tenant=tenant)
 
     if request.method == "POST" and request.FILES.get("file"):
-        from .models import Attachment
         from django.core.exceptions import ValidationError as DjangoValidationError
+
+        from .models import Attachment
 
         attachment = Attachment(
             animal=animal,
@@ -389,6 +390,7 @@ def attachment_delete(request, pk):
 def identifier_create(request, animal_pk):
     """Добавление идентификатора (бирка, RFID, УИН, QR) к животному."""
     from datetime import date as _date
+
     from django.core.exceptions import ValidationError as DjangoValidationError
 
     from .models import AnimalIdentifier
@@ -472,7 +474,7 @@ def identifier_deactivate(request, pk):
 def animal_create(request):
     tenant = request.user.tenant
     if request.method == "POST":
-        form = AnimalForm(request.POST, request.FILES)
+        form = AnimalForm(request.POST, request.FILES, tenant=tenant)
         if form.is_valid():
             animal = form.save(commit=False)
             animal.tenant = tenant
@@ -485,7 +487,7 @@ def animal_create(request):
             messages.success(request, f"Животное {animal} создано.")
             return redirect("animal_detail", pk=animal.pk)
     else:
-        form = AnimalForm()
+        form = AnimalForm(tenant=tenant)
 
     return render(request, "core/animal_form.html", {
         "form": form,
@@ -501,7 +503,7 @@ def animal_edit(request, pk):
     animal = get_object_or_404(Animal, pk=pk, tenant=tenant)
 
     if request.method == "POST":
-        form = AnimalForm(request.POST, request.FILES, instance=animal)
+        form = AnimalForm(request.POST, request.FILES, instance=animal, tenant=tenant)
         if form.is_valid():
             form.save()
             log_action(
@@ -512,10 +514,12 @@ def animal_edit(request, pk):
             messages.success(request, f"Животное {animal} обновлено.")
             return redirect("animal_detail", pk=animal.pk)
     else:
-        form = AnimalForm(instance=animal)
+        form = AnimalForm(instance=animal, tenant=tenant)
 
     return render(request, "core/animal_form.html", {
         "form": form,
+        "is_edit": True,
+        "animal": animal,
         "species_list": Species.objects.all(),
         "breeds_list": Breed.objects.select_related("species").all(),
         "groups_list": HousingGroup.objects.filter(tenant=tenant) if tenant else [],
@@ -542,7 +546,7 @@ def group_list(request):
 def group_create(request):
     tenant = request.user.tenant
     if request.method == "POST":
-        form = HousingGroupForm(request.POST)
+        form = HousingGroupForm(request.POST, tenant=tenant)
         if form.is_valid():
             group = form.save(commit=False)
             group.tenant = tenant
@@ -550,7 +554,7 @@ def group_create(request):
             messages.success(request, f"Группа «{group.name}» создана.")
             return redirect("group_list")
     else:
-        form = HousingGroupForm()
+        form = HousingGroupForm(tenant=tenant)
 
     return render(request, "core/group_form.html", {
         "form": form,
@@ -611,7 +615,7 @@ def weighing_create(request):
 
     if request.method == "POST":
         from apps.events.forms import WeighingForm
-        form = WeighingForm(request.POST)
+        form = WeighingForm(request.POST, tenant=tenant)
         if form.is_valid():
             w = form.save(commit=False)
             w.tenant = tenant
@@ -622,7 +626,7 @@ def weighing_create(request):
             return redirect("weighing_list")
     else:
         from apps.events.forms import WeighingForm
-        form = WeighingForm()
+        form = WeighingForm(tenant=tenant)
 
     return render(request, "events/weighing_form.html", {
         "form": form,
@@ -654,7 +658,7 @@ def transfer_create(request):
 
     if request.method == "POST":
         from apps.events.forms import TransferForm
-        form = TransferForm(request.POST)
+        form = TransferForm(request.POST, tenant=tenant)
         if form.is_valid():
             t = form.save(commit=False)
             t.tenant = tenant
@@ -667,7 +671,7 @@ def transfer_create(request):
             return redirect("transfer_list")
     else:
         from apps.events.forms import TransferForm
-        form = TransferForm()
+        form = TransferForm(tenant=tenant)
 
     return render(request, "events/transfer_form.html", {
         "form": form,
@@ -690,22 +694,26 @@ def import_animals(request):
 
     if request.method == "POST" and request.FILES.get("file"):
         import os
-        import tempfile
+
+        from django.core.files.storage import default_storage
 
         uploaded = request.FILES["file"]
-        # Сохраняем во временный файл для Celery worker
-        suffix = os.path.splitext(uploaded.name)[1] or ".xlsx"
-        with tempfile.NamedTemporaryFile(delete=False, suffix=suffix, prefix="import_") as tmp:
-            for chunk in uploaded.chunks():
-                tmp.write(chunk)
-            tmp_path = tmp.name
+        suffix = os.path.splitext(uploaded.name)[1].lower()
+        if suffix not in (".xlsx", ".xlsm"):
+            messages.error(request, "Поддерживаются только файлы Excel (.xlsx).")
+            return render(request, "core/import.html", {"result": None, "task_key": None})
+
+        # Файл кладём в default_storage (MEDIA_ROOT или S3), а не в /tmp:
+        # web и Celery worker в Docker — разные контейнеры, локальный /tmp
+        # web-контейнера воркеру не виден. MEDIA — общий том / общее хранилище.
+        storage_path = default_storage.save(f"imports/import_{uuid.uuid4().hex}{suffix}", uploaded)
 
         task_key = f"import_{uuid.uuid4().hex}"
         cache.set(task_key, {"status": "processing", "message": "Задача поставлена в очередь..."}, 3600)
 
         from .tasks import import_animals_task
         import_animals_task.delay(
-            file_path=tmp_path,
+            file_path=storage_path,
             user_id=str(request.user.id),
             tenant_id=str(request.user.tenant_id),
             task_key=task_key,

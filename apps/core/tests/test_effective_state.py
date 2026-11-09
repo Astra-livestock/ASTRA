@@ -10,7 +10,6 @@ from decimal import Decimal
 import pytest
 
 from apps.accounts.tests.factories import TenantFactory, UserFactory
-from apps.core.models import Animal
 from apps.core.services import EffectiveStateService, mark_cancelled, mark_corrected
 from apps.core.tests.factories import AnimalFactory, HousingGroupFactory
 from apps.events.models import CullingDecision, TransferRecord, WeighingRecord
@@ -48,7 +47,7 @@ class TestRecalculateWeight:
         assert self.animal.last_weight == Decimal("50.00")
 
     def test_cancelled_weighing_excluded(self):
-        w1 = WeighingRecord.objects.create(
+        WeighingRecord.objects.create(
             animal=self.animal, event_date=date(2025, 1, 1),
             weight=Decimal("40.00"), recorded_by=self.user, tenant=self.tenant,
         )
@@ -129,7 +128,7 @@ class TestRecalculateGroup:
         assert self.animal.current_group == self.group_b
 
     def test_cancelled_transfer_reverts(self):
-        t1 = TransferRecord.objects.create(
+        TransferRecord.objects.create(
             animal=self.animal, event_date=date(2025, 1, 1),
             to_group=self.group_a, recorded_by=self.user, tenant=self.tenant,
         )

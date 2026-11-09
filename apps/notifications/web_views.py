@@ -1,7 +1,8 @@
 """Web views для уведомлений (Phase 2)."""
 
-from apps.accounts.decorators import role_required
 from django.shortcuts import redirect, render
+
+from apps.accounts.decorators import role_required
 
 from .models import Notification
 

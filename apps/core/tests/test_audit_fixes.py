@@ -8,20 +8,17 @@
 - C-9: PWA web-view pwa_lookup
 - Attachment validation: размер, расширение, exactly-one-FK
 """
-import io
 from datetime import date
 
 import pytest
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
-from django.urls import reverse
 from rest_framework.test import APIClient
 
 from apps.accounts.tests.factories import TenantFactory, UserFactory
 from apps.core.models import AnimalIdentifier, Attachment
 from apps.core.tests.factories import AnimalFactory, SpeciesFactory
-
 
 # ----------------------------------------------------------------------
 # C-1 — cross-FK validation

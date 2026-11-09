@@ -10,6 +10,9 @@ psycopg[binary]==3.2.6
 
 # Async tasks
 celery==5.4.0
+# kombu закреплён явно: kombu>=5.7 требует redis-py>=6.1 и с redis==5.2.1
+# падает VersionMismatch при подключении к брокеру (worker не стартует).
+kombu==5.6.2
 redis==5.2.1
 django-celery-beat==2.9.0
 

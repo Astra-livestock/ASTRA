@@ -1,9 +1,10 @@
 """Web views для интеграции — страница конфликтов синхронизации."""
 
 from django.contrib import messages
-from apps.accounts.decorators import role_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+
+from apps.accounts.decorators import role_required
 
 from .models import SyncConflictLog
 
