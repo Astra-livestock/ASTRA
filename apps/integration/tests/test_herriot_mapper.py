@@ -280,7 +280,10 @@ class TestMapAnimalToHerriot:
         self.breed = BreedFactory(name="Романовская", species=self.species)
 
     def test_map_minimal_animal(self):
-        animal = AnimalFactory(
+        # Animal.breed — NOT NULL в БД. Чтобы проверить ветку "breed отсутствует",
+        # строим in-memory инстанс через .build() (без Animal.save()),
+        # иначе INSERT упадёт на NotNullViolation.
+        animal = AnimalFactory.build(
             tenant=self.tenant,
             species=self.species,
             breed=None,
@@ -315,7 +318,7 @@ class TestMapAnimalToHerriot:
 
     def test_map_animal_invalid_sex_raises(self):
         """Если в БД появится sex='unknown' — Pydantic упадёт."""
-        animal = AnimalFactory(
+        animal = AnimalFactory.build(
             tenant=self.tenant, species=self.species, breed=None,
         )
         animal.sex = "unknown"  # обходим choices

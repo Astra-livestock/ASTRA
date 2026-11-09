@@ -15,6 +15,7 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 from .mappers import (
+    map_animal_to_herriot,
     map_culling_to_herriot,
     map_identifier_to_herriot,
     map_transfer_to_herriot,
@@ -105,3 +106,21 @@ def on_identifier_created(sender, instance, created, **kwargs):
         logger.error("herriot_mapper_identifier_failed", error=str(exc), identifier_id=str(instance.id))
         return
     _safe_create_outbox(instance.tenant, "identifier.created", payload)
+
+
+@receiver(post_save, sender="core.Animal")
+def on_animal_created(sender, instance, created, **kwargs):
+    """
+    Animal.created → Outbox → Хорриот.
+
+    Dispatcher в HerriotAdapter.send_event() ожидает 'animal.created'.
+    Без этого сигнала новые животные не синхронизируются во ВетИС.
+    """
+    if not created:
+        return
+    try:
+        payload = map_animal_to_herriot(instance)
+    except Exception as exc:
+        logger.error("herriot_mapper_animal_failed", error=str(exc), animal_id=str(instance.id))
+        return
+    _safe_create_outbox(instance.tenant, "animal.created", payload)

@@ -1,9 +1,12 @@
 services:
   # ---------------------------------------------------------------------------
   # Nginx — reverse proxy + TLS (§12.2)
+  # Образ пинится через NGINX_IMAGE (формат nginx@sha256:...).
+  # Значение по умолчанию — тег, допустим только в dev; в prod ./scripts/lock-images.sh
+  # должен обновить .env.images с конкретным digest'ом.
   # ---------------------------------------------------------------------------
   nginx:
-    image: nginx:1.24-alpine
+    image: ${NGINX_IMAGE:-nginx:1.24-alpine}
     ports:
       - "80:80"
       - "443:443"
@@ -56,7 +59,7 @@ services:
   # PostgreSQL 17 (§15)
   # ---------------------------------------------------------------------------
   db:
-    image: postgres:17-alpine
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine}
     ports:
       - "5432:5432"
     environment:
@@ -79,7 +82,7 @@ services:
   # Redis 7 — Celery broker + cache (§15)
   # ---------------------------------------------------------------------------
   redis:
-    image: redis:7-alpine
+    image: ${REDIS_IMAGE:-redis:7-alpine}
     ports:
       - "6379:6379"
     command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
@@ -93,6 +96,38 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  # SeaweedFS — S3-совместимое объектное хранилище (v4.5 §11.1).
+  # Apache 2.0 — заменяет MinIO (ветка мертва с 12/2025).
+  # Роли master+volume+s3 объединены в одном процессе (single-server profile §2).
+  # ---------------------------------------------------------------------------
+  seaweedfs:
+    image: ${SEAWEEDFS_IMAGE:-chrislusf/seaweedfs:3.80}
+    profiles: ["storage"]
+    command: >
+      server
+      -dir=/data
+      -s3
+      -s3.port=8333
+      -s3.config=/etc/seaweedfs/s3.json
+      -master.volumeSizeLimitMB=1024
+      -volume.max=30
+    ports:
+      - "${SEAWEEDFS_S3_PORT:-8333}:8333"
+      - "${SEAWEEDFS_MASTER_PORT:-9333}:9333"
+    environment:
+      WEED_LEADER: "true"
+    volumes:
+      - seaweed_data:/data
+      - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9333/cluster/status || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
     restart: unless-stopped
 
   # ---------------------------------------------------------------------------
@@ -141,6 +176,7 @@ volumes:
   pg_data:
   pg_wal_archive:
   redis_data:
+  seaweed_data:
   static_files:
   media_files:
   backup_data:

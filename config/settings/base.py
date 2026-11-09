@@ -156,7 +156,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # ---------------------------------------------------------------------------
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "apps.accounts.authentication.BlacklistAwareJWTAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
@@ -208,9 +208,21 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.integration.tasks.outbox_retry",
         "schedule": crontab(minute="*/5"),
     },
+    "outbox-poll-results": {
+        "task": "apps.integration.tasks.outbox_poll_results",
+        "schedule": crontab(minute="*"),  # каждая минута; per-event backoff внутри
+    },
     "dead-letter-notify": {
         "task": "apps.integration.tasks.dead_letter_notify",
         "schedule": crontab(minute=0),
+    },
+    "refresh-vetis-dictionaries": {
+        "task": "apps.integration.tasks.refresh_vetis_dictionaries",
+        "schedule": crontab(hour=3, minute=15),  # раз в сутки ночью
+    },
+    "reconcile-vetis-changes": {
+        "task": "apps.integration.tasks.reconcile_vetis_changes",
+        "schedule": crontab(minute=20),  # ежечасно в .20
     },
     "overdue-vet-reminders": {
         "task": "apps.notifications.tasks.send_overdue_vet_reminders",
@@ -219,9 +231,24 @@ CELERY_BEAT_SCHEDULE = {
 }
 
 # ---------------------------------------------------------------------------
-# Herriot / ВетИС integration (§3.4)
+# ВетИС.API integration (Цербер / Хорриот / Меркурий)
 # ---------------------------------------------------------------------------
+# VETIS_ENV переключает реализацию транспорта:
+#   mock — in-process симулятор T2 (dev/test/demo, не требует кредов)
+#   t2   — реальный тестовый контур api2.vetrf.ru:8002
+#   prod — продакшн api.vetrf.ru
+VETIS_ENV = env("VETIS_ENV", default="mock")
+VETIS_BASE_URL = env("VETIS_BASE_URL", default="")
+VETIS_USERNAME = env("VETIS_USERNAME", default="")
+VETIS_PASSWORD = env("VETIS_PASSWORD", default="")
+VETIS_API_KEY = env("VETIS_API_KEY", default="")
+VETIS_ISSUER_ID = env("VETIS_ISSUER_ID", default="")
+VETIS_TIMEOUT = env.int("VETIS_TIMEOUT", default=30)
+VETIS_MOCK_SCENARIO = env("VETIS_MOCK_SCENARIO", default="happy")
+
+# Legacy HERRIOT_* (обратная совместимость с .env-файлами Phase 1.5)
 HERRIOT_API_URL = env("HERRIOT_API_URL", default="")
+HERRIOT_BASE_URL = env("HERRIOT_BASE_URL", default="")
 HERRIOT_API_KEY = env("HERRIOT_API_KEY", default="")
 HERRIOT_API_LOGIN = env("HERRIOT_API_LOGIN", default="")
 HERRIOT_ISSUER_ID = env("HERRIOT_ISSUER_ID", default="")
@@ -312,23 +339,34 @@ EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="farmtrack@localhost")
 
 # ---------------------------------------------------------------------------
-# MinIO / S3 (Phase 2)
+# Объектное хранилище — SeaweedFS S3 gateway (v4.5 §11.1).
+# MinIO-ветка мертва с 12/2025 → переход на SeaweedFS (Apache 2.0).
+# Старые ключи MINIO_* оставлены как алиасы для обратной совместимости .env.
 # ---------------------------------------------------------------------------
-MINIO_ENDPOINT = env("MINIO_ENDPOINT", default="minio:9000")
-MINIO_ACCESS_KEY = env("MINIO_ACCESS_KEY", default="")
-MINIO_SECRET_KEY = env("MINIO_SECRET_KEY", default="")
-MINIO_BUCKET = env("MINIO_BUCKET", default="farmtrack-media")
-MINIO_USE_SSL = env.bool("MINIO_USE_SSL", default=False)
+S3_ENDPOINT = env("S3_ENDPOINT", default=env("MINIO_ENDPOINT", default="seaweedfs:8333"))
+S3_ACCESS_KEY = env("S3_ACCESS_KEY", default=env("MINIO_ACCESS_KEY", default=""))
+S3_SECRET_KEY = env("S3_SECRET_KEY", default=env("MINIO_SECRET_KEY", default=""))
+S3_BUCKET = env("S3_BUCKET", default=env("MINIO_BUCKET", default="farm-media"))
+S3_USE_SSL = env.bool("S3_USE_SSL", default=env.bool("MINIO_USE_SSL", default=False))
 
-if MINIO_ENABLED and MINIO_ACCESS_KEY:
+# Алиасы для старых env-файлов
+MINIO_ENDPOINT = S3_ENDPOINT
+MINIO_ACCESS_KEY = S3_ACCESS_KEY
+MINIO_SECRET_KEY = S3_SECRET_KEY
+MINIO_BUCKET = S3_BUCKET
+MINIO_USE_SSL = S3_USE_SSL
+
+if MINIO_ENABLED and S3_ACCESS_KEY:
     DEFAULT_FILE_STORAGE = "storages.backends.s3boto3.S3Boto3Storage"
-    AWS_S3_ENDPOINT_URL = f"{'https' if MINIO_USE_SSL else 'http'}://{MINIO_ENDPOINT}"
-    AWS_ACCESS_KEY_ID = MINIO_ACCESS_KEY
-    AWS_SECRET_ACCESS_KEY = MINIO_SECRET_KEY
-    AWS_STORAGE_BUCKET_NAME = MINIO_BUCKET
+    AWS_S3_ENDPOINT_URL = f"{'https' if S3_USE_SSL else 'http'}://{S3_ENDPOINT}"
+    AWS_ACCESS_KEY_ID = S3_ACCESS_KEY
+    AWS_SECRET_ACCESS_KEY = S3_SECRET_KEY
+    AWS_STORAGE_BUCKET_NAME = S3_BUCKET
     AWS_S3_FILE_OVERWRITE = False
     AWS_DEFAULT_ACL = None
     AWS_QUERYSTRING_AUTH = True
+    AWS_S3_ADDRESSING_STYLE = "path"  # SeaweedFS S3 gateway требует path-style
+    AWS_S3_SIGNATURE_VERSION = "s3v4"
 
 # ---------------------------------------------------------------------------
 # Security hardening — базовые настройки для всех окружений
