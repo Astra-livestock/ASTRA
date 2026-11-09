@@ -22,9 +22,14 @@ env_file = BASE_DIR / ".env"
 if env_file.exists():
     environ.Env.read_env(str(env_file))
 
-# Пустой SECRET_KEY допустим только в dev (см. dev.py); в Docker ключ
-# генерируется entrypoint'ом автоматически, prod.py проверяет его наличие.
+# SECRET_KEY: из окружения/.env; иначе — из файла, который в Docker создаёт
+# scripts/entrypoint.sh (том app_secrets). Файл читается здесь, а не только в
+# entrypoint, чтобы работали и `docker compose exec web python manage.py ...`.
+# Пустой ключ допустим только в dev/test; prod.py проверяет его наличие.
 SECRET_KEY = env("SECRET_KEY", default="")
+_secret_key_file = Path(env("SECRET_KEY_FILE", default="/var/lib/astra/secret_key"))
+if (not SECRET_KEY or SECRET_KEY.startswith("change-me")) and _secret_key_file.is_file():
+    SECRET_KEY = _secret_key_file.read_text(encoding="utf-8").strip()
 DEBUG = env("DEBUG")
 ALLOWED_HOSTS = env("ALLOWED_HOSTS")
 
