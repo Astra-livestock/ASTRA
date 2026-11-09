@@ -1,0 +1,5 @@
+# Shell-скрипты исполняются в Linux-контейнерах: CRLF ломает shebang (bad interpreter)
+*.sh text eol=lf
+Dockerfile text eol=lf
+nginx/*.conf text eol=lf
+postgres/*.conf text eol=lf
