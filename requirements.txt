@@ -1,6 +1,6 @@
 # Core
-Django==5.2
-djangorestframework==3.15.2
+Django==5.2.17
+djangorestframework==3.18.2
 djangorestframework-simplejwt==5.4.0
 django-environ==0.12.0
 django-simple-history==3.7.0
@@ -21,13 +21,13 @@ structlog==24.4.0
 django-structlog==8.1.0
 
 # Images
-Pillow==12.2.0
+Pillow==13.0.0
 
 # Import/Export
 openpyxl==3.1.5
 
 # PDF Export (Phase 2)
-weasyprint==63.1
+weasyprint==70.0
 
 # S3/MinIO storage (Phase 2)
 boto3==1.36.7
@@ -36,7 +36,7 @@ django-storages==1.14.4
 # HTTP client + XML (Herriot/VetIS SOAP integration)
 httpx==0.28.1
 pydantic==2.10.5
-lxml==5.3.0
+lxml==6.1.0
 
 # Server
 gunicorn==23.0.0
