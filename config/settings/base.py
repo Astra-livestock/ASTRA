@@ -356,6 +356,7 @@ SUPPORT_JWT_SIGNING_KEY = env("SUPPORT_JWT_SIGNING_KEY", default="")
 # Backup
 # ---------------------------------------------------------------------------
 BACKUP_DIR = env("BACKUP_DIR", default=os.path.join(BASE_DIR, "backups"))
+BACKUP_KEEP_DAYS = env.int("BACKUP_KEEP_DAYS", default=7)
 
 # ---------------------------------------------------------------------------
 # Email (Phase 2 — Notifications)

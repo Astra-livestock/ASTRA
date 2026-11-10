@@ -88,28 +88,33 @@ if [ "$ORIG_COUNTS" != "$DR_COUNTS" ]; then
   PASS=false
 fi
 
-# Шаг 4: WAL archive check
+# Шаг 4: WAL archive check — через статистику PostgreSQL (каталог архива
+# смонтирован только в контейнер db, из web его не видно)
 echo ""
-echo "=== Шаг 4/4: Проверка WAL-архива ==="
-WAL_DIR="/var/lib/postgresql/wal_archive"
-if [ -d "$WAL_DIR" ]; then
-  WAL_COUNT=$(find "$WAL_DIR" -name "0*" -type f 2>/dev/null | wc -l)
-  LATEST_WAL=$(find "$WAL_DIR" -name "0*" -type f -printf '%T@ %p\n' 2>/dev/null | sort -n | tail -1 | awk '{print $2}')
-  echo "  WAL-сегментов: $WAL_COUNT"
-  echo "  Последний:     ${LATEST_WAL:-N/A}"
-else
-  echo "  WAL-директория не найдена (ожидаемо вне Docker)"
+echo "=== Шаг 4/4: Проверка WAL-архивации ==="
+ARCHIVER=$(PGPASSWORD="${DB_PASSWORD}" psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -t -A -F'|'   -c "SELECT archived_count, failed_count, coalesce(last_archived_time::text,'-'), coalesce(last_failed_time::text,'-') FROM pg_stat_archiver;")
+IFS='|' read -r ARCHIVED FAILED LAST_OK LAST_FAIL <<< "$ARCHIVER"
+echo "  Заархивировано сегментов: $ARCHIVED (последний: $LAST_OK)"
+echo "  Неудачных попыток:        $FAILED (последняя: $LAST_FAIL)"
+WAL_OK=true
+if [ "$LAST_FAIL" != "-" ] && { [ "$LAST_OK" = "-" ] || [[ "$LAST_FAIL" > "$LAST_OK" ]]; }; then
+  echo "  ВНИМАНИЕ: последняя попытка архивации WAL завершилась ошибкой (docker compose logs db)."
+  WAL_OK=false
 fi
 
 # Результат
 echo ""
 echo "================================================================"
-if [ "$PASS" = true ]; then
+if [ "$PASS" = true ] && [ "$WAL_OK" = true ]; then
   echo "  РЕЗУЛЬТАТ: PASS"
-  echo "  Backup + Restore работает корректно."
+  echo "  Backup + Restore работает корректно, WAL архивируется."
+  RC=0
 else
   echo "  РЕЗУЛЬТАТ: FAIL"
-  echo "  Несовпадение данных! Проверьте конфигурацию."
+  [ "$PASS" = true ] || echo "  Несовпадение данных после восстановления!"
+  [ "$WAL_OK" = true ] || echo "  Архивация WAL не работает!"
+  RC=1
 fi
 echo "  Дата: $(date)"
 echo "================================================================"
+exit $RC

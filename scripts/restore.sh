@@ -1,74 +1,98 @@
 #!/bin/bash
-# Восстановление из pg_dump backup (§9, TABLE 23)
-# Использование: ./scripts/restore.sh <path_to_dump>
-# Пример:       ./scripts/restore.sh /backups/farmdb_20260409_020000.dump
+# Восстановление базы из pg_dump-бэкапа (§9).
+#
+#   docker compose exec web bash scripts/restore.sh /backups/farmdb_YYYYMMDD_HHMMSS.dump
+#   docker compose exec web bash scripts/restore.sh /backups/farmdb_....dump --yes   # без вопроса
+#   ... --with-media /backups/media_YYYYMMDD_HHMMSS.tar.gz                           # + файлы
+#
+# Порядок безопасен: дамп ПРОВЕРЯЕТСЯ до того, как текущая база будет
+# удалена. Перед удалением автоматически делается страховочный бэкап.
+# После восстановления перезапустите приложение: docker compose restart web celery-default celery-beat
 
 set -euo pipefail
 
-if [ -z "${1:-}" ]; then
-  echo "Использование: $0 <path_to_dump>"
-  echo "Пример:        $0 /backups/farmdb_20260409_020000.dump"
+usage() {
+  echo "Использование: $0 <файл.dump> [--yes] [--with-media <media_*.tar.gz>]"
   exit 1
-fi
+}
 
-DUMP_FILE="$1"
-
-if [ ! -f "$DUMP_FILE" ]; then
-  echo "ОШИБКА: файл не найден: $DUMP_FILE"
-  exit 1
-fi
+DUMP_FILE="${1:-}"
+[ -n "$DUMP_FILE" ] || usage
+shift
+ASSUME_YES=false
+MEDIA_ARCHIVE=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --yes|-y) ASSUME_YES=true ;;
+    --with-media) shift; MEDIA_ARCHIVE="${1:-}"; [ -n "$MEDIA_ARCHIVE" ] || usage ;;
+    *) usage ;;
+  esac
+  shift
+done
 
 DB_HOST="${DB_HOST:-db}"
 DB_PORT="${DB_PORT:-5432}"
 DB_USER="${DB_USER:-farmuser}"
 DB_NAME="${DB_NAME:-farmdb}"
+export PGPASSWORD="${DB_PASSWORD:?DB_PASSWORD не задан}"
 
-echo "=== ВНИМАНИЕ: Это перезапишет базу данных '$DB_NAME' ==="
-echo "Файл: $DUMP_FILE"
-echo "Хост:  $DB_HOST:$DB_PORT"
-echo ""
-read -p "Продолжить? (y/N): " confirm
-if [ "$confirm" != "y" ] && [ "$confirm" != "Y" ]; then
-  echo "Отменено."
-  exit 0
+echo "=== Шаг 1/5: Проверка дампа ==="
+if [ ! -s "$DUMP_FILE" ]; then
+  echo "ОШИБКА: файл не найден или пуст: $DUMP_FILE"
+  exit 1
+fi
+if ! pg_restore --list "$DUMP_FILE" > /tmp/restore_toc.txt 2>/tmp/restore_err.txt \
+   || ! grep -q "TABLE DATA" /tmp/restore_toc.txt; then
+  echo "ОШИБКА: дамп повреждён или не является бэкапом pg_dump -Fc:"
+  cat /tmp/restore_err.txt
+  echo "База данных НЕ изменена."
+  exit 1
+fi
+echo "  Дамп корректен ($(grep -c 'TABLE DATA' /tmp/restore_toc.txt) таблиц с данными)."
+if [ -n "$MEDIA_ARCHIVE" ] && ! tar -tzf "$MEDIA_ARCHIVE" > /dev/null 2>&1; then
+  echo "ОШИБКА: архив файлов повреждён: $MEDIA_ARCHIVE. База данных НЕ изменена."
+  exit 1
 fi
 
 echo ""
-echo "=== Шаг 1: Завершение активных соединений ==="
-PGPASSWORD="${DB_PASSWORD}" psql \
-  -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d postgres \
+echo "=== ВНИМАНИЕ: база '$DB_NAME' на $DB_HOST:$DB_PORT будет ЗАМЕНЕНА содержимым $DUMP_FILE ==="
+if [ "$ASSUME_YES" != true ]; then
+  read -r -p "Продолжить? (y/N): " confirm
+  if [ "$confirm" != "y" ] && [ "$confirm" != "Y" ]; then
+    echo "Отменено. База данных не изменена."
+    exit 0
+  fi
+fi
+
+echo "=== Шаг 2/5: Страховочный бэкап текущей базы ==="
+SAFETY="${BACKUP_DIR:-/backups}/pre_restore_$(date +%Y%m%d_%H%M%S).dump"
+if pg_dump -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -Fc -f "$SAFETY" "$DB_NAME" 2>/dev/null; then
+  echo "  Сохранено: $SAFETY"
+else
+  echo "  (текущая база недоступна или пуста — страховочный бэкап пропущен)"
+  rm -f "$SAFETY"
+fi
+
+echo "=== Шаг 3/5: Пересоздание БД ==="
+psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d postgres -q \
   -c "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$DB_NAME' AND pid <> pg_backend_pid();" \
-  2>/dev/null || true
+  > /dev/null
+dropdb -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" --if-exists "$DB_NAME"
+createdb -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" "$DB_NAME"
 
-echo "=== Шаг 2: Пересоздание БД ==="
-PGPASSWORD="${DB_PASSWORD}" dropdb \
-  -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" \
-  --if-exists "$DB_NAME"
+echo "=== Шаг 4/5: Восстановление ==="
+pg_restore -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" \
+  --no-owner --no-privileges --exit-on-error "$DUMP_FILE"
+if [ -n "$MEDIA_ARCHIVE" ]; then
+  MEDIA_PARENT="$(dirname "${MEDIA_ROOT:-/app/media}")"
+  tar -xzf "$MEDIA_ARCHIVE" -C "$MEDIA_PARENT"
+  echo "  Файлы восстановлены из $MEDIA_ARCHIVE"
+fi
 
-PGPASSWORD="${DB_PASSWORD}" createdb \
-  -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" \
-  "$DB_NAME"
+echo "=== Шаг 5/5: Проверка ==="
+psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -c "SELECT
+      (SELECT count(*) FROM accounts_tenant) AS tenants,
+      (SELECT count(*) FROM accounts_user)   AS users,
+      (SELECT count(*) FROM core_animal)     AS animals;"
 
-echo "=== Шаг 3: Восстановление из дампа ==="
-PGPASSWORD="${DB_PASSWORD}" pg_restore \
-  -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" \
-  -d "$DB_NAME" \
-  --no-owner --no-privileges \
-  --jobs=2 \
-  "$DUMP_FILE"
-
-echo ""
-echo "=== Восстановление завершено ==="
-echo "БД '$DB_NAME' восстановлена из: $DUMP_FILE"
-
-# Проверка целостности
-echo ""
-echo "=== Шаг 4: Проверка ==="
-PGPASSWORD="${DB_PASSWORD}" psql \
-  -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" \
-  -c "SELECT
-        (SELECT count(*) FROM core_animal) AS animals,
-        (SELECT count(*) FROM accounts_tenant) AS tenants,
-        (SELECT count(*) FROM accounts_user) AS users;"
-
-echo "=== Готово ==="
+echo "=== Готово. Перезапустите приложение: docker compose restart web celery-default celery-beat ==="

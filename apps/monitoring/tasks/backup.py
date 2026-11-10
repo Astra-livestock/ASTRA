@@ -1,6 +1,22 @@
+"""
+Ежедневный бэкап (Celery Beat, 02:00): база PostgreSQL + пользовательские файлы.
+
+Гарантии (.full-review Q-C4, OPS-C1, T-C2):
+  * дамп пишется во временный файл, проверяется `pg_restore --list` и только
+    потом получает рабочее имя farmdb_*.dump — обрезанный/битый файл никогда
+    не выглядит как удачный бэкап;
+  * рядом сохраняется архив media (вложения, фото) — без него восстановление
+    базы оставило бы ссылки на несуществующие файлы;
+  * окончательный сбой (после повторов) → уведомление администраторам и
+    исключение в логе Celery; старые бэкапы при сбое не удаляются;
+  * хранение: BACKUP_KEEP_DAYS (по умолчанию 7). Копирование вне сервера —
+    scripts/export_backups.sh (см. README → «Бэкапы»).
+"""
 import os
 import subprocess
+import tarfile
 from datetime import datetime
+from pathlib import Path
 
 import structlog
 from celery import shared_task
@@ -8,66 +24,130 @@ from django.conf import settings
 
 logger = structlog.get_logger(__name__)
 
+# Каталоги media, которые не нужно бэкапить (временные файлы)
+MEDIA_EXCLUDE = ("pdfs", "imports")
+
+
+class BackupError(RuntimeError):
+    pass
+
+
+def _pg_env():
+    db = settings.DATABASES["default"]
+    env = os.environ.copy()
+    env["PGPASSWORD"] = db["PASSWORD"]
+    return db, env
+
+
+def dump_database(backup_dir: str, timestamp: str) -> Path:
+    """pg_dump → .tmp → проверка → farmdb_<ts>.dump. Возвращает путь."""
+    db, env = _pg_env()
+    final = Path(backup_dir) / f"farmdb_{timestamp}.dump"
+    tmp = final.with_suffix(".dump.tmp")
+    cmd = [
+        "pg_dump", "-h", db["HOST"], "-p", str(db["PORT"]), "-U", db["USER"],
+        "-Fc", "-f", str(tmp), db["NAME"],
+    ]
+    try:
+        result = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=1800)
+        if result.returncode != 0:
+            raise BackupError(f"pg_dump завершился с кодом {result.returncode}: {result.stderr.strip()[:500]}")
+        verify = subprocess.run(["pg_restore", "--list", str(tmp)], capture_output=True, text=True, timeout=300)
+        if verify.returncode != 0 or "TABLE DATA" not in verify.stdout:
+            raise BackupError(f"Дамп не прошёл проверку pg_restore --list: {verify.stderr.strip()[:500]}")
+        os.replace(tmp, final)
+        return final
+    except subprocess.TimeoutExpired as exc:
+        raise BackupError(f"pg_dump: превышено время ожидания ({exc.timeout} с)") from exc
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+
+
+def archive_media(backup_dir: str, timestamp: str) -> Path | None:
+    """tar.gz пользовательских файлов (без временных PDF/импортов)."""
+    media_root = Path(settings.MEDIA_ROOT)
+    if not media_root.is_dir():
+        return None
+    final = Path(backup_dir) / f"media_{timestamp}.tar.gz"
+    tmp = final.with_suffix(".gz.tmp")
+
+    def _filter(info):
+        top = info.name.split("/", 2)[1] if info.name.count("/") >= 1 else ""
+        return None if top in MEDIA_EXCLUDE else info
+
+    try:
+        with tarfile.open(tmp, "w:gz") as tar:
+            tar.add(str(media_root), arcname="media", filter=_filter)
+        os.replace(tmp, final)
+        return final
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+
+
+def cleanup_old_backups(backup_dir: str, keep_days: int) -> int:
+    """Удалить бэкапы старше keep_days (только после успешного свежего)."""
+    import time
+
+    cutoff = time.time() - keep_days * 86400
+    removed = 0
+    for name in os.listdir(backup_dir):
+        if not (name.startswith(("farmdb_", "media_")) and name.endswith((".dump", ".tar.gz"))):
+            continue
+        path = os.path.join(backup_dir, name)
+        if os.path.getmtime(path) < cutoff:
+            os.remove(path)
+            removed += 1
+            logger.info("backup_removed", file=path)
+    return removed
+
+
+def notify_backup_failure(error: str) -> None:
+    """Уведомить активных администраторов всех хозяйств."""
+    from apps.accounts.models import User
+    from apps.notifications.services import create_notification
+
+    for admin in User.objects.filter(role="admin", is_active=True).select_related("tenant"):
+        try:
+            create_notification(
+                user=admin,
+                title="Ошибка резервного копирования",
+                message=(
+                    f"Ночной бэкап базы данных не выполнен: {error[:300]}. "
+                    f"Проверьте место на диске и журнал: docker compose logs celery-default."
+                ),
+                notification_type="system",
+                tenant=admin.tenant,
+            )
+        except Exception as exc:  # уведомление вторично, ошибку бэкапа уже залогировали
+            logger.error("backup_failure_notify_failed", user=str(admin.pk), error=str(exc))
+
 
 # Явное имя: без него Celery зарегистрирует задачу как
 # "apps.monitoring.tasks.backup.daily_backup", а CELERY_BEAT_SCHEDULE шлёт
 # "apps.monitoring.tasks.daily_backup" → worker отвергает её как unregistered.
 @shared_task(name="apps.monitoring.tasks.daily_backup", bind=True, max_retries=2, default_retry_delay=300)
 def daily_backup(self):
-    """
-    pg_dump ежедневный бекап (§9, Celery Beat).
-    Файл: /backups/farmdb_YYYYMMDD_HHMMSS.dump
-    """
     backup_dir = getattr(settings, "BACKUP_DIR", "/backups")
+    keep_days = int(getattr(settings, "BACKUP_KEEP_DAYS", 7))
     os.makedirs(backup_dir, exist_ok=True)
-
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    filename = f"farmdb_{timestamp}.dump"
-    filepath = os.path.join(backup_dir, filename)
-
-    db = settings.DATABASES["default"]
-
-    env = os.environ.copy()
-    env["PGPASSWORD"] = db["PASSWORD"]
-
-    cmd = [
-        "pg_dump",
-        "-h", db["HOST"],
-        "-p", str(db["PORT"]),
-        "-U", db["USER"],
-        "-Fc",  # custom format — сжатый, поддерживает pg_restore
-        "-f", filepath,
-        db["NAME"],
-    ]
 
     try:
-        result = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=600)
-        if result.returncode != 0:
-            logger.error("backup_failed", stderr=result.stderr)
-            raise self.retry(exc=RuntimeError(result.stderr))
+        dump = dump_database(backup_dir, timestamp)
+        media = archive_media(backup_dir, timestamp)
+    except (BackupError, OSError) as exc:
+        logger.error("backup_failed", error=str(exc), attempt=self.request.retries + 1)
+        if self.request.retries >= self.max_retries:
+            notify_backup_failure(str(exc))
+            raise
+        raise self.retry(exc=exc) from exc
 
-        size = os.path.getsize(filepath)
-        logger.info("backup_completed", file=filepath, size_bytes=size)
-
-        # Удаляем бекапы старше 7 дней
-        _cleanup_old_backups(backup_dir, keep_days=7)
-
-        return {"file": filepath, "size": size}
-
-    except subprocess.TimeoutExpired:
-        logger.error("backup_timeout")
-        raise self.retry(exc=RuntimeError("pg_dump timeout"))
-
-
-def _cleanup_old_backups(backup_dir: str, keep_days: int = 7):
-    """Удалить бекапы старше keep_days."""
-    import time
-
-    cutoff = time.time() - (keep_days * 86400)
-    for f in os.listdir(backup_dir):
-        if not f.startswith("farmdb_") or not f.endswith(".dump"):
-            continue
-        fpath = os.path.join(backup_dir, f)
-        if os.path.getmtime(fpath) < cutoff:
-            os.remove(fpath)
-            logger.info("backup_removed", file=fpath)
+    removed = cleanup_old_backups(backup_dir, keep_days)
+    result = {
+        "file": str(dump), "size": dump.stat().st_size,
+        "media": str(media) if media else None, "removed_old": removed,
+    }
+    logger.info("backup_completed", **result)
+    return result
