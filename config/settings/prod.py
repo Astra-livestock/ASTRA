@@ -21,6 +21,9 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")  # FIX P1-2
 TRUST_X_REAL_IP = True
 MEDIA_ACCEL_REDIRECT = True
 SECURE_SSL_REDIRECT = True
+# Healthcheck контейнера ходит на http://localhost:8000/api/livez/ — без
+# исключения он получал 301, а curl -f считал это «здоров» (.full-review F-M1)
+SECURE_REDIRECT_EXEMPT = [r"^api/livez/$"]
 SECURE_HSTS_SECONDS = 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_HSTS_PRELOAD = True

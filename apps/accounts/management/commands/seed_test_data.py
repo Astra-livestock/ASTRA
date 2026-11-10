@@ -42,11 +42,40 @@ class Command(BaseCommand):
             action="store_true",
             help="Удалить тестовые данные перед повторным созданием",
         )
+        parser.add_argument(
+            "--only-if-empty",
+            action="store_true",
+            help="Ничего не делать, если в базе уже есть хозяйство (автозагрузка при старте)",
+        )
+        parser.add_argument(
+            "--allow-demo-passwords",
+            action="store_true",
+            help="Разрешить запуск при DEBUG=False (демо-пароль testpass123 известен всем!)",
+        )
 
     # ======================================================================
     # handle
     # ======================================================================
     def handle(self, *args, **options):
+        from django.conf import settings
+        from django.core.management.base import CommandError
+
+        from apps.accounts.models import Tenant
+
+        # Демо-учётки с общеизвестным паролем на рабочем сервере — дыра
+        # (.full-review S-H3): в production только по явному флагу.
+        if not settings.DEBUG and not options["allow_demo_passwords"]:
+            raise CommandError(
+                "Демо-данные создают пользователей с паролем testpass123. На рабочем сервере "
+                "это недопустимо. Для демонстрационного стенда: --allow-demo-passwords "
+                "(или DEMO_DATA=true в .env)."
+            )
+        # Автозагрузка при старте: только в пустую базу — удалённые
+        # администратором демо-учётки не воскресают при перезапуске (D-H1).
+        if options["only_if_empty"] and Tenant.objects.exists():
+            self.stdout.write("В базе уже есть данные — демо-данные не загружаются.")
+            return
+
         random.seed(42)  # воспроизводимость
 
         if options["flush"]:

@@ -67,7 +67,12 @@
       <p>Агропромышленная Система Точного Расчёта и Анализа</p>
     </div>
 
-    {% if form.errors %}
+    {% if login_locked %}
+    <div class="alert alert-warning">
+      <i class="bi bi-shield-lock"></i>
+      Слишком много неудачных попыток входа. Повторите через 15 минут.
+    </div>
+    {% elif form.errors %}
     <div class="alert alert-danger">
       <i class="bi bi-exclamation-triangle"></i>
       Неверный email или пароль, либо аккаунт ещё не подтверждён администратором.

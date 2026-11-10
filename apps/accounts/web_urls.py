@@ -31,12 +31,18 @@ class WebLogoutView(View):
         return redirect("web_login")
 
 
+class RateLimitedLoginView(LoginView):
+    """Вход с понятным сообщением при блокировке (apps/accounts/login_guard.py)."""
+
+    template_name = "accounts/login.html"
+
+    def form_invalid(self, form):
+        locked = getattr(self.request, "_login_locked", False)
+        return self.render_to_response(self.get_context_data(form=form, login_locked=locked))
+
+
 urlpatterns = [
-    path(
-        "accounts/login/",
-        LoginView.as_view(template_name="accounts/login.html"),
-        name="web_login",
-    ),
+    path("accounts/login/", RateLimitedLoginView.as_view(), name="web_login"),
     path(
         "accounts/logout/",
         WebLogoutView.as_view(),

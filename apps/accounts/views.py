@@ -24,8 +24,11 @@ class LoginView(APIView):
     permission_classes = [AllowAny]
 
     def post(self, request):
-        serializer = LoginSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
+        serializer = LoginSerializer(data=request.data, context={"request": request})
+        # Без исключения: при ATOMIC_REQUESTS DRF откатывает транзакцию на
+        # исключениях, и запись аудита о неудачном входе пропала бы.
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         user = serializer.validated_data["user"]
         refresh = RefreshToken.for_user(user)
 

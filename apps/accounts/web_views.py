@@ -17,10 +17,17 @@ def register_view(request):
     if request.user.is_authenticated:
         return redirect("dashboard")
 
+    # Самостоятельная регистрация — только при одном хозяйстве на сервере
+    # (типовая установка «один сервер на ферму»). Иначе неизвестно, к какому
+    # хозяйству привязать заявку (раньше — случайное: Tenant.first(), A-H7).
+    tenants = list(Tenant.objects.all()[:2])
+    if len(tenants) != 1:
+        return render(request, "accounts/register.html", {"registration_closed": True})
+
     if request.method == "POST":
         form = RegistrationForm(request.POST)
         if form.is_valid():
-            tenant = Tenant.objects.first()
+            tenant = tenants[0]
             user = User.objects.create_user(
                 email=form.cleaned_data["email"],
                 password=form.cleaned_data["password1"],
@@ -167,8 +174,13 @@ def admin_user_create_view(request):
             messages.error(request, f"Пользователь {email} уже существует.")
             return redirect("admin_users")
 
-        if len(password) < 10:
-            messages.error(request, "Пароль должен содержать минимум 10 символов.")
+        from django.contrib.auth.password_validation import validate_password
+        from django.core.exceptions import ValidationError
+
+        try:
+            validate_password(password, user=User(email=email, first_name=first_name, last_name=last_name))
+        except ValidationError as exc:
+            messages.error(request, "Пароль не принят: " + " ".join(exc.messages))
             return redirect("admin_users")
 
         user = User.objects.create_user(

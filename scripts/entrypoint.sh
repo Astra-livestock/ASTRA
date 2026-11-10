@@ -28,12 +28,13 @@ if [ "$1" = "gunicorn" ]; then
     echo "=== Collecting static files ==="
     python manage.py collectstatic --noinput
 
-    # Демо-данные (хозяйство, пользователи, животные). Команда идемпотентна:
-    # при повторном запуске существующие записи не дублируются.
+    # Демо-данные (хозяйство, пользователи с паролем testpass123, животные).
+    # Только в ПУСТУЮ базу: на рабочей базе ничего не создаётся и удалённые
+    # демо-учётки не появляются снова.
     case "${DEMO_DATA:-false}" in
         1|true|True|TRUE|yes)
-            echo "=== Loading demo data (DEMO_DATA=${DEMO_DATA}) ==="
-            python manage.py seed_test_data
+            echo "=== Demo data (DEMO_DATA=${DEMO_DATA}) ==="
+            python manage.py seed_test_data --only-if-empty --allow-demo-passwords
             ;;
     esac
 fi

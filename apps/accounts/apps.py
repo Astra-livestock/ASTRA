@@ -5,3 +5,6 @@ class AccountsConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "apps.accounts"
     verbose_name = "Учётные записи"
+
+    def ready(self):
+        from . import login_guard  # noqa: F401  (сигналы неудачного/успешного входа)

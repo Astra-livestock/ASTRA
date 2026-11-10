@@ -68,7 +68,27 @@ class HealthCheckView(APIView):
             logger.error("health_check_redis_failed", error=str(e))
             return {"status": "error", "detail": "cache unreachable"}
 
+    CELERY_CHECK_TTL = 30
+
     def _check_celery(self):
+        """
+        inspect().ping() ждёт ответа воркеров до 3 с и занимает sync-воркер
+        gunicorn. Публичный endpoint без кэша позволял положить сайт частыми
+        запросами (.full-review S-H5): результат кэшируется на 30 с.
+        """
+        cached = cache.get("health:celery")
+        if cached is not None:
+            return cached
+        result = self._ping_celery()
+        # Сбой кэшируем коротко: воркер мог только что перезапуститься
+        ttl = self.CELERY_CHECK_TTL if result.get("status") == "ok" else 5
+        try:
+            cache.set("health:celery", result, ttl)
+        except Exception:
+            pass
+        return result
+
+    def _ping_celery(self):
         try:
             from config.celery import app
             inspect = app.control.inspect(timeout=3.0)

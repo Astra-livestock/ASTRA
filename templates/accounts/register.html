@@ -81,6 +81,12 @@
     {% endfor %}
     {% endif %}
 
+    {% if registration_closed %}
+    <div class="alert alert-info">
+      Самостоятельная регистрация на этом сервере закрыта. Обратитесь к администратору
+      вашего хозяйства — он создаст учётную запись в разделе «Пользователи».
+    </div>
+    {% else %}
     <form method="post" novalidate>
       {% csrf_token %}
       <div class="mb-3">
@@ -128,6 +134,7 @@
         <i class="bi bi-person-plus"></i> Отправить заявку
       </button>
     </form>
+    {% endif %}
 
     <div class="text-center mt-3">
       <a href="{% url 'web_login' %}" style="color: #2F6B3B;">

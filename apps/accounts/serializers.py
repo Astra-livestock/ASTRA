@@ -62,8 +62,13 @@ class LoginSerializer(serializers.Serializer):
     password = serializers.CharField()
 
     def validate(self, attrs):
-        user = authenticate(email=attrs["email"], password=attrs["password"])
+        request = self.context.get("request")
+        user = authenticate(request, email=attrs["email"], password=attrs["password"])
         if not user:
+            if getattr(request, "_login_locked", False):
+                raise serializers.ValidationError(
+                    "Слишком много неудачных попыток входа. Повторите через 15 минут.",
+                )
             raise serializers.ValidationError("Неверный email или пароль.")
         if not user.is_active:
             raise serializers.ValidationError("Учётная запись деактивирована.")

@@ -43,9 +43,18 @@ class RegistrationForm(forms.Form):
         return email
 
     def clean(self):
+        from django.contrib.auth.password_validation import validate_password
+
         cleaned = super().clean()
         p1 = cleaned.get("password1")
         p2 = cleaned.get("password2")
         if p1 and p2 and p1 != p2:
             self.add_error("password2", "Пароли не совпадают.")
+        elif p1:
+            probe = User(email=cleaned.get("email", ""), first_name=cleaned.get("first_name", ""),
+                         last_name=cleaned.get("last_name", ""))
+            try:
+                validate_password(p1, user=probe)
+            except ValidationError as exc:
+                self.add_error("password1", exc)
         return cleaned
