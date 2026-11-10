@@ -37,7 +37,7 @@ class Command(BaseCommand):
                 else refresh_all_dictionaries()
             )
         except NotImplementedError as exc:
-            raise CommandError(str(exc))
+            raise CommandError(str(exc)) from exc
 
         total_fetched = sum(r.fetched for r in results)
         total_created = sum(r.created for r in results)

@@ -14,12 +14,12 @@ import os
 import re
 import shutil
 import subprocess
-from datetime import datetime
 from pathlib import Path
 
 import structlog
 from celery import shared_task
 from django.conf import settings
+from django.utils import timezone
 
 from .backup import BackupError, encrypt_if_configured, notify_backup_failure
 
@@ -97,7 +97,7 @@ def apply_retention(backup_dir: str, keep: int) -> str | None:
 def weekly_base_backup(self):
     backup_dir = settings.BACKUP_DIR
     os.makedirs(backup_dir, exist_ok=True)
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    timestamp = timezone.localtime().strftime("%Y%m%d_%H%M%S")
     try:
         target = take_base_backup(backup_dir, timestamp)
     except (BackupError, OSError, subprocess.TimeoutExpired) as exc:

@@ -20,7 +20,7 @@ class Command(BaseCommand):
         try:
             tenant = Tenant.objects.get(pk=tenant_id)
         except Tenant.DoesNotExist:
-            raise CommandError(f"Tenant {tenant_id} не найден.")
+            raise CommandError(f"Tenant {tenant_id} не найден.") from None
 
         tenant.maintenance_mode = not options["off"]
         tenant.save(update_fields=["maintenance_mode"])

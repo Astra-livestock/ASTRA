@@ -15,7 +15,7 @@ class BaseEventViewSet(ImmutableEventViewSet):
     """Общая логика для всех event-viewsets."""
 
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
-    select_related_fields = ("animal__species", "animal__breed", "recorded_by")
+    select_related_fields: tuple[str, ...] = ("animal__species", "animal__breed", "recorded_by")
 
     def get_queryset(self):
         if not self.request.user.tenant_id:
@@ -26,7 +26,7 @@ class BaseEventViewSet(ImmutableEventViewSet):
         show_all = self.request.query_params.get("all", "").lower() == "true"
         if not show_all:
             # «Действующие»: без заменённых и без самих событий-отмен
-            qs = qs.filter(is_effective=True, cancels__isnull=True)
+            qs = qs.effective()
         animal = self.request.query_params.get("animal")
         if animal:
             qs = qs.filter(animal_id=animal)

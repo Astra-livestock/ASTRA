@@ -23,16 +23,12 @@ class License(models.Model):
         default=list,
         help_text='Что клиент оплатил: ["core", "species_mrs", "iot"]',
     )
-    tier = models.CharField(
-        "Тариф",
-        max_length=20,
-        choices=[
-            ("base", "Базовый"),
-            ("professional", "Профессиональный"),
-            ("premium", "Премиум"),
-        ],
-        default="base",
-    )
+    class Tier(models.TextChoices):
+        BASE = "base", "Базовый"
+        PROFESSIONAL = "professional", "Профессиональный"
+        PREMIUM = "premium", "Премиум"
+
+    tier = models.CharField("Тариф", max_length=20, choices=Tier.choices, default=Tier.BASE)
     is_active = models.BooleanField("Активна", default=True)
     expires_at = models.DateTimeField("Дата истечения")
     last_checked_at = models.DateTimeField("Последняя проверка", null=True, blank=True)
@@ -69,16 +65,13 @@ class TokenBlacklist(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     jti = models.UUIDField("JWT ID", unique=True)
-    token_type = models.CharField(
-        "Тип токена",
-        max_length=20,
-        choices=[
-            ("support", "Support"),
-            ("temp_admin", "Temp Admin"),
-            ("emergency", "Emergency"),
-            ("user", "Пользовательский (выход)"),
-        ],
-    )
+    class TokenType(models.TextChoices):
+        SUPPORT = "support", "Support"
+        TEMP_ADMIN = "temp_admin", "Temp Admin"
+        EMERGENCY = "emergency", "Emergency"
+        USER = "user", "Пользовательский (выход)"
+
+    token_type = models.CharField("Тип токена", max_length=20, choices=TokenType.choices)
     revoked_by = models.ForeignKey(
         "accounts.User",
         null=True,

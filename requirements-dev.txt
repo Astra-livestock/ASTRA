@@ -7,8 +7,11 @@ pytest-django==4.9.0
 factory-boy==3.3.1
 pytest-cov==6.0.0
 
-# Linting
+# Linting и типизация
 ruff==0.8.6
+mypy==1.13.0
+django-stubs==5.1.1
+djangorestframework-stubs==3.15.1
 
 # Lock-файл зависимостей (requirements.lock)
 pip-tools==7.4.1

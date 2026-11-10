@@ -1,7 +1,6 @@
 """
 Общие настройки для всех окружений (base).
 """
-import os
 from datetime import timedelta
 from pathlib import Path
 
@@ -12,7 +11,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 env = environ.Env(
     DEBUG=(bool, False),
-    ALLOWED_HOSTS=(list, ["*"]),
+    # Безопасное умолчание — пусто; dev.py разрешает localhost (F-L1)
+    ALLOWED_HOSTS=(list, []),
     MINIO_ENABLED=(bool, False),
     MQTT_ENABLED=(bool, False),
     CHANNELS_ENABLED=(bool, False),
@@ -44,7 +44,7 @@ def with_redis_password(url: str) -> str:
 
     password = env_secret("REDIS_PASSWORD")
     parts = urlsplit(url)
-    host = parts.hostname + (f":{parts.port}" if parts.port else "")
+    host = (parts.hostname or "") + (f":{parts.port}" if parts.port else "")
     return urlunsplit(parts._replace(netloc=f":{quote(password, safe='')}@{host}"))
 
 
@@ -457,7 +457,7 @@ if not SUPPORT_JWT_SIGNING_KEY and _support_key_file.is_file():
 # ---------------------------------------------------------------------------
 # Backup
 # ---------------------------------------------------------------------------
-BACKUP_DIR = env("BACKUP_DIR", default=os.path.join(BASE_DIR, "backups"))
+BACKUP_DIR = env("BACKUP_DIR", default=str(BASE_DIR / "backups"))
 BACKUP_KEEP_DAYS = env.int("BACKUP_KEEP_DAYS", default=7)
 # Пароль шифрования бэкапов (пусто — без шифрования). ХРАНИТЕ ОТДЕЛЬНО от
 # бэкапов: без него восстановление невозможно (.full-review L-7)

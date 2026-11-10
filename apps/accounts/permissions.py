@@ -38,7 +38,7 @@ class TenantPermission(BasePermission):
 # ---------------------------------------------------------------------------
 # RBAC matrix (§5.2 архитектуры v4.5)
 # ---------------------------------------------------------------------------
-RBAC_MATRIX = {
+RBAC_MATRIX: dict[str, set[str] | None] = {
     # ЕДИНСТВЕННЫЙ источник прав: им пользуются и API (RBACPermission), и
     # web (@permission_required), и меню (контекст rbac). Раньше web проверял
     # роли отдельным списком, и модели разошлись (.full-review A-H5).
@@ -109,9 +109,9 @@ def permissions_for(user) -> frozenset:
     """Множество прав пользователя (для меню и проверок)."""
     if not user or not user.is_authenticated:
         return frozenset()
-    role = getattr(user, "role", None)
+    role = getattr(user, "role", "") or ""
     if role == "temp_admin":
-        return frozenset(RBAC_MATRIX["admin"])
+        return frozenset(RBAC_MATRIX["admin"] or ())
     return frozenset(RBAC_MATRIX.get(role) or ())
 
 
@@ -119,7 +119,7 @@ def user_has_permission(user, permission: str) -> bool:
     """Проверка права по RBAC-матрице."""
     if not user or not user.is_authenticated:
         return False
-    role = getattr(user, "role", None)
+    role = getattr(user, "role", "") or ""
     if role == "temp_admin":
         return True
     perms = RBAC_MATRIX.get(role, set())

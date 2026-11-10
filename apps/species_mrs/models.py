@@ -43,14 +43,11 @@ class ShearingRecord(BaseEvent):
 
     wool_weight_kg = models.DecimalField("Вес шерсти (кг)", max_digits=6, decimal_places=2)
     wool_quality = models.CharField("Качество шерсти", max_length=50, blank=True)
-    season = models.CharField(
-        "Сезон",
-        max_length=20,
-        choices=[
-            ("spring", "Весна"),
-            ("autumn", "Осень"),
-        ],
-    )
+    class Season(models.TextChoices):
+        SPRING = "spring", "Весна"
+        AUTUMN = "autumn", "Осень"
+
+    season = models.CharField("Сезон", max_length=20, choices=Season.choices)
 
     history = HistoricalRecords()
 

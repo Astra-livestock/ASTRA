@@ -22,9 +22,9 @@ def log_action(
     action: str,
     object_type: str = "",
     object_id=None,
-    ip_address: str = None,
+    ip_address: str | None = None,
     user_agent: str = "",
-    metadata: dict = None,
+    metadata: dict | None = None,
 ):
     """Создаёт immutable запись в аудит-лог."""
     UserActionLog.objects.create(

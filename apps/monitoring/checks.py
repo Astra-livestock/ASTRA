@@ -4,6 +4,7 @@
 """
 from django.conf import settings
 from django.core.checks import Warning, register
+from django.db import DatabaseError
 
 DEFAULT_SECRETS = {"astra_db_password", "astra_redis_password", "change-me-strong-password"}
 DEMO_EMAILS = ("admin@astra.local", "vet@astra.local", "zootech@astra.local",
@@ -28,8 +29,8 @@ def insecure_defaults() -> list[str]:
                     "отключите их или смените пароли.",
                 )
                 break
-    except Exception:  # БД ещё не мигрирована (первый check при сборке)
-        pass
+    except DatabaseError:  # БД ещё не мигрирована (первый check при сборке)
+        pass  # noqa: S110 — отсутствие таблиц здесь ожидаемо
     return problems
 
 

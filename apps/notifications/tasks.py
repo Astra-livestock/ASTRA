@@ -54,7 +54,7 @@ def send_email_task(self, notification_id: str):
     except (ConnectionError, TimeoutError, smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError) as exc:
         # временный сбой SMTP — повторяем
         logger.warning("email_send_retry", notification_id=notification_id, error=str(exc), exc_info=True)
-        raise self.retry(exc=exc)
+        raise self.retry(exc=exc) from exc
     except Exception as exc:
         # постоянная ошибка (неверный адрес, авторизация) — повтор не поможет (M6)
         logger.error("email_send_failed", notification_id=notification_id,
@@ -89,7 +89,7 @@ def send_overdue_vet_reminders():
                 f"  • {schedule.get_action_type_display()} — {target} (план: {schedule.scheduled_date})"
             )
 
-    for tid, data in tenant_counts.items():
+    for data in tenant_counts.values():
         items_text = "\n".join(data["items"])
         extra = f"\n  ... и ещё {data['count'] - 5}" if data["count"] > 5 else ""
         notify_by_event(

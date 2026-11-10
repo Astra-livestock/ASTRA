@@ -13,6 +13,8 @@ Race-safety:
 """
 from __future__ import annotations
 
+from datetime import timedelta
+
 import structlog
 from celery import shared_task
 from django.db.models import Q
@@ -45,7 +47,7 @@ def _claim(queryset, lease_field: str) -> bool:
     """
     from .models import OutboxEvent
 
-    lease_until = timezone.now() + timezone.timedelta(seconds=OutboxEvent.LEASE_SECONDS)
+    lease_until = timezone.now() + timedelta(seconds=OutboxEvent.LEASE_SECONDS)
     return queryset.update(**{lease_field: lease_until}) == 1
 
 

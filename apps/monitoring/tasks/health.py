@@ -13,7 +13,9 @@ import os
 import shutil
 import ssl
 import subprocess
-from datetime import datetime, timedelta
+import time
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import structlog
@@ -60,7 +62,7 @@ def check_backup_freshness(backup_dir: str, max_age_hours: int) -> str | None:
     )
     if not dumps:
         return "Нет ни одного бэкапа базы данных."
-    age = (datetime.now().timestamp() - dumps[-1].stat().st_mtime) / 3600
+    age = (time.time() - dumps[-1].stat().st_mtime) / 3600
     if age > max_age_hours:
         return f"Последний бэкап базы сделан {age:.0f} ч назад ({dumps[-1].name})."
     return None
@@ -73,7 +75,7 @@ def check_base_backup_freshness(backup_dir: str, max_age_days: int = 8) -> str |
         return ("Нет базовой копии pg_basebackup — восстановление на момент времени недоступно. "
                 "Создайте: docker compose exec web python manage.py shell -c "
                 "\"from apps.monitoring.tasks import weekly_base_backup; weekly_base_backup()\"")
-    age = (datetime.now().timestamp() - bases[-1].stat().st_mtime) / 86400
+    age = (time.time() - bases[-1].stat().st_mtime) / 86400
     if age > max_age_days:
         return f"Последняя базовая копия сделана {age:.0f} дн. назад ({bases[-1].name})."
     return None
@@ -126,8 +128,9 @@ def check_tls_certificate(host: str, port: int = 443, warn_days: int = 21) -> st
                             capture_output=True, text=True, timeout=10)
     if result.returncode != 0:
         return None
-    not_after = datetime.strptime(result.stdout.strip().split("=", 1)[1], "%b %d %H:%M:%S %Y %Z")
-    days = (not_after - datetime.utcnow()).days
+    # openssl печатает время в GMT: «Nov 11 03:18:28 2028 GMT»
+    not_after = datetime.strptime(result.stdout.strip().split("=", 1)[1], "%b %d %H:%M:%S %Y %Z").replace(tzinfo=UTC)
+    days = (not_after - datetime.now(UTC)).days
     if days < warn_days:
         return f"TLS-сертификат истекает через {days} дн. ({not_after:%d.%m.%Y}). Обновите nginx/certs."
     return None
@@ -143,7 +146,7 @@ def check_insecure_defaults() -> str | None:
 
 
 def collect_problems() -> dict[str, str]:
-    checks = {
+    checks: dict[str, Callable[[], str | None]] = {
         "disk_backups": lambda: check_disk(settings.BACKUP_DIR, 15),
         "disk_media": lambda: check_disk(str(settings.MEDIA_ROOT), 15),
         "backup_age": lambda: check_backup_freshness(settings.BACKUP_DIR, 30),

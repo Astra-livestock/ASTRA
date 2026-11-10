@@ -67,16 +67,13 @@ class TrainingRecord(BaseEvent):
 
     discipline = models.CharField("Дисциплина", max_length=100)
     session_duration_min = models.PositiveIntegerField("Длительность (мин)")
-    intensity = models.CharField(
-        "Интенсивность",
-        max_length=20,
-        choices=[
-            ("low", "Низкая"),
-            ("medium", "Средняя"),
-            ("high", "Высокая"),
-        ],
-        default="medium",
-    )
+    class Intensity(models.TextChoices):
+        LOW = "low", "Низкая"
+        MEDIUM = "medium", "Средняя"
+        HIGH = "high", "Высокая"
+
+    intensity = models.CharField("Интенсивность", max_length=20, choices=Intensity.choices,
+                                 default=Intensity.MEDIUM)
     trainer = models.ForeignKey(
         "accounts.User",
         null=True,

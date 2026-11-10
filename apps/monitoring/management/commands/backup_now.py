@@ -4,10 +4,9 @@
 
     docker compose exec web python manage.py backup_now
 """
-from datetime import datetime
-
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
+from django.utils import timezone
 
 from apps.monitoring.tasks.backup import BackupError, archive_media, dump_database
 
@@ -23,7 +22,7 @@ class Command(BaseCommand):
 
         backup_dir = settings.BACKUP_DIR
         os.makedirs(backup_dir, exist_ok=True)
-        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+        ts = timezone.localtime().strftime("%Y%m%d_%H%M%S")
         try:
             dump = dump_database(backup_dir, ts)
             self.stdout.write(self.style.SUCCESS(f"База: {dump} ({dump.stat().st_size} байт, проверен pg_restore)"))

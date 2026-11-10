@@ -36,8 +36,13 @@ SECURE_HSTS_PRELOAD = False
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 
-# ALLOWED_HOSTS — должен быть задан в .env, не ["*"]
-assert "*" not in ALLOWED_HOSTS, "ALLOWED_HOSTS must be explicitly set in production"  # noqa: F405
+# ALLOWED_HOSTS — явный список (в compose: localhost,127.0.0.1,web + ваш адрес).
+# Не assert: при python -O проверка исчезла бы (.full-review F-L1).
+if not ALLOWED_HOSTS or "*" in ALLOWED_HOSTS:  # noqa: F405
+    raise ImproperlyConfigured("ALLOWED_HOSTS должен быть задан явно (не пустой и без «*»).")
+
+# API отдаёт только JSON: Browsable API (HTML-формы DRF) — только в разработке (F-L2)
+REST_FRAMEWORK["DEFAULT_RENDERER_CLASSES"] = ("rest_framework.renderers.JSONRenderer",)  # noqa: F405
 
 # Статика с хэшем содержимого в имени файла: nginx кэширует её «навсегда»
 # (Cache-Control: immutable), а новая версия получает новое имя (P-L3)

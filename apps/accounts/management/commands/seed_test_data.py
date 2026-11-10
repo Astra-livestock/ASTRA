@@ -12,7 +12,7 @@ Management command: seed_test_data
 
 import random
 import uuid
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 
 from django.core.management.base import BaseCommand
@@ -30,7 +30,7 @@ from apps.veterinary.models import VetDrug, VeterinaryAction, VetSchedule
 # ---------------------------------------------------------------------------
 TENANT_NAME = "Пилотное хозяйство"
 DEFAULT_PASSWORD = "testpass123"
-TODAY = date.today()
+TODAY = timezone.localdate()
 
 
 class Command(BaseCommand):

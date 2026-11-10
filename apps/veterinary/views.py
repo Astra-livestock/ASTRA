@@ -29,7 +29,7 @@ class VeterinaryActionViewSet(ImmutableEventViewSet):
 
         show_all = self.request.query_params.get("all", "").lower() == "true"
         if not show_all:
-            qs = qs.filter(is_effective=True, cancels__isnull=True)
+            qs = qs.effective()
 
         animal = self.request.query_params.get("animal")
         if animal:

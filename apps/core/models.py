@@ -398,19 +398,6 @@ class Attachment(TenantFKValidationMixin, models.Model):
     def __str__(self):
         return self.description or self.file.name
 
-    def clean(self):
-        super().clean()
-        # Cross-FK уже проверяется TenantFKValidationMixin.
-        # Проверяем, что заполнен ровно один FK (на уровне Python — до БД).
-        filled = sum(
-            1 for fk in (self.animal_id, self.vet_action_id, self.weighing_id) if fk
-        )
-        if filled != 1:
-            raise ValidationError(
-                "Вложение должно быть привязано ровно к одной сущности "
-                "(животному, вет. действию или взвешиванию).",
-            )
-
     def save(self, *args, **kwargs):
         # Денормализуем content_type и размер при первой записи файла.
         if self.file and not self.size_bytes:
@@ -423,6 +410,20 @@ class Attachment(TenantFKValidationMixin, models.Model):
             if ct:
                 self.content_type = ct
         super().save(*args, **kwargs)
+
+
+    def clean(self):
+        super().clean()
+        # Cross-FK уже проверяется TenantFKValidationMixin.
+        # Проверяем, что заполнен ровно один FK (на уровне Python — до БД).
+        filled = sum(
+            1 for fk in (self.animal_id, self.vet_action_id, self.weighing_id) if fk
+        )
+        if filled != 1:
+            raise ValidationError(
+                "Вложение должно быть привязано ровно к одной сущности "
+                "(животному, вет. действию или взвешиванию).",
+            )
 
 
 class AnimalIdentifier(TenantFKValidationMixin, models.Model):
@@ -504,6 +505,12 @@ class AnimalIdentifier(TenantFKValidationMixin, models.Model):
         super().save(*args, **kwargs)
 
 
+class EventQuerySet(models.QuerySet):
+    def effective(self):
+        """Действующие события: не заменены коррекцией и не являются отменой."""
+        return self.filter(is_effective=True, cancels__isnull=True)
+
+
 class BaseEvent(TenantFKValidationMixin, models.Model):
     """
     Абстрактная модель для всех событий (§4.2).
@@ -577,6 +584,8 @@ class BaseEvent(TenantFKValidationMixin, models.Model):
     )
     corrected_at = models.DateTimeField("Когда исправлено", null=True, blank=True)
 
+    objects = EventQuerySet.as_manager()
+
     class Meta:
         abstract = True
         ordering = ["-event_date", "-created_at"]
@@ -596,12 +605,9 @@ class BaseEvent(TenantFKValidationMixin, models.Model):
 
     def save(self, *args, **kwargs):
         if self.pk and not self._state.adding:
-            # Разрешаем только служебные обновления через queryset.update()
-            allowed = kwargs.pop("_allow_update", False)
-            if not allowed:
-                raise ValueError(
-                    "События immutable. Используйте correction/cancellation."
-                )
+            # Служебные поля (is_effective и т.п.) меняются только через
+            # queryset.update() / bulk_update_with_history в apps/core/services.py
+            raise ValueError("События immutable. Используйте correction/cancellation.")
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):

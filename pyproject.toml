@@ -16,9 +16,46 @@ target-version = "py312"
 line-length = 120
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "N", "W", "UP"]
+# DTZ — «сегодня/сейчас» только с часовым поясом (M-15); B — типичные ошибки
+# (raise без from и т.п.); S110 — молчаливое except/pass; DJ — идиомы Django (F-M8).
+select = ["E", "F", "I", "N", "W", "UP", "DTZ", "B", "S110", "DJ"]
 # N818: публичные имена исключений VetisFault/VetisTTLExpired — часть API транспорта.
+# RUF012 не включён: permission_classes = [...] и т.п. — соглашение DRF/Django;
+# собственные атрибуты-настройки миксинов размечены ClassVar.
 ignore = ["E501", "N818"]
+
+[tool.ruff.lint.per-file-ignores]
+# Тесты и миграции: date.today() и assert допустимы, данные фиксированы
+"**/tests/**" = ["DTZ", "B", "S110"]
+"**/migrations/**" = ["DTZ", "B", "DJ"]
+"conftest.py" = ["DTZ"]
+"loadtests/**" = ["DTZ"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["apps", "config"]
+
+# Типизация (.full-review F-M8): mypy + django-stubs по всему коду (CI).
+# check_untyped_defs выключен: тела функций без аннотаций не проверяются —
+# код переводится на аннотации постепенно (новый код — с аннотациями).
+[tool.mypy]
+python_version = "3.12"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+ignore_missing_imports = true
+check_untyped_defs = false
+warn_unused_ignores = true
+warn_redundant_casts = true
+exclude = ["/migrations/", "/tests/", "^venv/", "^loadtests/"]
+
+# Настройки собираются из окружения (star-import, env()) — не типизируются
+[[tool.mypy.overrides]]
+module = ["config.settings.*"]
+ignore_errors = true
+
+# StringRelatedField/SerializerMethodField в stubs обобщённые — аннотации
+# у каждого поля сериализатора ничего не добавили бы
+[[tool.mypy.overrides]]
+module = ["apps.*.serializers"]
+disable_error_code = ["var-annotated"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings.dev"

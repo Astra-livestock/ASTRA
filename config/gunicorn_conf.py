@@ -12,6 +12,9 @@ threads = int(os.environ.get("GUNICORN_THREADS", 2))
 timeout = int(os.environ.get("GUNICORN_TIMEOUT", 120))
 graceful_timeout = 30
 keepalive = 5
+# Heartbeat-файлы воркеров в памяти, а не на overlayfs: иначе под нагрузкой
+# на диск (бэкап, импорт) возможны ложные таймауты воркеров (F-L5)
+worker_tmp_dir = "/dev/shm"
 # Периодический перезапуск воркеров — страховка от утечек памяти
 max_requests = 1000
 max_requests_jitter = 100

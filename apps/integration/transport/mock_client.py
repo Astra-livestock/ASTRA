@@ -71,8 +71,8 @@ def _cache_delete_many(keys) -> None:
     try:
         from django.core.cache import cache
         cache.delete_many([_CACHE_PREFIX + k for k in keys])
-    except Exception:
-        pass
+    except Exception as exc:
+        _warn_cache_down(exc)
 
 
 @dataclass

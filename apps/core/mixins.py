@@ -1,6 +1,8 @@
 """
 Миксины для tenant-safe сериализаторов и моделей.
 """
+from typing import Any, ClassVar
+
 from django.core.exceptions import FieldDoesNotExist
 from django.core.exceptions import ValidationError as DjangoValidationError
 
@@ -31,7 +33,7 @@ class TenantFilteredSerializerMixin:
     TenantFKValidationMixin).
     """
 
-    tenant_filtered_fields = {}
+    tenant_filtered_fields: ClassVar[dict[str, object]] = {}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -124,7 +126,10 @@ class TenantFKValidationMixin:
     совместимости и может добавлять поля явно.
     """
 
-    tenant_fk_fields = []
+    tenant_fk_fields: ClassVar[list[str]] = []
+    # Атрибуты модели, к которой подмешивается миксин (для проверки типов)
+    _meta: Any
+    tenant_id: Any
 
     def _tenant_fk_errors(self) -> dict:
         if not getattr(self, "tenant_id", None):

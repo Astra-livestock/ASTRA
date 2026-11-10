@@ -52,7 +52,7 @@ class Command(BaseCommand):
         try:
             tenant = Tenant.objects.get(pk=options["tenant"])
         except Tenant.DoesNotExist:
-            raise CommandError(f"Tenant {options['tenant']} не найден.")
+            raise CommandError(f"Tenant {options['tenant']} не найден.") from None
 
         # role=emergency на уровне User модели не существует (только в TokenBlacklist),
         # для User используем temp_admin при emergency-unlock.

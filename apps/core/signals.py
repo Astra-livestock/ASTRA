@@ -6,6 +6,8 @@ FileField — вложения и старые фото оставались в 
 доступными по ссылке, .full-review S-H1). Удаляем после коммита транзакции,
 чтобы откат не оставил запись без файла.
 """
+import contextlib
+
 import structlog
 from django.db import transaction
 from django.db.models.signals import post_delete, pre_save
@@ -19,10 +21,8 @@ logger = structlog.get_logger(__name__)
 def _delete_file_on_commit(fieldfile):
     if not fieldfile:
         return
-    try:
+    with contextlib.suppress(Exception):  # дескриптор мог быть уже закрыт — удалению это не мешает
         fieldfile.close()  # открытый дескриптор (валидатор/чтение) мешает удалению на Windows
-    except Exception:
-        pass
     _delete_name_on_commit(fieldfile.storage, fieldfile.name)
 
 

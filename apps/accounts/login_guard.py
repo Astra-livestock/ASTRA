@@ -107,8 +107,8 @@ def on_login_success(sender, request, user, **kwargs):
     pair_key, _ = _keys(request, getattr(user, "email", ""))
     try:
         cache.delete(pair_key)
-    except Exception:
-        pass
+    except Exception:  # счётчик неудач истечёт сам; вход не должен падать из-за кэша
+        logger.warning("login_guard_reset_failed", exc_info=True)
     if request is not None and not request.path.startswith("/api/"):
         # API-вход пишет аудит сам (LoginView); здесь — веб и /admin/ (M-9)
         from .services import log_action

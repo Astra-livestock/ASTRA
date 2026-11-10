@@ -127,7 +127,7 @@ def _parse_date(value) -> date | None:
         return value
     for fmt in ("%Y-%m-%d", "%d.%m.%Y"):
         try:
-            return datetime.strptime(_text(value), fmt).date()
+            return datetime.strptime(_text(value), fmt).date()  # noqa: DTZ007 — только дата, без времени
         except ValueError:
             continue
     return None

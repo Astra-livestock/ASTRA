@@ -206,7 +206,7 @@ def identifier_create(request, animal_pk):
             return redirect("animal_detail", pk=animal.pk)
 
         try:
-            applied_at = _date.fromisoformat(applied_at_raw) if applied_at_raw else _date.today()
+            applied_at = _date.fromisoformat(applied_at_raw) if applied_at_raw else timezone.localdate()
         except ValueError:
             messages.error(request, "Некорректная дата установки.")
             return redirect("animal_detail", pk=animal.pk)
@@ -241,7 +241,6 @@ def identifier_create(request, animal_pk):
 @permission_required("identifier:write")
 def identifier_deactivate(request, pk):
     """Снять идентификатор (is_active=False, removed_at=сегодня)."""
-    from datetime import date as _date
 
     from ..models import AnimalIdentifier
 
@@ -250,7 +249,7 @@ def identifier_deactivate(request, pk):
     if request.method == "POST":
         identifier.is_active = False
         identifier.is_primary = False
-        identifier.removed_at = _date.today()
+        identifier.removed_at = timezone.localdate()
         identifier.save(update_fields=["is_active", "is_primary", "removed_at"])
         log_action(
             user=request.user, action="identifier_deactivated",

@@ -15,12 +15,12 @@
 import os
 import subprocess
 import tarfile
-from datetime import datetime
 from pathlib import Path
 
 import structlog
 from celery import shared_task
 from django.conf import settings
+from django.utils import timezone
 
 logger = structlog.get_logger(__name__)
 
@@ -159,7 +159,7 @@ def daily_backup(self):
     backup_dir = getattr(settings, "BACKUP_DIR", "/backups")
     keep_days = int(getattr(settings, "BACKUP_KEEP_DAYS", 7))
     os.makedirs(backup_dir, exist_ok=True)
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    timestamp = timezone.localtime().strftime("%Y%m%d_%H%M%S")
 
     try:
         dump = dump_database(backup_dir, timestamp)

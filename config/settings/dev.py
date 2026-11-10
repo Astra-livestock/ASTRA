@@ -1,10 +1,14 @@
 """
 Настройки для локальной разработки.
-DEBUG=True, слабые пароли OK, SQLite допускается для быстрого старта.
+DEBUG=True, слабые пароли допустимы. База — PostgreSQL, как в production
+(docker compose -f docker-compose.dev.yml up -d): SQLite не поддерживается.
 """
 from .base import *  # noqa: F401,F403
 
 DEBUG = True
+# Читаемые логи в консоли (base выбирает формат по DEBUG из .env — здесь явно)
+LOGGING["formatters"]["json"] = build_log_formatter(json=False)  # noqa: F405
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1", "[::1]"])  # noqa: F405
 
 if not SECRET_KEY:  # noqa: F405
     SECRET_KEY = "django-insecure-local-development-only"

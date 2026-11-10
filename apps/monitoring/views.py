@@ -84,8 +84,8 @@ class HealthCheckView(APIView):
         ttl = self.CELERY_CHECK_TTL if result.get("status") == "ok" else 5
         try:
             cache.set("health:celery", result, ttl)
-        except Exception:
-            pass
+        except Exception:  # недоступность Redis уже видна в проверке redis этого же ответа
+            logger.warning("health_celery_cache_failed", exc_info=True)
         return result
 
     def _ping_celery(self):

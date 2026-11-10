@@ -1,4 +1,5 @@
 import uuid
+from datetime import timedelta
 
 from django.db import models
 from django.utils import timezone
@@ -183,7 +184,7 @@ class OutboxEvent(models.Model):
         delays = self.RETRY_DELAYS
         delay = delays[min(self.attempts, len(delays) - 1)]
         self.attempts += 1
-        self.next_retry_at = timezone.now() + timezone.timedelta(seconds=delay)
+        self.next_retry_at = timezone.now() + timedelta(seconds=delay)
         if self.attempts >= self.max_attempts:
             self.status = self.EventStatus.DEAD_LETTER
         else:
@@ -197,8 +198,8 @@ class OutboxEvent(models.Model):
         self.application_state = self.ApplicationState.ACCEPTED
         self.status = self.EventStatus.AWAITING_RESULT
         self.submitted_at = now
-        self.expires_at = now + timezone.timedelta(days=3)
-        self.next_poll_at = now + timezone.timedelta(seconds=30)
+        self.expires_at = now + timedelta(days=3)
+        self.next_poll_at = now + timedelta(seconds=30)
         self.error = ""
         self.save(update_fields=[
             "application_id", "application_state", "status",
@@ -213,7 +214,7 @@ class OutboxEvent(models.Model):
         delays = [30, 60, 120, 300, 900, 1800]
         delay = delays[min(self.poll_attempts, len(delays) - 1)]
         self.poll_attempts += 1
-        next_poll = timezone.now() + timezone.timedelta(seconds=delay)
+        next_poll = timezone.now() + timedelta(seconds=delay)
         if self.expires_at and next_poll > self.expires_at:
             self.status = self.EventStatus.EXPIRED
             self.next_poll_at = None
