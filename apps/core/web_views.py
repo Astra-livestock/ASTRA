@@ -426,12 +426,7 @@ def identifier_create(request, animal_pk):
         )
         try:
             identifier.full_clean()
-            # Если новый primary — снимаем флаг с остальных
-            if is_primary:
-                AnimalIdentifier.objects.filter(
-                    animal=animal, is_primary=True,
-                ).update(is_primary=False)
-            identifier.save()
+            identifier.save()  # правило «один основной» — в AnimalIdentifier.save()
             log_action(
                 user=request.user, action="identifier_created",
                 object_type="AnimalIdentifier", object_id=identifier.id,

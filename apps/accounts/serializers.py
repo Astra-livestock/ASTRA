@@ -24,6 +24,8 @@ class TenantSerializer(serializers.ModelSerializer):
 # Роли, которые admin может назначать через API. support/temp_admin выдаются
 # только management-командой issue_support_token (§5.3).
 ASSIGNABLE_ROLES = [r for r, _ in User.Role.choices if r not in ("support", "temp_admin")]
+# То же с подписями — для web-панели (единый источник, M-14)
+ASSIGNABLE_ROLE_CHOICES = [(r, label) for r, label in User.Role.choices if r in ASSIGNABLE_ROLES]
 
 
 def _validate_assignable_role(value):
@@ -49,15 +51,39 @@ class UserSerializer(serializers.ModelSerializer):
 
 
 class UserCreateSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True, min_length=10)
+    """
+    Создание пользователя администратором хозяйства — ОДИН путь для API и
+    web-панели (раньше правила расходились — .full-review M-14).
+    """
+
+    password = serializers.CharField(write_only=True)
 
     class Meta:
         model = User
         fields = ["id", "email", "first_name", "last_name", "role", "tenant", "password"]
         read_only_fields = ["id", "tenant"]
 
+    def validate_email(self, value):
+        value = value.strip().lower()
+        if User.objects.filter(email=value).exists():
+            raise serializers.ValidationError("Пользователь с таким email уже существует.")
+        return value
+
     def validate_role(self, value):
         return _validate_assignable_role(value)
+
+    def validate(self, attrs):
+        from django.contrib.auth.password_validation import validate_password
+        from django.core.exceptions import ValidationError as DjangoValidationError
+
+        attrs = super().validate(attrs)
+        probe = User(email=attrs.get("email", ""), first_name=attrs.get("first_name", ""),
+                     last_name=attrs.get("last_name", ""))
+        try:
+            validate_password(attrs["password"], user=probe)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError({"password": list(exc.messages)}) from exc
+        return attrs
 
     def create(self, validated_data):
         password = validated_data.pop("password")

@@ -73,9 +73,26 @@ class CullingDecision(TenantFKValidationMixin, BaseEvent):
 
     history = HistoricalRecords()
 
+    previous_status = models.CharField(
+        "Статус до выбраковки",
+        max_length=20,
+        blank=True,
+        help_text="Восстанавливается при отмене выбраковки (болен/карантин и т.п.)",
+    )
+
     class Meta(BaseEvent.Meta):
         verbose_name = "Выбраковка"
         verbose_name_plural = "Выбраковки"
+
+    def save(self, *args, **kwargs):
+        # запоминаем статус до выбраковки — отмена вернёт именно его (M-2)
+        if self._state.adding and not self.previous_status and self.animal_id:
+            from apps.core.models import Animal
+
+            status = Animal.objects.filter(pk=self.animal_id).values_list("status", flat=True).first()
+            if status and status != Animal.Status.CULLED:
+                self.previous_status = status
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.animal} — выбраковка ({self.event_date})"

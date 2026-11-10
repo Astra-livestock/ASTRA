@@ -128,9 +128,7 @@ def reject_user_view(request, user_id):
 # Встроенная админ-панель: пользователи + настройки
 # ---------------------------------------------------------------------------
 
-ASSIGNABLE_ROLES = [
-    (r[0], r[1]) for r in User.Role.choices if r[0] not in ("support", "temp_admin")
-]
+from .serializers import ASSIGNABLE_ROLE_CHOICES as ASSIGNABLE_ROLES  # noqa: E402 — единый источник
 
 AVAILABLE_MODULES = [
     ("species_mrs", "МРС (овцы, козы)"),
@@ -159,54 +157,31 @@ def admin_users_view(request):
 def admin_user_create_view(request):
     """Создать пользователя напрямую (минуя регистрацию)."""
     if request.method == "POST":
-        email = request.POST.get("email", "").strip().lower()
-        password = request.POST.get("password", "")
-        role = request.POST.get("role", "viewer")
-        first_name = request.POST.get("first_name", "").strip()
-        last_name = request.POST.get("last_name", "").strip()
+        from .serializers import UserCreateSerializer
 
-        if not email or not password:
-            messages.error(request, "Email и пароль обязательны.")
+        serializer = UserCreateSerializer(data={
+            "email": request.POST.get("email", ""),
+            "password": request.POST.get("password", ""),
+            "role": request.POST.get("role", "viewer"),
+            "first_name": request.POST.get("first_name", "").strip(),
+            "last_name": request.POST.get("last_name", "").strip(),
+        })
+        if not serializer.is_valid():
+            for field_errors in serializer.errors.values():
+                for err in field_errors if isinstance(field_errors, list) else [field_errors]:
+                    messages.error(request, str(err))
             return redirect("admin_users")
-
-        # Через UI нельзя выдать служебные роли support/temp_admin —
-        # они выдаются только командой issue_support_token (§5.3).
-        if role not in {r[0] for r in ASSIGNABLE_ROLES}:
-            messages.error(request, "Недопустимая роль.")
-            return redirect("admin_users")
-
-        if User.objects.filter(email=email).exists():
-            messages.error(request, f"Пользователь {email} уже существует.")
-            return redirect("admin_users")
-
-        from django.contrib.auth.password_validation import validate_password
-        from django.core.exceptions import ValidationError
-
-        try:
-            validate_password(password, user=User(email=email, first_name=first_name, last_name=last_name))
-        except ValidationError as exc:
-            messages.error(request, "Пароль не принят: " + " ".join(exc.messages))
-            return redirect("admin_users")
-
-        user = User.objects.create_user(
-            email=email,
-            password=password,
-            first_name=first_name,
-            last_name=last_name,
-            role=role,
-            tenant=request.user.tenant,
-            is_active=True,
-        )
+        user = serializer.save(tenant=request.user.tenant, is_active=True)
         log_action(
             user=request.user,
             action="user_created",
             object_type="User",
             object_id=user.id,
-            metadata={"email": email, "role": role},
+            metadata={"email": user.email, "role": user.role},
             ip_address=get_client_ip(request),
             user_agent=request.META.get("HTTP_USER_AGENT", ""),
         )
-        messages.success(request, f"Пользователь {email} создан с ролью \"{user.get_role_display()}\".")
+        messages.success(request, f"Пользователь {user.email} создан с ролью «{user.get_role_display()}».")
     return redirect("admin_users")
 
 

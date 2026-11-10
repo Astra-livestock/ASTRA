@@ -61,9 +61,14 @@ class EffectiveStateService:
             **effective_q,
         ).order_by("-event_date", "-created_at").first()
         if effective_culling:
-            animal.status = "culled"
-        elif animal.status == "culled":
-            animal.status = "active"
+            animal.status = Animal.Status.CULLED
+        elif animal.status == Animal.Status.CULLED:
+            # отмена выбраковки: вернуть статус, который был до неё (M-2)
+            last_cancelled = CullingDecision.objects.filter(
+                animal=animal, cancels__isnull=True, is_effective=False,
+            ).order_by("-event_date", "-created_at").first()
+            restored = getattr(last_cancelled, "previous_status", "") or Animal.Status.ACTIVE
+            animal.status = restored
 
         animal.save(update_fields=["last_weight", "current_group", "status", "updated_at"])
         for field in ("last_weight", "current_group_id", "status", "updated_at"):

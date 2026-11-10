@@ -125,9 +125,7 @@ class VetisOutboxProcessor:
         if spec is None:
             self._log_sync(event, "submit", status="skipped",
                            details={"reason": f"unknown event_type {event.event_type}"})
-            event.error = f"unknown event_type {event.event_type}"
-            event.status = OutboxEvent.EventStatus.DEAD_LETTER
-            event.save(update_fields=["error", "status", "updated_at"])
+            event.mark_dead_letter(f"unknown event_type {event.event_type}")
             return None
 
         try:
@@ -141,9 +139,7 @@ class VetisOutboxProcessor:
             return None
         except Exception as exc:
             # Ошибка данных/маппинга: повтор не поможет — в мёртвую очередь
-            event.error = f"build_body failed: {type(exc).__name__}: {exc}"
-            event.status = OutboxEvent.EventStatus.DEAD_LETTER
-            event.save(update_fields=["error", "status", "updated_at"])
+            event.mark_dead_letter(f"build_body failed: {type(exc).__name__}: {exc}")
             self._log_sync(event, "submit", status="error", error=str(exc))
             logger.error(
                 "outbox_submit_build_failed",
@@ -194,9 +190,7 @@ class VetisOutboxProcessor:
             return None
 
         if not event.application_id:
-            event.error = "application_id is empty for AWAITING_RESULT event"
-            event.status = OutboxEvent.EventStatus.DEAD_LETTER
-            event.save(update_fields=["error", "status", "updated_at"])
+            event.mark_dead_letter("application_id is empty for AWAITING_RESULT event")
             return None
 
         # TTL проверка ДО запроса — не дёргаем ВетИС впустую.
@@ -247,9 +241,7 @@ class VetisOutboxProcessor:
             )
         else:
             # Неизвестный терминальный state — на всякий пожарный считаем mock-fault
-            event.error = f"unexpected terminal state: {result.state}"
-            event.status = OutboxEvent.EventStatus.DEAD_LETTER
-            event.save(update_fields=["error", "status", "updated_at"])
+            event.mark_dead_letter(f"unexpected terminal state: {result.state}")
         return result
 
     def _apply_on_complete(self, event, spec, result) -> bool:
@@ -276,8 +268,7 @@ class VetisOutboxProcessor:
     def _handle_submit_error(self, event: OutboxEvent, exc: VetisError):
         event.error = f"{type(exc).__name__}: {exc}"
         if isinstance(exc, VetisAuthError | VetisValidationError):
-            event.status = OutboxEvent.EventStatus.DEAD_LETTER
-            event.save(update_fields=["status", "error", "updated_at"])
+            event.mark_dead_letter(event.error)
             self._log_sync(event, "submit", status="rejected", error=str(exc))
             logger.warning(
                 "outbox_submit_non_retryable",

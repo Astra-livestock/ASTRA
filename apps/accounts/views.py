@@ -130,6 +130,11 @@ class UserViewSet(viewsets.ModelViewSet):
         )
 
     def perform_destroy(self, instance):
+        if instance.pk == self.request.user.pk:
+            from rest_framework.exceptions import ValidationError
+
+            # как и в web-панели: администратор не может отключить сам себя (M-14)
+            raise ValidationError({"detail": "Нельзя деактивировать собственную учётную запись."})
         log_action(
             user=self.request.user,
             action="user_deleted",

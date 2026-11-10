@@ -241,6 +241,14 @@ class OutboxEvent(models.Model):
             "next_poll_at", "error", "result_payload", "updated_at",
         ])
 
+    def mark_dead_letter(self, reason: str):
+        """Финальная неудача без автоповтора (единый переход вместо ручной смены статуса — L-4)."""
+        self.status = self.EventStatus.DEAD_LETTER
+        self.error = reason
+        self.next_retry_at = None
+        self.next_poll_at = None
+        self.save(update_fields=["status", "error", "next_retry_at", "next_poll_at", "updated_at"])
+
     def mark_manual(self, reason: str):
         """Нужна ручная обработка оператором (см. EventStatus.MANUAL)."""
         self.status = self.EventStatus.MANUAL

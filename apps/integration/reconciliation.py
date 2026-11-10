@@ -202,9 +202,13 @@ def _apply_change(tenant, local_entity_type: str, change: ChangeRecord) -> str:
     # блокировка и все изменения ref — в одном atomic-блоке.
     with transaction.atomic():
         try:
+            # только своё хозяйство и свой тип сущности: изменения хозяйства A
+            # не должны применяться к ссылкам хозяйства B (M-12)
             ref = VetisEntityRef.objects.select_for_update().get(
                 service=VetisEntityRef.Service.HERRIOT,
                 entity_guid=change.entity_guid,
+                tenant=tenant,
+                local_entity_type=local_entity_type,
             )
         except VetisEntityRef.DoesNotExist:
             logger.info(

@@ -471,10 +471,29 @@ class AnimalIdentifier(TenantFKValidationMixin, models.Model):
                 fields=["tenant", "identifier_type", "value"],
                 name="unique_identifier_per_tenant",
             ),
+            # У животного не больше одного основного идентификатора (M-7)
+            models.UniqueConstraint(
+                fields=["animal"], condition=models.Q(is_primary=True),
+                name="one_primary_identifier_per_animal",
+            ),
         ]
 
     def __str__(self):
         return f"{self.get_identifier_type_display()}: {self.value}"
+
+    def save(self, *args, **kwargs):
+        """
+        Новый основной идентификатор снимает флаг с прежнего — одинаково для
+        web, API и импорта (раньше правило было только в web — M-7).
+        Снятый (неактивный) идентификатор основным быть не может.
+        """
+        if not self.is_active:
+            self.is_primary = False
+        if self.is_primary:
+            AnimalIdentifier.objects.filter(animal_id=self.animal_id, is_primary=True).exclude(
+                pk=self.pk,
+            ).update(is_primary=False)
+        super().save(*args, **kwargs)
 
 
 class BaseEvent(models.Model):

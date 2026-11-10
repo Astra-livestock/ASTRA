@@ -305,3 +305,74 @@ def test_chain_rules_history_and_group_timeline(own):
     assert animal.current_group == g1
     assert AnimalGroupHistory.objects.filter(animal=animal, from_group=g2, to_group=g1).exists()
     assert TransferRecord.objects.filter(pk=t["id"], is_effective=False).exists()
+
+
+@pytest.mark.django_db
+def test_cancel_culling_restores_previous_status(own):
+    """M-2: больной → выбракован → отмена → снова «болен», а не «активен»."""
+    user, client = own
+    animal = AnimalFactory(tenant=user.tenant, status=Animal.Status.SICK)
+    resp = client.post("/api/cullings/", {"animal": str(animal.id), "event_date": str(date.today()),
+                                          "reason": "health"}, format="json")
+    client.post(f"/api/cullings/{resp.json()['id']}/cancel/", {"reason_code": "error"}, format="json")
+    animal.refresh_from_db()
+    assert animal.status == Animal.Status.SICK
+
+
+@pytest.mark.django_db
+def test_only_one_primary_identifier_via_api(own):
+    """M-7: правило «один основной» работает и в API."""
+    from apps.core.models import AnimalIdentifier
+
+    user, client = own
+    animal = AnimalFactory(tenant=user.tenant)
+    for value in ("P-1", "P-2"):
+        resp = client.post("/api/identifiers/", {"animal": str(animal.id), "identifier_type": "ear_tag",
+                                                 "value": value, "applied_at": str(date.today()),
+                                                 "is_primary": True}, format="json")
+        assert resp.status_code == 201
+    primaries = AnimalIdentifier.objects.filter(animal=animal, is_primary=True)
+    assert [i.value for i in primaries] == ["P-2"]
+
+
+@pytest.mark.django_db
+def test_admin_cannot_deactivate_self_via_api(own):
+    """M-14: как и в web."""
+    user, client = own
+    assert client.delete(f"/api/users/{user.id}/").status_code == 400
+    user.refresh_from_db()
+    assert user.is_active
+
+
+@pytest.mark.django_db
+def test_api_user_create_uses_password_validators(own):
+    _, client = own
+    resp = client.post("/api/users/", {"email": "x@farm.ru", "password": "1234567890", "role": "viewer"},
+                       format="json")
+    assert resp.status_code == 400 and "password" in resp.json()
+
+
+@pytest.mark.django_db
+def test_reconciliation_ignores_other_tenants_refs():
+    """M-12: изменения для хозяйства A не трогают ссылку хозяйства B."""
+    from django.utils import timezone
+
+    from apps.accounts.tests.factories import TenantFactory
+    from apps.integration.models import VetisEntityRef
+    from apps.integration.reconciliation import pull_changes
+    from apps.integration.transport.base import ChangeRecord
+    from apps.integration.transport.mock_client import MockVetisClient
+
+    MockVetisClient.reset()
+    a, b = TenantFactory(), TenantFactory()
+    animal_b = AnimalFactory(tenant=b)
+    VetisEntityRef.objects.create(local_entity_type="animal", local_entity_id=animal_b.pk,
+                                  entity_guid="shared-guid", record_uuid="old", tenant=b)
+    MockVetisClient.inject_change("animal", ChangeRecord(
+        entity_guid="shared-guid", record_uuid="new", change_type="UPDATED",
+        modified_at=timezone.now().isoformat(), payload={},
+    ))
+    summary = pull_changes(a, "animal", client=MockVetisClient())
+    MockVetisClient.reset()
+    assert summary.unknown == 1
+    assert VetisEntityRef.objects.get(entity_guid="shared-guid").record_uuid == "old"
