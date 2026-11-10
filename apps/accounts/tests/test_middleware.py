@@ -11,9 +11,12 @@ class TestTenantMiddleware:
 
     def test_health_exempt_from_tenant(self):
         """Health check доступен без аутентификации и без tenant."""
+        from apps.monitoring.tasks.health import heartbeat
+
+        heartbeat()  # свежий heartbeat — проверка Celery без inspect().ping()
         resp = self.client.get("/api/health/")
-        # Может быть 200 или 503 (зависит от Redis/Celery), но не 403
-        assert resp.status_code in (200, 503)
+        assert resp.status_code == 200
+        assert resp.json()["status"] == "healthy"
 
     def test_maintenance_mode_blocks_writes(self):
         """Maintenance mode — POST/PUT/PATCH/DELETE возвращают 503 (§9.2)."""

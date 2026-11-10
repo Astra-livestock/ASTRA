@@ -133,6 +133,24 @@ def _parse_date(value) -> date | None:
     return None
 
 
+def _get_or_create_breed(species, name: str):
+    """
+    Порода по имени без учёта регистра. Параллельный импорт может создать ту же
+    породу одновременно: UNIQUE(species, name) даст IntegrityError — тогда
+    берём созданную другим процессом (раньше падал весь импорт — T-M4).
+    """
+    from .models import Breed
+
+    breed = Breed.objects.filter(species=species, name__iexact=name).first()
+    if breed:
+        return breed
+    try:
+        with transaction.atomic():
+            return Breed.objects.create(species=species, name=name)
+    except IntegrityError:
+        return Breed.objects.get(species=species, name__iexact=name)
+
+
 def import_rows(rows: list[RawAnimal], tenant, *, progress=None) -> tuple[int, list[dict]]:
     """Проверить и создать животных. Возвращает (создано, ошибки по строкам)."""
     from .models import Animal, Breed, Species
@@ -190,8 +208,7 @@ def import_rows(rows: list[RawAnimal], tenant, *, progress=None) -> tuple[int, l
 
         key = (species.id, r.breed.lower())
         if key not in breed_cache:
-            breed = Breed.objects.filter(species=species, name__iexact=r.breed).first()
-            breed_cache[key] = breed or Breed.objects.create(species=species, name=r.breed)
+            breed_cache[key] = _get_or_create_breed(species, r.breed)
         try:
             with transaction.atomic():  # savepoint на строку
                 Animal.objects.create(

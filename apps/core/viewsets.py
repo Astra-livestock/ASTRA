@@ -36,6 +36,16 @@ class ImmutableEventViewSet(
     audit_object_type = ""
 
     @staticmethod
+    def _lock(original):
+        """
+        Заблокировать исходное событие до конца транзакции: два параллельных
+        /correct/ (или /cancel/) иначе оба проходят проверку is_effective и
+        ветвят цепочку (.full-review T-M4). Второй запрос ждёт первый и
+        получает 400 «уже скорректировано».
+        """
+        return type(original).objects.select_for_update().get(pk=original.pk)
+
+    @staticmethod
     def _ensure_correctable(original):
         """
         Корректировать/отменять можно только действующее «первичное» событие:
@@ -88,7 +98,7 @@ class ImmutableEventViewSet(
     def correct(self, request, pk=None):
         """Создать корректирующее событие (исправление ошибки в исходном)."""
         # get_object(): queryset ограничен хозяйством → чужой UUID = 404
-        original = self.get_object()
+        original = self._lock(self.get_object())
         self._ensure_correctable(original)
 
         payload = self._chain_payload(original)
@@ -117,7 +127,7 @@ class ImmutableEventViewSet(
     @transaction.atomic
     def cancel(self, request, pk=None):
         """Отменить событие. Достаточно reason_code (и, по желанию, correction_note)."""
-        original = self.get_object()
+        original = self._lock(self.get_object())
         self._ensure_correctable(original)
 
         data = self._chain_payload(original, self._get_cancel_defaults(original))
