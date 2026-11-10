@@ -85,31 +85,45 @@ class TenantFilteredSerializerMixin:
 
 class TenantFKValidationMixin:
     """
-    Model mixin: валидация cross-FK по tenant в clean().
+    Модель: все связи (FK) на объекты с полем tenant должны указывать на то же
+    хозяйство, что и сама запись (.full-review A-12).
 
-    Использование:
-        class TransferRecord(TenantFKValidationMixin, BaseEvent):
-            tenant_fk_fields = ["animal", "from_group", "to_group"]
+    Проверка выполняется и в clean() (формы, full_clean), и в save() — то есть
+    при ЛЮБОЙ записи через ORM: сериализатор, форма, импорт, команда, сигнал.
+    Список полей определяется автоматически; tenant_fk_fields оставлен для
+    совместимости и может добавлять поля явно.
     """
 
     tenant_fk_fields = []
 
-    def clean(self):
-        super().clean()
-        if not self.tenant_id:
-            return
+    def _tenant_fk_errors(self) -> dict:
+        if not getattr(self, "tenant_id", None):
+            return {}
+        names = set(self.tenant_fk_fields)
+        for field in self._meta.concrete_fields:
+            if field.is_relation and field.name != "tenant" and _has_tenant_field(field.related_model):
+                names.add(field.name)
         errors = {}
-        for field_name in self.tenant_fk_fields:
-            fk_id = getattr(self, f"{field_name}_id", None)
+        for name in names:
+            fk_id = getattr(self, f"{name}_id", None)
             if fk_id is None:
                 continue
-            fk_obj = getattr(self, field_name, None)
-            if fk_obj is None:
-                continue
-            fk_tenant = getattr(fk_obj, "tenant_id", None)
+            field = self._meta.get_field(name)
+            fk_tenant = (
+                field.related_model._default_manager.filter(pk=fk_id).values_list("tenant_id", flat=True).first()
+            )
             if fk_tenant is not None and fk_tenant != self.tenant_id:
-                errors[field_name] = (
-                    f"Объект «{field_name}» принадлежит другому хозяйству."
-                )
+                errors[name] = f"Объект «{name}» принадлежит другому хозяйству."
+        return errors
+
+    def clean(self):
+        super().clean()
+        errors = self._tenant_fk_errors()
         if errors:
             raise DjangoValidationError(errors)
+
+    def save(self, *args, **kwargs):
+        errors = self._tenant_fk_errors()
+        if errors:
+            raise DjangoValidationError(errors)
+        super().save(*args, **kwargs)

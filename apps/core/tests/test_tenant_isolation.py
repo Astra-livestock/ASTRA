@@ -390,3 +390,23 @@ def test_pwa_and_api_lookup_agree_on_legacy_rfid(own):
     assert web.get("/m/lookup/?value=LEGACY-RFID-1").json()["animal"]["id"] == str(animal.id)
     resp = api.get("/api/animals/by-identifier/?value=LEGACY-RFID-1")
     assert resp.status_code == 200 and resp.json()["animal"]["id"] == str(animal.id)
+
+
+@pytest.mark.django_db
+def test_orm_save_rejects_cross_tenant_links():
+    """A-12: изоляция на уровне модели — для любого кода, не только форм/API."""
+    from django.core.exceptions import ValidationError
+
+    from apps.accounts.tests.factories import TenantFactory
+
+    mine, theirs = TenantFactory(), TenantFactory()
+    animal = AnimalFactory(tenant=mine)
+    foreign_group = HousingGroupFactory(tenant=theirs)
+    animal.current_group = foreign_group
+    with pytest.raises(ValidationError):
+        animal.save()
+    with pytest.raises(ValidationError):
+        from apps.events.models import WeighingRecord
+
+        WeighingRecord.objects.create(animal=AnimalFactory(tenant=theirs), event_date=date.today(),
+                                      weight=1, tenant=mine)

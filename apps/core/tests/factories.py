@@ -37,9 +37,21 @@ class HousingGroupFactory(factory.django.DjangoModelFactory):
         model = HousingGroup
 
     name = factory.Sequence(lambda n: f"Группа {n}")
-    location = factory.SubFactory(LocationFactory)
     species = factory.SubFactory(SpeciesFactory)
-    tenant = factory.LazyAttribute(lambda o: o.location.tenant)
+    # tenant и location согласуются в _create: локация и группа — одного
+    # хозяйства (модель это проверяет, .full-review A-12)
+    tenant = None
+    location = None
+
+    @classmethod
+    def _create(cls, model_class, *args, **kwargs):
+        tenant, location = kwargs.get("tenant"), kwargs.get("location")
+        if tenant is None:
+            tenant = location.tenant if location is not None else TenantFactory()
+        if location is None:
+            location = LocationFactory(tenant=tenant)
+        kwargs.update(tenant=tenant, location=location)
+        return super()._create(model_class, *args, **kwargs)
 
 
 class AnimalFactory(factory.django.DjangoModelFactory):

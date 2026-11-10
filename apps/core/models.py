@@ -54,7 +54,7 @@ class Breed(models.Model):
         return f"{self.name} ({self.species.name})"
 
 
-class Location(models.Model):
+class Location(TenantFKValidationMixin, models.Model):
     """Локация на ферме (§4.3)."""
 
     class LocationType(models.TextChoices):
@@ -94,7 +94,7 @@ class Location(models.Model):
         return self.name
 
 
-class HousingGroup(models.Model):
+class HousingGroup(TenantFKValidationMixin, models.Model):
     """Группа содержания (§4.3)."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -128,7 +128,7 @@ class HousingGroup(models.Model):
         return self.name
 
 
-class Animal(models.Model):
+class Animal(TenantFKValidationMixin, models.Model):
     """Животное (§4.1). Основная сущность платформы."""
 
     class Sex(models.TextChoices):
