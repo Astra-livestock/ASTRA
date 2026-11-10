@@ -235,3 +235,44 @@ def test_cancelled_weighing_excluded_from_analytics(own):
     assert summary["weighings"] == 1
     animal.refresh_from_db()
     assert float(animal.last_weight) == float(keep.weight)
+
+
+@pytest.mark.django_db
+def test_web_and_api_events_follow_same_rules(own):
+    """Web-форма пишет аудит; API берёт from_group из текущей группы (A-H4)."""
+    from django.test import Client
+
+    from apps.accounts.models import UserActionLog
+    from apps.events.models import TransferRecord
+
+    user, api = own
+    group_a = HousingGroupFactory(tenant=user.tenant)
+    group_b = HousingGroupFactory(tenant=user.tenant)
+    animal = AnimalFactory(tenant=user.tenant, current_group=group_a)
+
+    web = Client()
+    web.force_login(user)
+    web.post("/weighings/create/", {"animal": str(animal.id), "event_date": str(date.today()), "weight": "51"})
+    assert UserActionLog.objects.filter(user=user, action="weighingrecord_created").exists()
+
+    resp = api.post("/api/transfers/", {
+        "animal": str(animal.id), "event_date": str(date.today()), "to_group": str(group_b.id),
+    }, format="json")
+    assert resp.status_code == 201, resp.content
+    assert TransferRecord.objects.get(pk=resp.json()["id"]).from_group == group_a
+    animal.refresh_from_db()
+    assert animal.current_group == group_b
+
+
+@pytest.mark.django_db
+def test_shared_breeds_cannot_be_renamed_by_tenant_admin(own):
+    """Порода общая для хозяйств: переименование только суперпользователем (S-M2)."""
+    from apps.core.models import Breed
+
+    _, client = own
+    breed = AnimalFactory().breed
+    resp = client.patch(f"/api/breeds/{breed.id}/", {"name": "<img src=x onerror=alert(1)>"}, format="json")
+    assert resp.status_code == 403
+    assert Breed.objects.get(pk=breed.pk).name == breed.name
+    dup = client.post("/api/breeds/", {"name": breed.name.upper(), "species": str(breed.species_id)}, format="json")
+    assert dup.status_code == 400

@@ -53,8 +53,14 @@ def create_notification(
 
 def _queue_email(notification: Notification):
     """Поставить email-уведомление в очередь Celery."""
+    from django.db import transaction
+
     from .tasks import send_email_task
-    send_email_task.delay(str(notification.id))
+
+    # После коммита: иначе воркер может не найти уведомление (транзакция ещё
+    # не зафиксирована) или отправить письмо по откатившейся операции (M-19)
+    notification_id = str(notification.id)
+    transaction.on_commit(lambda: send_email_task.delay(notification_id))
     logger.info("email_queued", notification_id=str(notification.id), user=str(notification.user))
 
 

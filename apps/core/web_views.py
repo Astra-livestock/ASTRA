@@ -6,7 +6,6 @@ Web views для Bootstrap UI (Phase 1).
 import csv
 import io
 import uuid
-from datetime import date
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -14,6 +13,7 @@ from django.core.cache import cache
 from django.db.models import Count, Q
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
 from apps.accounts.decorators import permission_required
 from apps.accounts.services import get_client_ip, log_action
@@ -21,7 +21,7 @@ from apps.events.models import TransferRecord, WeighingRecord
 
 from .forms import AnimalForm, BreedForm, HousingGroupForm
 from .models import Animal, Breed, HousingGroup, Location, Species
-from .services import EffectiveStateService
+from .services import after_event_created
 
 # ---------------------------------------------------------------------------
 # Dashboard
@@ -41,7 +41,7 @@ def dashboard(request):
         return render(request, "dashboard.html", {"stats": {}, "tenant": None})
 
     animals = Animal.objects.filter(tenant=tenant)
-    today = date.today()
+    today = timezone.localdate()
     role = request.user.role
 
     stats = {
@@ -292,21 +292,14 @@ def animal_detail(request, pk):
     ).order_by("-created_at")
 
     # VeterinaryAction — последние ветеринарные действия
-    vet_actions = []
-    upcoming_schedules = []
-    try:
-        from datetime import date
-
-        from apps.veterinary.models import VeterinaryAction, VetSchedule
-        vet_actions = VeterinaryAction.objects.filter(
-            animal=animal, is_effective=True,
-        ).select_related("drug", "recorded_by").order_by("-event_date")[:20]
-        upcoming_schedules = VetSchedule.objects.filter(
-            animal=animal, status__in=["planned", "overdue"],
-            scheduled_date__gte=date.today(),
-        ).select_related("drug").order_by("scheduled_date")[:10]
-    except Exception:
-        pass
+    from apps.veterinary.models import VeterinaryAction, VetSchedule
+    vet_actions = VeterinaryAction.objects.filter(
+        animal=animal, is_effective=True,
+    ).select_related("drug", "recorded_by").order_by("-event_date")[:20]
+    upcoming_schedules = VetSchedule.objects.filter(
+        animal=animal, status__in=["planned", "overdue"],
+        scheduled_date__gte=timezone.localdate(),
+    ).select_related("drug").order_by("scheduled_date")[:10]
 
     # Group history (timeline перемещений)
     from .models import AnimalGroupHistory
@@ -315,14 +308,10 @@ def animal_detail(request, pk):
     ).order_by("-moved_at")[:20]
 
     # Последняя синхронизация с Хорриот
-    herriot_sync = None
-    try:
-        from apps.integration.models import SyncLog
-        herriot_sync = SyncLog.objects.filter(
-            tenant=tenant, system="herriot", entity_id=animal.id,
-        ).order_by("-created_at").first()
-    except Exception:
-        pass
+    from apps.integration.models import SyncLog
+    herriot_sync = SyncLog.objects.filter(
+        tenant=tenant, system="herriot", entity_id=animal.id,
+    ).order_by("-created_at").first()
 
     return render(request, "core/animal_detail.html", {
         "animal": animal,
@@ -629,7 +618,7 @@ def weighing_create(request):
             w.tenant = tenant
             w.recorded_by = request.user
             w.save()
-            EffectiveStateService.recalculate_animal(w.animal)
+            after_event_created(w, request)
             messages.success(request, f"Взвешивание записано: {w.animal} — {w.weight} кг")
             return redirect("weighing_list")
     else:
@@ -640,7 +629,7 @@ def weighing_create(request):
         "form": form,
         "animals": Animal.objects.filter(tenant=tenant, status="active").select_related("species") if tenant else [],
         "selected_animal": request.GET.get("animal", ""),
-        "today": date.today().isoformat(),
+        "today": timezone.localdate().isoformat(),
     })
 
 
@@ -671,10 +660,10 @@ def transfer_create(request):
             t = form.save(commit=False)
             t.tenant = tenant
             t.recorded_by = request.user
-            t.from_group = t.animal.current_group
+            if not t.from_group_id:
+                t.from_group = t.animal.current_group
             t.save()
-            EffectiveStateService.recalculate_animal(t.animal)
-            EffectiveStateService.ensure_group_history(t)
+            after_event_created(t, request)
             messages.success(request, f"Перемещение записано: {t.animal} → {t.to_group}")
             return redirect("transfer_list")
     else:
@@ -686,7 +675,7 @@ def transfer_create(request):
         "animals": Animal.objects.filter(tenant=tenant, status="active").select_related("species") if tenant else [],
         "groups": HousingGroup.objects.filter(tenant=tenant) if tenant else [],
         "selected_animal": request.GET.get("animal", ""),
-        "today": date.today().isoformat(),
+        "today": timezone.localdate().isoformat(),
     })
 
 

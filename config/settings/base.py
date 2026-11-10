@@ -309,14 +309,34 @@ CACHES = {
 # ---------------------------------------------------------------------------
 # Logging — structlog
 # ---------------------------------------------------------------------------
+def build_log_formatter(json: bool) -> dict:
+    """
+    Формат логов: JSON в production (сбор и поиск), читаемый — в разработке.
+    format_exc_info/dict_tracebacks: исключения попадают в лог целиком
+    (раньше JSONRenderer терял traceback — .full-review Q-H11).
+    """
+    renderer = structlog.processors.JSONRenderer(ensure_ascii=False) if json else structlog.dev.ConsoleRenderer()
+    exc = structlog.processors.dict_tracebacks if json else structlog.processors.format_exc_info
+    return {
+        "()": structlog.stdlib.ProcessorFormatter,
+        "foreign_pre_chain": [
+            structlog.stdlib.add_logger_name,
+            structlog.stdlib.add_log_level,
+            structlog.processors.TimeStamper(fmt="iso", utc=True),
+        ],
+        "processors": [
+            structlog.stdlib.ProcessorFormatter.remove_processors_meta,
+            exc,
+            renderer,
+        ],
+    }
+
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "formatters": {
-        "json": {
-            "()": structlog.stdlib.ProcessorFormatter,
-            "processor": structlog.dev.ConsoleRenderer() if DEBUG else structlog.processors.JSONRenderer(),
-        },
+        "json": build_log_formatter(json=not DEBUG),
     },
     "handlers": {
         "console": {
@@ -341,7 +361,7 @@ structlog.configure(
         structlog.stdlib.add_logger_name,
         structlog.stdlib.add_log_level,
         structlog.stdlib.PositionalArgumentsFormatter(),
-        structlog.processors.TimeStamper(fmt="iso"),
+        structlog.processors.TimeStamper(fmt="iso", utc=True),
         structlog.processors.StackInfoRenderer(),
         structlog.processors.UnicodeDecoder(),
         structlog.stdlib.ProcessorFormatter.wrap_for_formatter,
@@ -398,8 +418,14 @@ MINIO_SECRET_KEY = S3_SECRET_KEY
 MINIO_BUCKET = S3_BUCKET
 MINIO_USE_SSL = S3_USE_SSL
 
+# Django 5.1+ не читает DEFAULT_FILE_STORAGE — только STORAGES (.full-review A-H6)
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
 if MINIO_ENABLED and S3_ACCESS_KEY:
-    DEFAULT_FILE_STORAGE = "storages.backends.s3boto3.S3Boto3Storage"
+    STORAGES["default"] = {"BACKEND": "storages.backends.s3.S3Storage"}
+    AWS_QUERYSTRING_EXPIRE = 300  # ссылки на файлы живут 5 минут (выдаются после проверки прав)
     AWS_S3_ENDPOINT_URL = f"{'https' if S3_USE_SSL else 'http'}://{S3_ENDPOINT}"
     AWS_ACCESS_KEY_ID = S3_ACCESS_KEY
     AWS_SECRET_ACCESS_KEY = S3_SECRET_KEY

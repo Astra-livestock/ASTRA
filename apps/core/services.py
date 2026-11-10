@@ -74,6 +74,31 @@ class EffectiveStateService:
         )
 
 
+def after_event_created(event, request=None):
+    """
+    Единый шаг после записи события учёта — и для REST API, и для web-форм
+    (раньше web не писал аудит и иначе заполнял from_group — .full-review A-H4):
+    пересчёт состояния животного, история перемещений, журнал аудита.
+    """
+    from apps.events.models import TransferRecord
+
+    if event.is_effective:
+        EffectiveStateService.recalculate_animal(event.animal)
+        if isinstance(event, TransferRecord):
+            EffectiveStateService.ensure_group_history(event)
+    if request is not None:
+        from apps.accounts.services import get_client_ip, log_action
+
+        log_action(
+            user=request.user,
+            action=f"{type(event).__name__.lower()}_created",
+            object_type=type(event).__name__,
+            object_id=event.id,
+            ip_address=get_client_ip(request),
+            user_agent=request.META.get("HTTP_USER_AGENT", ""),
+        )
+
+
 # ---------------------------------------------------------------------------
 # Correction / cancellation helpers (immutable bypass через queryset.update)
 # ---------------------------------------------------------------------------

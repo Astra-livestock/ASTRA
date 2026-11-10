@@ -61,17 +61,16 @@ def send_overdue_vet_reminders():
     Celery Beat: ежедневно в 07:00.
     Проверяет просроченные ветеринарные планы и создаёт уведомления.
     """
-    from datetime import date
+    from django.utils import timezone
 
-    from apps.veterinary.models import VetSchedule
+    from apps.veterinary.services import mark_overdue
 
     from .services import notify_by_event
 
-    today = date.today()
-    overdue_schedules = VetSchedule.objects.filter(
-        scheduled_date__lt=today,
-        status="planned",
-    ).select_related("animal__species", "tenant")
+    # Уведомляем только о НОВЫХ просрочках: план переходит в overdue один
+    # раз, поэтому одно и то же напоминание не повторяется каждый день (Q-H7).
+    today = timezone.localdate()
+    overdue_schedules = mark_overdue(today)
 
     tenant_counts = {}
     for schedule in overdue_schedules:

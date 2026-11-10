@@ -6,6 +6,8 @@ from django.core.exceptions import ImproperlyConfigured
 from .base import *  # noqa: F401,F403
 
 DEBUG = False
+# Формат логов определяется режимом prod, а не DEBUG из .env (.full-review OPS-M5)
+LOGGING["formatters"]["json"] = build_log_formatter(json=True)  # noqa: F405
 
 if not SECRET_KEY or SECRET_KEY.startswith("change-me"):  # noqa: F405
     raise ImproperlyConfigured(

@@ -67,3 +67,16 @@ class VetScheduleSerializer(TenantFilteredSerializerMixin, serializers.ModelSeri
             "created_at", "updated_at",
         ]
         read_only_fields = ["id", "created_by", "created_at", "updated_at"]
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        status = attrs.get("status", getattr(self.instance, "status", VetSchedule.Status.PLANNED))
+        action = attrs.get("completed_action", getattr(self.instance, "completed_action", None))
+        if status == VetSchedule.Status.COMPLETED and action is None:
+            raise serializers.ValidationError(
+                {"completed_action": "Выполненный план должен ссылаться на ветеринарное действие."},
+            )
+        if not (attrs.get("animal") or attrs.get("housing_group")
+                or getattr(self.instance, "animal_id", None) or getattr(self.instance, "housing_group_id", None)):
+            raise serializers.ValidationError("Укажите животное или группу.")
+        return attrs

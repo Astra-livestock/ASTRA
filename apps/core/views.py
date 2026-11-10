@@ -51,8 +51,15 @@ class BreedViewSet(viewsets.ModelViewSet):
     filter_backends = [filters.SearchFilter]
     search_fields = ["name"]
 
+    def check_permissions(self, request):
+        super().check_permissions(request)
+        # Справочник пород общий для всех хозяйств: переименование/удаление
+        # затронуло бы чужие хозяйства (.full-review S-M2) — только суперпользователь.
+        if request.method in ("PUT", "PATCH", "DELETE") and not request.user.is_superuser:
+            self.permission_denied(request, message="Изменять общий справочник пород может только суперпользователь.")
+
     def get_queryset(self):
-        qs = Breed.objects.select_related("species").all()
+        qs = Breed.objects.select_related("species").order_by("species__name", "name")
         species = self.request.query_params.get("species")
         if species:
             qs = qs.filter(species_id=species)

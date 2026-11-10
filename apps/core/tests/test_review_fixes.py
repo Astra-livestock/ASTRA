@@ -217,8 +217,9 @@ def test_every_beat_task_is_registered():
 
 
 @pytest.mark.django_db
-def test_approve_user_sends_notification_and_email():
-    """send_email_task вызывался с несуществующими kwargs → письмо не уходило."""
+def test_approve_user_sends_notification_and_email(django_capture_on_commit_callbacks):
+    """send_email_task вызывался с несуществующими kwargs → письмо не уходило.
+    Письмо ставится в очередь после коммита транзакции (M-19)."""
     from apps.accounts.models import User
     from apps.notifications.models import Notification
 
@@ -227,7 +228,8 @@ def test_approve_user_sends_notification_and_email():
         email="new@farm.local", password="x" * 12, tenant=admin.tenant,
         is_active=False, first_name="Иван",
     )
-    resp = _web_client(admin).post(f"/accounts/pending-users/{pending.id}/approve/", {"role": "vet"})
+    with django_capture_on_commit_callbacks(execute=True):
+        resp = _web_client(admin).post(f"/accounts/pending-users/{pending.id}/approve/", {"role": "vet"})
     assert resp.status_code == 302
 
     pending.refresh_from_db()

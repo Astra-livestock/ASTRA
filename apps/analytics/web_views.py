@@ -7,10 +7,11 @@ PDF-генерация переведена на async-flow через Celery:
 """
 
 import uuid
-from datetime import date, timedelta
+from datetime import timedelta
 
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.utils import timezone
 
 from apps.accounts.decorators import permission_required
 
@@ -48,7 +49,7 @@ def farm_health_dashboard(request):
     from apps.veterinary.models import VeterinaryAction, VetSchedule
 
     tenant = request.user.tenant
-    today = date.today()
+    today = timezone.localdate()
     threshold_90 = today - timedelta(days=90)
     threshold_365 = today - timedelta(days=365)
 

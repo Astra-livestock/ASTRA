@@ -2,10 +2,11 @@
 API-эндпоинты для аналитики — данные для Chart.js (§6.1, TABLE 16).
 """
 
-from datetime import date, timedelta
+from datetime import timedelta
 
 from django.db.models import Avg, Count, Q
 from django.db.models.functions import TruncMonth
+from django.utils import timezone
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -74,7 +75,7 @@ class WeightAnalyticsView(APIView):
             return Response({"monthly": [], "by_species": []})
 
         months = _months_param(request, 12)
-        since = date.today() - timedelta(days=months * 30)
+        since = timezone.localdate() - timedelta(days=months * 30)
 
         weighings = WeighingRecord.objects.filter(
             tenant=tenant, is_effective=True, event_date__gte=since,
@@ -115,7 +116,7 @@ class EventsAnalyticsView(APIView):
             return Response({"summary": {}, "monthly": []})
 
         months = _months_param(request, 6)
-        since = date.today() - timedelta(days=months * 30)
+        since = timezone.localdate() - timedelta(days=months * 30)
 
         summary = {
             "weighings": WeighingRecord.objects.filter(
@@ -129,13 +130,10 @@ class EventsAnalyticsView(APIView):
             ).count(),
         }
 
-        try:
-            from apps.veterinary.models import VeterinaryAction
-            summary["vet_actions"] = VeterinaryAction.objects.filter(
-                tenant=tenant, is_effective=True, event_date__gte=since,
-            ).count()
-        except Exception:
-            summary["vet_actions"] = 0
+        from apps.veterinary.models import VeterinaryAction
+        summary["vet_actions"] = VeterinaryAction.objects.filter(
+            tenant=tenant, is_effective=True, event_date__gte=since,
+        ).count()
 
         return Response({"summary": summary, "period_months": months})
 

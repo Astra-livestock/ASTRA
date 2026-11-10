@@ -44,6 +44,15 @@ class TransferRecordSerializer(TenantFilteredSerializerMixin, serializers.ModelS
             "recorded_by", "is_effective", "created_at", "tenant", "correction_of", "cancels",
         )
 
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        # «Откуда» по умолчанию — текущая группа животного (как в web-форме)
+        if not attrs.get("from_group") and attrs.get("animal") is not None:
+            attrs["from_group"] = attrs["animal"].current_group
+        if attrs.get("from_group") and attrs.get("to_group") and attrs["from_group"] == attrs["to_group"]:
+            raise serializers.ValidationError({"to_group": "Животное уже в этой группе."})
+        return attrs
+
 
 class CullingDecisionSerializer(TenantFilteredSerializerMixin, serializers.ModelSerializer):
     animal_display = serializers.StringRelatedField(source="animal", read_only=True)

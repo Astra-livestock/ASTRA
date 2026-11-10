@@ -1,6 +1,7 @@
 import structlog
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.accounts.decorators import permission_required
@@ -329,6 +330,7 @@ def _notify_user_approved(user):
             notification_type="system",
             tenant=user.tenant,
         )
-        send_email_task.delay(str(notification.id))
+        notification_id = str(notification.id)
+        transaction.on_commit(lambda: send_email_task.delay(notification_id))
     except Exception as e:
         logger.warning("notify_user_approved_failed", error=str(e))

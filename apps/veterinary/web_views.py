@@ -1,9 +1,9 @@
 """Web views для ветеринарии (Phase 2)."""
 
-from datetime import date
 
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
 from apps.accounts.decorators import permission_required
 from apps.accounts.services import get_client_ip, log_action
@@ -67,7 +67,7 @@ def vet_action_create(request):
         "animals": Animal.objects.filter(tenant=tenant, status="active").select_related("species") if tenant else [],
         "drugs": VetDrug.objects.filter(tenant=tenant, is_active=True) if tenant else [],
         "action_types": VeterinaryAction.ActionType.choices,
-        "today": date.today().isoformat(),
+        "today": timezone.localdate().isoformat(),
     })
 
 
@@ -185,5 +185,5 @@ def schedule_create(request):
         "groups": HousingGroup.objects.filter(tenant=tenant) if tenant else [],
         "drugs": VetDrug.objects.filter(tenant=tenant, is_active=True) if tenant else [],
         "action_types": VeterinaryAction.ActionType.choices,
-        "today": date.today().isoformat(),
+        "today": timezone.localdate().isoformat(),
     })

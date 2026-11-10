@@ -26,6 +26,18 @@ class BreedSerializer(serializers.ModelSerializer):
         model = Breed
         fields = ("id", "name", "species", "species_name")
 
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        name = " ".join(str(attrs.get("name", getattr(self.instance, "name", ""))).split())
+        species = attrs.get("species", getattr(self.instance, "species", None))
+        qs = Breed.objects.filter(species=species, name__iexact=name)
+        if self.instance is not None:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError({"name": "Такая порода уже есть."})
+        attrs["name"] = name
+        return attrs
+
 
 class LocationSerializer(TenantFilteredSerializerMixin, serializers.ModelSerializer):
     class Meta:

@@ -130,3 +130,39 @@ def test_templates_escape_server_data(template):
     raw = re.findall(r"\$\{(?:a|e|data)\.(?:name|inventory_number|species|breed|current_group|status|message|error|url)\}",
                      source)
     assert raw == [], f"неэкранированные вставки: {raw}"
+
+
+@pytest.mark.django_db
+def test_remote_storage_gets_short_signed_redirect(monkeypatch):
+    """S3/SeaweedFS: после проверки прав — редирект на подписанную ссылку."""
+    from apps.core import media_views
+
+    owner = UserFactory(role="viewer")
+    path = f"pdfs/exports/{owner.tenant_id}/r.pdf"
+
+    class FakeS3:
+        def exists(self, name):
+            return name == path
+
+        def url(self, name):
+            return f"https://s3.local/{name}?X-Amz-Signature=abc"
+
+    monkeypatch.setattr(media_views, "default_storage", FakeS3())
+    resp = _login(owner).get(f"/media/{path}")
+    assert resp.status_code == 302 and "X-Amz-Signature" in resp["Location"]
+
+
+def test_logs_include_tracebacks_in_json():
+    import json
+    import logging
+
+    from config.settings.base import build_log_formatter
+
+    formatter = logging.config.dictConfigClass({"version": 1}).configure_custom(build_log_formatter(json=True))
+    try:
+        raise ValueError("boom")
+    except ValueError:
+        import sys
+        record = logging.LogRecord("t", logging.ERROR, __file__, 1, "failed", None, sys.exc_info())
+    payload = json.loads(formatter.format(record))
+    assert "boom" in json.dumps(payload["exception"], ensure_ascii=False)

@@ -64,6 +64,13 @@ def protected_media(request, path):
     disposition = "inline" if content_type in ("application/pdf",) or content_type.startswith("image/") \
         else "attachment"
 
+    from django.core.files.storage import FileSystemStorage
+
+    if not isinstance(default_storage, FileSystemStorage):
+        # S3/SeaweedFS: права проверены — отдаём подписанную ссылку на 5 минут
+        from django.http import HttpResponseRedirect
+
+        return HttpResponseRedirect(default_storage.url(path))
     if getattr(settings, "MEDIA_ACCEL_REDIRECT", False):
         response = HttpResponse(content_type=content_type)
         response["X-Accel-Redirect"] = "/protected-media/" + quote(path)

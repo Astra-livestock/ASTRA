@@ -36,14 +36,10 @@ def generate_animal_card_pdf(animal) -> bytes:
         animal=animal, is_effective=True,
     ).select_related("from_group", "to_group").order_by("-event_date")[:10]
 
-    vet_actions = []
-    try:
-        from apps.veterinary.models import VeterinaryAction
-        vet_actions = VeterinaryAction.objects.filter(
-            animal=animal, is_effective=True,
-        ).select_related("drug").order_by("-event_date")[:10]
-    except Exception:
-        pass
+    from apps.veterinary.models import VeterinaryAction
+    vet_actions = VeterinaryAction.objects.filter(
+        animal=animal, is_effective=True,
+    ).select_related("drug").order_by("-event_date")[:10]
 
     return render_pdf("analytics/pdf/animal_card.html", {
         "animal": animal,

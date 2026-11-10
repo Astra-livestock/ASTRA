@@ -33,12 +33,13 @@ class BaseEventViewSet(ImmutableEventViewSet):
         return qs.order_by("-event_date", "-created_at")
 
     def perform_create(self, serializer):
+        from apps.core.services import after_event_created
+
         event = serializer.save(
             recorded_by=self.request.user,
             tenant=self.request.user.tenant,
         )
-        self._post_create(event)
-        self._audit(f"{self.model.__name__.lower()}_created", event)
+        after_event_created(event, self.request)
 
 
 class WeighingRecordViewSet(BaseEventViewSet):

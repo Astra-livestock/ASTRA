@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 SELEKS_SEX_REVERSE = {"БЫК": "male", "КОР": "female", "ТЁЛКА": "female", "ТЕЛКА": "female", "БЫЧОК": "male"}
 MAX_ROWS = 50_000
@@ -158,7 +159,7 @@ def import_rows(rows: list[RawAnimal], tenant, *, progress=None) -> tuple[int, l
         if dob is None:
             fail(r, f"Дата «{r.date_of_birth}» — ожидается ГГГГ-ММ-ДД или ДД.ММ.ГГГГ")
             continue
-        if dob > date.today():
+        if dob > timezone.localdate():
             fail(r, f"Дата рождения {dob:%d.%m.%Y} в будущем")
             continue
         if r.inventory_number in existing_inv:
