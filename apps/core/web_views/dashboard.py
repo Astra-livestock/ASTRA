@@ -1,0 +1,103 @@
+"""Главная страница (дашборд)."""
+
+import structlog
+from django.contrib.auth.decorators import login_required
+from django.db.models import Count
+from django.http import HttpResponseForbidden
+from django.shortcuts import redirect, render
+from django.utils import timezone
+
+from apps.events.models import TransferRecord, WeighingRecord
+
+from ..models import Animal, HousingGroup
+
+logger = structlog.get_logger(__name__)
+
+
+# ---------------------------------------------------------------------------
+# Dashboard
+# ---------------------------------------------------------------------------
+
+@login_required
+def dashboard(request):
+    """Главная страница. Роли без доступа к поголовью (support) — на свой раздел."""
+    from apps.accounts.permissions import user_has_permission
+
+    if not user_has_permission(request.user, "animal:read"):
+        if user_has_permission(request.user, "sync:read"):
+            return redirect("outbox_list")
+        return HttpResponseForbidden("Недостаточно прав для данной операции.")
+    tenant = request.user.tenant
+    if not tenant:
+        return render(request, "dashboard.html", {"stats": {}, "tenant": None})
+
+    animals = Animal.objects.filter(tenant=tenant)
+    today = timezone.localdate()
+    role = request.user.role
+
+    stats = {
+        "total_animals": animals.count(),
+        "active_animals": animals.filter(status=Animal.Status.ACTIVE).count(),
+        "groups_count": HousingGroup.objects.filter(tenant=tenant).count(),
+        "events_today": WeighingRecord.objects.filter(
+            tenant=tenant, event_date=today, is_effective=True,
+        ).count() + TransferRecord.objects.filter(
+            tenant=tenant, event_date=today, is_effective=True,
+        ).count(),
+    }
+
+    species_stats = (
+        animals.filter(status=Animal.Status.ACTIVE)
+        .values("species__name")
+        .annotate(count=Count("id"))
+        .order_by("-count")
+    )
+
+    context = {
+        "tenant": tenant,
+        "stats": stats,
+        "species_stats": species_stats,
+        "recent_events": [],
+        "user_role": role,
+    }
+
+    # --- Vet-specific data ---
+    if role in ("vet", "admin"):
+        from apps.veterinary.models import VeterinaryAction, VetSchedule
+
+        context["upcoming_schedules"] = (
+            VetSchedule.objects.filter(tenant=tenant, status__in=[VetSchedule.Status.PLANNED, VetSchedule.Status.OVERDUE])
+            .select_related("animal__species", "housing_group", "drug")
+            .order_by("scheduled_date")[:10]
+        )
+        context["quarantine_animals"] = animals.filter(
+            status__in=[Animal.Status.QUARANTINE, Animal.Status.SICK]
+        ).select_related("species", "current_group")[:10]
+        context["recent_vet_actions"] = (
+            VeterinaryAction.objects.filter(tenant=tenant, is_effective=True)
+            .select_related("animal__species", "drug", "recorded_by")
+            .order_by("-event_date")[:5]
+        )
+
+    # --- Zootech-specific data ---
+    if role in ("zootech", "admin"):
+        context["recent_weighings"] = (
+            WeighingRecord.objects.filter(tenant=tenant, is_effective=True)
+            .select_related("animal__species", "recorded_by")
+            .order_by("-event_date")[:10]
+        )
+        context["recent_transfers"] = (
+            TransferRecord.objects.filter(tenant=tenant, is_effective=True)
+            .select_related("animal__species", "from_group", "to_group")
+            .order_by("-event_date")[:5]
+        )
+
+    # --- Notifications for all ---
+    from apps.notifications.models import Notification
+
+    context["unread_notifications"] = (
+        Notification.objects.filter(user=request.user, is_read=False, tenant=tenant)
+        .order_by("-created_at")[:5]
+    )
+
+    return render(request, "dashboard.html", context)

@@ -1,0 +1,57 @@
+"""Взвешивания (web)."""
+
+import structlog
+from django.contrib import messages
+from django.shortcuts import redirect, render
+from django.utils import timezone
+
+from apps.accounts.decorators import permission_required
+from apps.events.models import WeighingRecord
+
+from ..models import Animal
+from ..services import after_event_created
+
+logger = structlog.get_logger(__name__)
+
+
+# ---------------------------------------------------------------------------
+# Weighings (web)
+# ---------------------------------------------------------------------------
+
+@permission_required("weighing:read")
+def weighing_list(request):
+    tenant = request.user.tenant
+    weighings = (
+        WeighingRecord.objects.filter(tenant=tenant, is_effective=True)
+        .select_related("animal__species", "recorded_by")
+        .order_by("-event_date")[:100]
+    ) if tenant else []
+
+    return render(request, "events/weighing_list.html", {"weighings": weighings})
+
+
+@permission_required("weighing:write")
+def weighing_create(request):
+    tenant = request.user.tenant
+
+    if request.method == "POST":
+        from apps.events.forms import WeighingForm
+        form = WeighingForm(request.POST, tenant=tenant)
+        if form.is_valid():
+            w = form.save(commit=False)
+            w.tenant = tenant
+            w.recorded_by = request.user
+            w.save()
+            after_event_created(w, request)
+            messages.success(request, f"Взвешивание записано: {w.animal} — {w.weight} кг")
+            return redirect("weighing_list")
+    else:
+        from apps.events.forms import WeighingForm
+        form = WeighingForm(tenant=tenant)
+
+    return render(request, "events/weighing_form.html", {
+        "form": form,
+        "animals": Animal.objects.filter(tenant=tenant, status=Animal.Status.ACTIVE).select_related("species") if tenant else [],
+        "selected_animal": request.GET.get("animal", ""),
+        "today": timezone.localdate().isoformat(),
+    })
