@@ -1,3 +1,5 @@
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -24,6 +26,7 @@ class LicenseDetailView(generics.RetrieveAPIView):
         return get_object_or_404(License, tenant=self.request.user.tenant)
 
 
+@extend_schema(responses=OpenApiTypes.OBJECT, summary="Включённые функции лицензии хозяйства")
 class EnabledFeaturesView(APIView):
     """GET /api/license/features/ — список активных модулей."""
 

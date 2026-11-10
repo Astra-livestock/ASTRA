@@ -1,0 +1,6532 @@
+openapi: 3.0.3
+info:
+  title: АСТРА API
+  version: '1.0'
+  description: 'REST API учёта животных. Аутентификация: JWT (POST /api/auth/login/
+    → Authorization: Bearer <access>). Ошибки: {"detail": "..."} или {"поле": ["..."]};
+    коды 400, 401, 403, 404, 405, 409, 429, 503 (режим обслуживания хозяйства). Подробно:
+    README → «REST API».'
+paths:
+  /api/analytics/events/:
+    get:
+      operationId: analytics_events_retrieve
+      description: 'Статистика событий: количество по типам и месяцам.'
+      summary: Число действующих событий за период (?months=6)
+      tags:
+      - analytics
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/analytics/groups/:
+    get:
+      operationId: analytics_groups_retrieve
+      description: Заполненность групп содержания.
+      summary: Заполненность групп содержания
+      tags:
+      - analytics
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/analytics/herd/:
+    get:
+      operationId: analytics_herd_retrieve
+      description: Распределение стада по видам и статусам — для Chart.js pie/bar.
+      summary: Состав стада по видам и статусам
+      tags:
+      - analytics
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/analytics/weights/:
+    get:
+      operationId: analytics_weights_retrieve
+      description: 'Аналитика привесов: средний вес по месяцам, по видам.'
+      summary: Средний вес по месяцам и видам (?months=12)
+      tags:
+      - analytics
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/animals/:
+    get:
+      operationId: animals_list
+      description: CRUD /api/animals/.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - animals
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAnimalListList'
+          description: ''
+    post:
+      operationId: animals_create
+      description: CRUD /api/animals/.
+      tags:
+      - animals
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnimalCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AnimalCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AnimalCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimalCreate'
+          description: ''
+  /api/animals/{id}/:
+    get:
+      operationId: animals_retrieve
+      description: CRUD /api/animals/.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Животное.
+        required: true
+      tags:
+      - animals
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimalDetail'
+          description: ''
+    put:
+      operationId: animals_update
+      description: CRUD /api/animals/.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Животное.
+        required: true
+      tags:
+      - animals
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnimalDetailRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AnimalDetailRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AnimalDetailRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimalDetail'
+          description: ''
+    patch:
+      operationId: animals_partial_update
+      description: CRUD /api/animals/.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Животное.
+        required: true
+      tags:
+      - animals
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAnimalDetailRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAnimalDetailRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAnimalDetailRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimalDetail'
+          description: ''
+    delete:
+      operationId: animals_destroy
+      description: CRUD /api/animals/.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Животное.
+        required: true
+      tags:
+      - animals
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/animals/{id}/attachments/:
+    get:
+      operationId: animals_attachments_retrieve
+      description: GET /api/animals/{id}/attachments/.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Животное.
+        required: true
+      tags:
+      - animals
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimalDetail'
+          description: ''
+  /api/animals/{id}/history/:
+    get:
+      operationId: animals_history_retrieve
+      description: GET /api/animals/{id}/history/ — история перемещений.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Животное.
+        required: true
+      tags:
+      - animals
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimalDetail'
+          description: ''
+  /api/animals/by-identifier/:
+    get:
+      operationId: animals_by_identifier_retrieve
+      description: |-
+        GET /api/animals/by-identifier/?value=XXX[&type=qr_code]
+
+        Поиск животного по идентификатору (QR, RFID, ушная бирка, УИН).
+        Основа мобильного сценария: камера → сканер → карточка.
+
+        Параметры:
+            value (обязательный) — точное значение
+            type (опциональный) — фильтр по типу идентификатора
+                                  (ear_tag/rfid/qr_code/uin/...)
+            include_inactive (опциональный) — учитывать снятые идентификаторы
+
+        Возвращает: AnimalDetailSerializer + identifier_meta
+      tags:
+      - animals
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimalDetail'
+          description: ''
+  /api/attachments/:
+    get:
+      operationId: attachments_list
+      description: CRUD /api/attachments/.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - attachments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAttachmentList'
+          description: ''
+    post:
+      operationId: attachments_create
+      description: CRUD /api/attachments/.
+      tags:
+      - attachments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttachmentRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AttachmentRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AttachmentRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attachment'
+          description: ''
+  /api/attachments/{id}/:
+    get:
+      operationId: attachments_retrieve
+      description: CRUD /api/attachments/.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Вложение.
+        required: true
+      tags:
+      - attachments
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attachment'
+          description: ''
+    put:
+      operationId: attachments_update
+      description: CRUD /api/attachments/.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Вложение.
+        required: true
+      tags:
+      - attachments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttachmentRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AttachmentRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AttachmentRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attachment'
+          description: ''
+    patch:
+      operationId: attachments_partial_update
+      description: CRUD /api/attachments/.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Вложение.
+        required: true
+      tags:
+      - attachments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAttachmentRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAttachmentRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAttachmentRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attachment'
+          description: ''
+    delete:
+      operationId: attachments_destroy
+      description: CRUD /api/attachments/.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Вложение.
+        required: true
+      tags:
+      - attachments
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/audit-log/:
+    get:
+      operationId: audit_log_list
+      description: GET /api/audit-log/ — только admin (§5.2).
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - audit-log
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUserActionLogList'
+          description: ''
+  /api/audit-log/{id}/:
+    get:
+      operationId: audit_log_retrieve
+      description: GET /api/audit-log/ — только admin (§5.2).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Лог действий.
+        required: true
+      tags:
+      - audit-log
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserActionLog'
+          description: ''
+  /api/auth/login/:
+    post:
+      operationId: auth_login_create
+      description: POST /api/auth/login/ — получить JWT-токены.
+      summary: 'Вход: пара JWT (access 8 ч, refresh 7 дн.)'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/auth/logout/:
+    post:
+      operationId: auth_logout_create
+      description: |-
+        POST /api/auth/logout/ — выход: отзываются refresh-токен и текущий
+        access-токен (иначе украденный access работал бы до истечения — M-7).
+      summary: 'Выход: отзыв refresh и текущего access-токена'
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LogoutRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LogoutRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '205':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/auth/me/:
+    get:
+      operationId: auth_me_retrieve
+      description: GET /api/auth/me/ — текущий пользователь.
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/auth/refresh/:
+    post:
+      operationId: auth_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefreshRequest'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+  /api/breeds/:
+    get:
+      operationId: breeds_list
+      description: 'CRUD /api/breeds/ — RBAC: read для всех, write для admin/zootech.'
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - breeds
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBreedList'
+          description: ''
+    post:
+      operationId: breeds_create
+      description: 'CRUD /api/breeds/ — RBAC: read для всех, write для admin/zootech.'
+      tags:
+      - breeds
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BreedRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BreedRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BreedRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Breed'
+          description: ''
+  /api/breeds/{id}/:
+    get:
+      operationId: breeds_retrieve
+      description: 'CRUD /api/breeds/ — RBAC: read для всех, write для admin/zootech.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Порода.
+        required: true
+      tags:
+      - breeds
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Breed'
+          description: ''
+    put:
+      operationId: breeds_update
+      description: 'CRUD /api/breeds/ — RBAC: read для всех, write для admin/zootech.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Порода.
+        required: true
+      tags:
+      - breeds
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BreedRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BreedRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BreedRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Breed'
+          description: ''
+    patch:
+      operationId: breeds_partial_update
+      description: 'CRUD /api/breeds/ — RBAC: read для всех, write для admin/zootech.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Порода.
+        required: true
+      tags:
+      - breeds
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBreedRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedBreedRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedBreedRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Breed'
+          description: ''
+    delete:
+      operationId: breeds_destroy
+      description: 'CRUD /api/breeds/ — RBAC: read для всех, write для admin/zootech.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Порода.
+        required: true
+      tags:
+      - breeds
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/cullings/:
+    get:
+      operationId: cullings_list
+      description: Общая логика для всех event-viewsets.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - cullings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCullingDecisionList'
+          description: ''
+    post:
+      operationId: cullings_create
+      description: Общая логика для всех event-viewsets.
+      tags:
+      - cullings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CullingDecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CullingDecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CullingDecisionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CullingDecision'
+          description: ''
+  /api/cullings/{id}/:
+    get:
+      operationId: cullings_retrieve
+      description: Общая логика для всех event-viewsets.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Выбраковка.
+        required: true
+      tags:
+      - cullings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CullingDecision'
+          description: ''
+  /api/cullings/{id}/cancel/:
+    post:
+      operationId: cullings_cancel_create
+      description: Отменить событие. Достаточно reason_code (и, по желанию, correction_note).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Выбраковка.
+        required: true
+      tags:
+      - cullings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CullingDecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CullingDecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CullingDecisionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CullingDecision'
+          description: ''
+  /api/cullings/{id}/correct/:
+    post:
+      operationId: cullings_correct_create
+      description: Создать корректирующее событие (исправление ошибки в исходном).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Выбраковка.
+        required: true
+      tags:
+      - cullings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CullingDecisionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CullingDecisionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CullingDecisionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CullingDecision'
+          description: ''
+  /api/groups/:
+    get:
+      operationId: groups_list
+      description: CRUD /api/groups/.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - groups
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedHousingGroupList'
+          description: ''
+    post:
+      operationId: groups_create
+      description: CRUD /api/groups/.
+      tags:
+      - groups
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HousingGroupRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/HousingGroupRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/HousingGroupRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HousingGroup'
+          description: ''
+  /api/groups/{id}/:
+    get:
+      operationId: groups_retrieve
+      description: CRUD /api/groups/.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Группа содержания.
+        required: true
+      tags:
+      - groups
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HousingGroup'
+          description: ''
+    put:
+      operationId: groups_update
+      description: CRUD /api/groups/.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Группа содержания.
+        required: true
+      tags:
+      - groups
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HousingGroupRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/HousingGroupRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/HousingGroupRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HousingGroup'
+          description: ''
+    patch:
+      operationId: groups_partial_update
+      description: CRUD /api/groups/.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Группа содержания.
+        required: true
+      tags:
+      - groups
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedHousingGroupRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedHousingGroupRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedHousingGroupRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HousingGroup'
+          description: ''
+    delete:
+      operationId: groups_destroy
+      description: CRUD /api/groups/.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Группа содержания.
+        required: true
+      tags:
+      - groups
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/health/:
+    get:
+      operationId: health_retrieve
+      description: |-
+        Проверка состояния сервисов (§10.1): база, кэш, Celery (+ S3 при MINIO_ENABLED).
+        GET /api/health/ — проверяет все активные сервисы.
+        Публичный endpoint для мониторинга и load balancer.
+      summary: Состояние сервисов (без входа)
+      tags:
+      - health
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/identifiers/:
+    get:
+      operationId: identifiers_list
+      description: CRUD /api/identifiers/ — средства маркирования.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - identifiers
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAnimalIdentifierList'
+          description: ''
+    post:
+      operationId: identifiers_create
+      description: CRUD /api/identifiers/ — средства маркирования.
+      tags:
+      - identifiers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnimalIdentifierRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AnimalIdentifierRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AnimalIdentifierRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimalIdentifier'
+          description: ''
+  /api/identifiers/{id}/:
+    get:
+      operationId: identifiers_retrieve
+      description: CRUD /api/identifiers/ — средства маркирования.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Идентификатор животного.
+        required: true
+      tags:
+      - identifiers
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimalIdentifier'
+          description: ''
+    put:
+      operationId: identifiers_update
+      description: CRUD /api/identifiers/ — средства маркирования.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Идентификатор животного.
+        required: true
+      tags:
+      - identifiers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnimalIdentifierRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AnimalIdentifierRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AnimalIdentifierRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimalIdentifier'
+          description: ''
+    patch:
+      operationId: identifiers_partial_update
+      description: CRUD /api/identifiers/ — средства маркирования.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Идентификатор животного.
+        required: true
+      tags:
+      - identifiers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAnimalIdentifierRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAnimalIdentifierRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAnimalIdentifierRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimalIdentifier'
+          description: ''
+    delete:
+      operationId: identifiers_destroy
+      description: CRUD /api/identifiers/ — средства маркирования.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Идентификатор животного.
+        required: true
+      tags:
+      - identifiers
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/license/:
+    get:
+      operationId: license_retrieve
+      description: GET /api/license/ — только admin (§5.2).
+      tags:
+      - license
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/License'
+          description: ''
+  /api/license/features/:
+    get:
+      operationId: license_features_retrieve
+      description: GET /api/license/features/ — список активных модулей.
+      summary: Включённые функции лицензии хозяйства
+      tags:
+      - license
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/livez/:
+    get:
+      operationId: livez_retrieve
+      description: |-
+        Лёгкий liveness probe для docker-healthcheck.
+        Не требует аутентификации, не дёргает сервисы.
+      summary: Живость процесса (healthcheck контейнера)
+      tags:
+      - livez
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/locations/:
+    get:
+      operationId: locations_list
+      description: CRUD /api/locations/.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - locations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLocationList'
+          description: ''
+    post:
+      operationId: locations_create
+      description: CRUD /api/locations/.
+      tags:
+      - locations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LocationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LocationRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Location'
+          description: ''
+  /api/locations/{id}/:
+    get:
+      operationId: locations_retrieve
+      description: CRUD /api/locations/.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Локация.
+        required: true
+      tags:
+      - locations
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Location'
+          description: ''
+    put:
+      operationId: locations_update
+      description: CRUD /api/locations/.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Локация.
+        required: true
+      tags:
+      - locations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LocationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LocationRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Location'
+          description: ''
+    patch:
+      operationId: locations_partial_update
+      description: CRUD /api/locations/.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Локация.
+        required: true
+      tags:
+      - locations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLocationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedLocationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedLocationRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Location'
+          description: ''
+    delete:
+      operationId: locations_destroy
+      description: CRUD /api/locations/.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Локация.
+        required: true
+      tags:
+      - locations
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/notification-rules/:
+    get:
+      operationId: notification_rules_list
+      description: Правила уведомлений — только admin (notification_rule:write).
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - notification-rules
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNotificationRuleList'
+          description: ''
+    post:
+      operationId: notification_rules_create
+      description: Правила уведомлений — только admin (notification_rule:write).
+      tags:
+      - notification-rules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationRuleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NotificationRuleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NotificationRuleRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationRule'
+          description: ''
+  /api/notification-rules/{id}/:
+    get:
+      operationId: notification_rules_retrieve
+      description: Правила уведомлений — только admin (notification_rule:write).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Правило уведомлений.
+        required: true
+      tags:
+      - notification-rules
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationRule'
+          description: ''
+    put:
+      operationId: notification_rules_update
+      description: Правила уведомлений — только admin (notification_rule:write).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Правило уведомлений.
+        required: true
+      tags:
+      - notification-rules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationRuleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NotificationRuleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NotificationRuleRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationRule'
+          description: ''
+    patch:
+      operationId: notification_rules_partial_update
+      description: Правила уведомлений — только admin (notification_rule:write).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Правило уведомлений.
+        required: true
+      tags:
+      - notification-rules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedNotificationRuleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedNotificationRuleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedNotificationRuleRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationRule'
+          description: ''
+    delete:
+      operationId: notification_rules_destroy
+      description: Правила уведомлений — только admin (notification_rule:write).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Правило уведомлений.
+        required: true
+      tags:
+      - notification-rules
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/notifications/:
+    get:
+      operationId: notifications_list
+      description: |-
+        Уведомления текущего пользователя.
+        PATCH — пометить как прочитанное (требует notification:write).
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNotificationList'
+          description: ''
+  /api/notifications/{id}/:
+    get:
+      operationId: notifications_retrieve
+      description: |-
+        Уведомления текущего пользователя.
+        PATCH — пометить как прочитанное (требует notification:write).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Уведомление.
+        required: true
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: ''
+    put:
+      operationId: notifications_update
+      description: |-
+        Уведомления текущего пользователя.
+        PATCH — пометить как прочитанное (требует notification:write).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Уведомление.
+        required: true
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NotificationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NotificationRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: ''
+    patch:
+      operationId: notifications_partial_update
+      description: 'PATCH: разрешаем менять только is_read (whitelist).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Уведомление.
+        required: true
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedNotificationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedNotificationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedNotificationRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: ''
+  /api/notifications/mark_all_read/:
+    post:
+      operationId: notifications_mark_all_read_create
+      description: Пометить все уведомления как прочитанные.
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NotificationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NotificationRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: ''
+  /api/notifications/unread_count/:
+    get:
+      operationId: notifications_unread_count_retrieve
+      description: Количество непрочитанных уведомлений.
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: ''
+  /api/outbox/:
+    get:
+      operationId: outbox_list
+      description: |-
+        Просмотр Outbox-событий.
+        RBAC: admin, support (TABLE 14, строка OutboxEvent / SyncLog).
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - outbox
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedOutboxEventList'
+          description: ''
+  /api/outbox/{id}/:
+    get:
+      operationId: outbox_retrieve
+      description: |-
+        Просмотр Outbox-событий.
+        RBAC: admin, support (TABLE 14, строка OutboxEvent / SyncLog).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Outbox-событие.
+        required: true
+      tags:
+      - outbox
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OutboxEvent'
+          description: ''
+  /api/species/:
+    get:
+      operationId: species_list
+      description: GET /api/species/ — справочник видов.
+      tags:
+      - species
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Species'
+          description: ''
+  /api/species/{id}/:
+    get:
+      operationId: species_retrieve
+      description: GET /api/species/ — справочник видов.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Вид.
+        required: true
+      tags:
+      - species
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Species'
+          description: ''
+  /api/sync-conflicts/:
+    get:
+      operationId: sync_conflicts_list
+      description: |-
+        Конфликты синхронизации — admin может разрешать.
+        Support: только просмотр.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - sync-conflicts
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSyncConflictLogList'
+          description: ''
+    post:
+      operationId: sync_conflicts_create
+      description: |-
+        Конфликты синхронизации — admin может разрешать.
+        Support: только просмотр.
+      tags:
+      - sync-conflicts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncConflictLogRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SyncConflictLogRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SyncConflictLogRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncConflictLog'
+          description: ''
+  /api/sync-conflicts/{id}/:
+    get:
+      operationId: sync_conflicts_retrieve
+      description: |-
+        Конфликты синхронизации — admin может разрешать.
+        Support: только просмотр.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Конфликт синхронизации.
+        required: true
+      tags:
+      - sync-conflicts
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncConflictLog'
+          description: ''
+    put:
+      operationId: sync_conflicts_update
+      description: |-
+        Конфликты синхронизации — admin может разрешать.
+        Support: только просмотр.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Конфликт синхронизации.
+        required: true
+      tags:
+      - sync-conflicts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SyncConflictLogRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SyncConflictLogRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SyncConflictLogRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncConflictLog'
+          description: ''
+    patch:
+      operationId: sync_conflicts_partial_update
+      description: |-
+        Конфликты синхронизации — admin может разрешать.
+        Support: только просмотр.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Конфликт синхронизации.
+        required: true
+      tags:
+      - sync-conflicts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSyncConflictLogRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSyncConflictLogRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSyncConflictLogRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncConflictLog'
+          description: ''
+    delete:
+      operationId: sync_conflicts_destroy
+      description: |-
+        Конфликты синхронизации — admin может разрешать.
+        Support: только просмотр.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Конфликт синхронизации.
+        required: true
+      tags:
+      - sync-conflicts
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/sync-logs/:
+    get:
+      operationId: sync_logs_list
+      description: Логи синхронизации — readonly для admin/support.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - sync-logs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSyncLogList'
+          description: ''
+  /api/sync-logs/{id}/:
+    get:
+      operationId: sync_logs_retrieve
+      description: Логи синхронизации — readonly для admin/support.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Лог синхронизации.
+        required: true
+      tags:
+      - sync-logs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncLog'
+          description: ''
+  /api/tenant/:
+    get:
+      operationId: tenant_retrieve
+      description: GET/PATCH /api/tenant/ — настройки хозяйства (только admin).
+      tags:
+      - tenant
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+          description: ''
+    put:
+      operationId: tenant_update
+      description: GET/PATCH /api/tenant/ — настройки хозяйства (только admin).
+      tags:
+      - tenant
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TenantRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TenantRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TenantRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+          description: ''
+    patch:
+      operationId: tenant_partial_update
+      description: GET/PATCH /api/tenant/ — настройки хозяйства (только admin).
+      tags:
+      - tenant
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTenantRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTenantRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTenantRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+          description: ''
+  /api/transfers/:
+    get:
+      operationId: transfers_list
+      description: Общая логика для всех event-viewsets.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - transfers
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTransferRecordList'
+          description: ''
+    post:
+      operationId: transfers_create
+      description: Общая логика для всех event-viewsets.
+      tags:
+      - transfers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRecordRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TransferRecordRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TransferRecordRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferRecord'
+          description: ''
+  /api/transfers/{id}/:
+    get:
+      operationId: transfers_retrieve
+      description: Общая логика для всех event-viewsets.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Перемещение.
+        required: true
+      tags:
+      - transfers
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferRecord'
+          description: ''
+  /api/transfers/{id}/cancel/:
+    post:
+      operationId: transfers_cancel_create
+      description: Отменить событие. Достаточно reason_code (и, по желанию, correction_note).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Перемещение.
+        required: true
+      tags:
+      - transfers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRecordRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TransferRecordRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TransferRecordRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferRecord'
+          description: ''
+  /api/transfers/{id}/correct/:
+    post:
+      operationId: transfers_correct_create
+      description: Создать корректирующее событие (исправление ошибки в исходном).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Перемещение.
+        required: true
+      tags:
+      - transfers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRecordRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TransferRecordRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TransferRecordRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransferRecord'
+          description: ''
+  /api/users/:
+    get:
+      operationId: users_list
+      description: CRUD пользователей — только admin (§5.2).
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedUserList'
+          description: ''
+    post:
+      operationId: users_create
+      description: CRUD пользователей — только admin (§5.2).
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UserCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UserCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserCreate'
+          description: ''
+  /api/users/{id}/:
+    get:
+      operationId: users_retrieve
+      description: CRUD пользователей — только admin (§5.2).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Пользователь.
+        required: true
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+    put:
+      operationId: users_update
+      description: CRUD пользователей — только admin (§5.2).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Пользователь.
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UserRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UserRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+    patch:
+      operationId: users_partial_update
+      description: CRUD пользователей — только admin (§5.2).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Пользователь.
+        required: true
+      tags:
+      - users
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUserRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUserRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUserRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+    delete:
+      operationId: users_destroy
+      description: CRUD пользователей — только admin (§5.2).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Пользователь.
+        required: true
+      tags:
+      - users
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/vet-actions/:
+    get:
+      operationId: vet_actions_list
+      description: |-
+        Immutable ViewSet для ветеринарных действий.
+        RBAC: создание/коррекция — admin, vet (TABLE 14).
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - vet-actions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVeterinaryActionList'
+          description: ''
+    post:
+      operationId: vet_actions_create
+      description: |-
+        Immutable ViewSet для ветеринарных действий.
+        RBAC: создание/коррекция — admin, vet (TABLE 14).
+      tags:
+      - vet-actions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VeterinaryActionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VeterinaryActionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VeterinaryActionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VeterinaryAction'
+          description: ''
+  /api/vet-actions/{id}/:
+    get:
+      operationId: vet_actions_retrieve
+      description: |-
+        Immutable ViewSet для ветеринарных действий.
+        RBAC: создание/коррекция — admin, vet (TABLE 14).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Ветеринарное действие.
+        required: true
+      tags:
+      - vet-actions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VeterinaryAction'
+          description: ''
+  /api/vet-actions/{id}/cancel/:
+    post:
+      operationId: vet_actions_cancel_create
+      description: Отменить событие. Достаточно reason_code (и, по желанию, correction_note).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Ветеринарное действие.
+        required: true
+      tags:
+      - vet-actions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VeterinaryActionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VeterinaryActionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VeterinaryActionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VeterinaryAction'
+          description: ''
+  /api/vet-actions/{id}/correct/:
+    post:
+      operationId: vet_actions_correct_create
+      description: Создать корректирующее событие (исправление ошибки в исходном).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Ветеринарное действие.
+        required: true
+      tags:
+      - vet-actions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VeterinaryActionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VeterinaryActionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VeterinaryActionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VeterinaryAction'
+          description: ''
+  /api/vet-drugs/:
+    get:
+      operationId: vet_drugs_list
+      description: |-
+        Справочник ветпрепаратов.
+        RBAC: admin, vet (TABLE 14).
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - vet-drugs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVetDrugList'
+          description: ''
+    post:
+      operationId: vet_drugs_create
+      description: |-
+        Справочник ветпрепаратов.
+        RBAC: admin, vet (TABLE 14).
+      tags:
+      - vet-drugs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VetDrugRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VetDrugRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VetDrugRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VetDrug'
+          description: ''
+  /api/vet-drugs/{id}/:
+    get:
+      operationId: vet_drugs_retrieve
+      description: |-
+        Справочник ветпрепаратов.
+        RBAC: admin, vet (TABLE 14).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Ветпрепарат.
+        required: true
+      tags:
+      - vet-drugs
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VetDrug'
+          description: ''
+    put:
+      operationId: vet_drugs_update
+      description: |-
+        Справочник ветпрепаратов.
+        RBAC: admin, vet (TABLE 14).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Ветпрепарат.
+        required: true
+      tags:
+      - vet-drugs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VetDrugRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VetDrugRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VetDrugRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VetDrug'
+          description: ''
+    patch:
+      operationId: vet_drugs_partial_update
+      description: |-
+        Справочник ветпрепаратов.
+        RBAC: admin, vet (TABLE 14).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Ветпрепарат.
+        required: true
+      tags:
+      - vet-drugs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedVetDrugRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedVetDrugRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedVetDrugRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VetDrug'
+          description: ''
+    delete:
+      operationId: vet_drugs_destroy
+      description: |-
+        Справочник ветпрепаратов.
+        RBAC: admin, vet (TABLE 14).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Ветпрепарат.
+        required: true
+      tags:
+      - vet-drugs
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/vet-schedules/:
+    get:
+      operationId: vet_schedules_list
+      description: Плановые ветеринарные мероприятия.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - vet-schedules
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedVetScheduleList'
+          description: ''
+    post:
+      operationId: vet_schedules_create
+      description: Плановые ветеринарные мероприятия.
+      tags:
+      - vet-schedules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VetScheduleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VetScheduleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VetScheduleRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VetSchedule'
+          description: ''
+  /api/vet-schedules/{id}/:
+    get:
+      operationId: vet_schedules_retrieve
+      description: Плановые ветеринарные мероприятия.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Ветеринарный план.
+        required: true
+      tags:
+      - vet-schedules
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VetSchedule'
+          description: ''
+    put:
+      operationId: vet_schedules_update
+      description: Плановые ветеринарные мероприятия.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Ветеринарный план.
+        required: true
+      tags:
+      - vet-schedules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VetScheduleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VetScheduleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VetScheduleRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VetSchedule'
+          description: ''
+    patch:
+      operationId: vet_schedules_partial_update
+      description: Плановые ветеринарные мероприятия.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Ветеринарный план.
+        required: true
+      tags:
+      - vet-schedules
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedVetScheduleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedVetScheduleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedVetScheduleRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VetSchedule'
+          description: ''
+    delete:
+      operationId: vet_schedules_destroy
+      description: Плановые ветеринарные мероприятия.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Ветеринарный план.
+        required: true
+      tags:
+      - vet-schedules
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/weighings/:
+    get:
+      operationId: weighings_list
+      description: Общая логика для всех event-viewsets.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - weighings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedWeighingRecordList'
+          description: ''
+    post:
+      operationId: weighings_create
+      description: Общая логика для всех event-viewsets.
+      tags:
+      - weighings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WeighingRecordRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WeighingRecordRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WeighingRecordRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeighingRecord'
+          description: ''
+  /api/weighings/{id}/:
+    get:
+      operationId: weighings_retrieve
+      description: Общая логика для всех event-viewsets.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Взвешивание.
+        required: true
+      tags:
+      - weighings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeighingRecord'
+          description: ''
+  /api/weighings/{id}/cancel/:
+    post:
+      operationId: weighings_cancel_create
+      description: Отменить событие. Достаточно reason_code (и, по желанию, correction_note).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Взвешивание.
+        required: true
+      tags:
+      - weighings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WeighingRecordRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WeighingRecordRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WeighingRecordRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeighingRecord'
+          description: ''
+  /api/weighings/{id}/correct/:
+    post:
+      operationId: weighings_correct_create
+      description: Создать корректирующее событие (исправление ошибки в исходном).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Взвешивание.
+        required: true
+      tags:
+      - weighings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WeighingRecordRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WeighingRecordRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WeighingRecordRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeighingRecord'
+          description: ''
+components:
+  schemas:
+    ActionTypeEnum:
+      enum:
+      - vaccination
+      - treatment
+      - inspection
+      - deworming
+      - surgery
+      - diagnostic
+      - preventive
+      type: string
+      description: |-
+        * `vaccination` - Вакцинация
+        * `treatment` - Лечение
+        * `inspection` - Осмотр
+        * `deworming` - Дегельминтизация
+        * `surgery` - Хирургия
+        * `diagnostic` - Диагностика
+        * `preventive` - Профилактика
+    AnimalCreate:
+      type: object
+      description: |-
+        Общие проверки записи животного для API (аналог AnimalForm в web):
+        уникальность в пределах хозяйства и правила состояния.
+
+        ``status=culled`` оформляется только событием выбраковки (CullingDecision),
+        иначе EffectiveStateService откатит его при первом же пересчёте.
+      properties:
+        inventory_number:
+          type: string
+          title: Инвентарный номер
+          maxLength: 50
+        name:
+          type: string
+          title: Кличка
+          maxLength: 200
+        species:
+          type: string
+          format: uuid
+          title: Вид
+        breed:
+          type: string
+          format: uuid
+          title: Порода
+        sex:
+          allOf:
+          - $ref: '#/components/schemas/SexEnum'
+          title: Пол
+        date_of_birth:
+          type: string
+          format: date
+          title: Дата рождения
+        mother:
+          type: string
+          format: uuid
+          nullable: true
+          title: Мать
+        father:
+          type: string
+          format: uuid
+          nullable: true
+          title: Отец
+        current_group:
+          type: string
+          format: uuid
+          nullable: true
+          title: Текущая группа
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AnimalStatusEnum'
+          title: Статус
+        rfid_tag:
+          type: string
+          title: RFID метка
+          maxLength: 100
+        photo:
+          type: string
+          format: uri
+          nullable: true
+          title: Фото
+        custom_fields:
+          title: Пользовательские поля
+          description: Метки хозяйства. Только для отображения.
+        species_data:
+          title: Видовые атрибуты
+          description: Лёгкие видовые данные для карточки.
+      required:
+      - breed
+      - date_of_birth
+      - inventory_number
+      - sex
+      - species
+    AnimalCreateRequest:
+      type: object
+      description: |-
+        Общие проверки записи животного для API (аналог AnimalForm в web):
+        уникальность в пределах хозяйства и правила состояния.
+
+        ``status=culled`` оформляется только событием выбраковки (CullingDecision),
+        иначе EffectiveStateService откатит его при первом же пересчёте.
+      properties:
+        inventory_number:
+          type: string
+          minLength: 1
+          title: Инвентарный номер
+          maxLength: 50
+        name:
+          type: string
+          title: Кличка
+          maxLength: 200
+        species:
+          type: string
+          format: uuid
+          title: Вид
+        breed:
+          type: string
+          format: uuid
+          title: Порода
+        sex:
+          allOf:
+          - $ref: '#/components/schemas/SexEnum'
+          title: Пол
+        date_of_birth:
+          type: string
+          format: date
+          title: Дата рождения
+        mother:
+          type: string
+          format: uuid
+          nullable: true
+          title: Мать
+        father:
+          type: string
+          format: uuid
+          nullable: true
+          title: Отец
+        current_group:
+          type: string
+          format: uuid
+          nullable: true
+          title: Текущая группа
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AnimalStatusEnum'
+          title: Статус
+        rfid_tag:
+          type: string
+          title: RFID метка
+          maxLength: 100
+        photo:
+          type: string
+          format: binary
+          title: Фото
+        custom_fields:
+          title: Пользовательские поля
+          description: Метки хозяйства. Только для отображения.
+        species_data:
+          title: Видовые атрибуты
+          description: Лёгкие видовые данные для карточки.
+      required:
+      - breed
+      - date_of_birth
+      - inventory_number
+      - sex
+      - species
+    AnimalDetail:
+      type: object
+      description: |-
+        Общие проверки записи животного для API (аналог AnimalForm в web):
+        уникальность в пределах хозяйства и правила состояния.
+
+        ``status=culled`` оформляется только событием выбраковки (CullingDecision),
+        иначе EffectiveStateService откатит его при первом же пересчёте.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        inventory_number:
+          type: string
+          title: Инвентарный номер
+          maxLength: 50
+        name:
+          type: string
+          title: Кличка
+          maxLength: 200
+        species:
+          type: string
+          format: uuid
+          title: Вид
+        species_name:
+          type: string
+          readOnly: true
+        breed:
+          type: string
+          format: uuid
+          title: Порода
+        breed_name:
+          type: string
+          readOnly: true
+        sex:
+          allOf:
+          - $ref: '#/components/schemas/SexEnum'
+          title: Пол
+        date_of_birth:
+          type: string
+          format: date
+          title: Дата рождения
+        mother:
+          type: string
+          format: uuid
+          nullable: true
+          title: Мать
+        mother_display:
+          type: string
+          readOnly: true
+        father:
+          type: string
+          format: uuid
+          nullable: true
+          title: Отец
+        father_display:
+          type: string
+          readOnly: true
+        current_group:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Текущая группа
+        group_name:
+          type: string
+          readOnly: true
+          default: ''
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AnimalStatusEnum'
+          title: Статус
+        rfid_tag:
+          type: string
+          default: ''
+          title: RFID метка
+          maxLength: 100
+        last_weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+          title: Последний вес (кг)
+        photo:
+          type: string
+          format: uri
+          nullable: true
+          title: Фото
+        custom_fields:
+          title: Пользовательские поля
+          description: Метки хозяйства. Только для отображения.
+        species_data:
+          title: Видовые атрибуты
+          description: Лёгкие видовые данные для карточки.
+        tenant:
+          type: string
+          format: uuid
+          readOnly: true
+          title: Хозяйство
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - breed
+      - breed_name
+      - created_at
+      - current_group
+      - date_of_birth
+      - father_display
+      - group_name
+      - id
+      - inventory_number
+      - last_weight
+      - mother_display
+      - sex
+      - species
+      - species_name
+      - tenant
+      - updated_at
+    AnimalDetailRequest:
+      type: object
+      description: |-
+        Общие проверки записи животного для API (аналог AnimalForm в web):
+        уникальность в пределах хозяйства и правила состояния.
+
+        ``status=culled`` оформляется только событием выбраковки (CullingDecision),
+        иначе EffectiveStateService откатит его при первом же пересчёте.
+      properties:
+        inventory_number:
+          type: string
+          minLength: 1
+          title: Инвентарный номер
+          maxLength: 50
+        name:
+          type: string
+          title: Кличка
+          maxLength: 200
+        species:
+          type: string
+          format: uuid
+          title: Вид
+        breed:
+          type: string
+          format: uuid
+          title: Порода
+        sex:
+          allOf:
+          - $ref: '#/components/schemas/SexEnum'
+          title: Пол
+        date_of_birth:
+          type: string
+          format: date
+          title: Дата рождения
+        mother:
+          type: string
+          format: uuid
+          nullable: true
+          title: Мать
+        father:
+          type: string
+          format: uuid
+          nullable: true
+          title: Отец
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AnimalStatusEnum'
+          title: Статус
+        rfid_tag:
+          type: string
+          default: ''
+          title: RFID метка
+          maxLength: 100
+        photo:
+          type: string
+          format: binary
+          title: Фото
+        custom_fields:
+          title: Пользовательские поля
+          description: Метки хозяйства. Только для отображения.
+        species_data:
+          title: Видовые атрибуты
+          description: Лёгкие видовые данные для карточки.
+      required:
+      - breed
+      - date_of_birth
+      - inventory_number
+      - sex
+      - species
+    AnimalIdentifier:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        animal:
+          type: string
+          format: uuid
+          title: Животное
+        animal_display:
+          type: string
+          readOnly: true
+        identifier_type:
+          allOf:
+          - $ref: '#/components/schemas/IdentifierTypeEnum'
+          title: Тип идентификатора
+        identifier_type_display:
+          type: string
+          readOnly: true
+        value:
+          type: string
+          title: Значение
+          maxLength: 100
+        is_primary:
+          type: boolean
+          title: Основной
+        is_active:
+          type: boolean
+          title: Активен
+        applied_at:
+          type: string
+          format: date
+          title: Дата установки
+        removed_at:
+          type: string
+          format: date
+          nullable: true
+          title: Дата снятия
+        location_on_body:
+          type: string
+          title: Место на теле
+          maxLength: 50
+        herriot_synced:
+          type: boolean
+          title: Синхронизирован с Хорриот
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - animal
+      - animal_display
+      - applied_at
+      - created_at
+      - id
+      - identifier_type
+      - identifier_type_display
+      - value
+    AnimalIdentifierRequest:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        animal:
+          type: string
+          format: uuid
+          title: Животное
+        identifier_type:
+          allOf:
+          - $ref: '#/components/schemas/IdentifierTypeEnum'
+          title: Тип идентификатора
+        value:
+          type: string
+          minLength: 1
+          title: Значение
+          maxLength: 100
+        is_primary:
+          type: boolean
+          title: Основной
+        is_active:
+          type: boolean
+          title: Активен
+        applied_at:
+          type: string
+          format: date
+          title: Дата установки
+        removed_at:
+          type: string
+          format: date
+          nullable: true
+          title: Дата снятия
+        location_on_body:
+          type: string
+          title: Место на теле
+          maxLength: 50
+        herriot_synced:
+          type: boolean
+          title: Синхронизирован с Хорриот
+      required:
+      - animal
+      - applied_at
+      - identifier_type
+      - value
+    AnimalList:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        inventory_number:
+          type: string
+          title: Инвентарный номер
+          maxLength: 50
+        name:
+          type: string
+          title: Кличка
+          maxLength: 200
+        species:
+          type: string
+          format: uuid
+          title: Вид
+        species_name:
+          type: string
+          readOnly: true
+        breed:
+          type: string
+          format: uuid
+          title: Порода
+        breed_name:
+          type: string
+          readOnly: true
+        sex:
+          allOf:
+          - $ref: '#/components/schemas/SexEnum'
+          title: Пол
+        date_of_birth:
+          type: string
+          format: date
+          title: Дата рождения
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AnimalStatusEnum'
+          title: Статус
+        current_group:
+          type: string
+          format: uuid
+          nullable: true
+          title: Текущая группа
+        group_name:
+          type: string
+          readOnly: true
+          default: ''
+        last_weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          nullable: true
+          title: Последний вес (кг)
+        rfid_tag:
+          type: string
+          title: RFID метка
+          maxLength: 100
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - breed
+      - breed_name
+      - created_at
+      - date_of_birth
+      - group_name
+      - id
+      - inventory_number
+      - sex
+      - species
+      - species_name
+    AnimalStatusEnum:
+      enum:
+      - active
+      - quarantine
+      - sick
+      - culled
+      - deceased
+      - archived
+      type: string
+      description: |-
+        * `active` - Активен
+        * `quarantine` - Карантин
+        * `sick` - Болен
+        * `culled` - Выбракован
+        * `deceased` - Погиб
+        * `archived` - Архив
+    Attachment:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        animal:
+          type: string
+          format: uuid
+          nullable: true
+          title: Животное
+        vet_action:
+          type: string
+          format: uuid
+          nullable: true
+          title: Вет. действие
+        weighing:
+          type: string
+          format: uuid
+          nullable: true
+          title: Взвешивание
+        file:
+          type: string
+          format: uri
+          title: Файл
+          pattern: (?:jpg|jpeg|png|webp|gif|heic|heif|pdf|doc|docx|xls|xlsx|ods|odt|txt|csv)$
+        description:
+          type: string
+          title: Описание
+          maxLength: 255
+        uploaded_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Загрузил
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - file
+      - id
+      - uploaded_by
+    AttachmentRequest:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        animal:
+          type: string
+          format: uuid
+          nullable: true
+          title: Животное
+        vet_action:
+          type: string
+          format: uuid
+          nullable: true
+          title: Вет. действие
+        weighing:
+          type: string
+          format: uuid
+          nullable: true
+          title: Взвешивание
+        file:
+          type: string
+          format: binary
+          title: Файл
+          pattern: (?:jpg|jpeg|png|webp|gif|heic|heif|pdf|doc|docx|xls|xlsx|ods|odt|txt|csv)$
+        description:
+          type: string
+          title: Описание
+          maxLength: 255
+      required:
+      - file
+    BlankEnum:
+      enum:
+      - ''
+    Breed:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 200
+        species:
+          type: string
+          format: uuid
+          title: Вид
+        species_name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
+      - species
+      - species_name
+    BreedRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        species:
+          type: string
+          format: uuid
+          title: Вид
+      required:
+      - name
+      - species
+    ChannelEnum:
+      enum:
+      - email
+      - in_app
+      - both
+      type: string
+      description: |-
+        * `email` - Email
+        * `in_app` - В приложении
+        * `both` - Оба канала
+    CullingDecision:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        animal:
+          type: string
+          format: uuid
+          title: Животное
+        animal_display:
+          type: string
+          readOnly: true
+        event_date:
+          type: string
+          format: date
+          title: Дата события
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/ReasonEnum'
+          title: Причина выбраковки
+        details:
+          type: string
+          title: Подробности
+        comment:
+          type: string
+          title: Комментарий
+        recorded_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Записал
+        is_effective:
+          type: boolean
+          readOnly: true
+          title: Актуальное
+          description: 'Денормализованный флаг: True если событие действующее.'
+        correction_of:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Коррекция к
+        cancels:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Отменяет
+        reason_code:
+          type: string
+          title: Код причины коррекции
+          maxLength: 50
+        correction_note:
+          type: string
+          title: Примечание к коррекции
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - animal
+      - animal_display
+      - cancels
+      - correction_of
+      - created_at
+      - event_date
+      - id
+      - is_effective
+      - reason
+      - recorded_by
+    CullingDecisionRequest:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        animal:
+          type: string
+          format: uuid
+          title: Животное
+        event_date:
+          type: string
+          format: date
+          title: Дата события
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/ReasonEnum'
+          title: Причина выбраковки
+        details:
+          type: string
+          title: Подробности
+        comment:
+          type: string
+          title: Комментарий
+        reason_code:
+          type: string
+          title: Код причины коррекции
+          maxLength: 50
+        correction_note:
+          type: string
+          title: Примечание к коррекции
+      required:
+      - animal
+      - event_date
+      - reason
+    DirectionEnum:
+      enum:
+      - outbound
+      - inbound
+      type: string
+      description: |-
+        * `outbound` - Исходящий
+        * `inbound` - Входящий
+    HousingGroup:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 200
+        location:
+          type: string
+          format: uuid
+          title: Локация
+        location_name:
+          type: string
+          readOnly: true
+        capacity:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Вместимость
+        species:
+          type: string
+          format: uuid
+          title: Вид
+        species_name:
+          type: string
+          readOnly: true
+        tenant:
+          type: string
+          format: uuid
+          readOnly: true
+          title: Хозяйство
+        animal_count:
+          type: integer
+          readOnly: true
+      required:
+      - animal_count
+      - id
+      - location
+      - location_name
+      - name
+      - species
+      - species_name
+      - tenant
+    HousingGroupRequest:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        location:
+          type: string
+          format: uuid
+          title: Локация
+        capacity:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Вместимость
+        species:
+          type: string
+          format: uuid
+          title: Вид
+      required:
+      - location
+      - name
+      - species
+    IdentifierTypeEnum:
+      enum:
+      - ear_tag
+      - rfid
+      - microchip
+      - tattoo
+      - brand
+      - collar
+      - uin
+      - bolus
+      type: string
+      description: |-
+        * `ear_tag` - Ушная бирка
+        * `rfid` - RFID-транспондер
+        * `microchip` - Микрочип
+        * `tattoo` - Татуировка
+        * `brand` - Тавро
+        * `collar` - Ошейник с номером
+        * `uin` - УИН Хорриот
+        * `bolus` - Болюс
+    License:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        tenant:
+          type: string
+          format: uuid
+          title: Хозяйство
+        tier:
+          allOf:
+          - $ref: '#/components/schemas/TierEnum'
+          title: Тариф
+        features:
+          title: Разрешённые модули
+          description: 'Что клиент оплатил: ["core", "species_mrs", "iot"]'
+        is_active:
+          type: boolean
+          title: Активна
+        expires_at:
+          type: string
+          format: date-time
+          title: Дата истечения
+        is_expired:
+          type: boolean
+          readOnly: true
+        is_valid:
+          type: boolean
+          readOnly: true
+        last_checked_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: Последняя проверка
+        min_version:
+          type: string
+          title: Минимальная версия
+          description: 'Семантическая версия: 0.1.0'
+          maxLength: 20
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - expires_at
+      - id
+      - is_expired
+      - is_valid
+      - tenant
+    Location:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 200
+        type:
+          allOf:
+          - $ref: '#/components/schemas/TypeEnum'
+          title: Тип
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+          title: Родительская локация
+        tenant:
+          type: string
+          format: uuid
+          readOnly: true
+          title: Хозяйство
+      required:
+      - id
+      - name
+      - tenant
+    LocationRequest:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        type:
+          allOf:
+          - $ref: '#/components/schemas/TypeEnum'
+          title: Тип
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+          title: Родительская локация
+      required:
+      - name
+    LoginRequestRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+      required:
+      - email
+      - password
+    LoginResponse:
+      type: object
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+      required:
+      - access
+      - refresh
+      - user
+    LogoutRequestRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+          title: Заголовок
+        message:
+          type: string
+          readOnly: true
+          title: Сообщение
+        notification_type:
+          allOf:
+          - $ref: '#/components/schemas/NotificationTypeEnum'
+          readOnly: true
+          title: Тип
+        is_read:
+          type: boolean
+          title: Прочитано
+        object_type:
+          type: string
+          readOnly: true
+          title: Тип объекта
+        object_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: ID объекта
+        email_sent:
+          type: boolean
+          readOnly: true
+          title: Email отправлен
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - email_sent
+      - id
+      - message
+      - notification_type
+      - object_id
+      - object_type
+      - title
+    NotificationRequest:
+      type: object
+      properties:
+        is_read:
+          type: boolean
+          title: Прочитано
+    NotificationRule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        event_type:
+          type: string
+          title: Тип события
+          description: vet_schedule_due, weight_drop, integration_error и т.д.
+          maxLength: 50
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/ChannelEnum'
+          title: Канал
+        is_active:
+          type: boolean
+          title: Активно
+        target_roles:
+          title: Целевые роли
+          description: 'Список ролей: ["admin", "vet"]'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - event_type
+      - id
+    NotificationRuleRequest:
+      type: object
+      properties:
+        event_type:
+          type: string
+          minLength: 1
+          title: Тип события
+          description: vet_schedule_due, weight_drop, integration_error и т.д.
+          maxLength: 50
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/ChannelEnum'
+          title: Канал
+        is_active:
+          type: boolean
+          title: Активно
+        target_roles:
+          title: Целевые роли
+          description: 'Список ролей: ["admin", "vet"]'
+      required:
+      - event_type
+    NotificationTypeEnum:
+      enum:
+      - vet_schedule
+      - vet_overdue
+      - integration_error
+      - weight_alert
+      - system
+      - import_complete
+      type: string
+      description: |-
+        * `vet_schedule` - Ветеринарный план
+        * `vet_overdue` - Просроченная процедура
+        * `integration_error` - Ошибка интеграции
+        * `weight_alert` - Оповещение о весе
+        * `system` - Системное
+        * `import_complete` - Импорт завершён
+    OutboxEvent:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        idempotency_key:
+          type: string
+          format: uuid
+          readOnly: true
+          title: Локальный transactionId
+          description: localTransactionId в SOAP-теле; используется ВетИС для дедупликации
+        event_type:
+          type: string
+          readOnly: true
+          title: Тип события
+          description: vet_action.created, weighing.created, animal.updated и т.д.
+        payload:
+          readOnly: true
+          title: Данные события
+        status:
+          allOf:
+          - $ref: '#/components/schemas/OutboxStatusEnum'
+          readOnly: true
+          title: Статус
+        attempts:
+          type: integer
+          readOnly: true
+          title: Попыток отправки
+        max_attempts:
+          type: integer
+          readOnly: true
+          title: Макс. попыток
+        next_retry_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Следующая попытка
+          description: Exponential backoff
+        sent_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Финально завершено
+        error:
+          type: string
+          readOnly: true
+          title: Последняя ошибка
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - attempts
+      - created_at
+      - error
+      - event_type
+      - id
+      - idempotency_key
+      - max_attempts
+      - next_retry_at
+      - payload
+      - sent_at
+      - status
+    OutboxStatusEnum:
+      enum:
+      - pending
+      - submitted
+      - awaiting_result
+      - sent
+      - failed
+      - rejected
+      - expired
+      - dead_letter
+      - manual
+      - cancelled
+      type: string
+      description: |-
+        * `pending` - Ожидает отправки
+        * `submitted` - Отправлено в ВетИС
+        * `awaiting_result` - Ожидание результата
+        * `sent` - Принято ВетИС
+        * `failed` - Ошибка отправки
+        * `rejected` - Отклонено ВетИС
+        * `expired` - TTL истёк
+        * `dead_letter` - Мёртвая очередь
+        * `manual` - Требует ручной обработки
+        * `cancelled` - Отменено до отправки
+    PaginatedAnimalIdentifierList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnimalIdentifier'
+    PaginatedAnimalListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnimalList'
+    PaginatedAttachmentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Attachment'
+    PaginatedBreedList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Breed'
+    PaginatedCullingDecisionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CullingDecision'
+    PaginatedHousingGroupList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/HousingGroup'
+    PaginatedLocationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Location'
+    PaginatedNotificationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+    PaginatedNotificationRuleList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationRule'
+    PaginatedOutboxEventList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/OutboxEvent'
+    PaginatedSyncConflictLogList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncConflictLog'
+    PaginatedSyncLogList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncLog'
+    PaginatedTransferRecordList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransferRecord'
+    PaginatedUserActionLogList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserActionLog'
+    PaginatedUserList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/User'
+    PaginatedVetDrugList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/VetDrug'
+    PaginatedVetScheduleList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/VetSchedule'
+    PaginatedVeterinaryActionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/VeterinaryAction'
+    PaginatedWeighingRecordList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeighingRecord'
+    PatchedAnimalDetailRequest:
+      type: object
+      description: |-
+        Общие проверки записи животного для API (аналог AnimalForm в web):
+        уникальность в пределах хозяйства и правила состояния.
+
+        ``status=culled`` оформляется только событием выбраковки (CullingDecision),
+        иначе EffectiveStateService откатит его при первом же пересчёте.
+      properties:
+        inventory_number:
+          type: string
+          minLength: 1
+          title: Инвентарный номер
+          maxLength: 50
+        name:
+          type: string
+          title: Кличка
+          maxLength: 200
+        species:
+          type: string
+          format: uuid
+          title: Вид
+        breed:
+          type: string
+          format: uuid
+          title: Порода
+        sex:
+          allOf:
+          - $ref: '#/components/schemas/SexEnum'
+          title: Пол
+        date_of_birth:
+          type: string
+          format: date
+          title: Дата рождения
+        mother:
+          type: string
+          format: uuid
+          nullable: true
+          title: Мать
+        father:
+          type: string
+          format: uuid
+          nullable: true
+          title: Отец
+        status:
+          allOf:
+          - $ref: '#/components/schemas/AnimalStatusEnum'
+          title: Статус
+        rfid_tag:
+          type: string
+          default: ''
+          title: RFID метка
+          maxLength: 100
+        photo:
+          type: string
+          format: binary
+          title: Фото
+        custom_fields:
+          title: Пользовательские поля
+          description: Метки хозяйства. Только для отображения.
+        species_data:
+          title: Видовые атрибуты
+          description: Лёгкие видовые данные для карточки.
+    PatchedAnimalIdentifierRequest:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        animal:
+          type: string
+          format: uuid
+          title: Животное
+        identifier_type:
+          allOf:
+          - $ref: '#/components/schemas/IdentifierTypeEnum'
+          title: Тип идентификатора
+        value:
+          type: string
+          minLength: 1
+          title: Значение
+          maxLength: 100
+        is_primary:
+          type: boolean
+          title: Основной
+        is_active:
+          type: boolean
+          title: Активен
+        applied_at:
+          type: string
+          format: date
+          title: Дата установки
+        removed_at:
+          type: string
+          format: date
+          nullable: true
+          title: Дата снятия
+        location_on_body:
+          type: string
+          title: Место на теле
+          maxLength: 50
+        herriot_synced:
+          type: boolean
+          title: Синхронизирован с Хорриот
+    PatchedAttachmentRequest:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        animal:
+          type: string
+          format: uuid
+          nullable: true
+          title: Животное
+        vet_action:
+          type: string
+          format: uuid
+          nullable: true
+          title: Вет. действие
+        weighing:
+          type: string
+          format: uuid
+          nullable: true
+          title: Взвешивание
+        file:
+          type: string
+          format: binary
+          title: Файл
+          pattern: (?:jpg|jpeg|png|webp|gif|heic|heif|pdf|doc|docx|xls|xlsx|ods|odt|txt|csv)$
+        description:
+          type: string
+          title: Описание
+          maxLength: 255
+    PatchedBreedRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        species:
+          type: string
+          format: uuid
+          title: Вид
+    PatchedHousingGroupRequest:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        location:
+          type: string
+          format: uuid
+          title: Локация
+        capacity:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Вместимость
+        species:
+          type: string
+          format: uuid
+          title: Вид
+    PatchedLocationRequest:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        type:
+          allOf:
+          - $ref: '#/components/schemas/TypeEnum'
+          title: Тип
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+          title: Родительская локация
+    PatchedNotificationRequest:
+      type: object
+      properties:
+        is_read:
+          type: boolean
+          title: Прочитано
+    PatchedNotificationRuleRequest:
+      type: object
+      properties:
+        event_type:
+          type: string
+          minLength: 1
+          title: Тип события
+          description: vet_schedule_due, weight_drop, integration_error и т.д.
+          maxLength: 50
+        channel:
+          allOf:
+          - $ref: '#/components/schemas/ChannelEnum'
+          title: Канал
+        is_active:
+          type: boolean
+          title: Активно
+        target_roles:
+          title: Целевые роли
+          description: 'Список ролей: ["admin", "vet"]'
+    PatchedSyncConflictLogRequest:
+      type: object
+      properties:
+        resolved_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: Разрешён
+        resolved_by:
+          type: string
+          format: uuid
+          nullable: true
+          title: Разрешил
+        resolution:
+          title: Решение
+          oneOf:
+          - $ref: '#/components/schemas/ResolutionEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+    PatchedTenantRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Название хозяйства
+          maxLength: 255
+        species_modules:
+          title: Включённые видовые модули
+          description: 'Список модулей, включённых админом: ["species_mrs", "species_cattle_dairy"]'
+        maintenance_mode:
+          type: boolean
+          title: Режим обслуживания
+          description: При True все write-запросы возвращают 503
+    PatchedUserRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        first_name:
+          type: string
+          title: Имя
+          maxLength: 150
+        last_name:
+          type: string
+          title: Фамилия
+          maxLength: 150
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          title: Роль
+        is_active:
+          type: boolean
+          title: Активен
+    PatchedVetDrugRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 255
+        active_ingredient:
+          type: string
+          title: Действующее вещество
+          maxLength: 255
+        manufacturer:
+          type: string
+          title: Производитель
+          maxLength: 255
+        withdrawal_period_meat_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Срок ожидания (мясо), дней
+          description: Срок до убоя после применения
+        withdrawal_period_milk_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Срок ожидания (молоко), дней
+          description: Срок до использования молока после применения
+        storage_conditions:
+          type: string
+          title: Условия хранения
+          maxLength: 255
+        is_active:
+          type: boolean
+          title: Активен
+    PatchedVetScheduleRequest:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        animal:
+          type: string
+          format: uuid
+          nullable: true
+          title: Животное
+        housing_group:
+          type: string
+          format: uuid
+          nullable: true
+          title: Группа
+          description: Для групповых мероприятий
+        action_type:
+          allOf:
+          - $ref: '#/components/schemas/ActionTypeEnum'
+          title: Тип действия
+        drug:
+          type: string
+          format: uuid
+          nullable: true
+          title: Препарат
+        scheduled_date:
+          type: string
+          format: date
+          title: Запланированная дата
+        status:
+          allOf:
+          - $ref: '#/components/schemas/VetScheduleStatusEnum'
+          title: Статус
+        completed_action:
+          type: string
+          format: uuid
+          nullable: true
+          title: Связанное действие
+        note:
+          type: string
+          title: Примечание
+    ReasonEnum:
+      enum:
+      - age
+      - health
+      - productivity
+      - breeding
+      - other
+      type: string
+      description: |-
+        * `age` - Возраст
+        * `health` - Здоровье
+        * `productivity` - Продуктивность
+        * `breeding` - Племенная выбраковка
+        * `other` - Другое
+    ResolutionEnum:
+      enum:
+      - local
+      - remote
+      - manual
+      type: string
+      description: |-
+        * `local` - Локальная версия
+        * `remote` - Удалённая версия
+        * `manual` - Ручное разрешение
+    RoleEnum:
+      enum:
+      - admin
+      - vet
+      - zootech
+      - viewer
+      - support
+      - temp_admin
+      type: string
+      description: |-
+        * `admin` - Администратор
+        * `vet` - Ветеринар
+        * `zootech` - Зоотехник
+        * `viewer` - Наблюдатель
+        * `support` - Поддержка
+        * `temp_admin` - Временный администратор
+    SexEnum:
+      enum:
+      - male
+      - female
+      type: string
+      description: |-
+        * `male` - Самец
+        * `female` - Самка
+    Species:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 100
+        code:
+          type: string
+          title: Код
+          description: sheep / goat / cattle_dairy / cattle_beef / horse / pig
+          maxLength: 30
+      required:
+      - code
+      - id
+      - name
+    SyncConflictLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        entity_type:
+          type: string
+          readOnly: true
+          title: Тип сущности
+          description: animal, vet_action, breed и т.д.
+        entity_id:
+          type: string
+          format: uuid
+          readOnly: true
+          title: ID сущности
+        field:
+          type: string
+          readOnly: true
+          title: Поле
+        local_value:
+          readOnly: true
+          title: Локальное значение
+        remote_value:
+          readOnly: true
+          title: Удалённое значение
+        requires_operator:
+          type: boolean
+          readOnly: true
+          title: Требует оператора
+          description: 'True для полей: status, current_group и доменных событий'
+        resolved_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: Разрешён
+        resolved_by:
+          type: string
+          format: uuid
+          nullable: true
+          title: Разрешил
+        resolution:
+          title: Решение
+          oneOf:
+          - $ref: '#/components/schemas/ResolutionEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - entity_id
+      - entity_type
+      - field
+      - id
+      - local_value
+      - remote_value
+      - requires_operator
+    SyncConflictLogRequest:
+      type: object
+      properties:
+        resolved_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: Разрешён
+        resolved_by:
+          type: string
+          format: uuid
+          nullable: true
+          title: Разрешил
+        resolution:
+          title: Решение
+          oneOf:
+          - $ref: '#/components/schemas/ResolutionEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+    SyncLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        direction:
+          allOf:
+          - $ref: '#/components/schemas/DirectionEnum'
+          readOnly: true
+          title: Направление
+        system:
+          type: string
+          readOnly: true
+          title: Система
+          description: vetis, herriot, cerberus, mercury
+        event_type:
+          type: string
+          readOnly: true
+          title: Тип бизнес-события
+        entity_type:
+          type: string
+          readOnly: true
+          title: Тип сущности
+        entity_id:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: ID сущности
+        status:
+          type: string
+          readOnly: true
+          title: Статус
+        details:
+          readOnly: true
+          title: Детали
+        error:
+          type: string
+          readOnly: true
+          title: Ошибка
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - details
+      - direction
+      - entity_id
+      - entity_type
+      - error
+      - event_type
+      - id
+      - status
+      - system
+    Tenant:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          title: Название хозяйства
+          maxLength: 255
+        species_modules:
+          title: Включённые видовые модули
+          description: 'Список модулей, включённых админом: ["species_mrs", "species_cattle_dairy"]'
+        is_active:
+          type: boolean
+          readOnly: true
+          title: Активен
+        maintenance_mode:
+          type: boolean
+          title: Режим обслуживания
+          description: При True все write-запросы возвращают 503
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - is_active
+      - name
+    TenantRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Название хозяйства
+          maxLength: 255
+        species_modules:
+          title: Включённые видовые модули
+          description: 'Список модулей, включённых админом: ["species_mrs", "species_cattle_dairy"]'
+        maintenance_mode:
+          type: boolean
+          title: Режим обслуживания
+          description: При True все write-запросы возвращают 503
+      required:
+      - name
+    TierEnum:
+      enum:
+      - base
+      - professional
+      - premium
+      type: string
+      description: |-
+        * `base` - Базовый
+        * `professional` - Профессиональный
+        * `premium` - Премиум
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+      required:
+      - access
+      - refresh
+    TokenRefreshRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+      required:
+      - refresh
+    TransferRecord:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        animal:
+          type: string
+          format: uuid
+          title: Животное
+        animal_display:
+          type: string
+          readOnly: true
+        event_date:
+          type: string
+          format: date
+          title: Дата события
+        from_group:
+          type: string
+          format: uuid
+          nullable: true
+          title: Из группы
+        from_group_name:
+          type: string
+          readOnly: true
+          default: ''
+        to_group:
+          type: string
+          format: uuid
+          title: В группу
+        to_group_name:
+          type: string
+          readOnly: true
+        comment:
+          type: string
+          title: Комментарий
+        recorded_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Записал
+        is_effective:
+          type: boolean
+          readOnly: true
+          title: Актуальное
+          description: 'Денормализованный флаг: True если событие действующее.'
+        correction_of:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Коррекция к
+        cancels:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Отменяет
+        reason_code:
+          type: string
+          title: Код причины коррекции
+          maxLength: 50
+        correction_note:
+          type: string
+          title: Примечание к коррекции
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - animal
+      - animal_display
+      - cancels
+      - correction_of
+      - created_at
+      - event_date
+      - from_group_name
+      - id
+      - is_effective
+      - recorded_by
+      - to_group
+      - to_group_name
+    TransferRecordRequest:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        animal:
+          type: string
+          format: uuid
+          title: Животное
+        event_date:
+          type: string
+          format: date
+          title: Дата события
+        from_group:
+          type: string
+          format: uuid
+          nullable: true
+          title: Из группы
+        to_group:
+          type: string
+          format: uuid
+          title: В группу
+        comment:
+          type: string
+          title: Комментарий
+        reason_code:
+          type: string
+          title: Код причины коррекции
+          maxLength: 50
+        correction_note:
+          type: string
+          title: Примечание к коррекции
+      required:
+      - animal
+      - event_date
+      - to_group
+    TypeEnum:
+      enum:
+      - building
+      - pen
+      - pasture
+      type: string
+      description: |-
+        * `building` - Здание
+        * `pen` - Загон
+        * `pasture` - Пастбище
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        first_name:
+          type: string
+          title: Имя
+          maxLength: 150
+        last_name:
+          type: string
+          title: Фамилия
+          maxLength: 150
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          title: Роль
+        tenant:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Хозяйство
+        is_active:
+          type: boolean
+          title: Активен
+        date_joined:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Дата регистрации
+        last_login:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Последний вход
+      required:
+      - date_joined
+      - email
+      - id
+      - last_login
+      - tenant
+    UserActionLog:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        user:
+          type: string
+          format: uuid
+          nullable: true
+          title: Пользователь
+        action:
+          type: string
+          title: Действие
+          maxLength: 255
+        object_type:
+          type: string
+          title: Тип объекта
+          maxLength: 100
+        object_id:
+          type: string
+          format: uuid
+          nullable: true
+          title: ID объекта
+        ip_address:
+          type: string
+          nullable: true
+          title: IP-адрес
+        is_support:
+          type: boolean
+          title: Действие от support
+        metadata:
+          title: Доп. данные
+        tenant:
+          type: string
+          format: uuid
+          nullable: true
+          title: Хозяйство
+        timestamp:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Время
+      required:
+      - action
+      - id
+      - timestamp
+    UserCreate:
+      type: object
+      description: |-
+        Создание пользователя администратором хозяйства — ОДИН путь для API и
+        web-панели (раньше правила расходились — .full-review M-14).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        first_name:
+          type: string
+          title: Имя
+          maxLength: 150
+        last_name:
+          type: string
+          title: Фамилия
+          maxLength: 150
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          title: Роль
+        tenant:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Хозяйство
+      required:
+      - email
+      - id
+      - tenant
+    UserCreateRequest:
+      type: object
+      description: |-
+        Создание пользователя администратором хозяйства — ОДИН путь для API и
+        web-панели (раньше правила расходились — .full-review M-14).
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        first_name:
+          type: string
+          title: Имя
+          maxLength: 150
+        last_name:
+          type: string
+          title: Фамилия
+          maxLength: 150
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          title: Роль
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - email
+      - password
+    UserRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        first_name:
+          type: string
+          title: Имя
+          maxLength: 150
+        last_name:
+          type: string
+          title: Фамилия
+          maxLength: 150
+        role:
+          allOf:
+          - $ref: '#/components/schemas/RoleEnum'
+          title: Роль
+        is_active:
+          type: boolean
+          title: Активен
+      required:
+      - email
+    VetDrug:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 255
+        active_ingredient:
+          type: string
+          title: Действующее вещество
+          maxLength: 255
+        manufacturer:
+          type: string
+          title: Производитель
+          maxLength: 255
+        withdrawal_period_meat_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Срок ожидания (мясо), дней
+          description: Срок до убоя после применения
+        withdrawal_period_milk_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Срок ожидания (молоко), дней
+          description: Срок до использования молока после применения
+        storage_conditions:
+          type: string
+          title: Условия хранения
+          maxLength: 255
+        is_active:
+          type: boolean
+          title: Активен
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - name
+    VetDrugRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 255
+        active_ingredient:
+          type: string
+          title: Действующее вещество
+          maxLength: 255
+        manufacturer:
+          type: string
+          title: Производитель
+          maxLength: 255
+        withdrawal_period_meat_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Срок ожидания (мясо), дней
+          description: Срок до убоя после применения
+        withdrawal_period_milk_days:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Срок ожидания (молоко), дней
+          description: Срок до использования молока после применения
+        storage_conditions:
+          type: string
+          title: Условия хранения
+          maxLength: 255
+        is_active:
+          type: boolean
+          title: Активен
+      required:
+      - name
+    VetSchedule:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        animal:
+          type: string
+          format: uuid
+          nullable: true
+          title: Животное
+        animal_display:
+          type: string
+          readOnly: true
+        housing_group:
+          type: string
+          format: uuid
+          nullable: true
+          title: Группа
+          description: Для групповых мероприятий
+        group_display:
+          type: string
+          readOnly: true
+        action_type:
+          allOf:
+          - $ref: '#/components/schemas/ActionTypeEnum'
+          title: Тип действия
+        drug:
+          type: string
+          format: uuid
+          nullable: true
+          title: Препарат
+        scheduled_date:
+          type: string
+          format: date
+          title: Запланированная дата
+        status:
+          allOf:
+          - $ref: '#/components/schemas/VetScheduleStatusEnum'
+          title: Статус
+        completed_action:
+          type: string
+          format: uuid
+          nullable: true
+          title: Связанное действие
+        note:
+          type: string
+          title: Примечание
+        created_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Создал
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action_type
+      - animal_display
+      - created_at
+      - created_by
+      - group_display
+      - id
+      - scheduled_date
+      - updated_at
+    VetScheduleRequest:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        animal:
+          type: string
+          format: uuid
+          nullable: true
+          title: Животное
+        housing_group:
+          type: string
+          format: uuid
+          nullable: true
+          title: Группа
+          description: Для групповых мероприятий
+        action_type:
+          allOf:
+          - $ref: '#/components/schemas/ActionTypeEnum'
+          title: Тип действия
+        drug:
+          type: string
+          format: uuid
+          nullable: true
+          title: Препарат
+        scheduled_date:
+          type: string
+          format: date
+          title: Запланированная дата
+        status:
+          allOf:
+          - $ref: '#/components/schemas/VetScheduleStatusEnum'
+          title: Статус
+        completed_action:
+          type: string
+          format: uuid
+          nullable: true
+          title: Связанное действие
+        note:
+          type: string
+          title: Примечание
+      required:
+      - action_type
+      - scheduled_date
+    VetScheduleStatusEnum:
+      enum:
+      - planned
+      - completed
+      - overdue
+      - cancelled
+      type: string
+      description: |-
+        * `planned` - Запланировано
+        * `completed` - Выполнено
+        * `overdue` - Просрочено
+        * `cancelled` - Отменено
+    VeterinaryAction:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        animal:
+          type: string
+          format: uuid
+          title: Животное
+        animal_display:
+          type: string
+          readOnly: true
+        event_date:
+          type: string
+          format: date
+          title: Дата события
+        action_type:
+          allOf:
+          - $ref: '#/components/schemas/ActionTypeEnum'
+          title: Тип действия
+        drug:
+          type: string
+          format: uuid
+          nullable: true
+          title: Препарат
+        drug_name:
+          type: string
+          readOnly: true
+          default: ''
+        dose:
+          type: string
+          title: Дозировка
+          maxLength: 100
+        diagnosis:
+          type: string
+          title: Диагноз
+        result:
+          type: string
+          title: Результат / заключение
+        body_temperature:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,1})?$
+          nullable: true
+          title: Температура тела
+        next_scheduled_date:
+          type: string
+          format: date
+          nullable: true
+          title: Дата следующего действия
+          description: Для планирования повторных процедур
+        comment:
+          type: string
+          title: Комментарий
+        recorded_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Записал
+        recorded_by_name:
+          type: string
+          readOnly: true
+        is_effective:
+          type: boolean
+          readOnly: true
+          title: Актуальное
+          description: 'Денормализованный флаг: True если событие действующее.'
+        correction_of:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Коррекция к
+        cancels:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Отменяет
+        superseded_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Заменено на
+        reason_code:
+          type: string
+          title: Код причины коррекции
+          maxLength: 50
+        correction_note:
+          type: string
+          title: Примечание к коррекции
+        corrected_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Кто исправил
+        corrected_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Когда исправлено
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action_type
+      - animal
+      - animal_display
+      - cancels
+      - corrected_at
+      - corrected_by
+      - correction_of
+      - created_at
+      - drug_name
+      - event_date
+      - id
+      - is_effective
+      - recorded_by
+      - recorded_by_name
+      - superseded_by
+    VeterinaryActionRequest:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        animal:
+          type: string
+          format: uuid
+          title: Животное
+        event_date:
+          type: string
+          format: date
+          title: Дата события
+        action_type:
+          allOf:
+          - $ref: '#/components/schemas/ActionTypeEnum'
+          title: Тип действия
+        drug:
+          type: string
+          format: uuid
+          nullable: true
+          title: Препарат
+        dose:
+          type: string
+          title: Дозировка
+          maxLength: 100
+        diagnosis:
+          type: string
+          title: Диагноз
+        result:
+          type: string
+          title: Результат / заключение
+        body_temperature:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,1})?$
+          nullable: true
+          title: Температура тела
+        next_scheduled_date:
+          type: string
+          format: date
+          nullable: true
+          title: Дата следующего действия
+          description: Для планирования повторных процедур
+        comment:
+          type: string
+          title: Комментарий
+        reason_code:
+          type: string
+          title: Код причины коррекции
+          maxLength: 50
+        correction_note:
+          type: string
+          title: Примечание к коррекции
+      required:
+      - action_type
+      - animal
+      - event_date
+    WeighingRecord:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        animal:
+          type: string
+          format: uuid
+          title: Животное
+        animal_display:
+          type: string
+          readOnly: true
+        event_date:
+          type: string
+          format: date
+          title: Дата события
+        weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          title: Вес (кг)
+        comment:
+          type: string
+          title: Комментарий
+        recorded_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Записал
+        is_effective:
+          type: boolean
+          readOnly: true
+          title: Актуальное
+          description: 'Денормализованный флаг: True если событие действующее.'
+        correction_of:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Коррекция к
+        cancels:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Отменяет
+        reason_code:
+          type: string
+          title: Код причины коррекции
+          maxLength: 50
+        correction_note:
+          type: string
+          title: Примечание к коррекции
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - animal
+      - animal_display
+      - cancels
+      - correction_of
+      - created_at
+      - event_date
+      - id
+      - is_effective
+      - recorded_by
+      - weight
+    WeighingRecordRequest:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        animal:
+          type: string
+          format: uuid
+          title: Животное
+        event_date:
+          type: string
+          format: date
+          title: Дата события
+        weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          title: Вес (кг)
+        comment:
+          type: string
+          title: Комментарий
+        reason_code:
+          type: string
+          title: Код причины коррекции
+          maxLength: 50
+        correction_note:
+          type: string
+          title: Примечание к коррекции
+      required:
+      - animal
+      - event_date
+      - weight
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

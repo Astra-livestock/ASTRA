@@ -7,6 +7,9 @@
 Django==5.2.17
 djangorestframework==3.18.2
 djangorestframework-simplejwt==5.5.1
+# OpenAPI-схема и Swagger UI без CDN (.full-review D-M2)
+drf-spectacular==0.30.0
+drf-spectacular-sidecar==2026.10.1
 django-environ==0.14.0
 django-simple-history==3.13.0
 

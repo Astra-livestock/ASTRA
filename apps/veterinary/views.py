@@ -15,6 +15,7 @@ class VeterinaryActionViewSet(ImmutableEventViewSet):
     """
 
     serializer_class = VeterinaryActionSerializer
+    queryset = VeterinaryAction.objects.none()  # модель для OpenAPI; данные — get_queryset()
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
     read_permission = "vet:read"
     write_permission = "vet:write"
@@ -66,6 +67,7 @@ class VetDrugViewSet(viewsets.ModelViewSet):
     """
 
     serializer_class = VetDrugSerializer
+    queryset = VetDrug.objects.none()  # модель для OpenAPI; данные — get_queryset()
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
     read_permission = "vet:read"
     write_permission = "vet:write"
@@ -83,6 +85,7 @@ class VetScheduleViewSet(viewsets.ModelViewSet):
     """Плановые ветеринарные мероприятия."""
 
     serializer_class = VetScheduleSerializer
+    queryset = VetSchedule.objects.none()  # модель для OpenAPI; данные — get_queryset()
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
     read_permission = "vet:read"
     write_permission = "vet:write"

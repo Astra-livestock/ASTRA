@@ -7,6 +7,8 @@ from datetime import timedelta
 from django.db.models import Avg, Count, Q
 from django.db.models.functions import TruncMonth
 from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -27,6 +29,7 @@ def _months_param(request, default: int) -> int:
     return max(1, min(months, 120))
 
 
+@extend_schema(responses=OpenApiTypes.OBJECT, summary="Состав стада по видам и статусам")
 class HerdCompositionView(APIView):
     """Распределение стада по видам и статусам — для Chart.js pie/bar."""
 
@@ -61,6 +64,7 @@ class HerdCompositionView(APIView):
         })
 
 
+@extend_schema(responses=OpenApiTypes.OBJECT, summary="Средний вес по месяцам и видам (?months=12)")
 class WeightAnalyticsView(APIView):
     """Аналитика привесов: средний вес по месяцам, по видам."""
 
@@ -102,6 +106,7 @@ class WeightAnalyticsView(APIView):
         return Response({"monthly": monthly, "by_species": by_species})
 
 
+@extend_schema(responses=OpenApiTypes.OBJECT, summary="Число действующих событий за период (?months=6)")
 class EventsAnalyticsView(APIView):
     """Статистика событий: количество по типам и месяцам."""
 
@@ -138,6 +143,7 @@ class EventsAnalyticsView(APIView):
         return Response({"summary": summary, "period_months": months})
 
 
+@extend_schema(responses=OpenApiTypes.OBJECT, summary="Заполненность групп содержания")
 class GroupOccupancyView(APIView):
     """Заполненность групп содержания."""
 

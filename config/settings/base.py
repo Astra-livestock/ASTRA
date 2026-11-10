@@ -76,6 +76,8 @@ INSTALLED_APPS = [
     "django_celery_beat",
     "simple_history",
     "django_structlog",
+    "drf_spectacular",
+    "drf_spectacular_sidecar",  # статика Swagger UI локально (CSP без внешних CDN)
     # Local — core
     "apps.accounts",
     "apps.licensing",
@@ -219,6 +221,7 @@ REST_FRAMEWORK = {
         "apps.accounts.permissions.TenantPermission",
     ),
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 50,
     "DEFAULT_THROTTLE_CLASSES": (
@@ -247,6 +250,35 @@ SIMPLE_JWT = {
     "AUTH_HEADER_TYPES": ("Bearer",),
     "USER_ID_FIELD": "id",
     "USER_ID_CLAIM": "user_id",
+}
+
+# OpenAPI (.full-review D-M2): /api/schema/ и /api/docs/ — только после входа
+SPECTACULAR_SETTINGS = {
+    "TITLE": "АСТРА API",
+    "DESCRIPTION": (
+        "REST API учёта животных. Аутентификация: JWT (POST /api/auth/login/ → "
+        "Authorization: Bearer <access>). Ошибки: {\"detail\": \"...\"} или "
+        "{\"поле\": [\"...\"]}; коды 400, 401, 403, 404, 405, 409, 429, 503 "
+        "(режим обслуживания хозяйства). Подробно: README → «REST API»."
+    ),
+    "VERSION": "1.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SERVE_PERMISSIONS": ["rest_framework.permissions.IsAuthenticated"],
+    "SERVE_AUTHENTICATION": [
+        "rest_framework.authentication.SessionAuthentication",
+        "apps.accounts.authentication.BlacklistAwareJWTAuthentication",
+    ],
+    "SWAGGER_UI_DIST": "SIDECAR",
+    "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
+    "REDOC_DIST": "SIDECAR",
+    "COMPONENT_SPLIT_REQUEST": True,
+    # Несколько моделей с полем status — понятные имена перечислений в схеме
+    "ENUM_NAME_OVERRIDES": {
+        "AnimalStatusEnum": "apps.core.models.Animal.Status",
+        "VetScheduleStatusEnum": "apps.veterinary.models.VetSchedule.Status",
+        "OutboxStatusEnum": "apps.integration.models.OutboxEvent.EventStatus",
+        "ReconciliationStatusEnum": "apps.integration.models.ReconciliationConflict.Status",
+    },
 }
 
 # ---------------------------------------------------------------------------

@@ -2,6 +2,8 @@ import structlog
 from django.conf import settings
 from django.core.cache import cache
 from django.db import connection
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -9,6 +11,8 @@ from rest_framework.views import APIView
 logger = structlog.get_logger(__name__)
 
 
+@extend_schema(responses={200: OpenApiTypes.OBJECT, 503: OpenApiTypes.OBJECT},
+               summary="Состояние сервисов (без входа)", auth=[])
 class HealthCheckView(APIView):
     """
     Проверка состояния сервисов (§10.1): база, кэш, Celery (+ S3 при MINIO_ENABLED).
@@ -125,6 +129,7 @@ class HealthCheckView(APIView):
             return {"status": "error", "detail": "s3 unreachable"}
 
 
+@extend_schema(responses=OpenApiTypes.OBJECT, summary="Живость процесса (healthcheck контейнера)", auth=[])
 class LivenessView(APIView):
     """
     Лёгкий liveness probe для docker-healthcheck.

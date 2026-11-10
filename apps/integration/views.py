@@ -14,6 +14,7 @@ class OutboxEventViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
     """
 
     serializer_class = OutboxEventSerializer
+    queryset = OutboxEvent.objects.none()  # модель для OpenAPI; данные — get_queryset()
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
     read_permission = "outbox:read"
     write_permission = "sync:write"
@@ -34,6 +35,7 @@ class SyncLogViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
     """Логи синхронизации — readonly для admin/support."""
 
     serializer_class = SyncLogSerializer
+    queryset = SyncLog.objects.none()  # модель для OpenAPI; данные — get_queryset()
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
     read_permission = "sync:read"
     write_permission = "sync:write"
@@ -51,6 +53,7 @@ class SyncConflictLogViewSet(viewsets.ModelViewSet):
     """
 
     serializer_class = SyncConflictLogSerializer
+    queryset = SyncConflictLog.objects.none()  # модель для OpenAPI; данные — get_queryset()
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
     read_permission = "sync:read"
     write_permission = "sync:write"

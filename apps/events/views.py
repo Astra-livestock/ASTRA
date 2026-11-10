@@ -44,6 +44,7 @@ class BaseEventViewSet(ImmutableEventViewSet):
 
 class WeighingRecordViewSet(BaseEventViewSet):
     model = WeighingRecord
+    queryset = WeighingRecord.objects.none()  # модель для OpenAPI; данные — get_queryset()
     serializer_class = WeighingRecordSerializer
     read_permission = "weighing:read"
     write_permission = "weighing:write"
@@ -56,6 +57,7 @@ class WeighingRecordViewSet(BaseEventViewSet):
 
 class TransferRecordViewSet(BaseEventViewSet):
     model = TransferRecord
+    queryset = TransferRecord.objects.none()  # модель для OpenAPI; данные — get_queryset()
     serializer_class = TransferRecordSerializer
     read_permission = "transfer:read"
     write_permission = "transfer:write"
@@ -77,6 +79,7 @@ class TransferRecordViewSet(BaseEventViewSet):
 
 class CullingDecisionViewSet(BaseEventViewSet):
     model = CullingDecision
+    queryset = CullingDecision.objects.none()  # модель для OpenAPI; данные — get_queryset()
     serializer_class = CullingDecisionSerializer
     read_permission = "animal:read"
     write_permission = "animal:cull"

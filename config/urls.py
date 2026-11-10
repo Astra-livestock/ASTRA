@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.urls import include, path, re_path
+from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from apps.core.media_views import protected_media
 
@@ -7,6 +8,9 @@ urlpatterns = [
     # Пользовательские файлы — только с проверкой прав (apps/core/media_views.py)
     re_path(r"^media/(?P<path>.+)$", protected_media, name="protected_media"),
     path("admin/", admin.site.urls),
+    # OpenAPI-схема и Swagger UI (после входа)
+    path("api/schema/", SpectacularAPIView.as_view(), name="api-schema"),
+    path("api/docs/", SpectacularSwaggerView.as_view(url_name="api-schema"), name="api-docs"),
     # API — Phase 0
     path("api/", include("apps.accounts.urls")),
     path("api/", include("apps.licensing.urls")),

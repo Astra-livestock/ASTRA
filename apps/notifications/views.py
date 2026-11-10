@@ -21,6 +21,7 @@ class NotificationViewSet(
     """
 
     serializer_class = NotificationSerializer
+    queryset = Notification.objects.none()  # модель для OpenAPI; данные — get_queryset()
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
     read_permission = "notification:read"
     write_permission = "notification:write"
@@ -70,6 +71,7 @@ class NotificationRuleViewSet(viewsets.ModelViewSet):
     """Правила уведомлений — только admin (notification_rule:write)."""
 
     serializer_class = NotificationRuleSerializer
+    queryset = NotificationRule.objects.none()  # модель для OpenAPI; данные — get_queryset()
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
     read_permission = "notification_rule:read"
     write_permission = "notification_rule:write"

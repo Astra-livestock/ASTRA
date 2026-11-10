@@ -1,6 +1,9 @@
 from datetime import UTC
 
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import generics, status, viewsets
+from rest_framework import serializers as drf_serializers
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -20,6 +23,15 @@ from .serializers import (
 from .services import log_action
 
 
+@extend_schema(
+    request=inline_serializer("LoginRequest", {"email": drf_serializers.EmailField(),
+                                               "password": drf_serializers.CharField()}),
+    responses={200: inline_serializer("LoginResponse", {"access": drf_serializers.CharField(),
+                                                        "refresh": drf_serializers.CharField(),
+                                                        "user": UserSerializer()}),
+               400: OpenApiTypes.OBJECT, 401: OpenApiTypes.OBJECT, 429: OpenApiTypes.OBJECT},
+    summary="Вход: пара JWT (access 8 ч, refresh 7 дн.)",
+)
 class LoginView(APIView):
     """POST /api/auth/login/ — получить JWT-токены."""
 
@@ -48,6 +60,11 @@ class LoginView(APIView):
         })
 
 
+@extend_schema(
+    request=inline_serializer("LogoutRequest", {"refresh": drf_serializers.CharField()}),
+    responses={205: None, 400: OpenApiTypes.OBJECT},
+    summary="Выход: отзыв refresh и текущего access-токена",
+)
 class LogoutView(APIView):
     """
     POST /api/auth/logout/ — выход: отзываются refresh-токен и текущий
@@ -108,6 +125,7 @@ class UserViewSet(viewsets.ModelViewSet):
     read_permission = "user:manage"
     write_permission = "user:manage"
     serializer_class = UserSerializer
+    queryset = User.objects.none()  # модель для OpenAPI; данные — get_queryset()
 
     def get_serializer_class(self):
         if self.action == "create":
@@ -162,6 +180,7 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
     """GET /api/audit-log/ — только admin (§5.2)."""
 
     serializer_class = UserActionLogSerializer
+    queryset = UserActionLog.objects.none()  # модель для OpenAPI; данные — get_queryset()
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
     read_permission = "audit:read"
     write_permission = "audit:read"

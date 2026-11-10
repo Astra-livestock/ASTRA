@@ -7,4 +7,7 @@ class AccountsConfig(AppConfig):
     verbose_name = "Учётные записи"
 
     def ready(self):
-        from . import login_guard  # noqa: F401  (сигналы неудачного/успешного входа)
+        from . import (
+            login_guard,  # noqa: F401  (сигналы неудачного/успешного входа)
+            schema,  # noqa: F401  (JWT в OpenAPI-схеме)
+        )

@@ -45,6 +45,7 @@ class BreedViewSet(viewsets.ModelViewSet):
     """CRUD /api/breeds/ — RBAC: read для всех, write для admin/zootech."""
 
     serializer_class = BreedSerializer
+    queryset = Breed.objects.none()  # модель для OpenAPI; данные — get_queryset()
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
     read_permission = "breed:read"
     write_permission = "breed:write"
@@ -70,6 +71,7 @@ class LocationViewSet(viewsets.ModelViewSet):
     """CRUD /api/locations/."""
 
     serializer_class = LocationSerializer
+    queryset = Location.objects.none()  # модель для OpenAPI; данные — get_queryset()
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
     read_permission = "animal:read"
     write_permission = "animal:write"
@@ -87,6 +89,7 @@ class HousingGroupViewSet(viewsets.ModelViewSet):
     """CRUD /api/groups/."""
 
     serializer_class = HousingGroupSerializer
+    queryset = HousingGroup.objects.none()  # модель для OpenAPI; данные — get_queryset()
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
     read_permission = "animal:read"
     write_permission = "animal:write"
@@ -114,6 +117,7 @@ class HousingGroupViewSet(viewsets.ModelViewSet):
 class AnimalViewSet(viewsets.ModelViewSet):
     """CRUD /api/animals/."""
 
+    queryset = Animal.objects.none()  # модель для OpenAPI; данные — get_queryset()
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
     read_permission = "animal:read"
     write_permission = "animal:write"
@@ -249,6 +253,7 @@ class AnimalIdentifierViewSet(viewsets.ModelViewSet):
     """CRUD /api/identifiers/ — средства маркирования."""
 
     serializer_class = AnimalIdentifierSerializer
+    queryset = AnimalIdentifier.objects.none()  # модель для OpenAPI; данные — get_queryset()
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
     read_permission = "identifier:read"
     write_permission = "identifier:write"
@@ -272,6 +277,7 @@ class AttachmentViewSet(viewsets.ModelViewSet):
     """CRUD /api/attachments/."""
 
     serializer_class = AttachmentSerializer
+    queryset = Attachment.objects.none()  # модель для OpenAPI; данные — get_queryset()
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
     read_permission = "animal:read"
     write_permission = "animal:write"
