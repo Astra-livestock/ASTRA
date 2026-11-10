@@ -19,6 +19,15 @@ if [ -z "${SECRET_KEY:-}" ] || [[ "${SECRET_KEY}" == change-me* ]]; then
     export SECRET_KEY
 fi
 
+# Отдельный ключ подписи служебных токенов поддержки (issue_support_token)
+SUPPORT_KEY_FILE="/var/lib/astra/support_jwt_key"
+if [ -z "${SUPPORT_JWT_SIGNING_KEY:-}" ] && [ ! -s "$SUPPORT_KEY_FILE" ]; then
+    tmp="${SUPPORT_KEY_FILE}.$$"
+    python -c "import secrets; print(secrets.token_urlsafe(50))" > "$tmp"
+    mv -n "$tmp" "$SUPPORT_KEY_FILE"
+    rm -f "$tmp"
+fi
+
 # Только web-контейнер выполняет migrate + collectstatic (FIX P1: migration stampede).
 # Celery-сервисы стартуют после того, как web стал healthy (depends_on).
 if [ "$1" = "gunicorn" ]; then

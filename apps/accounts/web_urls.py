@@ -1,4 +1,5 @@
 from django.contrib.auth import logout
+from django.contrib.auth import views as auth_views
 from django.contrib.auth.views import LoginView
 from django.shortcuts import redirect
 from django.urls import path
@@ -18,15 +19,14 @@ from .web_views import (
 
 
 class WebLogoutView(View):
-    """Logout по GET или POST — редирект на логин."""
+    """
+    Выход только POST-запросом с CSRF-токеном: по GET любая сторонняя
+    страница могла разлогинить пользователя картинкой <img src=...> (M-7).
+    """
 
-    def get(self, request):
-        return self._logout(request)
+    http_method_names = ["post"]
 
     def post(self, request):
-        return self._logout(request)
-
-    def _logout(self, request):
         logout(request)
         return redirect("web_login")
 
@@ -43,6 +43,28 @@ class RateLimitedLoginView(LoginView):
 
 urlpatterns = [
     path("accounts/login/", RateLimitedLoginView.as_view(), name="web_login"),
+    # Смена и сброс пароля пользователем (раньше — только через shell, M-7)
+    path("accounts/password/change/", auth_views.PasswordChangeView.as_view(
+        template_name="accounts/password_form.html", success_url="/accounts/password/change/done/",
+    ), name="password_change"),
+    path("accounts/password/change/done/", auth_views.PasswordChangeDoneView.as_view(
+        template_name="accounts/password_done.html",
+    ), name="password_change_done"),
+    path("accounts/password/reset/", auth_views.PasswordResetView.as_view(
+        template_name="accounts/password_form.html",
+        email_template_name="accounts/password_reset_email.txt",
+        subject_template_name="accounts/password_reset_subject.txt",
+        success_url="/accounts/password/reset/sent/",
+    ), name="password_reset"),
+    path("accounts/password/reset/sent/", auth_views.PasswordResetDoneView.as_view(
+        template_name="accounts/password_done.html",
+    ), name="password_reset_done"),
+    path("accounts/password/reset/<uidb64>/<token>/", auth_views.PasswordResetConfirmView.as_view(
+        template_name="accounts/password_form.html", success_url="/accounts/password/reset/complete/",
+    ), name="password_reset_confirm"),
+    path("accounts/password/reset/complete/", auth_views.PasswordResetCompleteView.as_view(
+        template_name="accounts/password_done.html",
+    ), name="password_reset_complete"),
     path(
         "accounts/logout/",
         WebLogoutView.as_view(),

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Аналитика — АСТРА{% endblock %}
 
 {% block content %}
@@ -53,7 +54,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
 <script>
 const STATUS_LABELS = {active:'Активен',quarantine:'Карантин',sick:'Болен',culled:'Выбракован',deceased:'Погиб',archived:'Архив'};
 const COLORS = ['#2F6B3B','#B8843A','#5A9E6F','#D4A85C','#1B3A26','#8FBC8F','#C9956B','#3E8E53'];

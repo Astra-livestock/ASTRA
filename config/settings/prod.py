@@ -26,11 +26,21 @@ SECURE_SSL_REDIRECT = True
 # Healthcheck контейнера ходит на http://localhost:8000/api/livez/ — без
 # исключения он получал 301, а curl -f считал это «здоров» (.full-review F-M1)
 SECURE_REDIRECT_EXEMPT = [r"^api/livez/$"]
-SECURE_HSTS_SECONDS = 31536000
-SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-SECURE_HSTS_PRELOAD = True
+# HSTS включается только с настоящим сертификатом: с самоподписанным браузер
+# запомнил бы HSTS и пользователи не смогли бы обойти предупреждение при смене
+# сертификата (.full-review L-3). Для домена с сертификатом CA:
+# SECURE_HSTS_SECONDS=31536000 в .env. preload — только для публичных доменов.
+SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=0)  # noqa: F405
+SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+SECURE_HSTS_PRELOAD = False
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 
 # ALLOWED_HOSTS — должен быть задан в .env, не ["*"]
 assert "*" not in ALLOWED_HOSTS, "ALLOWED_HOSTS must be explicitly set in production"  # noqa: F405
+
+# Статика с хэшем содержимого в имени файла: nginx кэширует её «навсегда»
+# (Cache-Control: immutable), а новая версия получает новое имя (P-L3)
+STORAGES["staticfiles"] = {  # noqa: F405
+    "BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage",
+}

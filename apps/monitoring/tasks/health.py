@@ -117,6 +117,15 @@ def check_tls_certificate(host: str, port: int = 443, warn_days: int = 21) -> st
     return None
 
 
+def check_insecure_defaults() -> str | None:
+    if getattr(settings, "DEBUG", False):
+        return None
+    from apps.monitoring.checks import insecure_defaults
+
+    found = insecure_defaults()
+    return " ".join(found) if found else None
+
+
 def collect_problems() -> dict[str, str]:
     checks = {
         "disk_backups": lambda: check_disk(settings.BACKUP_DIR, 15),
@@ -126,6 +135,7 @@ def collect_problems() -> dict[str, str]:
         "heartbeat": check_heartbeat,
         "vetis_backlog": check_vetis_backlog,
         "tls": lambda: check_tls_certificate(getattr(settings, "TLS_CHECK_HOST", "")),
+        "insecure_defaults": check_insecure_defaults,
     }
     problems = {}
     for name, check in checks.items():
@@ -154,6 +164,8 @@ def system_health_check():
                 user=admin, title="Проблема сервера АСТРА", message=text,
                 notification_type="system", tenant=admin.tenant,
             )
-    for name in {"disk_backups", "disk_media", "backup_age", "wal", "heartbeat", "vetis_backlog", "tls"} - set(problems):
+    all_checks = {"disk_backups", "disk_media", "backup_age", "wal", "heartbeat", "vetis_backlog", "tls",
+                  "insecure_defaults"}
+    for name in all_checks - set(problems):
         cache.delete(f"monitoring:alerted:{name}")  # проблема ушла — при повторе уведомим снова
     return problems

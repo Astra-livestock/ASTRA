@@ -15,6 +15,11 @@ class TenantPermission(BasePermission):
 
         tenant = load_tenant(request)
 
+        if request.user.tenant_id and (tenant is None or not tenant.is_active):
+            from rest_framework.exceptions import PermissionDenied
+
+            raise PermissionDenied("Хозяйство отключено. Обратитесь к поставщику системы.")
+
         if tenant and tenant.maintenance_mode:
             if request.method in ("POST", "PUT", "PATCH", "DELETE"):
                 from rest_framework.exceptions import APIException

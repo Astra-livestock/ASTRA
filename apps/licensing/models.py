@@ -76,6 +76,7 @@ class TokenBlacklist(models.Model):
             ("support", "Support"),
             ("temp_admin", "Temp Admin"),
             ("emergency", "Emergency"),
+            ("user", "Пользовательский (выход)"),
         ],
     )
     revoked_by = models.ForeignKey(

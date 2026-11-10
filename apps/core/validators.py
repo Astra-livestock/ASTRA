@@ -71,3 +71,47 @@ def validate_attachment_content_type(value):
             f"Тип файла «{content_type}» не разрешён. "
             f"Допустимы изображения, PDF и офисные документы.",
         )
+
+
+# Сигнатуры (magic bytes) по расширению: заголовок Content-Type задаёт клиент,
+# поэтому тип проверяется по содержимому файла (.full-review L-6, CWE-434).
+_ZIP = (b"PK\x03\x04",)
+_OLE = (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",)
+ATTACHMENT_SIGNATURES = {
+    "pdf": (b"%PDF",),
+    "png": (b"\x89PNG\r\n\x1a\n",),
+    "jpg": (b"\xff\xd8\xff",), "jpeg": (b"\xff\xd8\xff",),
+    "gif": (b"GIF87a", b"GIF89a"),
+    "webp": (b"RIFF",),
+    "docx": _ZIP, "xlsx": _ZIP, "ods": _ZIP, "odt": _ZIP,
+    "doc": _OLE, "xls": _OLE,
+}
+
+
+def validate_attachment_signature(value):
+    """Содержимое файла должно соответствовать расширению."""
+    name = getattr(value, "name", "") or ""
+    ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    try:
+        pos = value.tell() if hasattr(value, "tell") else 0
+        value.seek(0)
+        head = value.read(2048)
+        value.seek(pos)
+    except (OSError, ValueError, AttributeError):
+        return  # уже сохранённый файл без доступа к содержимому
+    if isinstance(head, str):
+        head = head.encode("utf-8", errors="replace")
+
+    if ext in ("txt", "csv"):
+        if b"\x00" in head:
+            raise ValidationError("Текстовый файл содержит двоичные данные.")
+        return
+    if ext in ("heic", "heif"):
+        if head[4:8] != b"ftyp":
+            raise ValidationError("Содержимое файла не похоже на изображение HEIC.")
+        return
+    if ext == "webp" and not (head.startswith(b"RIFF") and head[8:12] == b"WEBP"):
+        raise ValidationError("Содержимое файла не похоже на изображение WEBP.")
+    signatures = ATTACHMENT_SIGNATURES.get(ext)
+    if signatures and not head.startswith(signatures):
+        raise ValidationError(f"Содержимое файла не соответствует расширению .{ext}.")

@@ -1,3 +1,5 @@
+from datetime import UTC
+
 from rest_framework import generics, status, viewsets
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -47,30 +49,46 @@ class LoginView(APIView):
 
 
 class LogoutView(APIView):
-    """POST /api/auth/logout/ — инвалидировать refresh-токен."""
+    """
+    POST /api/auth/logout/ — выход: отзываются refresh-токен и текущий
+    access-токен (иначе украденный access работал бы до истечения — M-7).
+    """
 
     def post(self, request):
+        from datetime import datetime
+
+        from rest_framework_simplejwt.exceptions import TokenError
+
+        from apps.licensing.models import TokenBlacklist
+
         refresh_token = request.data.get("refresh")
         if not refresh_token:
-            return Response(
-                {"detail": "Refresh token обязателен."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+            return Response({"detail": "Refresh token обязателен."}, status=status.HTTP_400_BAD_REQUEST)
         try:
-            token = RefreshToken(refresh_token)
-            token.blacklist()
-        except Exception:
-            return Response(
-                {"detail": "Невалидный токен."},
-                status=status.HTTP_400_BAD_REQUEST,
+            refresh = RefreshToken(refresh_token)
+        except TokenError as exc:
+            return Response({"detail": f"Refresh-токен недействителен: {exc}"}, status=status.HTTP_400_BAD_REQUEST)
+        if str(refresh.get("user_id")) != str(request.user.pk):
+            return Response({"detail": "Refresh-токен принадлежит другому пользователю."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        refresh.blacklist()
+
+        access = getattr(request, "auth", None)
+        if access is not None and access.get("jti"):
+            TokenBlacklist.objects.get_or_create(
+                jti=access["jti"],
+                defaults={
+                    "token_type": "user",
+                    "revoked_by": request.user,
+                    "expires_at": datetime.fromtimestamp(access["exp"], tz=UTC),
+                    "reason": "logout",
+                },
             )
 
         log_action(
-            user=request.user,
-            action="logout",
-            ip_address=get_client_ip(request),
+            user=request.user, action="logout",
+            ip_address=get_client_ip(request), user_agent=request.META.get("HTTP_USER_AGENT", ""),
         )
-
         return Response(status=status.HTTP_205_RESET_CONTENT)
 
 

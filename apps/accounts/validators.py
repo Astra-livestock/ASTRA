@@ -3,7 +3,8 @@ from django.core.exceptions import ValidationError
 
 # Пароли, которые встречаются в коде, документации и шаблонах проекта
 KNOWN_DEFAULT_PASSWORDS = frozenset({
-    "testpass123", "changeme1234", "astra_db_password", "change-me-strong-password",
+    "testpass123", "changeme1234", "astra_db_password", "astra_redis_password",
+    "change-me-strong-password",
 })
 
 

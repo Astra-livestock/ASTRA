@@ -5,7 +5,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.accounts.decorators import permission_required
-from apps.accounts.services import log_action
+from apps.accounts.services import get_client_ip, log_action
 
 from .forms import RegistrationForm
 from .models import Tenant, User
@@ -86,6 +86,8 @@ def approve_user_view(request, user_id):
             object_type="User",
             object_id=user.id,
             metadata={"approved_email": user.email, "assigned_role": role},
+            ip_address=get_client_ip(request),
+            user_agent=request.META.get("HTTP_USER_AGENT", ""),
         )
 
         _notify_user_approved(user)
@@ -111,6 +113,8 @@ def reject_user_view(request, user_id):
             object_type="User",
             object_id=user.id,
             metadata={"rejected_email": email},
+            ip_address=get_client_ip(request),
+            user_agent=request.META.get("HTTP_USER_AGENT", ""),
         )
         user.delete()
         logger.info("user_rejected", email=email, by=str(request.user.id))
@@ -199,6 +203,8 @@ def admin_user_create_view(request):
             object_type="User",
             object_id=user.id,
             metadata={"email": email, "role": role},
+            ip_address=get_client_ip(request),
+            user_agent=request.META.get("HTTP_USER_AGENT", ""),
         )
         messages.success(request, f"Пользователь {email} создан с ролью \"{user.get_role_display()}\".")
     return redirect("admin_users")
@@ -226,6 +232,8 @@ def admin_user_update_view(request, user_id):
                     object_type="User",
                     object_id=user.id,
                     metadata={"old_role": old_role, "new_role": new_role},
+                    ip_address=get_client_ip(request),
+                    user_agent=request.META.get("HTTP_USER_AGENT", ""),
                 )
                 messages.success(request, f"Роль {user.email} изменена на \"{user.get_role_display()}\".")
 
@@ -237,6 +245,8 @@ def admin_user_update_view(request, user_id):
                 action="user_deactivated",
                 object_type="User",
                 object_id=user.id,
+                ip_address=get_client_ip(request),
+                user_agent=request.META.get("HTTP_USER_AGENT", ""),
             )
             messages.info(request, f"Пользователь {user.email} деактивирован.")
 
@@ -248,6 +258,8 @@ def admin_user_update_view(request, user_id):
                 action="user_activated",
                 object_type="User",
                 object_id=user.id,
+                ip_address=get_client_ip(request),
+                user_agent=request.META.get("HTTP_USER_AGENT", ""),
             )
             messages.success(request, f"Пользователь {user.email} активирован.")
 

@@ -8,7 +8,17 @@ class TenantSerializer(serializers.ModelSerializer):
     class Meta:
         model = Tenant
         fields = ["id", "name", "species_modules", "is_active", "maintenance_mode", "created_at"]
-        read_only_fields = ["id", "created_at"]
+        # is_active хозяйства меняет только вендор (админка Django), не admin хозяйства
+        read_only_fields = ["id", "created_at", "is_active"]
+
+    def validate_species_modules(self, value):
+        from apps.accounts.web_views import AVAILABLE_MODULES
+
+        known = {code for code, _ in AVAILABLE_MODULES}
+        unknown = sorted(set(value or []) - known)
+        if unknown:
+            raise serializers.ValidationError(f"Неизвестные модули: {', '.join(unknown)}")
+        return list(dict.fromkeys(value))
 
 
 # Роли, которые admin может назначать через API. support/temp_admin выдаются

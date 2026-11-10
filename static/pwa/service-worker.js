@@ -2,20 +2,24 @@
  * АСТРА — Service Worker для PWA-сканера.
  *
  * Стратегия:
- *   - Статические ассеты → cache-first (offline shell).
- *   - Запросы /api/animals/by-identifier/ → network-first (свежие данные),
- *     с fallback на cache (последние результаты).
- *   - Всё остальное → network-first без кеширования (ответы могут зависеть от auth).
+ *   - Статика (оболочка сканера и локальные библиотеки) → cache-first:
+ *     страница сканера открывается без сети.
+ *   - Результаты поиска животных НЕ кэшируются: устройство бывает общим, и
+ *     кэш показал бы данные одного пользователя другому (.full-review L-1).
+ *   - Всё остальное → сеть, без кэширования (ответы зависят от входа).
  */
-const CACHE_VERSION = "astra-pwa-v1";
+const CACHE_VERSION = "astra-pwa-v2";
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
 const PRECACHE_URLS = [
-  "/m/scan/",
   "/static/pwa/manifest.webmanifest",
   "/static/pwa/icon-192.svg",
   "/static/pwa/icon-512.svg",
+  "/static/vendor/bootstrap/bootstrap.min.css",
+  "/static/vendor/bootstrap-icons/bootstrap-icons.min.css",
+  "/static/vendor/bootstrap-icons/fonts/bootstrap-icons.woff2",
+  "/static/vendor/html5-qrcode/html5-qrcode.min.js",
 ];
 
 self.addEventListener("install", (event) => {
@@ -42,8 +46,8 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
 
-  // Static assets — cache-first.
-  if (url.pathname.startsWith("/static/pwa/")) {
+  // Статика — cache-first (версионируется именем кэша)
+  if (url.pathname.startsWith("/static/pwa/") || url.pathname.startsWith("/static/vendor/")) {
     event.respondWith(
       caches.match(req).then((cached) => cached || fetch(req).then((resp) => {
         if (resp && resp.ok) {
@@ -56,26 +60,20 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // by-identifier API — network-first, fallback на runtime cache.
-  if (url.pathname === "/m/lookup/" || url.pathname === "/api/animals/by-identifier/") {
+  // Страница сканера — из сети (требует входа); без сети — последняя
+  // загруженная копия оболочки (данных животных в ней нет).
+  if (url.pathname === "/m/scan/" || url.pathname === "/m/scan") {
     event.respondWith(
       fetch(req)
         .then((resp) => {
-          if (resp && resp.ok) {
+          if (resp && resp.ok && !resp.redirected) {
             const copy = resp.clone();
-            caches.open(RUNTIME_CACHE).then((c) => c.put(req, copy));
+            caches.open(STATIC_CACHE).then((c) => c.put("/m/scan/", copy));
           }
           return resp;
         })
-        .catch(() => caches.match(req)),
-    );
-    return;
-  }
-
-  // Сама страница /m/scan/ — network-first с fallback на shell.
-  if (url.pathname === "/m/scan/" || url.pathname === "/m/scan") {
-    event.respondWith(
-      fetch(req).catch(() => caches.match("/m/scan/")),
+        .catch(() => caches.match("/m/scan/")),
     );
   }
+  // /m/lookup/ и API — только сеть, без кэша.
 });

@@ -36,20 +36,29 @@ class TenantMiddleware:
         # Session-based auth (admin panel) — user already set by AuthenticationMiddleware
         user = getattr(request, "user", None)
         if user and user.is_authenticated and user.tenant_id:
-            try:
-                tenant = Tenant.objects.get(pk=user.tenant_id)
-                request.tenant = tenant
-            except Tenant.DoesNotExist:
-                pass
+            tenant = Tenant.objects.filter(pk=user.tenant_id).first()
+            # Хозяйство удалено или отключено вендором — доступ закрыт
+            # (раньше удалённое хозяйство молча снимало режим обслуживания — M13)
+            if tenant is None or not tenant.is_active:
+                from django.contrib.auth import logout
 
-            if request.tenant and request.tenant.maintenance_mode:
-                if request.method in ("POST", "PUT", "PATCH", "DELETE"):
-                    return JsonResponse(
-                        {"detail": "Система на техническом обслуживании. Запись временно недоступна."},
-                        status=503,
-                    )
+                logout(request)
+                return self._reply(request, 403, "Хозяйство отключено. Обратитесь к поставщику системы.")
+            request.tenant = tenant
+
+            if tenant.maintenance_mode and request.method in ("POST", "PUT", "PATCH", "DELETE"):
+                return self._reply(request, 503, "Система на техническом обслуживании. Запись временно недоступна.")
 
         return self.get_response(request)
+
+    @staticmethod
+    def _reply(request, status, message):
+        """JSON для API, HTML-страница для браузера (раньше HTML-формам отдавался JSON)."""
+        if request.path.startswith("/api/"):
+            return JsonResponse({"detail": message}, status=status)
+        from django.shortcuts import render
+
+        return render(request, "service_message.html", {"message": message}, status=status)
 
 
 def load_tenant(request):

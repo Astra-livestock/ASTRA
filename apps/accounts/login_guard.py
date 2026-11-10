@@ -16,7 +16,7 @@ import hashlib
 import structlog
 from django.conf import settings
 from django.contrib.auth.backends import ModelBackend
-from django.contrib.auth.signals import user_logged_in, user_login_failed
+from django.contrib.auth.signals import user_logged_in, user_logged_out, user_login_failed
 from django.core.cache import cache
 from django.dispatch import receiver
 
@@ -65,6 +65,12 @@ def _incr(key, ttl):
 class RateLimitedModelBackend(ModelBackend):
     """ModelBackend с блокировкой после серии неудачных попыток."""
 
+    def user_can_authenticate(self, user):
+        tenant = getattr(user, "tenant", None) if getattr(user, "tenant_id", None) else None
+        if getattr(user, "tenant_id", None) and (tenant is None or not tenant.is_active):
+            return False  # хозяйство отключено — вход закрыт
+        return super().user_can_authenticate(user)
+
     def authenticate(self, request, username=None, password=None, **kwargs):
         login = username or kwargs.get("email")
         if is_locked(request, login):
@@ -103,3 +109,17 @@ def on_login_success(sender, request, user, **kwargs):
         cache.delete(pair_key)
     except Exception:
         pass
+    if request is not None and not request.path.startswith("/api/"):
+        # API-вход пишет аудит сам (LoginView); здесь — веб и /admin/ (M-9)
+        from .services import log_action
+
+        log_action(user=user, action="login", ip_address=_ip(request) if _ip(request) != "unknown" else None,
+                   user_agent=request.META.get("HTTP_USER_AGENT", "")[:500])
+
+
+@receiver(user_logged_out)
+def on_logout(sender, request, user, **kwargs):
+    if user is not None and request is not None and not request.path.startswith("/api/"):
+        from .services import log_action
+
+        log_action(user=user, action="logout", ip_address=_ip(request) if _ip(request) != "unknown" else None)

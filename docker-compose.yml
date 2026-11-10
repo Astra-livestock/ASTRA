@@ -33,9 +33,11 @@ x-app: &app
     DB_NAME: ${DB_NAME:-farmdb}
     DB_USER: ${DB_USER:-farmuser}
     DB_PASSWORD: ${DB_PASSWORD:-astra_db_password}
-    CELERY_BROKER_URL: redis://redis:6379/0
-    CELERY_RESULT_BACKEND: redis://redis:6379/0
-    REDIS_URL: redis://redis:6379/1
+    # Пароль Redis: кэш Django сериализуется pickle — запись в Redis без
+    # пароля означала бы выполнение кода в приложении (.full-review L-7)
+    CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:-astra_redis_password}@redis:6379/0
+    CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:-astra_redis_password}@redis:6379/0
+    REDIS_URL: redis://:${REDIS_PASSWORD:-astra_redis_password}@redis:6379/1
     BACKUP_DIR: /backups  # том backup_data; не зависит от BACKUP_DIR в .env
     ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1,web}
     TLS_CHECK_HOST: nginx  # мониторинг срока TLS-сертификата
@@ -63,8 +65,8 @@ services:
   # Образы закреплены по digest (тег@sha256): обновление — scripts/update-image-pins.sh.
   # ---------------------------------------------------------------------------
   nginx:
-    # 1.24 (Alpine 3.17) снят с поддержки — актуальная stable-ветка (OPS-H3)
-    image: ${NGINX_IMAGE:-nginx:1.28-alpine@sha256:a8b39bd9cf0f83869a2162827a0caf6137ddf759d50a171451b335cecc87d236}
+    # Актуальная stable-ветка nginx (1.24 и 1.28 сняты с поддержки) — OPS-H3
+    image: ${NGINX_IMAGE:-nginx:1.30-alpine@sha256:583b7f2fce1cdb8da5ad5c39ebd3c33b98b87d493190e548bdee1fa8c619c311}
     logging: *logging
     ports:
       - "${HTTP_PORT:-80}:80"
@@ -162,7 +164,11 @@ services:
     logging: *logging
     # noeviction: Redis — брокер Celery; при allkeys-lru под нехваткой памяти
     # он молча удалял бы задачи из очереди (OPS-H5). Ключи кэша имеют TTL.
-    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy noeviction
+    command: >
+      redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy noeviction
+      --requirepass ${REDIS_PASSWORD:-astra_redis_password}
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:-astra_redis_password}
     volumes:
       - redis_data:/data
     read_only: true

@@ -24,6 +24,7 @@ from django.utils import timezone
 
 SELEKS_SEX_REVERSE = {"БЫК": "male", "КОР": "female", "ТЁЛКА": "female", "ТЕЛКА": "female", "БЫЧОК": "male"}
 MAX_ROWS = 50_000
+MAX_UNPACKED_BYTES = 200 * 1024 * 1024
 
 
 class ImportFormatError(ValueError):
@@ -59,8 +60,18 @@ def decode_text(raw: bytes) -> str:
 
 
 def parse_excel(raw: bytes) -> list[RawAnimal]:
+    import zipfile
+
     import openpyxl
 
+    # .xlsx — zip-архив: проверяем распакованный размер до разбора, иначе
+    # небольшой файл-«бомба» исчерпал бы память воркера (.full-review L-6)
+    try:
+        unpacked = sum(i.file_size for i in zipfile.ZipFile(io.BytesIO(raw)).infolist())
+    except zipfile.BadZipFile as exc:
+        raise ImportFormatError("Файл не является Excel-документом (.xlsx).") from exc
+    if unpacked > MAX_UNPACKED_BYTES:
+        raise ImportFormatError("Файл Excel слишком большой после распаковки.")
     try:
         wb = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
     except Exception as exc:

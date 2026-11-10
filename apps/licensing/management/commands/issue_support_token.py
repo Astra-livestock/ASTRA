@@ -58,23 +58,34 @@ class Command(BaseCommand):
         # для User используем temp_admin при emergency-unlock.
         user_role = "temp_admin" if role == "emergency" else role
 
-        user, created = User.objects.get_or_create(
-            email=options["email"],
-            defaults={
-                "role": user_role,
-                "tenant": tenant,
-                "is_active": True,
-            },
-        )
-        if not created:
-            user.role = user_role
-            user.tenant = tenant
-            user.is_active = True
+        from apps.accounts.authentication import SERVICE_ROLES, SUPPORT_SCOPE, support_token_backend
+
+        backend = support_token_backend()
+        if backend is None:
+            raise CommandError(
+                "SUPPORT_JWT_SIGNING_KEY не задан. В Docker он генерируется автоматически; "
+                "вне Docker задайте его в .env (отдельно от SECRET_KEY)."
+            )
+
+        email = options["email"].strip().lower()
+        user = User.objects.filter(email=email).first()
+        if user is None:
+            user = User.objects.create_user(email=email, password=None, role=user_role,
+                                            tenant=tenant, is_active=True)
+            user.set_unusable_password()  # вход только по служебному токену
+            user.save(update_fields=["password"])
+        elif user.role not in SERVICE_ROLES:
+            # раньше команда молча превращала реального сотрудника в temp_admin
+            raise CommandError(f"{email} — обычная учётная запись ({user.role}); используйте отдельный email.")
+        else:
+            user.role, user.tenant, user.is_active = user_role, tenant, True
             user.save(update_fields=["role", "tenant", "is_active"])
 
         token = AccessToken.for_user(user)
         token.set_exp(lifetime=timedelta(hours=hours))
+        token["scope"] = SUPPORT_SCOPE
         token["token_type_custom"] = role  # для ручной инспекции
+        encoded = backend.encode(token.payload)  # подпись служебным ключом
 
         jti = token.get("jti")
         expires_at = timezone.now() + timedelta(hours=hours)
@@ -88,4 +99,4 @@ class Command(BaseCommand):
         self.stdout.write(f"  reason:     {options['reason'] or '—'}")
         self.stdout.write("")
         self.stdout.write(self.style.WARNING("ACCESS TOKEN (передавать по защищённому каналу):"))
-        self.stdout.write(str(token))
+        self.stdout.write(encoded)

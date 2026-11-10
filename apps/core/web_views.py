@@ -3,8 +3,6 @@ Web views для Bootstrap UI (Phase 1).
 Серверный рендеринг — не DRF, а обычные Django views.
 """
 
-import csv
-import io
 import uuid
 
 from django.contrib import messages
@@ -764,73 +762,17 @@ def export_animals_file(request):
     if status_filter:
         qs = qs.filter(status=status_filter)
 
-    headers = [
-        "inventory_number", "name", "species", "breed", "sex",
-        "date_of_birth", "status", "group", "last_weight", "rfid_tag",
-    ]
-
-    rows = []
-    for a in qs:
-        rows.append([
-            a.inventory_number, a.name, a.species.name, a.breed.name,
-            a.sex, str(a.date_of_birth), a.status,
-            a.current_group.name if a.current_group else "",
-            str(a.last_weight or ""), a.rfid_tag,
-        ])
+    from .exports import csv_response, xlsx_response
 
     if fmt == "csv":
-        response = HttpResponse(content_type="text/csv; charset=utf-8")
-        response["Content-Disposition"] = 'attachment; filename="animals.csv"'
-        response.write("\ufeff")  # BOM for Excel
-        writer = csv.writer(response)
-        writer.writerow(headers)
-        writer.writerows(rows)
-        return response
-
-    # XLSX
-    try:
-        import openpyxl
-        wb = openpyxl.Workbook()
-        ws = wb.active
-        ws.title = "Животные"
-        ws.append(headers)
-        for row in rows:
-            ws.append(row)
-        # Style header
-        from openpyxl.styles import Font
-        for cell in ws[1]:
-            cell.font = Font(bold=True)
-
-        response = HttpResponse(
-            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        )
-        response["Content-Disposition"] = 'attachment; filename="animals.xlsx"'
-        wb.save(response)
-        return response
-    except ImportError:
-        # Fallback to CSV
-        return redirect(f"{request.path}?format=csv&{request.GET.urlencode()}")
+        return csv_response(qs)
+    return xlsx_response(qs)
 
 
 # ---------------------------------------------------------------------------
 # СЕЛЭКС — обмен данными с системой племенного учёта (§D.8)
 # Формат: CSV, кодировка Windows-1251, разделитель «;»
 # ---------------------------------------------------------------------------
-
-SELEKS_HEADERS = [
-    "ИНВНОМЕР", "КЛИЧКА", "ВИД", "ПОРОДА", "ПОЛ",
-    "ДАТА_РОЖДЕНИЯ", "СТАТУС", "ГРУППА", "МАССА_КГ",
-    "RFID", "МАТЬ_ИНВНОМЕР", "ОТЕЦ_ИНВНОМЕР",
-]
-
-SELEKS_SEX_MAP = {"male": "БЫК", "female": "КОР"}
-
-SELEKS_STATUS_MAP = {
-    "active": "АКТИВ", "quarantine": "КАРАНТИН", "sick": "БОЛЕН",
-    "culled": "ВЫБР", "deceased": "ПОГИБ", "archived": "АРХИВ",
-}
-SELEKS_STATUS_REVERSE = {v: k for k, v in SELEKS_STATUS_MAP.items()}
-
 
 @permission_required("report:export")
 def export_seleks(request):
@@ -846,30 +788,9 @@ def export_seleks(request):
     if species_code:
         qs = qs.filter(species__code=species_code)
 
-    output = io.StringIO()
-    writer = csv.writer(output, delimiter=";")
-    writer.writerow(SELEKS_HEADERS)
+    from .exports import seleks_response
 
-    for a in qs:
-        writer.writerow([
-            a.inventory_number,
-            a.name,
-            a.species.name,
-            a.breed.name,
-            SELEKS_SEX_MAP.get(a.sex, a.sex),
-            a.date_of_birth.strftime("%d.%m.%Y"),
-            SELEKS_STATUS_MAP.get(a.status, a.status),
-            a.current_group.name if a.current_group else "",
-            str(a.last_weight or ""),
-            a.rfid_tag,
-            a.mother.inventory_number if a.mother else "",
-            a.father.inventory_number if a.father else "",
-        ])
-
-    content = output.getvalue().encode("cp1251", errors="replace")
-    response = HttpResponse(content, content_type="text/csv; charset=windows-1251")
-    response["Content-Disposition"] = 'attachment; filename="seleks_export.csv"'
-    return response
+    return seleks_response(qs)
 
 
 @permission_required("import:excel")

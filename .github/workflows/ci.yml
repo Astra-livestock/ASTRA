@@ -212,3 +212,12 @@ jobs:
           ignore-unfixed: true
           format: table
           exit-code: "1"
+
+      # Postgres/Redis: информационно. Находки в официальном postgres-образе —
+      # в Go-бинарнике gosu (только понижение привилегий при старте, снаружи
+      # недоступен); обновление — scripts/update-image-pins.sh.
+      - name: Trivy — postgres и redis (информационно)
+        run: |
+          for ref in $(grep -oE '(postgres|redis):[0-9]+-alpine@sha256:[0-9a-f]{64}' docker-compose.yml | sort -u); do
+            docker run --rm aquasec/trivy:0.58.1 image -q --severity CRITICAL,HIGH --ignore-unfixed --scanners vuln "$ref" || true
+          done

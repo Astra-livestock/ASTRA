@@ -6,7 +6,7 @@ from django.db import models
 from simple_history.models import HistoricalRecords
 
 from .mixins import TenantFKValidationMixin
-from .validators import validate_attachment_size
+from .validators import validate_attachment_signature, validate_attachment_size
 
 
 class Species(models.Model):
@@ -343,6 +343,7 @@ class Attachment(TenantFKValidationMixin, models.Model):
                 "txt", "csv",
             ]),
             validate_attachment_size,
+            validate_attachment_signature,
         ],
     )
     content_type = models.CharField(

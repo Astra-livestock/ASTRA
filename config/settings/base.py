@@ -79,6 +79,7 @@ MIDDLEWARE = [
     "apps.accounts.middleware.TenantMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "apps.core.security.SecurityHeadersMiddleware",
     "simple_history.middleware.HistoryRequestMiddleware",
     "django_structlog.middlewares.RequestMiddleware",
 ]
@@ -210,7 +211,9 @@ REST_FRAMEWORK = {
 # SimpleJWT
 # ---------------------------------------------------------------------------
 SIMPLE_JWT = {
-    "ACCESS_TOKEN_LIFETIME": timedelta(hours=8),
+    # Короткий access: после выхода/кражи токен живёт не дольше 15 минут;
+    # клиент обновляет его через refresh (.full-review M-7)
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=env.int("JWT_ACCESS_MINUTES", default=15)),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
@@ -406,6 +409,9 @@ CHANNELS_ENABLED = env("CHANNELS_ENABLED")
 # Support JWT signing key (separate from SECRET_KEY per arch doc §5.3)
 # ---------------------------------------------------------------------------
 SUPPORT_JWT_SIGNING_KEY = env("SUPPORT_JWT_SIGNING_KEY", default="")
+_support_key_file = Path(env("SUPPORT_JWT_SIGNING_KEY_FILE", default="/var/lib/astra/support_jwt_key"))
+if not SUPPORT_JWT_SIGNING_KEY and _support_key_file.is_file():
+    SUPPORT_JWT_SIGNING_KEY = _support_key_file.read_text(encoding="utf-8").strip()
 
 # ---------------------------------------------------------------------------
 # Backup
@@ -464,6 +470,10 @@ if MINIO_ENABLED and S3_ACCESS_KEY:
 # Security hardening — базовые настройки для всех окружений
 # ---------------------------------------------------------------------------
 SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
 X_FRAME_OPTIONS = "DENY"
+# Сессия веб-интерфейса: 12 часов (смена), выход при закрытии браузера не требуется
+SESSION_COOKIE_AGE = env.int("SESSION_COOKIE_AGE", default=12 * 3600)
+SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_HTTPONLY = True
 SESSION_COOKIE_HTTPONLY = True
