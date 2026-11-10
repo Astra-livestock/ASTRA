@@ -3,6 +3,7 @@ Celery-задачи для уведомлений (§6.1).
 - send_email_task: асинхронная отправка email
 - send_overdue_vet_reminders: ежедневная проверка просроченных вет. процедур
 """
+import smtplib
 
 import structlog
 from celery import shared_task
@@ -50,9 +51,14 @@ def send_email_task(self, notification_id: str):
         notification.save(update_fields=["email_sent"])
         logger.info("email_sent_async", notification_id=notification_id, user=str(notification.user))
 
-    except Exception as exc:
-        logger.error("email_send_failed", notification_id=notification_id, error=str(exc))
+    except (ConnectionError, TimeoutError, smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError) as exc:
+        # временный сбой SMTP — повторяем
+        logger.warning("email_send_retry", notification_id=notification_id, error=str(exc), exc_info=True)
         raise self.retry(exc=exc)
+    except Exception as exc:
+        # постоянная ошибка (неверный адрес, авторизация) — повтор не поможет (M6)
+        logger.error("email_send_failed", notification_id=notification_id,
+                     error_type=type(exc).__name__, error=str(exc), exc_info=True)
 
 
 @shared_task(name="apps.notifications.tasks.send_overdue_vet_reminders")
