@@ -98,6 +98,27 @@ def _resolve_dict(dict_name: str, code: str, *, strict: bool = True) -> str | No
     return None
 
 
+def _contract(model, payload: dict):
+    """
+    Строгий контракт маппер → builder (.full-review 1A M-9): payload разбирается
+    той же Pydantic-моделью, что его создала, — без угадывания ключей. Посторонние
+    служебные ключи (record_uuid, changed_fields и т.п.) отбрасываются.
+    """
+    known = {k: v for k, v in payload.items() if k in model.model_fields}
+    return model.model_validate(known)
+
+
+def _entity_guid(local_entity_type: str, local_id) -> str | None:
+    """GUID сущности в ВетИС по локальному id (VetisEntityRef). Локальный UUID
+    НИКОГДА не отправляется вместо GUID — если ссылки нет, поле не передаётся."""
+    if not local_id:
+        return None
+    from apps.integration.models import VetisEntityRef
+
+    ref = VetisEntityRef.objects.filter(local_entity_type=local_entity_type, local_entity_id=local_id).first()
+    return ref.entity_guid if ref else None
+
+
 def _root(operation: str, inner: str) -> str:
     """Обёртка корневого элемента запроса с namespace-декларациями."""
     return (
@@ -285,15 +306,15 @@ register_operation(OperationSpec(
 
 
 def _build_register_vet_event(payload: dict) -> str:
+    from apps.integration.mappers.herriot import HerriotVetEventPayload
+
+    p = _contract(HerriotVetEventPayload, payload)
     inner = (
-        _req("animalLocalId", payload.get("animal_id"))
-        + _req("eventType", payload.get("action_type"))
-        + _req("eventDate", payload.get("event_date"))
-        + _opt("description", payload.get("description"))
-        + _opt("drugCode", payload.get("drug_code") or payload.get("drug_id"))
-        # маппер HerriotVetEventPayload кладёт дозу в "dose"
-        + _opt("dosage", payload.get("dosage") or payload.get("dose"))
-        + _opt("vetSpecialist", payload.get("vet_specialist"))
+        _req("animalLocalId", p.animal_id)
+        + _req("eventType", p.action_type)
+        + _req("eventDate", p.event_date)
+        + _opt("drugCode", _entity_guid("drug", p.drug_id))
+        + _opt("dosage", p.dose)
     )
     return _root("RegisterAnimalVeterinaryEventRequest", inner)
 
@@ -314,8 +335,7 @@ def _on_vet_event_registered(event, poll_result) -> None:
         return
 
     vet_event_id = (
-        event.payload.get("vet_event_id")
-        or event.payload.get("event_id")  # ключ из HerriotVetEventPayload
+        event.payload.get("event_id")  # ключ HerriotVetEventPayload
         or str(event.entity_id or "")
     )
     if not vet_event_id:
@@ -346,12 +366,14 @@ register_operation(OperationSpec(
 
 
 def _build_register_movement(payload: dict) -> str:
+    from apps.integration.mappers.herriot import HerriotTransferPayload
+
+    p = _contract(HerriotTransferPayload, payload)
     inner = (
-        _req("animalLocalId", payload.get("animal_id"))
-        + _req("eventDate", payload.get("event_date"))
-        + _opt("fromGroupGuid", payload.get("from_group_guid"))
-        + _opt("toGroupGuid", payload.get("to_group_guid") or payload.get("to_group_id"))
-        + _opt("reason", payload.get("reason"))
+        _req("animalLocalId", p.animal_id)
+        + _req("eventDate", p.event_date)
+        + _opt("fromGroupGuid", _entity_guid("group", p.from_group_id))
+        + _opt("toGroupGuid", _entity_guid("group", p.to_group_id))
     )
     return _root("RegisterAnimalMovementEventRequest", inner)
 
@@ -370,11 +392,13 @@ register_operation(OperationSpec(
 
 
 def _build_terminate_registration(payload: dict) -> str:
+    from apps.integration.mappers.herriot import HerriotCullingPayload
+
+    p = _contract(HerriotCullingPayload, payload)
     inner = (
-        _req("animalLocalId", payload.get("animal_id"))
-        + _req("eventDate", payload.get("event_date"))
-        + _req("reason", payload.get("reason"))
-        + _opt("description", payload.get("description"))
+        _req("animalLocalId", p.animal_id)
+        + _req("eventDate", p.event_date)
+        + _req("reason", p.reason)
     )
     return _root("TerminateAnimalRegistrationRequest", inner)
 
@@ -393,18 +417,16 @@ register_operation(OperationSpec(
 
 
 def _build_register_weighing(payload: dict) -> str:
-    unit_code = payload.get("unit") or "kg"
-    unit = (
-        payload.get("unit_guid")
-        or _resolve_dict(VetisDictionaryEntry.DictName.UNIT, unit_code)
-        or unit_code
-    )
+    from apps.integration.mappers.herriot import HerriotWeighingPayload
+
+    p = _contract(HerriotWeighingPayload, payload)
+    # GUID единицы измерения — из справочника Цербера; код вместо GUID не шлём
+    unit = _resolve_dict(VetisDictionaryEntry.DictName.UNIT, "kg", strict=False)
     inner = (
-        _req("animalLocalId", payload.get("animal_id"))
-        + _req("eventDate", payload.get("event_date"))
+        _req("animalLocalId", p.animal_id)
+        + _req("eventDate", p.event_date)
         + '<hrt:eventType>weighing</hrt:eventType>'
-        # HerriotWeighingPayload кладёт вес в "weight_kg"; "weight" — legacy-ключ.
-        + _req("weight", payload.get("weight_kg") or payload.get("weight"))
+        + _req("weight", p.weight_kg)
         + _opt("unit", unit)
     )
     return _root("RegisterAnimalVeterinaryEventRequest", inner)

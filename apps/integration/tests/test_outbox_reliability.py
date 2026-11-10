@@ -287,3 +287,33 @@ class TestCardChangesReachVetis:
         ident.is_active = False
         ident.save(update_fields=["is_active"])
         assert OutboxEvent.objects.get(event_type="identifier.removed").status == S.MANUAL
+
+
+@pytest.mark.django_db
+def test_builder_never_sends_local_uuid_as_guid():
+    """1A M-9: внутренний UUID группы не уходит в ВетИС как GUID."""
+    from apps.core.tests.factories import HousingGroupFactory
+    from apps.integration.models import VetisEntityRef
+    from apps.integration.operations import get_operation
+
+    user = UserFactory(role="admin")
+    group = HousingGroupFactory(tenant=user.tenant)
+    animal = AnimalFactory(tenant=user.tenant)
+    payload = {"event_id": "e-1", "animal_id": str(animal.id), "animal_inv": animal.inventory_number,
+               "from_group_id": None, "to_group_id": str(group.id), "event_date": str(date.today())}
+    body = get_operation("transfer.created").build_body(payload)
+    assert str(group.id) not in body and "toGroupGuid" not in body
+
+    VetisEntityRef.objects.create(local_entity_type="group", local_entity_id=group.id,
+                                  entity_guid="grp-guid-1", tenant=user.tenant)
+    assert "<hrt:toGroupGuid>grp-guid-1</hrt:toGroupGuid>" in get_operation("transfer.created").build_body(payload)
+
+
+def test_builder_rejects_payload_missing_contract_fields():
+    """Контракт строгий: без weight_kg взвешивание не строится (вместо угадывания ключей)."""
+    from pydantic import ValidationError
+
+    from apps.integration.operations import get_operation
+
+    with pytest.raises(ValidationError):
+        get_operation("weighing.created").build_body({"animal_id": "a", "event_date": "2026-01-01", "weight": "5"})
