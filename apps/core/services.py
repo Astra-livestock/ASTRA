@@ -140,3 +140,52 @@ def mark_corrected(event, correcting_event):
 def mark_cancelled(event, cancelling_event):
     """Исходное событие отменено (superseded_by → событие-отмена)."""
     _supersede(event, cancelling_event)
+
+
+def find_animal_by_identifier(tenant, value, *, identifier_type=None, include_inactive=False):
+    """
+    Найти животное хозяйства по метке — ЕДИНОЕ правило для PWA-сканера и
+    API /api/animals/by-identifier/ (раньше две реализации с разным
+    поведением — .full-review M-6).
+
+    Порядок: активный идентификатор (основной, затем самый свежий) →
+    (по желанию) снятые → устаревшее поле Animal.rfid_tag.
+    Возвращает (animal, identifier | None) или (None, None).
+    """
+    from .models import Animal, AnimalIdentifier
+
+    value = (value or "").strip()
+    if not value or tenant is None:
+        return None, None
+    qs = AnimalIdentifier.objects.filter(tenant=tenant, value=value).select_related(
+        "animal__species", "animal__breed", "animal__current_group",
+    )
+    if identifier_type:
+        qs = qs.filter(identifier_type=identifier_type)
+    if not include_inactive:
+        qs = qs.filter(is_active=True)
+    identifier = qs.order_by("-is_active", "-is_primary", "-applied_at").first()
+    if identifier is not None:
+        return identifier.animal, identifier
+    if identifier_type in (None, "", "rfid"):
+        animal = (
+            Animal.objects.filter(tenant=tenant, rfid_tag=value)
+            .select_related("species", "breed", "current_group").first()
+        )
+        if animal is not None:
+            return animal, None
+    return None, None
+
+
+def identifier_summary(identifier, value):
+    if identifier is None:
+        return {"type": "rfid_legacy", "value": value}
+    return {
+        "id": str(identifier.id),
+        "type": identifier.identifier_type,
+        "type_display": identifier.get_identifier_type_display(),
+        "value": identifier.value,
+        "is_primary": identifier.is_primary,
+        "is_active": identifier.is_active,
+        "applied_at": identifier.applied_at.isoformat() if identifier.applied_at else None,
+    }

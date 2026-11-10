@@ -20,7 +20,6 @@ import uuid
 
 import structlog
 from celery import shared_task
-from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 
@@ -33,14 +32,16 @@ PDF_STORAGE_DIR = "pdfs/exports"
 
 
 def _set_status(task_key: str, payload: dict, tenant_id: str | None = None):
-    if tenant_id is None:
-        previous = cache.get(PDF_CACHE_PREFIX + task_key) or {}
-        tenant_id = previous.get("tenant_id")
-    cache.set(PDF_CACHE_PREFIX + task_key, {**payload, "tenant_id": tenant_id}, PDF_CACHE_TTL)
+    """Статус PDF-задачи (общий механизм apps/core/async_status.py, владелец — хозяйство)."""
+    from apps.core import async_status
+
+    async_status.set_status(task_key, payload, tenant_id=tenant_id)
 
 
 def get_status(task_key: str) -> dict | None:
-    return cache.get(PDF_CACHE_PREFIX + task_key)
+    from apps.core import async_status
+
+    return async_status.get_status(task_key)
 
 
 def _persist_pdf(pdf_bytes: bytes, filename: str, tenant_id: str) -> str:

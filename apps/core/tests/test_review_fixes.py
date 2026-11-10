@@ -148,7 +148,6 @@ class TestExcelImport:
         return buf.getvalue()
 
     def test_import_task_reads_from_default_storage(self, settings, tmp_path):
-        from django.core.cache import cache
 
         from apps.core.tasks import import_animals_task
 
@@ -164,7 +163,9 @@ class TestExcelImport:
 
         import_animals_task(path, str(user.id), str(user.tenant_id), "import_test_key")
 
-        result = cache.get("import_test_key")
+        from apps.core import async_status
+
+        result = async_status.get_status("import_test_key")
         assert result["done"] is True
         assert "Импортировано: 1" in result["message"]
         assert len(result["errors"]) == 2

@@ -5,12 +5,12 @@ import io
 
 import openpyxl
 import pytest
-from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.test import Client
 
 from apps.accounts.tests.factories import UserFactory
+from apps.core import async_status
 from apps.core.importers import decode_text, import_rows, parse_excel, parse_seleks
 from apps.core.models import Animal, Breed
 from apps.core.tasks import import_animals_task
@@ -78,7 +78,7 @@ class TestImportTask:
             "file_path": path, "user_id": str(user.id), "tenant_id": str(user.tenant_id),
             "task_key": "import_t", "fmt": fmt,
         })
-        return path, cache.get("import_t")
+        return path, async_status.get_status("import_t")
 
     def test_excel_success_and_file_removed(self, tenant_user):
         path, result = self._run(tenant_user, _xlsx([["E-1", "x", "sheep", "Романовская", "male",
@@ -112,7 +112,7 @@ class TestImportTask:
 
 @pytest.mark.django_db
 def test_import_status_visible_only_to_owner(tenant_user):
-    cache.set("import_x", {"status": "success", "done": True, "user_id": str(tenant_user.id)}, 60)
+    async_status.set_status("import_x", {"status": "success", "done": True}, user_id=tenant_user.id)
     owner = Client()
     owner.force_login(tenant_user)
     assert owner.get("/import/status/import_x/").json()["status"] == "success"

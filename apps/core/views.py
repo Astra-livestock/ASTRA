@@ -219,45 +219,24 @@ class AnimalViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
-        identifier_qs = AnimalIdentifier.objects.filter(
-            tenant=request.user.tenant,
-            value=value,
-        ).select_related("animal__species", "animal__breed", "animal__current_group")
+        from .services import find_animal_by_identifier, identifier_summary
 
-        identifier_type = request.query_params.get("type")
-        if identifier_type:
-            identifier_qs = identifier_qs.filter(identifier_type=identifier_type)
-
-        include_inactive = request.query_params.get("include_inactive", "").lower() == "true"
-        if not include_inactive:
-            identifier_qs = identifier_qs.filter(is_active=True)
-
-        # Берём primary, если есть; иначе самый свежий по applied_at.
-        identifier = identifier_qs.order_by("-is_primary", "-applied_at").first()
-
-        if identifier is None:
+        animal, identifier = find_animal_by_identifier(
+            request.user.tenant, value,
+            identifier_type=request.query_params.get("type"),
+            include_inactive=request.query_params.get("include_inactive", "").lower() == "true",
+        )
+        if animal is None:
             return Response(
                 {"detail": "Животное с таким идентификатором не найдено."},
                 status=status.HTTP_404_NOT_FOUND,
             )
 
-        animal = identifier.animal
         animal_data = AnimalDetailSerializer(
             animal, context={"request": request},
         ).data
 
-        return Response({
-            "animal": animal_data,
-            "identifier": {
-                "id": str(identifier.id),
-                "type": identifier.identifier_type,
-                "type_display": identifier.get_identifier_type_display(),
-                "value": identifier.value,
-                "is_primary": identifier.is_primary,
-                "is_active": identifier.is_active,
-                "applied_at": identifier.applied_at.isoformat() if identifier.applied_at else None,
-            },
-        })
+        return Response({"animal": animal_data, "identifier": identifier_summary(identifier, value)})
 
 
 class AnimalIdentifierViewSet(viewsets.ModelViewSet):

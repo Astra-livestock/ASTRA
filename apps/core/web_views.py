@@ -8,7 +8,6 @@ import uuid
 import structlog
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.cache import cache
 from django.db.models import Count, Q
 from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -48,7 +47,7 @@ def dashboard(request):
 
     stats = {
         "total_animals": animals.count(),
-        "active_animals": animals.filter(status="active").count(),
+        "active_animals": animals.filter(status=Animal.Status.ACTIVE).count(),
         "groups_count": HousingGroup.objects.filter(tenant=tenant).count(),
         "events_today": WeighingRecord.objects.filter(
             tenant=tenant, event_date=today, is_effective=True,
@@ -58,7 +57,7 @@ def dashboard(request):
     }
 
     species_stats = (
-        animals.filter(status="active")
+        animals.filter(status=Animal.Status.ACTIVE)
         .values("species__name")
         .annotate(count=Count("id"))
         .order_by("-count")
@@ -77,12 +76,12 @@ def dashboard(request):
         from apps.veterinary.models import VeterinaryAction, VetSchedule
 
         context["upcoming_schedules"] = (
-            VetSchedule.objects.filter(tenant=tenant, status__in=["planned", "overdue"])
+            VetSchedule.objects.filter(tenant=tenant, status__in=[VetSchedule.Status.PLANNED, VetSchedule.Status.OVERDUE])
             .select_related("animal__species", "housing_group", "drug")
             .order_by("scheduled_date")[:10]
         )
         context["quarantine_animals"] = animals.filter(
-            status__in=["quarantine", "sick"]
+            status__in=[Animal.Status.QUARANTINE, Animal.Status.SICK]
         ).select_related("species", "current_group")[:10]
         context["recent_vet_actions"] = (
             VeterinaryAction.objects.filter(tenant=tenant, is_effective=True)
@@ -137,8 +136,6 @@ def pwa_lookup(request):
 
     GET /m/lookup/?value=XXX[&type=ear_tag] → JSON.
     """
-    from .models import AnimalIdentifier
-
     tenant = request.user.tenant
     if not tenant:
         return JsonResponse(
@@ -150,39 +147,11 @@ def pwa_lookup(request):
     if not value:
         return JsonResponse({"detail": "Параметр 'value' обязателен."}, status=400)
 
-    qs = AnimalIdentifier.objects.filter(
-        tenant=tenant, value=value, is_active=True,
-    ).select_related("animal__species", "animal__breed", "animal__current_group")
+    from .services import find_animal_by_identifier, identifier_summary
 
-    identifier_type = request.GET.get("type")
-    if identifier_type:
-        qs = qs.filter(identifier_type=identifier_type)
-
-    identifier = qs.order_by("-is_primary", "-applied_at").first()
-    if identifier is None:
-        # Fallback: legacy rfid_tag на самом Animal.
-        animal = Animal.objects.filter(tenant=tenant, rfid_tag=value).first()
-        if animal is None:
-            return JsonResponse(
-                {"detail": "Животное с таким идентификатором не найдено."},
-                status=404,
-            )
-        return JsonResponse({
-            "found": True,
-            "animal": {
-                "id": str(animal.id),
-                "inventory_number": animal.inventory_number,
-                "name": animal.name or "",
-                "species": animal.species.name,
-                "breed": animal.breed.name,
-                "status": animal.get_status_display(),
-                "current_group": animal.current_group.name if animal.current_group else None,
-                "url": f"/animals/{animal.id}/",
-            },
-            "identifier": {"type": "rfid_legacy", "value": value},
-        })
-
-    animal = identifier.animal
+    animal, identifier = find_animal_by_identifier(tenant, value, identifier_type=request.GET.get("type"))
+    if animal is None:
+        return JsonResponse({"detail": "Животное с таким идентификатором не найдено."}, status=404)
     return JsonResponse({
         "found": True,
         "animal": {
@@ -195,13 +164,7 @@ def pwa_lookup(request):
             "current_group": animal.current_group.name if animal.current_group else None,
             "url": f"/animals/{animal.id}/",
         },
-        "identifier": {
-            "id": str(identifier.id),
-            "type": identifier.identifier_type,
-            "type_display": identifier.get_identifier_type_display(),
-            "value": identifier.value,
-            "is_primary": identifier.is_primary,
-        },
+        "identifier": identifier_summary(identifier, value),
     })
 
 
@@ -300,7 +263,7 @@ def animal_detail(request, pk):
         animal=animal, is_effective=True,
     ).select_related("drug", "recorded_by").order_by("-event_date")[:20]
     upcoming_schedules = VetSchedule.objects.filter(
-        animal=animal, status__in=["planned", "overdue"],
+        animal=animal, status__in=[VetSchedule.Status.PLANNED, VetSchedule.Status.OVERDUE],
         scheduled_date__gte=timezone.localdate(),
     ).select_related("drug").order_by("scheduled_date")[:10]
 
@@ -627,7 +590,7 @@ def weighing_create(request):
 
     return render(request, "events/weighing_form.html", {
         "form": form,
-        "animals": Animal.objects.filter(tenant=tenant, status="active").select_related("species") if tenant else [],
+        "animals": Animal.objects.filter(tenant=tenant, status=Animal.Status.ACTIVE).select_related("species") if tenant else [],
         "selected_animal": request.GET.get("animal", ""),
         "today": timezone.localdate().isoformat(),
     })
@@ -672,7 +635,7 @@ def transfer_create(request):
 
     return render(request, "events/transfer_form.html", {
         "form": form,
-        "animals": Animal.objects.filter(tenant=tenant, status="active").select_related("species") if tenant else [],
+        "animals": Animal.objects.filter(tenant=tenant, status=Animal.Status.ACTIVE).select_related("species") if tenant else [],
         "groups": HousingGroup.objects.filter(tenant=tenant) if tenant else [],
         "selected_animal": request.GET.get("animal", ""),
         "today": timezone.localdate().isoformat(),
@@ -714,8 +677,10 @@ def _start_import(request, fmt, suffixes, wrong_type_message):
     # Docker — разные контейнеры, локальный /tmp web воркеру не виден.
     storage_path = default_storage.save(f"imports/import_{uuid.uuid4().hex}{suffix}", uploaded)
     task_key = f"import_{uuid.uuid4().hex}"
-    cache.set(task_key, {"status": "processing", "message": "Задача поставлена в очередь...",
-                         "user_id": str(request.user.id)}, 3600)
+    from . import async_status
+
+    async_status.set_status(task_key, {"status": "processing", "message": "Задача поставлена в очередь..."},
+                            user_id=request.user.id)
 
     from .tasks import import_animals_task
     try:
@@ -726,7 +691,7 @@ def _start_import(request, fmt, suffixes, wrong_type_message):
     except Exception as exc:  # брокер недоступен: без 500 и «осиротевших» файлов (M8)
         logger.error("import_enqueue_failed", task_key=task_key, error=str(exc), exc_info=True)
         default_storage.delete(storage_path)
-        cache.delete(task_key)
+        async_status.delete(task_key)
         messages.error(request, "Фоновая обработка временно недоступна. Повторите загрузку позже.")
         return None
     return task_key
@@ -735,11 +700,12 @@ def _start_import(request, fmt, suffixes, wrong_type_message):
 @permission_required("import:excel")
 def import_status(request, task_key):
     """AJAX-эндпоинт для проверки статуса импорта."""
-    data = cache.get(task_key)
+    from . import async_status
+
     # Статус импорта виден только запустившему его пользователю
-    if data is None or data.get("user_id") != str(request.user.id):
+    data = async_status.get_status_for(task_key, request.user)
+    if data is None:
         return JsonResponse({"status": "unknown", "message": "Задача не найдена."})
-    data = {k: v for k, v in data.items() if k != "user_id"}
     return JsonResponse(data)
 
 

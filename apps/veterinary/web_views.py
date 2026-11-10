@@ -64,7 +64,7 @@ def vet_action_create(request):
 
     return render(request, "veterinary/action_form.html", {
         "form": form,
-        "animals": Animal.objects.filter(tenant=tenant, status="active").select_related("species") if tenant else [],
+        "animals": Animal.objects.filter(tenant=tenant, status=Animal.Status.ACTIVE).select_related("species") if tenant else [],
         "drugs": VetDrug.objects.filter(tenant=tenant, is_active=True) if tenant else [],
         "action_types": VeterinaryAction.ActionType.choices,
         "today": timezone.localdate().isoformat(),
@@ -181,7 +181,7 @@ def schedule_create(request):
 
     return render(request, "veterinary/schedule_form.html", {
         "form": form,
-        "animals": Animal.objects.filter(tenant=tenant, status="active").select_related("species") if tenant else [],
+        "animals": Animal.objects.filter(tenant=tenant, status=Animal.Status.ACTIVE).select_related("species") if tenant else [],
         "groups": HousingGroup.objects.filter(tenant=tenant) if tenant else [],
         "drugs": VetDrug.objects.filter(tenant=tenant, is_active=True) if tenant else [],
         "action_types": VeterinaryAction.ActionType.choices,

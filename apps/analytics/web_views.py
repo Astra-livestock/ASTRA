@@ -10,6 +10,7 @@ import uuid
 from datetime import timedelta
 
 import structlog
+from django.core.cache import cache
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
@@ -60,7 +61,7 @@ def farm_health_dashboard(request):
         return render(request, "analytics/farm_health.html", {"tenant": None})
 
     animals = Animal.objects.filter(tenant=tenant).exclude(
-        status__in=["culled", "deceased", "archived"],
+        status__in=[Animal.Status.CULLED, Animal.Status.DECEASED, Animal.Status.ARCHIVED],
     )
     total_active = animals.count()
 
@@ -93,7 +94,7 @@ def farm_health_dashboard(request):
 
     # 4. Просроченные процедуры.
     overdue_schedules = VetSchedule.objects.filter(
-        tenant=tenant, status__in=["planned", "overdue"],
+        tenant=tenant, status__in=[VetSchedule.Status.PLANNED, VetSchedule.Status.OVERDUE],
         scheduled_date__lt=today,
     ).select_related("animal__species", "housing_group", "drug").order_by("scheduled_date")
     overdue_count = overdue_schedules.count()
@@ -139,7 +140,7 @@ def farm_health_dashboard(request):
 
     # 6. Покрытие вакцинацией за 365 дней.
     vaccinated_animals = VeterinaryAction.objects.filter(
-        tenant=tenant, action_type="vaccination",
+        tenant=tenant, action_type=VeterinaryAction.ActionType.VACCINATION,
         is_effective=True, event_date__gte=threshold_365,
     ).values_list("animal_id", flat=True).distinct()
     vaccination_coverage_count = animals.filter(id__in=vaccinated_animals).count()
@@ -158,10 +159,10 @@ def farm_health_dashboard(request):
 
     # 8. Карантин / больные.
     quarantine_count = Animal.objects.filter(
-        tenant=tenant, status__in=["quarantine", "sick"],
+        tenant=tenant, status__in=[Animal.Status.QUARANTINE, Animal.Status.SICK],
     ).count()
     quarantine_animals = Animal.objects.filter(
-        tenant=tenant, status__in=["quarantine", "sick"],
+        tenant=tenant, status__in=[Animal.Status.QUARANTINE, Animal.Status.SICK],
     ).select_related("species", "current_group")[:10]
 
     context = {
@@ -219,7 +220,17 @@ def pdf_animal_card(request, pk):
             "error": "Пользователь не привязан к хозяйству.",
         })
 
+    # Обновление страницы не ставит новую задачу, пока прежняя актуальна (M-18)
+    reuse_key = f"pdf_active:{request.user.pk}:animal:{pk}"
+    task_key = cache.get(reuse_key)
+    status = get_status(task_key) if task_key else None
+    if status and status.get("status") in ("queued", "processing", "ready"):
+        return render(request, "analytics/pdf_pending.html", {
+            "task_key": task_key, "title": "PDF-карточка животного",
+            "back_url": request.META.get("HTTP_REFERER", "/animals/"),
+        })
     task_key = f"animal_pdf_{uuid.uuid4().hex}"
+    cache.set(reuse_key, task_key, 300)
     _set_status(task_key, {"status": "queued", "message": "В очереди..."}, tenant_id)
     try:
         generate_animal_card_pdf_task.delay(
@@ -273,8 +284,10 @@ def pdf_herd_report(request):
 @permission_required("report:export")
 def pdf_status(request, task_key):
     """AJAX-endpoint для опроса статуса PDF-задачи."""
-    data = get_status(task_key)
+    from apps.core import async_status
+
     # Статус и ссылка на PDF видны только своему хозяйству
-    if data is None or data.get("tenant_id") != str(request.user.tenant_id):
+    data = async_status.get_status_for(task_key, request.user)
+    if data is None:
         return JsonResponse({"status": "unknown", "message": "Задача не найдена или истекла."})
-    return JsonResponse({k: v for k, v in data.items() if k != "tenant_id"})
+    return JsonResponse(data)

@@ -62,7 +62,7 @@ def generate_herd_report_pdf(tenant, species=None) -> bytes:
 
     stats = qs.aggregate(
         total=Count("id"),
-        active=Count("id", filter=Q(status="active")),
+        active=Count("id", filter=Q(status=Animal.Status.ACTIVE)),
         avg_weight=Avg("last_weight"),
     )
 

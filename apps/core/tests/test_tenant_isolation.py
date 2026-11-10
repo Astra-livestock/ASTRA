@@ -376,3 +376,17 @@ def test_reconciliation_ignores_other_tenants_refs():
     MockVetisClient.reset()
     assert summary.unknown == 1
     assert VetisEntityRef.objects.get(entity_guid="shared-guid").record_uuid == "old"
+
+
+@pytest.mark.django_db
+def test_pwa_and_api_lookup_agree_on_legacy_rfid(own):
+    """M-6: RFID только в Animal.rfid_tag находят и PWA, и API."""
+    from django.test import Client
+
+    user, api = own
+    animal = AnimalFactory(tenant=user.tenant, rfid_tag="LEGACY-RFID-1")
+    web = Client()
+    web.force_login(user)
+    assert web.get("/m/lookup/?value=LEGACY-RFID-1").json()["animal"]["id"] == str(animal.id)
+    resp = api.get("/api/animals/by-identifier/?value=LEGACY-RFID-1")
+    assert resp.status_code == 200 and resp.json()["animal"]["id"] == str(animal.id)

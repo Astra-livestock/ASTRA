@@ -154,7 +154,7 @@ class GroupOccupancyView(APIView):
         groups = (
             HousingGroup.objects.filter(tenant=tenant)
             .select_related("location", "species")
-            .annotate(animal_count=Count("animals", filter=Q(animals__status="active")))
+            .annotate(animal_count=Count("animals", filter=Q(animals__status=Animal.Status.ACTIVE)))
         )
 
         data = []

@@ -7,12 +7,12 @@ import os
 
 import pytest
 from django.conf import settings
-from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
 from django.utils import timezone
 
 from apps.accounts.tests.factories import TenantFactory, UserFactory
+from apps.core import async_status
 from apps.integration.transport.envelope import parse_receive_response, parse_submit_response
 from apps.integration.transport.exceptions import VetisFault, VetisTransportError
 
@@ -140,7 +140,7 @@ def test_import_error_list_is_marked_truncated(tmp_path, settings):
     path = default_storage.save("imports/t.xlsx", ContentFile(buf.getvalue()))
     import_animals_task.apply(kwargs={"file_path": path, "user_id": str(user.id),
                                       "tenant_id": str(user.tenant_id), "task_key": "imp_t"})
-    result = cache.get("imp_t")
+    result = async_status.get_status("imp_t")
     assert "Показаны первые 50 ошибок из 60" in result["message"]
     assert len(result["errors"]) == 50
 

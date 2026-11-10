@@ -166,3 +166,18 @@ def test_logs_include_tracebacks_in_json():
         record = logging.LogRecord("t", logging.ERROR, __file__, 1, "failed", None, sys.exc_info())
     payload = json.loads(formatter.format(record))
     assert "boom" in json.dumps(payload["exception"], ensure_ascii=False)
+
+
+@pytest.mark.django_db
+def test_pdf_page_refresh_reuses_running_task(monkeypatch):
+    """M-18: обновление страницы не ставит новую PDF-задачу, пока прежняя актуальна."""
+    from apps.analytics import web_views
+
+    calls = []
+    monkeypatch.setattr(web_views.generate_animal_card_pdf_task, "delay", lambda **kw: calls.append(kw))
+    user = UserFactory(role="viewer")
+    animal = AnimalFactory(tenant=user.tenant)
+    web = _login(user)
+    first = web.get(f"/analytics/pdf/animal/{animal.id}/").context["task_key"]
+    second = web.get(f"/analytics/pdf/animal/{animal.id}/").context["task_key"]
+    assert first == second and len(calls) == 1

@@ -5,7 +5,6 @@ Celery-задачи приложения core (FIX P1-5).
 
 import structlog
 from celery import shared_task
-from django.core.cache import cache
 from django.core.files.storage import default_storage
 
 logger = structlog.get_logger(__name__)
@@ -73,19 +72,17 @@ def import_animals_task(self, file_path: str, user_id: str, tenant_id: str, task
 
 
 def _progress(task_key: str, user_id: str, message: str, **extra):
-    cache.set(task_key, {"status": "processing", "message": message, "user_id": str(user_id), **extra},
-              IMPORT_CACHE_TTL)
+    from . import async_status
+
+    async_status.set_status(task_key, {"status": "processing", "message": message, **extra}, user_id=user_id)
 
 
 def _save_result(task_key: str, status: str, message: str, errors: list, user_id: str = ""):
-    """Сохранить результат импорта в кэш."""
-    cache.set(task_key, {
-        "status": status,
-        "message": message,
-        "errors": errors,
-        "done": True,
-        "user_id": str(user_id),
-    }, IMPORT_CACHE_TTL)
+    """Итог импорта (общий механизм apps/core/async_status.py, владелец — пользователь)."""
+    from . import async_status
+
+    async_status.set_status(task_key, {"status": status, "message": message, "errors": errors, "done": True},
+                            user_id=user_id or None)
 
 
 def _delete_upload(file_path: str):
