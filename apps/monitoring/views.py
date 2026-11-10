@@ -11,7 +11,7 @@ logger = structlog.get_logger(__name__)
 
 class HealthCheckView(APIView):
     """
-    Phase-aware health check (§10.1).
+    Проверка состояния сервисов (§10.1): база, кэш, Celery (+ S3 при MINIO_ENABLED).
     GET /api/health/ — проверяет все активные сервисы.
     Публичный endpoint для мониторинга и load balancer.
     """
@@ -42,7 +42,6 @@ class HealthCheckView(APIView):
         return Response(
             {
                 "status": "healthy" if healthy else "unhealthy",
-                "phase": "1.5",
                 "checks": checks,
             },
             status=200 if healthy else 503,

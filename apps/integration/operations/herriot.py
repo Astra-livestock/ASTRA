@@ -19,6 +19,7 @@ from xml.sax.saxutils import escape, quoteattr
 
 from apps.integration.models import VetisDictionaryEntry
 
+from ..transport.envelope import safe_fromstring
 from .base import OperationSpec, register_operation
 
 HRT_NS = "http://api.vetrf.ru/schema/cdm/herriot/application/v2"
@@ -180,14 +181,13 @@ def _on_animal_registered(event, poll_result) -> None:
     Парсим simplified XML из MockVetisClient или реального ответа Хорриот:
         <animal><guid>...</guid><uuid>...</uuid></animal>
     """
-    from lxml import etree
 
     from apps.integration.models import VetisEntityRef
 
     if not poll_result.result_data_xml:
         return
     try:
-        node = etree.fromstring(poll_result.result_data_xml.encode("utf-8"))
+        node = safe_fromstring(poll_result.result_data_xml.encode("utf-8"))
     except Exception:
         return
 
@@ -262,14 +262,13 @@ def _build_register_identifier(payload: dict) -> str:
 
 
 def _on_identifier_registered(event, poll_result) -> None:
-    from lxml import etree
 
     from apps.integration.models import VetisEntityRef
 
     if not poll_result.result_data_xml:
         return
     try:
-        node = etree.fromstring(poll_result.result_data_xml.encode("utf-8"))
+        node = safe_fromstring(poll_result.result_data_xml.encode("utf-8"))
     except Exception:
         return
     guid_nodes = node.xpath("//*[local-name()='guid']")
@@ -320,14 +319,13 @@ def _build_register_vet_event(payload: dict) -> str:
 
 
 def _on_vet_event_registered(event, poll_result) -> None:
-    from lxml import etree
 
     from apps.integration.models import VetisEntityRef
 
     if not poll_result.result_data_xml:
         return
     try:
-        node = etree.fromstring(poll_result.result_data_xml.encode("utf-8"))
+        node = safe_fromstring(poll_result.result_data_xml.encode("utf-8"))
     except Exception:
         return
     guid_nodes = node.xpath("//*[local-name()='guid']")

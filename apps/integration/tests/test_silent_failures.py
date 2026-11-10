@@ -159,3 +159,25 @@ def test_mock_warns_when_cache_down(monkeypatch):
     monkeypatch.setattr("django.core.cache.cache", Broken())
     assert mock_client._cache_get("x") is None
     assert "mock_vetis_cache_unavailable" in warnings
+
+
+def test_vetis_xml_parser_does_not_expand_external_entities(tmp_path):
+    """D-M10: внешние сущности (XXE) в ответе ВетИС не раскрываются."""
+    from apps.integration.transport.envelope import safe_fromstring
+
+    secret = tmp_path / "secret.txt"
+    secret.write_text("TOP-SECRET", encoding="utf-8")
+    xml = (f'<?xml version="1.0"?><!DOCTYPE r [<!ENTITY x SYSTEM "file:///{secret.as_posix()}">]>'
+           f"<r>&x;</r>").encode()
+    root = safe_fromstring(xml)
+    assert "TOP-SECRET" not in (root.text or "")
+
+
+def test_prod_env_with_t2_url_warns(settings):
+    from apps.integration.checks import vetis_url_matches_env
+
+    settings.VETIS_ENV = "prod"
+    settings.VETIS_BASE_URL = "https://api2.vetrf.ru:8002/platform/services/2.1/ApplicationManagementService"
+    assert [w.id for w in vetis_url_matches_env(None)] == ["integration.W002"]
+    settings.VETIS_BASE_URL = "https://api.vetrf.ru/platform/services/2.1/ApplicationManagementService"
+    assert vetis_url_matches_env(None) == []

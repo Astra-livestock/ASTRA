@@ -18,3 +18,24 @@ def vetis_mock_in_production(app_configs, **kwargs):
             id="integration.W001",
         )]
     return []
+
+
+@register(deploy=True)
+def vetis_url_matches_env(app_configs, **kwargs):
+    """VETIS_BASE_URL не выводится из VETIS_ENV: prod с адресом тестового контура
+    молча отправлял бы данные в T2 (.full-review D-M11)."""
+    env = (getattr(settings, "VETIS_ENV", "mock") or "mock").lower()
+    url = getattr(settings, "VETIS_BASE_URL", "") or ""
+    if env == "prod" and "api2.vetrf.ru" in url:
+        return [Warning(
+            f"VETIS_ENV=prod, но VETIS_BASE_URL={url} — это тестовый контур ВетИС (T2).",
+            hint="Боевой адрес: https://api.vetrf.ru (уточните в документации Россельхознадзора).",
+            id="integration.W002",
+        )]
+    if env == "t2" and url and "api2.vetrf.ru" not in url:
+        return [Warning(
+            f"VETIS_ENV=t2, но VETIS_BASE_URL={url} не похож на тестовый контур (api2.vetrf.ru).",
+            hint="Проверьте, что тестовые данные не уходят в боевую систему.",
+            id="integration.W003",
+        )]
+    return []

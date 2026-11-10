@@ -114,12 +114,21 @@ def build_receive_envelope(
     return envelope.encode("utf-8")
 
 
+# Ответы ВетИС разбираются парсером без внешних сущностей и сети (XXE,
+# «billion laughs»): защита задана явно, а не умолчаниями lxml (.full-review D-M10)
+SAFE_PARSER = etree.XMLParser(resolve_entities=False, no_network=True, huge_tree=False, load_dtd=False)
+
+
+def safe_fromstring(xml_bytes: bytes):
+    return etree.fromstring(xml_bytes, parser=SAFE_PARSER)
+
+
 def _parse_xml(xml_bytes: bytes):
     """Ответ не XML (HTML-страница прокси, обрыв) — транспортная ошибка, а не падение задачи (M9)."""
     from .exceptions import VetisTransportError
 
     try:
-        return etree.fromstring(xml_bytes)
+        return safe_fromstring(xml_bytes)
     except etree.XMLSyntaxError as exc:
         snippet = (xml_bytes or b"")[:200].decode("utf-8", errors="replace")
         raise VetisTransportError(f"Ответ ВетИС не является XML: {exc}; начало ответа: {snippet!r}") from exc

@@ -7,23 +7,24 @@
 Django==5.2.17
 djangorestframework==3.18.2
 djangorestframework-simplejwt==5.5.1
-django-environ==0.12.0
-django-simple-history==3.7.0
+django-environ==0.14.0
+django-simple-history==3.13.0
 
 # Database
-psycopg[binary]==3.2.6
+psycopg[binary]==3.3.8
 
 # Async tasks
-celery==5.4.0
-# kombu закреплён явно: kombu>=5.7 требует redis-py>=6.1 и с redis==5.2.1
-# падает VersionMismatch при подключении к брокеру (worker не стартует).
-kombu==5.6.2
-redis==5.2.1
+celery==5.7.0
+# kombu и redis-py обновляются вместе: kombu 5.7 требует redis>=6.4,<9
+# (со старым redis==5.2.1 worker падал с VersionMismatch — .full-review F-M5).
+# Экстра [redis] обязательна: транспорт Redis импортирует packaging.
+kombu[redis]==5.7.0
+redis==8.1.0
 django-celery-beat==2.9.0
 
 # Logging
-structlog==24.4.0
-django-structlog==8.1.0
+structlog==26.1.0
+django-structlog==11.0.0
 
 # Images
 Pillow==13.0.0
@@ -35,13 +36,13 @@ openpyxl==3.1.5
 weasyprint==70.0
 
 # S3/MinIO storage (Phase 2)
-boto3==1.36.7
-django-storages==1.14.4
+boto3==1.44.0
+django-storages==1.14.6
 
 # HTTP client + XML (Herriot/VetIS SOAP integration)
 httpx==0.28.1
-pydantic==2.10.5
+pydantic==2.14.3
 lxml==6.1.0
 
 # Server
-gunicorn==23.0.0
+gunicorn==27.0.0
