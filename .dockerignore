@@ -22,3 +22,7 @@ docs/
 *.log
 .ruff_cache/
 requirements-dev.txt
+staticfiles/
+.env*
+*.dump
+.deploy-state

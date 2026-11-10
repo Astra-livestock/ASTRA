@@ -30,6 +30,11 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+# Секреты из файлов (Docker secrets): DB_PASSWORD_FILE, BACKUP_PASSPHRASE_FILE
+for _v in DB_PASSWORD BACKUP_PASSPHRASE; do
+  _f="${_v}_FILE"
+  if [ -z "${!_v:-}" ] && [ -n "${!_f:-}" ] && [ -f "${!_f}" ]; then export "$_v=$(cat "${!_f}")"; fi
+done
 DB_HOST="${DB_HOST:-db}"
 DB_PORT="${DB_PORT:-5432}"
 DB_USER="${DB_USER:-farmuser}"

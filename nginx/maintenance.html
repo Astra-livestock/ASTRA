@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="20">
+<title>АСТРА — обновление</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f4f6f8; color: #1f2933; }
+  main { max-width: 28rem; padding: 2rem 1.5rem; text-align: center; }
+  h1 { font-size: 1.4rem; margin: 0 0 .75rem; }
+  p { line-height: 1.5; margin: .5rem 0; color: #52606d; }
+  .spin { width: 2.5rem; height: 2.5rem; margin: 0 auto 1.25rem; border: 4px solid #d9e2ec;
+          border-top-color: #2f7d4f; border-radius: 50%; animation: s 1s linear infinite; }
+  @keyframes s { to { transform: rotate(360deg); } }
+  @media (prefers-color-scheme: dark) { body { background: #1b1f23; color: #e4e7eb; } p { color: #9aa5b1; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="spin" aria-hidden="true"></div>
+  <h1>Сервис временно недоступен</h1>
+  <p>Идёт обновление или перезапуск АСТРА. Обычно это занимает до минуты.</p>
+  <p>Страница обновится сама. Если вы отправляли форму в момент обновления, проверьте после загрузки, что запись сохранилась.</p>
+</main>
+</body>
+</html>

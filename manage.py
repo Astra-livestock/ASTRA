@@ -5,6 +5,9 @@ import sys
 
 
 def main():
+    # По умолчанию — разработка (локальный запуск, README «Разработка»). В Docker
+    # значение задаётся явно (docker-compose.yml, x-app: config.settings.prod), а
+    # wsgi/asgi по умолчанию берут prod: они используются только сервером (OPS-L6).
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.dev")
     try:
         from django.core.management import execute_from_command_line

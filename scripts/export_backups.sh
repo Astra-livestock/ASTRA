@@ -7,7 +7,7 @@
 #   bash scripts/export_backups.sh /d/astra-backups              # Windows (Git Bash), диск D:
 #
 # Копирует свежие farmdb_*.dump и media_*.tar.gz, которых ещё нет в каталоге
-# назначения, плюс .env и nginx/certs (нужны для полного восстановления —
+# назначения, плюс .env, nginx/certs и ключи тома app_secrets (нужны для полного восстановления —
 # храните носитель в безопасном месте, в .env есть пароли).
 # Для расписания: cron (Linux) или Планировщик заданий Windows.
 
@@ -38,6 +38,12 @@ done
 
 [ -f .env ] && cp .env "$DEST/env.backup"
 [ -d nginx/certs ] && mkdir -p "$DEST/certs" && cp -r nginx/certs/. "$DEST/certs/"
+# Ключи из тома app_secrets (SECRET_KEY, ключ токенов поддержки): без них после
+# восстановления на новом сервере все сессии и токены станут недействительны (OPS-L7)
+mkdir -p "$DEST/app_secrets"
+docker compose cp web:/var/lib/astra/. "$DEST/app_secrets/" >/dev/null 2>&1 || true
+chmod 700 "$DEST/app_secrets" 2>/dev/null || true
+chmod 600 "$DEST/env.backup" "$DEST"/app_secrets/* "$DEST"/certs/*.key 2>/dev/null || true
 
 echo "Готово: скопировано новых файлов — $copied, каталог: $DEST"
 ls -1t "$DEST" | head -5

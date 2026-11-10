@@ -41,3 +41,31 @@ def insecure_defaults_check(app_configs, **kwargs):
         Warning(text, id=f"monitoring.W00{i}", hint="Документация: README → «Развёртывание для реального хозяйства».")
         for i, text in enumerate(insecure_defaults(), start=1)
     ]
+
+
+def dev_settings_in_prod() -> list[str]:
+    """
+    Значения из dev-файла .env, попавшие на рабочий сервер (.full-review OPS-M5).
+    Не блокируют запуск (демо-стенд — законный сценарий), но видны в
+    `manage.py check --deploy` при каждом старте web.
+    """
+    import os
+
+    problems = []
+    if os.environ.get("DEBUG", "").lower() in {"1", "true", "yes", "on"}:
+        problems.append("DEBUG=True в окружении: в prod он игнорируется, но .env похож на файл разработки.")
+    if getattr(settings, "EMAIL_BACKEND", "").endswith("console.EmailBackend"):
+        problems.append("EMAIL_BACKEND=console: письма (сброс пароля, уведомления) никуда не отправляются.")
+    if os.environ.get("DEMO_DATA", "").lower() in {"1", "true", "yes"}:
+        problems.append("DEMO_DATA=true: в пустую базу будут загружены демо-учётки с известным паролем.")
+    return problems
+
+
+@register(deploy=True)
+def dev_settings_check(app_configs, **kwargs):
+    if getattr(settings, "DEBUG", False):
+        return []
+    return [
+        Warning(text, id=f"monitoring.W1{i:02d}", hint="Для сервера используйте значения из .env.example.")
+        for i, text in enumerate(dev_settings_in_prod(), start=1)
+    ]

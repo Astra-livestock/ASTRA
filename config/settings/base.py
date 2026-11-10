@@ -22,6 +22,32 @@ env_file = BASE_DIR / ".env"
 if env_file.exists():
     environ.Env.read_env(str(env_file))
 
+
+def env_secret(name: str, default: str = "") -> str:
+    """
+    Секрет из переменной NAME или из файла NAME_FILE (Docker secrets,
+    .full-review OPS-M10): значения в файлах не видны в `docker inspect`
+    и /proc/*/environ. Переменная окружения имеет приоритет.
+    """
+    value = env(name, default="")
+    path = env(f"{name}_FILE", default="")
+    if not value and path and Path(path).is_file():
+        value = Path(path).read_text(encoding="utf-8").strip()
+    return value or default
+
+
+def with_redis_password(url: str) -> str:
+    """Подставить пароль из REDIS_PASSWORD_FILE в URL Redis (если файл задан)."""
+    if not env("REDIS_PASSWORD_FILE", default=""):
+        return url
+    from urllib.parse import quote, urlsplit, urlunsplit
+
+    password = env_secret("REDIS_PASSWORD")
+    parts = urlsplit(url)
+    host = parts.hostname + (f":{parts.port}" if parts.port else "")
+    return urlunsplit(parts._replace(netloc=f":{quote(password, safe='')}@{host}"))
+
+
 # SECRET_KEY: из окружения/.env; иначе — из файла, который в Docker создаёт
 # scripts/entrypoint.sh (том app_secrets). Файл читается здесь, а не только в
 # entrypoint, чтобы работали и `docker compose exec web python manage.py ...`.
@@ -114,7 +140,7 @@ DATABASES = {
         "ENGINE": "django.db.backends.postgresql",
         "NAME": env("DB_NAME", default="farmdb"),
         "USER": env("DB_USER", default="farmuser"),
-        "PASSWORD": env("DB_PASSWORD"),
+        "PASSWORD": env_secret("DB_PASSWORD"),
         "HOST": env("DB_HOST", default="db"),
         "PORT": env("DB_PORT", default="5432"),
         # Каждый HTTP-запрос — одна транзакция: событие учёта, outbox-запись
@@ -226,8 +252,8 @@ SIMPLE_JWT = {
 # ---------------------------------------------------------------------------
 # Celery
 # ---------------------------------------------------------------------------
-CELERY_BROKER_URL = env("CELERY_BROKER_URL", default="redis://redis:6379/0")
-CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", default="redis://redis:6379/0")
+CELERY_BROKER_URL = with_redis_password(env("CELERY_BROKER_URL", default="redis://redis:6379/0"))
+CELERY_RESULT_BACKEND = with_redis_password(env("CELERY_RESULT_BACKEND", default="redis://redis:6379/0"))
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
@@ -248,6 +274,9 @@ CELERY_TASK_IGNORE_RESULT = True
 CELERY_TASK_SOFT_TIME_LIMIT = 1500
 CELERY_TASK_TIME_LIMIT = 1800
 CELERY_BROKER_TRANSPORT_OPTIONS = {"visibility_timeout": 3600}
+# Логи воркера и beat — через LOGGING Django (JSON в prod, время в UTC), а не
+# собственным форматтером Celery с местным временем (.full-review OPS-M5, OPS-L5)
+CELERY_WORKER_HIJACK_ROOT_LOGGER = False
 
 from celery.schedules import crontab  # noqa: E402
 
@@ -341,7 +370,7 @@ HERRIOT_ENABLED = env.bool("HERRIOT_ENABLED", default=False)
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.redis.RedisCache",
-        "LOCATION": env("REDIS_URL", default="redis://redis:6379/1"),
+        "LOCATION": with_redis_password(env("REDIS_URL", default="redis://redis:6379/1")),
     }
 }
 
@@ -432,7 +461,7 @@ BACKUP_DIR = env("BACKUP_DIR", default=os.path.join(BASE_DIR, "backups"))
 BACKUP_KEEP_DAYS = env.int("BACKUP_KEEP_DAYS", default=7)
 # Пароль шифрования бэкапов (пусто — без шифрования). ХРАНИТЕ ОТДЕЛЬНО от
 # бэкапов: без него восстановление невозможно (.full-review L-7)
-BACKUP_PASSPHRASE = env("BACKUP_PASSPHRASE", default="")
+BACKUP_PASSPHRASE = env_secret("BACKUP_PASSPHRASE")
 # Сколько еженедельных базовых копий (pg_basebackup) хранить
 BASE_BACKUP_KEEP = env.int("BASE_BACKUP_KEEP", default=2)
 
