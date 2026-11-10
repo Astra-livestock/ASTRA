@@ -292,6 +292,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.monitoring.tasks.heartbeat",
         "schedule": crontab(minute="*"),
     },
+    "weekly-base-backup": {
+        # базовая копия для восстановления на момент времени (PITR) — вс 03:00
+        "task": "apps.monitoring.tasks.weekly_base_backup",
+        "schedule": crontab(hour=3, minute=0, day_of_week=0),
+    },
     "cleanup-old-records": {
         "task": "apps.monitoring.tasks.cleanup_old_records",
         "schedule": crontab(hour=4, minute=30),
@@ -428,6 +433,8 @@ BACKUP_KEEP_DAYS = env.int("BACKUP_KEEP_DAYS", default=7)
 # Пароль шифрования бэкапов (пусто — без шифрования). ХРАНИТЕ ОТДЕЛЬНО от
 # бэкапов: без него восстановление невозможно (.full-review L-7)
 BACKUP_PASSPHRASE = env("BACKUP_PASSPHRASE", default="")
+# Сколько еженедельных базовых копий (pg_basebackup) хранить
+BASE_BACKUP_KEEP = env.int("BASE_BACKUP_KEEP", default=2)
 
 # Ретенция журналов, дни (apps/monitoring/tasks/retention.py)
 SYNC_LOG_RETENTION_DAYS = env.int("SYNC_LOG_RETENTION_DAYS", default=180)

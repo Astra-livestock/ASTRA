@@ -110,3 +110,36 @@ def test_backup_encryption_roundtrip(tmp_path, settings):
                     "-pass", "env:BACKUP_PASSPHRASE", "-in", str(enc), "-out", str(out)],
                    check=True, env={**os.environ, "BACKUP_PASSPHRASE": settings.BACKUP_PASSPHRASE})
     assert out.read_bytes() == b"PGDMP secret data"
+
+
+def test_lsn_to_wal_name():
+    from apps.monitoring.tasks.basebackup import lsn_to_wal_name
+
+    assert lsn_to_wal_name("0", "2000028", 1) == "000000010000000000000002"
+    assert lsn_to_wal_name("1A", "FF000000", 3) == "000000030000001A000000FF"
+
+
+def test_base_backup_freshness_check(tmp_path):
+    from apps.monitoring.tasks.health import check_base_backup_freshness
+
+    assert "Нет базовой копии" in check_base_backup_freshness(str(tmp_path))
+    base = tmp_path / "base_20260101_030000"
+    base.mkdir()
+    assert check_base_backup_freshness(str(tmp_path)) is None
+    os.utime(base, (time.time() - 10 * 86400,) * 2)
+    assert "10 дн." in check_base_backup_freshness(str(tmp_path))
+    (tmp_path / "base_20260201_030000.tmp").mkdir()  # незавершённая копия не считается
+    assert "base_20260101_030000" in check_base_backup_freshness(str(tmp_path))
+
+
+def test_base_backup_retention_writes_wal_marker(tmp_path):
+    from apps.monitoring.tasks.basebackup import apply_retention
+
+    for i, wal in enumerate(["000000010000000000000003", "000000010000000000000009", "00000001000000000000000F"]):
+        d = tmp_path / f"base_2026010{i}_030000"
+        d.mkdir()
+        (d / "START_WAL").write_text(wal)
+    keep_from = apply_retention(str(tmp_path), keep=2)
+    assert keep_from == "000000010000000000000009"
+    assert (tmp_path / ".wal_keep_from").read_text() == keep_from
+    assert not (tmp_path / "base_20260100_030000").exists()

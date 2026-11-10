@@ -139,12 +139,15 @@ services:
       POSTGRES_DB: ${DB_NAME:-farmdb}
       POSTGRES_USER: ${DB_USER:-farmuser}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-astra_db_password}
-      WAL_ARCHIVE_DAYS: ${WAL_ARCHIVE_DAYS:-7}
+      WAL_ARCHIVE_DAYS: ${WAL_ARCHIVE_DAYS:-30}
     volumes:
       - pg_data:/var/lib/postgresql/data
       - pg_wal_archive:/var/lib/postgresql/wal_archive
       - ./postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
       - ./postgres/archive_wal.sh:/etc/postgresql/archive_wal.sh:ro
+      - ./postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      # метка хранения WAL от еженедельной базовой копии (только чтение)
+      - backup_data:/backups:ro
     # Том WAL-архива Docker создаёт от root — без chown postgres не может
     # архивировать, и неархивированные сегменты копятся в pg_wal без предела.
     entrypoint: ["sh", "-c", "chown postgres:postgres /var/lib/postgresql/wal_archive && exec docker-entrypoint.sh \"$$@\"", "--"]

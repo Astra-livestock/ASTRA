@@ -66,6 +66,19 @@ def check_backup_freshness(backup_dir: str, max_age_hours: int) -> str | None:
     return None
 
 
+def check_base_backup_freshness(backup_dir: str, max_age_days: int = 8) -> str | None:
+    """Еженедельная базовая копия (PITR, OPS-M9): без неё WAL-архив бесполезен."""
+    bases = sorted(p for p in Path(backup_dir).glob("base_*") if p.is_dir() and not p.name.endswith(".tmp"))
+    if not bases:
+        return ("Нет базовой копии pg_basebackup — восстановление на момент времени недоступно. "
+                "Создайте: docker compose exec web python manage.py shell -c "
+                "\"from apps.monitoring.tasks import weekly_base_backup; weekly_base_backup()\"")
+    age = (datetime.now().timestamp() - bases[-1].stat().st_mtime) / 86400
+    if age > max_age_days:
+        return f"Последняя базовая копия сделана {age:.0f} дн. назад ({bases[-1].name})."
+    return None
+
+
 def check_wal_archiver() -> str | None:
     if connection.vendor != "postgresql":
         return None
@@ -134,6 +147,7 @@ def collect_problems() -> dict[str, str]:
         "disk_backups": lambda: check_disk(settings.BACKUP_DIR, 15),
         "disk_media": lambda: check_disk(str(settings.MEDIA_ROOT), 15),
         "backup_age": lambda: check_backup_freshness(settings.BACKUP_DIR, 30),
+        "base_backup_age": lambda: check_base_backup_freshness(settings.BACKUP_DIR),
         "wal": check_wal_archiver,
         "heartbeat": check_heartbeat,
         "vetis_backlog": check_vetis_backlog,
@@ -167,8 +181,8 @@ def system_health_check():
                 user=admin, title="Проблема сервера АСТРА", message=text,
                 notification_type="system", tenant=admin.tenant,
             )
-    all_checks = {"disk_backups", "disk_media", "backup_age", "wal", "heartbeat", "vetis_backlog", "tls",
-                  "insecure_defaults"}
+    all_checks = {"disk_backups", "disk_media", "backup_age", "base_backup_age", "wal", "heartbeat",
+                  "vetis_backlog", "tls", "insecure_defaults"}
     for name in all_checks - set(problems):
         cache.delete(f"monitoring:alerted:{name}")  # проблема ушла — при повторе уведомим снова
     return problems
