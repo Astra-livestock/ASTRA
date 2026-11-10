@@ -14,16 +14,7 @@
     <strong>date_of_birth</strong> (YYYY-MM-DD), <strong>rfid_tag</strong> (опционально).
   </p>
 
-  <div id="import-result" style="display:none;"></div>
-
-  <div id="import-progress" style="display:none;">
-    <div class="alert alert-info">
-      <div class="d-flex align-items-center">
-        <div class="spinner-border spinner-border-sm me-2" role="status"></div>
-        <span id="progress-text">Обработка...</span>
-      </div>
-    </div>
-  </div>
+  {% include "core/_import_progress.html" %}
 
   <form id="import-form" method="post" enctype="multipart/form-data">
     {% csrf_token %}
@@ -37,45 +28,4 @@
   </form>
 </div>
 
-{% if task_key %}
-<script>
-(function() {
-  const taskKey = "{{ task_key }}";
-  const progressEl = document.getElementById("import-progress");
-  const resultEl = document.getElementById("import-result");
-  const progressText = document.getElementById("progress-text");
-  const formEl = document.getElementById("import-form");
-  const btnEl = document.getElementById("import-btn");
-
-  progressEl.style.display = "block";
-  btnEl.disabled = true;
-
-  function poll() {
-    fetch(`/import/status/${taskKey}/`, {credentials: "same-origin"})
-      .then(r => r.json())
-      .then(data => {
-        if (data.done) {
-          progressEl.style.display = "none";
-          btnEl.disabled = false;
-
-          let errHtml = "";
-          if (data.errors && data.errors.length) {
-            errHtml = "<ul class='mt-2 mb-0'>" +
-              data.errors.map(e => `<li>Строка ${escapeHtml(e.row)}: ${escapeHtml(e.error)}</li>`).join("") +
-              "</ul>";
-          }
-          const level = ["success", "warning", "danger"].includes(data.status) ? data.status : "secondary";
-          resultEl.innerHTML = `<div class="alert alert-${level}"><strong>${escapeHtml(data.message)}</strong>${errHtml}</div>`;
-          resultEl.style.display = "block";
-        } else {
-          progressText.textContent = data.message || "Обработка...";
-          setTimeout(poll, 2000);
-        }
-      })
-      .catch(() => setTimeout(poll, 3000));
-  }
-  poll();
-})();
-</script>
-{% endif %}
 {% endblock %}

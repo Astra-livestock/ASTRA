@@ -696,46 +696,54 @@ def transfer_create(request):
 
 @permission_required("import:excel")
 def import_animals(request):
-    """Загрузка Excel → Celery task → уведомление по готовности."""
-    result = None
+    """Загрузка Excel → Celery-задача → опрос статуса на странице."""
     task_key = None
-
     if request.method == "POST" and request.FILES.get("file"):
-        import os
+        task_key = _start_import(request, "excel", (".xlsx", ".xlsm"), "Поддерживаются только файлы Excel (.xlsx).")
+    return render(request, "core/import.html", {"result": None, "task_key": task_key})
 
-        from django.core.files.storage import default_storage
 
-        uploaded = request.FILES["file"]
-        suffix = os.path.splitext(uploaded.name)[1].lower()
-        if suffix not in (".xlsx", ".xlsm"):
-            messages.error(request, "Поддерживаются только файлы Excel (.xlsx).")
-            return render(request, "core/import.html", {"result": None, "task_key": None})
+MAX_IMPORT_UPLOAD_MB = 20
 
-        # Файл кладём в default_storage (MEDIA_ROOT или S3), а не в /tmp:
-        # web и Celery worker в Docker — разные контейнеры, локальный /tmp
-        # web-контейнера воркеру не виден. MEDIA — общий том / общее хранилище.
-        storage_path = default_storage.save(f"imports/import_{uuid.uuid4().hex}{suffix}", uploaded)
 
-        task_key = f"import_{uuid.uuid4().hex}"
-        cache.set(task_key, {"status": "processing", "message": "Задача поставлена в очередь..."}, 3600)
+def _start_import(request, fmt, suffixes, wrong_type_message):
+    """Сохранить загрузку в общее хранилище и поставить задачу импорта."""
+    import os
 
-        from .tasks import import_animals_task
-        import_animals_task.delay(
-            file_path=storage_path,
-            user_id=str(request.user.id),
-            tenant_id=str(request.user.tenant_id),
-            task_key=task_key,
-        )
+    from django.core.files.storage import default_storage
 
-    return render(request, "core/import.html", {"result": result, "task_key": task_key})
+    uploaded = request.FILES["file"]
+    suffix = os.path.splitext(uploaded.name)[1].lower()
+    if suffix not in suffixes:
+        messages.error(request, wrong_type_message)
+        return None
+    if uploaded.size > MAX_IMPORT_UPLOAD_MB * 1024 * 1024:
+        messages.error(request, f"Файл больше {MAX_IMPORT_UPLOAD_MB} МБ.")
+        return None
+
+    # default_storage (общий том media), а не /tmp: web и Celery worker в
+    # Docker — разные контейнеры, локальный /tmp web воркеру не виден.
+    storage_path = default_storage.save(f"imports/import_{uuid.uuid4().hex}{suffix}", uploaded)
+    task_key = f"import_{uuid.uuid4().hex}"
+    cache.set(task_key, {"status": "processing", "message": "Задача поставлена в очередь...",
+                         "user_id": str(request.user.id)}, 3600)
+
+    from .tasks import import_animals_task
+    import_animals_task.delay(
+        file_path=storage_path, user_id=str(request.user.id),
+        tenant_id=str(request.user.tenant_id), task_key=task_key, fmt=fmt,
+    )
+    return task_key
 
 
 @permission_required("import:excel")
 def import_status(request, task_key):
     """AJAX-эндпоинт для проверки статуса импорта."""
     data = cache.get(task_key)
-    if data is None:
+    # Статус импорта виден только запустившему его пользователю
+    if data is None or data.get("user_id") != str(request.user.id):
         return JsonResponse({"status": "unknown", "message": "Задача не найдена."})
+    data = {k: v for k, v in data.items() if k != "user_id"}
     return JsonResponse(data)
 
 
@@ -827,7 +835,6 @@ SELEKS_HEADERS = [
 ]
 
 SELEKS_SEX_MAP = {"male": "БЫК", "female": "КОР"}
-SELEKS_SEX_REVERSE = {"БЫК": "male", "КОР": "female", "ТЁЛКА": "female", "БЫЧОК": "male"}
 
 SELEKS_STATUS_MAP = {
     "active": "АКТИВ", "quarantine": "КАРАНТИН", "sick": "БОЛЕН",
@@ -878,121 +885,8 @@ def export_seleks(request):
 
 @permission_required("import:excel")
 def import_seleks(request):
-    """Импорт из формата СЕЛЭКС (CSV, Windows-1251, ';')."""
-    result = None
-
+    """Импорт из формата СЕЛЭКС (CSV, ';', Windows-1251 или UTF-8) — через Celery."""
+    task_key = None
     if request.method == "POST" and request.FILES.get("file"):
-        result = _process_seleks_import(request.FILES["file"], request.user)
-
-    return render(request, "core/import_seleks.html", {"result": result})
-
-
-def _process_seleks_import(file, user):
-    """Парсинг СЕЛЭКС CSV и создание записей Animal."""
-    tenant = user.tenant
-    if not tenant:
-        return {"status": "danger", "message": "Нет привязки к хозяйству.", "errors": []}
-
-    try:
-        raw = file.read()
-        # Пробуем Windows-1251, затем UTF-8
-        try:
-            text = raw.decode("cp1251")
-        except UnicodeDecodeError:
-            text = raw.decode("utf-8")
-    except Exception as e:
-        return {"status": "danger", "message": f"Ошибка чтения файла: {e}", "errors": []}
-
-    reader = csv.reader(io.StringIO(text), delimiter=";")
-    rows = list(reader)
-
-    if len(rows) < 2:
-        return {"status": "warning", "message": "Файл пуст или содержит только заголовок.", "errors": []}
-
-    # Пропускаем заголовок
-    data_rows = rows[1:]
-
-    species_map = {s.name: s for s in Species.objects.all()}
-    species_code_map = {s.code: s for s in Species.objects.all()}
-    breed_cache = {}
-
-    created = 0
-    errors = []
-
-    for i, row in enumerate(data_rows, start=2):
-        if len(row) < 6:
-            errors.append({"row": i, "error": "Недостаточно колонок (мин. 6)"})
-            continue
-
-        inv_num = row[0].strip()
-        name = row[1].strip() if len(row) > 1 else ""
-        species_name = row[2].strip() if len(row) > 2 else ""
-        breed_name = row[3].strip() if len(row) > 3 else ""
-        sex_raw = row[4].strip() if len(row) > 4 else ""
-        dob_raw = row[5].strip() if len(row) > 5 else ""
-        rfid_tag = row[9].strip() if len(row) > 9 else ""
-
-        if not inv_num or not species_name or not sex_raw or not dob_raw:
-            errors.append({"row": i, "error": "Пустые обязательные поля"})
-            continue
-
-        # Вид: по имени или коду
-        species = species_map.get(species_name) or species_code_map.get(species_name)
-        if not species:
-            errors.append({"row": i, "error": f"Вид «{species_name}» не найден"})
-            continue
-
-        # Пол
-        sex = SELEKS_SEX_REVERSE.get(sex_raw.upper())
-        if not sex and sex_raw.lower() in ("male", "female"):
-            sex = sex_raw.lower()
-        if not sex:
-            errors.append({"row": i, "error": f"Пол «{sex_raw}» не распознан"})
-            continue
-
-        # Порода
-        if breed_name:
-            breed_key = (species.id, breed_name)
-            if breed_key not in breed_cache:
-                breed, _ = Breed.objects.get_or_create(species=species, name=breed_name)
-                breed_cache[breed_key] = breed
-            breed = breed_cache[breed_key]
-        else:
-            errors.append({"row": i, "error": "Порода не указана"})
-            continue
-
-        # Дата (ДД.ММ.ГГГГ или YYYY-MM-DD)
-        from datetime import datetime as dt
-        dob = None
-        for fmt in ("%d.%m.%Y", "%Y-%m-%d"):
-            try:
-                dob = dt.strptime(dob_raw, fmt).date()
-                break
-            except ValueError:
-                continue
-        if not dob:
-            errors.append({"row": i, "error": f"Дата «{dob_raw}» — ожидается ДД.ММ.ГГГГ"})
-            continue
-
-        if Animal.objects.filter(tenant=tenant, inventory_number=inv_num).exists():
-            errors.append({"row": i, "error": f"Номер «{inv_num}» уже существует"})
-            continue
-
-        Animal.objects.create(
-            inventory_number=inv_num,
-            name=name,
-            species=species,
-            breed=breed,
-            sex=sex,
-            date_of_birth=dob,
-            rfid_tag=rfid_tag,
-            tenant=tenant,
-        )
-        created += 1
-
-    status = "success" if not errors else ("warning" if created else "danger")
-    return {
-        "status": status,
-        "message": f"Импортировано: {created}. Ошибок: {len(errors)}.",
-        "errors": errors[:20],
-    }
+        task_key = _start_import(request, "seleks", (".csv", ".txt"), "Ожидается файл СЕЛЭКС (.csv).")
+    return render(request, "core/import_seleks.html", {"task_key": task_key})

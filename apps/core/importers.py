@@ -1,0 +1,192 @@
+"""
+Импорт поголовья из Excel (.xlsx) и СЕЛЭКС (.csv) — общий конвейер.
+
+Раньше было две независимые реализации (.full-review Q-H4, Q-H5, P-H2, T-H6):
+СЕЛЭКС выполнялся синхронно в веб-запросе без savepoint на строку (дубликат
+RFID → 500 после частичного импорта), читал UTF-8-файл как cp1251
+(кракозябры), Excel создавал породу «None» и мог навсегда зависнуть в статусе
+«processing». Теперь:
+
+  * разбор формата — parse_excel / parse_seleks → список RawAnimal;
+  * проверка и создание — import_rows: одинаковые правила для обоих форматов,
+    savepoint на строку (ошибка строки не ломает остальные);
+  * выполнение — Celery-задача apps.core.tasks.import_animals_task.
+"""
+from __future__ import annotations
+
+import csv
+import io
+from dataclasses import dataclass
+from datetime import date, datetime
+
+from django.db import IntegrityError, transaction
+
+SELEKS_SEX_REVERSE = {"БЫК": "male", "КОР": "female", "ТЁЛКА": "female", "ТЕЛКА": "female", "БЫЧОК": "male"}
+MAX_ROWS = 50_000
+
+
+class ImportFormatError(ValueError):
+    """Файл нельзя разобрать целиком (не тот формат, пустой и т.п.)."""
+
+
+@dataclass
+class RawAnimal:
+    row: int
+    inventory_number: str
+    name: str
+    species: str
+    breed: str
+    sex: str
+    date_of_birth: object
+    rfid_tag: str = ""
+
+
+def _text(value) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)  # 1001.0 из Excel → «1001»
+    return str(value).strip()
+
+
+def decode_text(raw: bytes) -> str:
+    """UTF-8 (в т.ч. с BOM) строго, иначе Windows-1251 — формат СЕЛЭКС."""
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return raw.decode("cp1251")
+
+
+def parse_excel(raw: bytes) -> list[RawAnimal]:
+    import openpyxl
+
+    try:
+        wb = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
+    except Exception as exc:
+        raise ImportFormatError(f"Не удалось открыть Excel-файл: {exc}") from exc
+    try:
+        rows = []
+        for i, values in enumerate(wb.active.iter_rows(min_row=2, values_only=True), start=2):
+            if i - 1 > MAX_ROWS:
+                raise ImportFormatError(f"Слишком много строк (максимум {MAX_ROWS}).")
+            values = list(values or ())
+            if not any(v not in (None, "") for v in values):
+                continue  # пустая строка
+            values += [None] * (7 - len(values))
+            rows.append(RawAnimal(
+                row=i, inventory_number=_text(values[0]), name=_text(values[1]),
+                species=_text(values[2]), breed=_text(values[3]), sex=_text(values[4]).lower(),
+                date_of_birth=values[5], rfid_tag=_text(values[6]),
+            ))
+        return rows
+    finally:
+        wb.close()
+
+
+def parse_seleks(raw: bytes) -> list[RawAnimal]:
+    text = decode_text(raw)
+    reader = csv.reader(io.StringIO(text), delimiter=";")
+    try:
+        next(reader)  # заголовок
+    except StopIteration:
+        return []
+    rows = []
+    for i, cols in enumerate(reader, start=2):
+        if i - 1 > MAX_ROWS:
+            raise ImportFormatError(f"Слишком много строк (максимум {MAX_ROWS}).")
+        if not any(c.strip() for c in cols):
+            continue
+        cols = [c.strip() for c in cols] + [""] * (10 - len(cols))
+        sex_raw = cols[4]
+        sex = SELEKS_SEX_REVERSE.get(sex_raw.upper(), sex_raw.lower())
+        rows.append(RawAnimal(
+            row=i, inventory_number=cols[0], name=cols[1], species=cols[2], breed=cols[3],
+            sex=sex, date_of_birth=cols[5], rfid_tag=cols[9],
+        ))
+    return rows
+
+
+def _parse_date(value) -> date | None:
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, date):
+        return value
+    for fmt in ("%Y-%m-%d", "%d.%m.%Y"):
+        try:
+            return datetime.strptime(_text(value), fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def import_rows(rows: list[RawAnimal], tenant, *, progress=None) -> tuple[int, list[dict]]:
+    """Проверить и создать животных. Возвращает (создано, ошибки по строкам)."""
+    from .models import Animal, Breed, Species
+
+    species_by_key = {}
+    for sp in Species.objects.all():
+        species_by_key[sp.code.lower()] = sp
+        species_by_key[sp.name.lower()] = sp
+    breed_cache: dict[tuple, Breed] = {}
+    existing_inv = set(Animal.objects.filter(tenant=tenant).values_list("inventory_number", flat=True))
+    existing_rfid = set(
+        Animal.objects.filter(tenant=tenant).exclude(rfid_tag="").values_list("rfid_tag", flat=True),
+    )
+
+    created, errors = 0, []
+
+    def fail(r, msg):
+        errors.append({"row": r.row, "error": msg})
+
+    for n, r in enumerate(rows, start=1):
+        if progress and n % 100 == 0:
+            progress(n, len(rows))
+        if not (r.inventory_number and r.species and r.sex and r.date_of_birth):
+            fail(r, "Пустые обязательные поля (номер, вид, пол, дата рождения)")
+            continue
+        species = species_by_key.get(r.species.lower())
+        if species is None:
+            fail(r, f"Вид «{r.species}» не найден")
+            continue
+        if r.sex not in ("male", "female"):
+            fail(r, f"Пол «{r.sex}» не распознан (male/female, БЫК/КОР)")
+            continue
+        if not r.breed or r.breed.lower() in ("none", "null"):
+            fail(r, "Порода не указана")
+            continue
+        dob = _parse_date(r.date_of_birth)
+        if dob is None:
+            fail(r, f"Дата «{r.date_of_birth}» — ожидается ГГГГ-ММ-ДД или ДД.ММ.ГГГГ")
+            continue
+        if dob > date.today():
+            fail(r, f"Дата рождения {dob:%d.%m.%Y} в будущем")
+            continue
+        if r.inventory_number in existing_inv:
+            fail(r, f"Номер «{r.inventory_number}» уже есть в хозяйстве")
+            continue
+        if r.rfid_tag and r.rfid_tag in existing_rfid:
+            fail(r, f"RFID «{r.rfid_tag}» уже есть в хозяйстве")
+            continue
+
+        key = (species.id, r.breed.lower())
+        if key not in breed_cache:
+            breed = Breed.objects.filter(species=species, name__iexact=r.breed).first()
+            breed_cache[key] = breed or Breed.objects.create(species=species, name=r.breed)
+        try:
+            with transaction.atomic():  # savepoint на строку
+                Animal.objects.create(
+                    inventory_number=r.inventory_number, name=r.name, species=species,
+                    breed=breed_cache[key], sex=r.sex, date_of_birth=dob,
+                    rfid_tag=r.rfid_tag, tenant=tenant,
+                )
+        except IntegrityError:
+            fail(r, "Дубликат инвентарного номера или RFID")
+            continue
+        except Exception as exc:  # noqa: BLE001 — ошибка конкретной строки, не всего импорта
+            fail(r, f"Некорректные данные: {exc}")
+            continue
+        existing_inv.add(r.inventory_number)
+        if r.rfid_tag:
+            existing_rfid.add(r.rfid_tag)
+        created += 1
+    return created, errors

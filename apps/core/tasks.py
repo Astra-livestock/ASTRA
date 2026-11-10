@@ -3,178 +3,86 @@ Celery-задачи приложения core (FIX P1-5).
 - import_animals_task: асинхронный импорт животных из Excel.
 """
 
-import io
-from datetime import datetime
-
 import structlog
 from celery import shared_task
 from django.core.cache import cache
 from django.core.files.storage import default_storage
-from django.db import IntegrityError, transaction
 
 logger = structlog.get_logger(__name__)
 
 IMPORT_CACHE_TTL = 3600  # 1 час
 
 
-@shared_task(name="apps.core.tasks.import_animals_task", bind=True)
-def import_animals_task(self, file_path: str, user_id: str, tenant_id: str, task_key: str):
+@shared_task(name="apps.core.tasks.import_animals_task", bind=True, soft_time_limit=1500, time_limit=1800)
+def import_animals_task(self, file_path: str, user_id: str, tenant_id: str, task_key: str, fmt: str = "excel"):
     """
-    Асинхронный импорт животных из Excel (openpyxl).
-    Прогресс и результат сохраняются в Redis-кэш по task_key.
-    По завершении создаёт уведомление пользователю.
+    Импорт животных из Excel (fmt="excel") или СЕЛЭКС (fmt="seleks").
+
+    Прогресс и результат — в кэше по task_key (опрос со страницы импорта).
+    Любой исход, включая непредвиденную ошибку, завершается финальным
+    статусом и удалением загруженного файла (раньше статус мог навсегда
+    остаться «processing» — .full-review Q-H5).
     """
     from apps.accounts.models import User
-    from apps.core.models import Animal, Breed, Species
     from apps.notifications.services import create_notification
 
-    try:
-        import openpyxl
-    except ImportError:
-        _save_result(task_key, "danger", "openpyxl не установлен.", [])
-        return
+    from .importers import ImportFormatError, import_rows, parse_excel, parse_seleks
 
+    user = None
     try:
-        user = User.objects.get(pk=user_id)
+        user = User.objects.select_related("tenant").get(pk=user_id)
         tenant = user.tenant
-    except User.DoesNotExist:
-        _save_result(task_key, "danger", "Пользователь не найден.", [])
-        return
+        if not tenant or str(tenant.pk) != str(tenant_id):
+            _save_result(task_key, "danger", "Нет привязки к хозяйству.", [], user_id)
+            return
 
-    if not tenant:
-        _save_result(task_key, "danger", "Нет привязки к хозяйству.", [])
-        return
-
-    # Обновляем статус: processing
-    cache.set(task_key, {"status": "processing", "message": "Загрузка файла..."}, IMPORT_CACHE_TTL)
-
-    try:
-        # file_path — путь в default_storage (общий для web и worker).
+        _progress(task_key, user_id, "Чтение файла...")
         with default_storage.open(file_path, "rb") as fh:
-            wb = openpyxl.load_workbook(io.BytesIO(fh.read()), read_only=True)
-        ws = wb.active
-        rows = list(ws.iter_rows(min_row=2, values_only=True))
-        wb.close()
-    except Exception as e:
-        _save_result(task_key, "danger", f"Не удалось открыть файл: {e}", [])
+            raw = fh.read()
+        rows = (parse_seleks if fmt == "seleks" else parse_excel)(raw)
+        if not rows:
+            _save_result(task_key, "warning", "Файл пуст: нет строк с данными.", [], user_id)
+            return
+
+        total = len(rows)
+        _progress(task_key, user_id, f"Обработка {total} строк...", total=total, processed=0)
+        created, errors = import_rows(
+            rows, tenant,
+            progress=lambda n, t: _progress(task_key, user_id, f"Обработано {n} из {t}...", total=t, processed=n),
+        )
+        status = "success" if not errors else ("warning" if created else "danger")
+        message = f"Импортировано: {created}. Ошибок: {len(errors)}."
+        _save_result(task_key, status, message, errors[:50], user_id)
+        create_notification(
+            user=user, title="Импорт завершён", message=message,
+            notification_type="import_complete", tenant=tenant,
+        )
+        logger.info("import_completed", fmt=fmt, created=created, errors=len(errors), user=str(user))
+    except ImportFormatError as exc:
+        _save_result(task_key, "danger", str(exc), [], user_id)
+    except User.DoesNotExist:
+        _save_result(task_key, "danger", "Пользователь не найден.", [], user_id)
+    except Exception as exc:
+        logger.error("import_failed", fmt=fmt, task_key=task_key, error=str(exc), exc_info=True)
+        _save_result(task_key, "danger", f"Импорт прерван из-за внутренней ошибки: {type(exc).__name__}. "
+                                         f"Попробуйте ещё раз или обратитесь к администратору.", [], user_id)
+    finally:
         _delete_upload(file_path)
-        return
-
-    if not rows:
-        _save_result(task_key, "warning", "Файл пуст.", [])
-        _delete_upload(file_path)
-        return
-
-    total = len(rows)
-    cache.set(task_key, {"status": "processing", "message": f"Обработка {total} строк...", "total": total, "processed": 0}, IMPORT_CACHE_TTL)
-
-    species_map = {s.code: s for s in Species.objects.all()}
-    breed_cache = {}
-
-    created = 0
-    errors = []
-
-    for i, row in enumerate(rows, start=2):
-        if len(row) < 6:
-            errors.append({"row": i, "error": "Недостаточно колонок"})
-            continue
-
-        inv_num, name, species_code, breed_name, sex, dob = row[:6]
-        rfid_tag = row[6] if len(row) > 6 else ""
-
-        if not inv_num or not species_code or not sex or not dob:
-            errors.append({"row": i, "error": "Пустые обязательные поля"})
-            continue
-
-        species = species_map.get(str(species_code).strip())
-        if not species:
-            errors.append({"row": i, "error": f"Вид «{species_code}» не найден"})
-            continue
-
-        if sex not in ("male", "female"):
-            errors.append({"row": i, "error": f"Пол «{sex}» — ожидается male/female"})
-            continue
-
-        breed_key = (species.id, str(breed_name).strip())
-        if breed_key not in breed_cache:
-            breed, _ = Breed.objects.get_or_create(
-                species=species, name=str(breed_name).strip(),
-            )
-            breed_cache[breed_key] = breed
-        breed = breed_cache[breed_key]
-
-        if isinstance(dob, datetime):
-            dob = dob.date()
-        elif isinstance(dob, str):
-            try:
-                dob = datetime.strptime(dob.strip(), "%Y-%m-%d").date()
-            except ValueError:
-                errors.append({"row": i, "error": f"Дата «{dob}» — ожидается YYYY-MM-DD"})
-                continue
-
-        inv_num = str(inv_num).strip()
-
-        if Animal.objects.filter(tenant=tenant, inventory_number=inv_num).exists():
-            errors.append({"row": i, "error": f"Номер «{inv_num}» уже существует"})
-            continue
-
-        # Savepoint на строку: дубликат RFID / некорректная дата не должны
-        # обрушить весь импорт (иначе статус навсегда застревает в "processing").
-        try:
-            with transaction.atomic():
-                Animal.objects.create(
-                    inventory_number=inv_num,
-                    name=str(name or "").strip(),
-                    species=species,
-                    breed=breed,
-                    sex=sex,
-                    date_of_birth=dob,
-                    rfid_tag=str(rfid_tag or "").strip(),
-                    tenant=tenant,
-                )
-        except IntegrityError:
-            errors.append({"row": i, "error": f"Дубликат номера или RFID «{rfid_tag}»"})
-            continue
-        except Exception as exc:  # noqa: BLE001 — ошибка конкретной строки
-            errors.append({"row": i, "error": f"Некорректные данные: {exc}"})
-            continue
-        created += 1
-
-        # Обновляем прогресс каждые 50 строк
-        if (i - 1) % 50 == 0:
-            cache.set(task_key, {
-                "status": "processing",
-                "message": f"Обработано {i - 1} из {total}...",
-                "total": total,
-                "processed": i - 1,
-            }, IMPORT_CACHE_TTL)
-
-    # Сохраняем результат
-    status = "success" if not errors else ("warning" if created else "danger")
-    message = f"Импортировано: {created}. Ошибок: {len(errors)}."
-    _save_result(task_key, status, message, errors[:20])
-
-    # Уведомление
-    create_notification(
-        user=user,
-        title="Импорт завершён",
-        message=message,
-        notification_type="import_complete",
-        tenant=tenant,
-    )
-
-    _delete_upload(file_path)
-
-    logger.info("import_completed", created=created, errors=len(errors), user=str(user))
 
 
-def _save_result(task_key: str, status: str, message: str, errors: list):
+def _progress(task_key: str, user_id: str, message: str, **extra):
+    cache.set(task_key, {"status": "processing", "message": message, "user_id": str(user_id), **extra},
+              IMPORT_CACHE_TTL)
+
+
+def _save_result(task_key: str, status: str, message: str, errors: list, user_id: str = ""):
     """Сохранить результат импорта в кэш."""
     cache.set(task_key, {
         "status": status,
         "message": message,
         "errors": errors,
         "done": True,
+        "user_id": str(user_id),
     }, IMPORT_CACHE_TTL)
 
 

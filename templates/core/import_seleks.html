@@ -8,33 +8,22 @@
 
 <div class="card p-4" style="max-width: 700px;">
   <p class="text-muted mb-3">
-    Загрузите файл <code>.csv</code> в формате СЕЛЭКС (кодировка Windows-1251, разделитель <code>;</code>).<br>
+    Загрузите файл <code>.csv</code> в формате СЕЛЭКС (кодировка Windows-1251 или UTF-8, разделитель <code>;</code>). Импорт выполняется в фоне.<br>
     Колонки: <strong>ИНВНОМЕР</strong>; <strong>КЛИЧКА</strong>; <strong>ВИД</strong>;
     <strong>ПОРОДА</strong>; <strong>ПОЛ</strong> (БЫК/КОР);
     <strong>ДАТА_РОЖДЕНИЯ</strong> (ДД.ММ.ГГГГ); СТАТУС; ГРУППА; МАССА_КГ;
     <strong>RFID</strong>; МАТЬ_ИНВНОМЕР; ОТЕЦ_ИНВНОМЕР.
   </p>
 
-  {% if result %}
-  <div class="alert alert-{{ result.status }}">
-    <strong>{{ result.message }}</strong>
-    {% if result.errors %}
-    <ul class="mt-2 mb-0">
-      {% for e in result.errors %}
-      <li>Строка {{ e.row }}: {{ e.error }}</li>
-      {% endfor %}
-    </ul>
-    {% endif %}
-  </div>
-  {% endif %}
+  {% include "core/_import_progress.html" %}
 
-  <form method="post" enctype="multipart/form-data">
+  <form id="import-form" method="post" enctype="multipart/form-data">
     {% csrf_token %}
     <div class="mb-3">
       <label class="form-label">Файл СЕЛЭКС (.csv) *</label>
       <input type="file" name="file" class="form-control" accept=".csv" required>
     </div>
-    <button type="submit" class="btn btn-primary"><i class="bi bi-upload"></i> Импортировать</button>
+    <button type="submit" id="import-btn" class="btn btn-primary"><i class="bi bi-upload"></i> Импортировать</button>
     <a href="{% url 'export_seleks' %}" class="btn btn-outline-secondary ms-2">
       <i class="bi bi-download"></i> Скачать шаблон экспорта
     </a>
