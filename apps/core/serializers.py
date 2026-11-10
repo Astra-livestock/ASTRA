@@ -47,7 +47,9 @@ class HousingGroupSerializer(TenantFilteredSerializerMixin, serializers.ModelSer
         read_only_fields = ("tenant",)
 
     def get_animal_count(self, obj):
-        return obj.animals.count()
+        # animals_total — аннотация в queryset (без N+1); иначе — запрос
+        total = getattr(obj, "animals_total", None)
+        return total if total is not None else obj.animals.count()
 
 
 class AnimalListSerializer(serializers.ModelSerializer):

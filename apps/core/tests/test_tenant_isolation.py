@@ -220,3 +220,18 @@ def test_vet_action_detail_shows_full_chain_of_own_tenant_only():
     resp = web.get(f"/vet/{first.id}/")
     chain = [a.pk for a in resp.context["correction_chain"]]
     assert [str(pk) for pk in chain] == [str(first.id), second_id, third_id]
+
+
+@pytest.mark.django_db
+def test_cancelled_weighing_excluded_from_analytics(own):
+    """Событие-отмена недействующее: ни оно, ни отменённое не считаются (Q-H1)."""
+    user, client = own
+    animal = AnimalFactory(tenant=user.tenant)
+    keep = _weighing(animal, user, weight=50)
+    wrong = _weighing(animal, user, weight=500)
+    client.post(f"/api/weighings/{wrong.id}/cancel/", {"reason_code": "error"}, format="json")
+
+    summary = client.get("/api/analytics/events/?months=1").json()["summary"]
+    assert summary["weighings"] == 1
+    animal.refresh_from_db()
+    assert float(animal.last_weight) == float(keep.weight)

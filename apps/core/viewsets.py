@@ -42,10 +42,10 @@ class ImmutableEventViewSet(
         повторная коррекция уже заменённой записи порождает ветвление цепочки,
         а отмена события-отмены ломает пересчёт состояния.
         """
-        if not original.is_effective:
-            raise ValidationError({"detail": "Событие уже скорректировано или отменено."})
         if original.cancels_id:
             raise ValidationError({"detail": "Событие-отмену нельзя корректировать или отменять."})
+        if not original.is_effective:
+            raise ValidationError({"detail": "Событие уже скорректировано или отменено."})
 
     def _audit(self, action_name, event, **metadata):
         log_action(
@@ -121,7 +121,11 @@ class ImmutableEventViewSet(
 
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
+        # Событие-отмена — служебная запись, а не измерение/факт: она сразу
+        # «недействующая», поэтому не попадает ни в аналитику, ни в списки
+        # действующих событий, ни в пересчёт состояния (.full-review Q-H1).
         cancel_event = serializer.save(
+            is_effective=False,
             cancels=original,
             recorded_by=request.user,
             tenant=request.user.tenant,

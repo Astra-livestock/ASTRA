@@ -91,7 +91,7 @@ class VetScheduleViewSet(viewsets.ModelViewSet):
             return VetSchedule.objects.none()
         qs = VetSchedule.objects.filter(
             tenant=self.request.user.tenant,
-        ).select_related("animal", "housing_group", "drug")
+        ).select_related("animal__species", "housing_group", "drug")
 
         status = self.request.query_params.get("status")
         if status:

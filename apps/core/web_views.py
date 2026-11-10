@@ -68,7 +68,7 @@ def dashboard(request):
 
         context["upcoming_schedules"] = (
             VetSchedule.objects.filter(tenant=tenant, status__in=["planned", "overdue"])
-            .select_related("animal", "housing_group", "drug")
+            .select_related("animal__species", "housing_group", "drug")
             .order_by("scheduled_date")[:10]
         )
         context["quarantine_animals"] = animals.filter(
@@ -76,7 +76,7 @@ def dashboard(request):
         ).select_related("species", "current_group")[:10]
         context["recent_vet_actions"] = (
             VeterinaryAction.objects.filter(tenant=tenant, is_effective=True)
-            .select_related("animal", "drug", "recorded_by")
+            .select_related("animal__species", "drug", "recorded_by")
             .order_by("-event_date")[:5]
         )
 
@@ -84,12 +84,12 @@ def dashboard(request):
     if role in ("zootech", "admin"):
         context["recent_weighings"] = (
             WeighingRecord.objects.filter(tenant=tenant, is_effective=True)
-            .select_related("animal", "recorded_by")
+            .select_related("animal__species", "recorded_by")
             .order_by("-event_date")[:10]
         )
         context["recent_transfers"] = (
             TransferRecord.objects.filter(tenant=tenant, is_effective=True)
-            .select_related("animal", "from_group", "to_group")
+            .select_related("animal__species", "from_group", "to_group")
             .order_by("-event_date")[:5]
         )
 
@@ -602,7 +602,7 @@ def weighing_list(request):
     tenant = request.user.tenant
     weighings = (
         WeighingRecord.objects.filter(tenant=tenant)
-        .select_related("animal", "recorded_by")
+        .select_related("animal__species", "recorded_by")
         .order_by("-event_date")[:100]
     ) if tenant else []
 
@@ -645,7 +645,7 @@ def transfer_list(request):
     tenant = request.user.tenant
     transfers = (
         TransferRecord.objects.filter(tenant=tenant, is_effective=True)
-        .select_related("animal", "from_group", "to_group", "recorded_by")
+        .select_related("animal__species", "from_group", "to_group", "recorded_by")
         .order_by("-event_date")[:100]
     ) if tenant else []
 

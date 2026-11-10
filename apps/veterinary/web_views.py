@@ -18,7 +18,7 @@ def vet_action_list(request):
     tenant = request.user.tenant
     qs = (
         VeterinaryAction.objects.filter(tenant=tenant, is_effective=True)
-        .select_related("animal", "drug", "recorded_by")
+        .select_related("animal__species", "drug", "recorded_by")
         .order_by("-event_date")
     ) if tenant else VeterinaryAction.objects.none()
 
@@ -149,7 +149,7 @@ def schedule_list(request):
     tenant = request.user.tenant
     qs = (
         VetSchedule.objects.filter(tenant=tenant)
-        .select_related("animal", "housing_group", "drug")
+        .select_related("animal__species", "housing_group", "drug")
         .order_by("scheduled_date")
     ) if tenant else VetSchedule.objects.none()
 

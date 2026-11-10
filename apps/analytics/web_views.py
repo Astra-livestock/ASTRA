@@ -91,7 +91,7 @@ def farm_health_dashboard(request):
     overdue_schedules = VetSchedule.objects.filter(
         tenant=tenant, status__in=["planned", "overdue"],
         scheduled_date__lt=today,
-    ).select_related("animal", "housing_group", "drug").order_by("scheduled_date")
+    ).select_related("animal__species", "housing_group", "drug").order_by("scheduled_date")
     overdue_count = overdue_schedules.count()
     overdue_sample = list(overdue_schedules[:10])
 

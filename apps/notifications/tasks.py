@@ -71,7 +71,7 @@ def send_overdue_vet_reminders():
     overdue_schedules = VetSchedule.objects.filter(
         scheduled_date__lt=today,
         status="planned",
-    ).select_related("animal", "tenant")
+    ).select_related("animal__species", "tenant")
 
     tenant_counts = {}
     for schedule in overdue_schedules:

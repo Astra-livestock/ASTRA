@@ -86,8 +86,13 @@ class HousingGroupViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         if self.request.user.tenant_id:
-            qs = HousingGroup.objects.filter(tenant=self.request.user.tenant).select_related(
-                "location", "species",
+            from django.db.models import Count
+
+            qs = (
+                HousingGroup.objects.filter(tenant=self.request.user.tenant)
+                .select_related("location", "species")
+                .annotate(animals_total=Count("animals"))
+                .order_by("name")
             )
             species = self.request.query_params.get("species")
             if species:
@@ -259,7 +264,7 @@ class AnimalIdentifierViewSet(viewsets.ModelViewSet):
         if self.request.user.tenant_id:
             qs = AnimalIdentifier.objects.filter(
                 tenant=self.request.user.tenant,
-            ).select_related("animal")
+            ).select_related("animal__species")
             animal = self.request.query_params.get("animal")
             if animal:
                 qs = qs.filter(animal_id=animal)
