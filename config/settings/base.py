@@ -157,6 +157,9 @@ STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 MEDIA_URL = "/media/"
+# True — файлы отдаёт nginx по X-Accel-Redirect после проверки прав в Django
+# (prod за nginx); False — отдаёт сам Django (runserver, тесты).
+MEDIA_ACCEL_REDIRECT = env.bool("MEDIA_ACCEL_REDIRECT", default=False)
 MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -243,6 +246,10 @@ CELERY_BEAT_SCHEDULE = {
     "overdue-vet-reminders": {
         "task": "apps.notifications.tasks.send_overdue_vet_reminders",
         "schedule": crontab(hour=7, minute=0),
+    },
+    "cleanup-temporary-media": {
+        "task": "apps.core.tasks.cleanup_temporary_media",
+        "schedule": crontab(hour=4, minute=0),
     },
 }
 

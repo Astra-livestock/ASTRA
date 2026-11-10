@@ -11,6 +11,8 @@ Celery: по умолчанию EAGER для скорости юнит-тест�
 Для интеграционных тестов задать CELERY_EAGER=0 — тогда используется реальный broker.
 """
 import os
+import tempfile
+from pathlib import Path
 
 from .base import *  # noqa: F401,F403
 
@@ -65,3 +67,7 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = ()  # noqa: F405
 
 # Email — in-memory
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+
+# Файлы тестов — во временный каталог, а не в media/ проекта
+MEDIA_ROOT = Path(tempfile.gettempdir()) / "astra-test-media"
+MEDIA_ACCEL_REDIRECT = False

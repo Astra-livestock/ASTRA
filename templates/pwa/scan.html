@@ -155,6 +155,13 @@
     errorEl.classList.remove("d-none");
   }
 
+// Экранирование данных сервера перед вставкой в HTML (защита от XSS).
+  function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => (
+      {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]
+    ));
+  }
+
   function vibrate(ms) {
     if ("vibrate" in navigator) try { navigator.vibrate(ms); } catch (e) {}
   }
@@ -165,19 +172,22 @@
       return;
     }
     const a = data.animal;
+    const e = escapeHtml;
+    // Ссылка только на свой сайт (относительный путь), иначе — без перехода
+    const url = typeof a.url === "string" && a.url.startsWith("/") && !a.url.startsWith("//") ? a.url : "#";
     resultEl.innerHTML = `
       <div class="result-card">
         <div class="d-flex justify-content-between align-items-start">
           <div>
-            <h5>${a.name || a.inventory_number}</h5>
+            <h5>${e(a.name || a.inventory_number)}</h5>
             <div class="meta">
-              <div><i class="bi bi-tag"></i> ${a.inventory_number}</div>
-              <div><i class="bi bi-heart"></i> ${a.species} · ${a.breed}</div>
-              ${a.current_group ? `<div><i class="bi bi-collection"></i> ${a.current_group}</div>` : ""}
-              <div class="mt-1"><span class="badge badge-status">${a.status}</span></div>
+              <div><i class="bi bi-tag"></i> ${e(a.inventory_number)}</div>
+              <div><i class="bi bi-heart"></i> ${e(a.species)} · ${e(a.breed)}</div>
+              ${a.current_group ? `<div><i class="bi bi-collection"></i> ${e(a.current_group)}</div>` : ""}
+              <div class="mt-1"><span class="badge badge-status">${e(a.status)}</span></div>
             </div>
           </div>
-          <a href="${a.url}" class="btn btn-pwa">
+          <a href="${e(url)}" class="btn btn-pwa">
             <i class="bi bi-arrow-right-circle"></i> Открыть
           </a>
         </div>

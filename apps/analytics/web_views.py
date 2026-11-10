@@ -15,6 +15,7 @@ from django.shortcuts import render
 from apps.accounts.decorators import role_required
 
 from .tasks import (
+    _set_status,
     generate_animal_card_pdf_task,
     generate_herd_report_pdf_task,
     get_status,
@@ -212,6 +213,7 @@ def pdf_animal_card(request, pk):
         })
 
     task_key = f"animal_pdf_{uuid.uuid4().hex}"
+    _set_status(task_key, {"status": "queued", "message": "В очереди..."}, tenant_id)
     generate_animal_card_pdf_task.delay(
         animal_id=str(pk),
         tenant_id=tenant_id,
@@ -237,6 +239,7 @@ def pdf_herd_report(request):
     species_code = request.GET.get("species") or None
 
     task_key = f"herd_pdf_{uuid.uuid4().hex}"
+    _set_status(task_key, {"status": "queued", "message": "В очереди..."}, tenant_id)
     generate_herd_report_pdf_task.delay(
         tenant_id=tenant_id,
         species_code=species_code,
@@ -254,6 +257,7 @@ def pdf_herd_report(request):
 def pdf_status(request, task_key):
     """AJAX-endpoint для опроса статуса PDF-задачи."""
     data = get_status(task_key)
-    if data is None:
+    # Статус и ссылка на PDF видны только своему хозяйству
+    if data is None or data.get("tenant_id") != str(request.user.tenant_id):
         return JsonResponse({"status": "unknown", "message": "Задача не найдена или истекла."})
-    return JsonResponse(data)
+    return JsonResponse({k: v for k, v in data.items() if k != "tenant_id"})

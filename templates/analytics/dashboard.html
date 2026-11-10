@@ -102,10 +102,10 @@ fetch('/api/analytics/events/?months=6', {credentials: 'same-origin'}).then(r=>r
   const s = data.summary;
   document.getElementById('eventsSummary').innerHTML =
     `<div class="row text-center">
-      <div class="col-6 mb-3"><div class="fs-3 fw-bold" style="color:#2F6B3B">${s.weighings||0}</div><small class="text-muted">Взвешиваний</small></div>
-      <div class="col-6 mb-3"><div class="fs-3 fw-bold" style="color:#B8843A">${s.transfers||0}</div><small class="text-muted">Перемещений</small></div>
-      <div class="col-6"><div class="fs-3 fw-bold" style="color:#5A9E6F">${s.vet_actions||0}</div><small class="text-muted">Вет. действий</small></div>
-      <div class="col-6"><div class="fs-3 fw-bold" style="color:#C0392B">${s.cullings||0}</div><small class="text-muted">Выбраковок</small></div>
+      <div class="col-6 mb-3"><div class="fs-3 fw-bold" style="color:#2F6B3B">${Number(s.weighings)||0}</div><small class="text-muted">Взвешиваний</small></div>
+      <div class="col-6 mb-3"><div class="fs-3 fw-bold" style="color:#B8843A">${Number(s.transfers)||0}</div><small class="text-muted">Перемещений</small></div>
+      <div class="col-6"><div class="fs-3 fw-bold" style="color:#5A9E6F">${Number(s.vet_actions)||0}</div><small class="text-muted">Вет. действий</small></div>
+      <div class="col-6"><div class="fs-3 fw-bold" style="color:#C0392B">${Number(s.cullings)||0}</div><small class="text-muted">Выбраковок</small></div>
     </div>`;
 }).catch(()=>{});
 

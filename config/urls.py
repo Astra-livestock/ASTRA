@@ -1,9 +1,11 @@
-from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, re_path
+
+from apps.core.media_views import protected_media
 
 urlpatterns = [
+    # Пользовательские файлы — только с проверкой прав (apps/core/media_views.py)
+    re_path(r"^media/(?P<path>.+)$", protected_media, name="protected_media"),
     path("admin/", admin.site.urls),
     # API — Phase 0
     path("api/", include("apps.accounts.urls")),
@@ -26,6 +28,3 @@ urlpatterns = [
     path("", include("apps.notifications.web_urls")),
     path("", include("apps.integration.web_urls")),
 ]
-
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

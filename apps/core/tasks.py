@@ -184,3 +184,41 @@ def _delete_upload(file_path: str):
         default_storage.delete(file_path)
     except Exception:  # noqa: BLE001
         logger.warning("import_upload_delete_failed", file_path=file_path)
+
+
+@shared_task(name="apps.core.tasks.cleanup_temporary_media")
+def cleanup_temporary_media(max_age_hours: int = 24):
+    """
+    Удалить временные файлы старше max_age_hours: PDF-экспорты (ссылка на них
+    живёт в кэше статуса задачи 1 час) и необработанные загрузки импорта.
+    Без этого media росла бесконечно (.full-review P2: «PDF не удаляются»).
+    """
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    cutoff = timezone.now() - timedelta(hours=max_age_hours)
+    removed = 0
+
+    def _walk(prefix):
+        nonlocal removed
+        try:
+            dirs, files = default_storage.listdir(prefix)
+        except FileNotFoundError:
+            return
+        for name in files:
+            path = f"{prefix}/{name}"
+            try:
+                modified = default_storage.get_modified_time(path)
+            except (OSError, NotImplementedError):
+                continue
+            if modified < cutoff:
+                default_storage.delete(path)
+                removed += 1
+        for sub in dirs:
+            _walk(f"{prefix}/{sub}")
+
+    for root in ("pdfs/exports", "imports"):
+        _walk(root)
+    logger.info("cleanup_temporary_media_done", removed=removed)
+    return removed

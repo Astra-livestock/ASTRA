@@ -32,17 +32,23 @@ PDF_CACHE_TTL = 3600  # 1 hour
 PDF_STORAGE_DIR = "pdfs/exports"
 
 
-def _set_status(task_key: str, payload: dict):
-    cache.set(PDF_CACHE_PREFIX + task_key, payload, PDF_CACHE_TTL)
+def _set_status(task_key: str, payload: dict, tenant_id: str | None = None):
+    if tenant_id is None:
+        previous = cache.get(PDF_CACHE_PREFIX + task_key) or {}
+        tenant_id = previous.get("tenant_id")
+    cache.set(PDF_CACHE_PREFIX + task_key, {**payload, "tenant_id": tenant_id}, PDF_CACHE_TTL)
 
 
 def get_status(task_key: str) -> dict | None:
     return cache.get(PDF_CACHE_PREFIX + task_key)
 
 
-def _persist_pdf(pdf_bytes: bytes, filename: str) -> str:
-    """Сохранить PDF в default_storage и вернуть URL."""
-    relative_path = f"{PDF_STORAGE_DIR}/{uuid.uuid4().hex}_{filename}"
+def _persist_pdf(pdf_bytes: bytes, filename: str, tenant_id: str) -> str:
+    """
+    Сохранить PDF в default_storage и вернуть URL.
+    Каталог хозяйства в пути — признак владельца для apps/core/media_views.py.
+    """
+    relative_path = f"{PDF_STORAGE_DIR}/{tenant_id}/{uuid.uuid4().hex}_{filename}"
     saved_path = default_storage.save(relative_path, ContentFile(pdf_bytes))
     try:
         return default_storage.url(saved_path)
@@ -54,7 +60,7 @@ def _persist_pdf(pdf_bytes: bytes, filename: str) -> str:
 @shared_task(name="apps.analytics.tasks.generate_animal_card_pdf_task", bind=True)
 def generate_animal_card_pdf_task(self, animal_id: str, tenant_id: str, task_key: str):
     """Async-генерация PDF-карточки животного."""
-    _set_status(task_key, {"status": "processing", "message": "Генерация..."})
+    _set_status(task_key, {"status": "processing", "message": "Генерация..."}, tenant_id)
 
     try:
         from apps.core.models import Animal
@@ -67,7 +73,7 @@ def generate_animal_card_pdf_task(self, animal_id: str, tenant_id: str, task_key
 
         pdf_bytes = generate_animal_card_pdf(animal)
         filename = f"animal_{animal.inventory_number}.pdf"
-        url = _persist_pdf(pdf_bytes, filename)
+        url = _persist_pdf(pdf_bytes, filename, tenant_id)
 
         _set_status(task_key, {
             "status": "ready",
@@ -87,7 +93,7 @@ def generate_animal_card_pdf_task(self, animal_id: str, tenant_id: str, task_key
 @shared_task(name="apps.analytics.tasks.generate_herd_report_pdf_task", bind=True)
 def generate_herd_report_pdf_task(self, tenant_id: str, species_code: str | None, task_key: str):
     """Async-генерация PDF-отчёта по стаду."""
-    _set_status(task_key, {"status": "processing", "message": "Сбор данных..."})
+    _set_status(task_key, {"status": "processing", "message": "Сбор данных..."}, tenant_id)
 
     try:
         from apps.accounts.models import Tenant
@@ -100,7 +106,7 @@ def generate_herd_report_pdf_task(self, tenant_id: str, species_code: str | None
 
         pdf_bytes = generate_herd_report_pdf(tenant, species=species)
         filename = f"herd_report{'_' + species_code if species_code else ''}.pdf"
-        url = _persist_pdf(pdf_bytes, filename)
+        url = _persist_pdf(pdf_bytes, filename, tenant_id)
 
         _set_status(task_key, {
             "status": "ready",
