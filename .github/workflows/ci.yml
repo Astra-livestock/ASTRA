@@ -176,7 +176,16 @@ jobs:
           docker compose stop web
           curl -sk https://localhost/ | grep -q 'Сервис временно недоступен'
           docker compose start web
-          docker compose up -d --wait --wait-timeout 300
+          # nginx становится healthy со следующей проверкой после web (up --wait
+          # сразу падает на «unhealthy», поэтому ждём сами)
+          for svc in web nginx; do
+            for _ in $(seq 1 60); do
+              state=$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q $svc)")
+              [ "$state" = healthy ] && break
+              sleep 5
+            done
+            echo "$svc: $state"; test "$state" = healthy
+          done
 
       - name: PITR (базовая копия + WAL-архив)
         run: |
