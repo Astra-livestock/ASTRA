@@ -176,17 +176,23 @@ class AnimalViewSet(viewsets.ModelViewSet):
         animal = self.get_object()
         history = AnimalGroupHistory.objects.filter(animal=animal).select_related(
             "from_group", "to_group", "moved_by",
-        )
-        serializer = AnimalGroupHistorySerializer(history, many=True)
-        return Response(serializer.data)
+        ).order_by("-moved_at")
+        return self._paginated(history, AnimalGroupHistorySerializer)
 
     @action(detail=True, methods=["get"])
     def attachments(self, request, pk=None):
         """GET /api/animals/{id}/attachments/."""
         animal = self.get_object()
-        attachments = Attachment.objects.filter(animal=animal)
-        serializer = AttachmentSerializer(attachments, many=True)
-        return Response(serializer.data)
+        attachments = Attachment.objects.filter(animal=animal).select_related("uploaded_by").order_by("-created_at")
+        return self._paginated(attachments, AttachmentSerializer)
+
+    def _paginated(self, queryset, serializer_class):
+        """Вложенные списки пагинируются так же, как основные (A-23)."""
+        page = self.paginate_queryset(queryset)
+        context = self.get_serializer_context()
+        if page is not None:
+            return self.get_paginated_response(serializer_class(page, many=True, context=context).data)
+        return Response(serializer_class(queryset, many=True, context=context).data)
 
     @action(detail=False, methods=["get"], url_path="by-identifier")
     def by_identifier(self, request):

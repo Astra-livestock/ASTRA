@@ -1,6 +1,15 @@
+from rest_framework.exceptions import APIException
 from rest_framework.permissions import SAFE_METHODS, BasePermission
 
 from .middleware import load_tenant
+
+
+class MaintenanceMode(APIException):
+    """503 в режиме обслуживания хозяйства (тот же текст, что у web-middleware)."""
+
+    status_code = 503
+    default_detail = "Система на техническом обслуживании. Запись временно недоступна."
+    default_code = "maintenance"
 
 
 class TenantPermission(BasePermission):
@@ -20,15 +29,8 @@ class TenantPermission(BasePermission):
 
             raise PermissionDenied("Хозяйство отключено. Обратитесь к поставщику системы.")
 
-        if tenant and tenant.maintenance_mode:
-            if request.method in ("POST", "PUT", "PATCH", "DELETE"):
-                from rest_framework.exceptions import APIException
-
-                class ServiceUnavailable(APIException):
-                    status_code = 503
-                    default_detail = "Система на техническом обслуживании. Запись временно недоступна."
-
-                raise ServiceUnavailable()
+        if tenant and tenant.maintenance_mode and request.method in ("POST", "PUT", "PATCH", "DELETE"):
+            raise MaintenanceMode()
 
         return True
 
