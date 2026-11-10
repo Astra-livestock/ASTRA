@@ -54,7 +54,10 @@ def check_disk(path: str, min_free_percent: int) -> str | None:
 
 
 def check_backup_freshness(backup_dir: str, max_age_hours: int) -> str | None:
-    dumps = sorted(Path(backup_dir).glob("farmdb_*.dump"), key=lambda p: p.stat().st_mtime)
+    dumps = sorted(
+        [*Path(backup_dir).glob("farmdb_*.dump"), *Path(backup_dir).glob("farmdb_*.dump.enc")],
+        key=lambda p: p.stat().st_mtime,
+    )
     if not dumps:
         return "Нет ни одного бэкапа базы данных."
     age = (datetime.now().timestamp() - dumps[-1].stat().st_mtime) / 3600

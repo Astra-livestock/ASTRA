@@ -91,3 +91,22 @@ def test_cleanup_keeps_recent_and_removes_old(tmp_path):
     os.utime(stale, (time.time() - 10 * 86400,) * 2)
     assert backup.cleanup_old_backups(str(tmp_path), keep_days=7) == 1
     assert fresh.exists() and not stale.exists()
+
+
+@pytest.mark.skipif(not __import__("shutil").which("openssl"), reason="нужен openssl")
+def test_backup_encryption_roundtrip(tmp_path, settings):
+    """L-7: с BACKUP_PASSPHRASE бэкап шифруется и расшифровывается тем же паролем."""
+    import os
+    import subprocess
+
+    settings.BACKUP_PASSPHRASE = "correct horse battery staple"
+    plain = tmp_path / "farmdb_x.dump"
+    plain.write_bytes(b"PGDMP secret data")
+    enc = backup.encrypt_if_configured(plain)
+    assert enc.name.endswith(".enc") and not plain.exists()
+    assert b"secret data" not in enc.read_bytes()
+    out = tmp_path / "back.dump"
+    subprocess.run(["openssl", "enc", "-d", "-aes-256-cbc", "-pbkdf2", "-iter", "200000",
+                    "-pass", "env:BACKUP_PASSPHRASE", "-in", str(enc), "-out", str(out)],
+                   check=True, env={**os.environ, "BACKUP_PASSPHRASE": settings.BACKUP_PASSPHRASE})
+    assert out.read_bytes() == b"PGDMP secret data"

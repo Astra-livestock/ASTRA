@@ -22,7 +22,7 @@ cd "$(dirname "$0")/.."
 mkdir -p "$DEST"
 
 FILES=$(docker compose exec -T web sh -c 'ls -1 /backups 2>/dev/null' | tr -d '\r' \
-  | grep -E '^(farmdb_.*\.dump|media_.*\.tar\.gz)$' || true)
+  | grep -E '^(farmdb_.*\.dump|media_.*\.tar\.gz)(\.enc)?$' || true)
 if [ -z "$FILES" ]; then
   echo "В томе бэкапов нет файлов. Сделайте бэкап: docker compose exec web python manage.py backup_now"
   exit 1

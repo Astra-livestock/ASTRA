@@ -425,6 +425,9 @@ if not SUPPORT_JWT_SIGNING_KEY and _support_key_file.is_file():
 # ---------------------------------------------------------------------------
 BACKUP_DIR = env("BACKUP_DIR", default=os.path.join(BASE_DIR, "backups"))
 BACKUP_KEEP_DAYS = env.int("BACKUP_KEEP_DAYS", default=7)
+# Пароль шифрования бэкапов (пусто — без шифрования). ХРАНИТЕ ОТДЕЛЬНО от
+# бэкапов: без него восстановление невозможно (.full-review L-7)
+BACKUP_PASSPHRASE = env("BACKUP_PASSPHRASE", default="")
 
 # Ретенция журналов, дни (apps/monitoring/tasks/retention.py)
 SYNC_LOG_RETENTION_DAYS = env.int("SYNC_LOG_RETENTION_DAYS", default=180)

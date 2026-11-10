@@ -39,6 +39,33 @@ def _pg_env():
     return db, env
 
 
+def encrypt_if_configured(path: Path) -> Path:
+    """
+    Шифрование бэкапа (.full-review L-7): при заданном BACKUP_PASSPHRASE файл
+    шифруется AES-256-CBC (openssl, PBKDF2) в <имя>.enc, исходник удаляется.
+    Расшифровка: scripts/restore.sh (сам) или вручную
+        openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BACKUP_PASSPHRASE -in X.enc -out X
+    Без пароля файл остаётся как есть (как раньше).
+    """
+    passphrase = getattr(settings, "BACKUP_PASSPHRASE", "")
+    if not passphrase:
+        return path
+    target = path.with_name(path.name + ".enc")
+    tmp = target.with_name(target.name + ".tmp")
+    env = {**os.environ, "BACKUP_PASSPHRASE": passphrase}
+    result = subprocess.run(
+        ["openssl", "enc", "-aes-256-cbc", "-pbkdf2", "-iter", "200000", "-salt",
+         "-pass", "env:BACKUP_PASSPHRASE", "-in", str(path), "-out", str(tmp)],
+        env=env, capture_output=True, text=True, timeout=1800,
+    )
+    if result.returncode != 0:
+        tmp.unlink(missing_ok=True)
+        raise BackupError(f"Шифрование бэкапа не удалось: {result.stderr.strip()[:300]}")
+    os.replace(tmp, target)
+    path.unlink()
+    return target
+
+
 def dump_database(backup_dir: str, timestamp: str) -> Path:
     """pg_dump → .tmp → проверка → farmdb_<ts>.dump. Возвращает путь."""
     db, env = _pg_env()
@@ -56,7 +83,7 @@ def dump_database(backup_dir: str, timestamp: str) -> Path:
         if verify.returncode != 0 or "TABLE DATA" not in verify.stdout:
             raise BackupError(f"Дамп не прошёл проверку pg_restore --list: {verify.stderr.strip()[:500]}")
         os.replace(tmp, final)
-        return final
+        return encrypt_if_configured(final)
     except subprocess.TimeoutExpired as exc:
         raise BackupError(f"pg_dump: превышено время ожидания ({exc.timeout} с)") from exc
     finally:
@@ -80,7 +107,7 @@ def archive_media(backup_dir: str, timestamp: str) -> Path | None:
         with tarfile.open(tmp, "w:gz") as tar:
             tar.add(str(media_root), arcname="media", filter=_filter)
         os.replace(tmp, final)
-        return final
+        return encrypt_if_configured(final)
     finally:
         if tmp.exists():
             tmp.unlink()
@@ -93,7 +120,7 @@ def cleanup_old_backups(backup_dir: str, keep_days: int) -> int:
     cutoff = time.time() - keep_days * 86400
     removed = 0
     for name in os.listdir(backup_dir):
-        if not (name.startswith(("farmdb_", "media_")) and name.endswith((".dump", ".tar.gz"))):
+        if not (name.startswith(("farmdb_", "media_")) and name.endswith((".dump", ".tar.gz", ".enc"))):
             continue
         path = os.path.join(backup_dir, name)
         if os.path.getmtime(path) < cutoff:

@@ -36,6 +36,22 @@ DB_USER="${DB_USER:-farmuser}"
 DB_NAME="${DB_NAME:-farmdb}"
 export PGPASSWORD="${DB_PASSWORD:?DB_PASSWORD не задан}"
 
+# Зашифрованный бэкап (*.enc, BACKUP_PASSPHRASE) — расшифровываем во временный файл
+if [[ "$DUMP_FILE" == *.enc ]]; then
+  : "${BACKUP_PASSPHRASE:?Бэкап зашифрован: задайте BACKUP_PASSPHRASE}"
+  PLAIN="/tmp/restore_$(date +%s).dump"
+  openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE -in "$DUMP_FILE" -out "$PLAIN" \
+    || { echo "ОШИБКА: не удалось расшифровать (неверный пароль?). База данных НЕ изменена."; exit 1; }
+  trap 'rm -f "$PLAIN"' EXIT
+  DUMP_FILE="$PLAIN"
+fi
+if [ -n "$MEDIA_ARCHIVE" ] && [[ "$MEDIA_ARCHIVE" == *.enc ]]; then
+  PLAIN_MEDIA="/tmp/restore_media_$(date +%s).tar.gz"
+  openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE -in "$MEDIA_ARCHIVE" -out "$PLAIN_MEDIA" \
+    || { echo "ОШИБКА: не удалось расшифровать архив файлов."; exit 1; }
+  MEDIA_ARCHIVE="$PLAIN_MEDIA"
+fi
+
 echo "=== Шаг 1/5: Проверка дампа ==="
 if [ ! -s "$DUMP_FILE" ]; then
   echo "ОШИБКА: файл не найден или пуст: $DUMP_FILE"
