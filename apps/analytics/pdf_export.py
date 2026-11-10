@@ -14,7 +14,7 @@ def render_pdf(template_name: str, context: dict) -> bytes:
     try:
         from weasyprint import HTML
     except ImportError:
-        logger.error("weasyprint_not_installed")
+        logger.error("weasyprint_not_installed", exc_info=True)
         raise ImportError(
             "WeasyPrint не установлен. Установите: pip install weasyprint"
         )

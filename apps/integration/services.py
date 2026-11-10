@@ -148,6 +148,7 @@ class VetisOutboxProcessor:
             logger.error(
                 "outbox_submit_build_failed",
                 event_id=str(event.id), error=str(exc),
+                exc_info=True,
             )
             return None
 
@@ -376,6 +377,7 @@ def process_outbox_event(event: OutboxEvent):
         logger.error(
             "outbox_submit_unexpected_exception",
             event_id=str(event.id), error=str(exc),
+            exc_info=True,
         )
 
 
@@ -445,4 +447,5 @@ def poll_outbox_event(event: OutboxEvent):
         logger.error(
             "outbox_poll_unexpected_exception",
             event_id=str(event.id), error=str(exc),
+            exc_info=True,
         )

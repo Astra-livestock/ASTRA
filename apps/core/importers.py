@@ -75,7 +75,9 @@ def parse_excel(raw: bytes) -> list[RawAnimal]:
     try:
         wb = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
     except Exception as exc:
-        raise ImportFormatError(f"Не удалось открыть Excel-файл: {exc}") from exc
+        raise ImportFormatError(
+            "Не удалось открыть файл. Сохраните его в Excel как «Книга Excel (.xlsx)» и загрузите снова.",
+        ) from exc
     try:
         rows = []
         for i, values in enumerate(wb.active.iter_rows(min_row=2, values_only=True), start=2):
@@ -201,7 +203,10 @@ def import_rows(rows: list[RawAnimal], tenant, *, progress=None) -> tuple[int, l
             fail(r, "Дубликат инвентарного номера или RFID")
             continue
         except Exception as exc:  # noqa: BLE001 — ошибка конкретной строки, не всего импорта
-            fail(r, f"Некорректные данные: {exc}")
+            import structlog
+
+            structlog.get_logger(__name__).warning("import_row_failed", row=r.row, error=str(exc), exc_info=True)
+            fail(r, "Некорректные данные в строке (слишком длинное значение или недопустимый символ)")
             continue
         existing_inv.add(r.inventory_number)
         if r.rfid_tag:

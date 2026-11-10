@@ -52,6 +52,8 @@ def import_animals_task(self, file_path: str, user_id: str, tenant_id: str, task
         )
         status = "success" if not errors else ("warning" if created else "danger")
         message = f"Импортировано: {created}. Ошибок: {len(errors)}."
+        if len(errors) > 50:
+            message += f" Показаны первые 50 ошибок из {len(errors)}."  # M11
         _save_result(task_key, status, message, errors[:50], user_id)
         create_notification(
             user=user, title="Импорт завершён", message=message,

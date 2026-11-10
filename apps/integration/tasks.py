@@ -189,17 +189,22 @@ def refresh_vetis_dictionaries():
     MockDictionaryServiceClient. В prod делает SOAP-запросы к DictionaryService.
     """
     from .dictionaries import refresh_all_dictionaries
+    from .models import VetisDictionaryEntry
 
+    expected = len(VetisDictionaryEntry.DictName.choices)
     results = refresh_all_dictionaries()
     total_fetched = sum(r.fetched for r in results)
     total_created = sum(r.created for r in results)
     total_updated = sum(r.updated for r in results)
-    logger.info(
-        "vetis_dictionaries_refresh_completed",
-        dicts=len(results),
-        fetched=total_fetched, created=total_created, updated=total_updated,
-    )
-    return {"dicts": len(results), "fetched": total_fetched}
+    failed = expected - len(results)
+    summary = {"dicts": len(results), "failed": failed, "fetched": total_fetched}
+    if not results:
+        # раньше задача сообщала «completed», даже если упали все справочники (M5)
+        logger.error("vetis_dictionaries_refresh_failed_all", expected=expected, exc_info=False)
+        raise RuntimeError("Не обновлён ни один справочник ВетИС — см. журнал vetis_dict_refresh_failed.")
+    log = logger.warning if failed else logger.info
+    log("vetis_dictionaries_refresh_completed", created=total_created, updated=total_updated, **summary)
+    return summary
 
 
 @shared_task(name="apps.integration.tasks.dead_letter_notify")

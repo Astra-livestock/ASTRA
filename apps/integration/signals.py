@@ -54,6 +54,7 @@ def _create(tenant, event_type, payload, *, entity_type, entity_id, status=None,
             logger.error(
                 "outbox_event_dead_on_create", event_id=str(event.id), event_type=event_type,
                 tenant_id=str(tenant.pk), entity_type=entity_type, entity_id=str(entity_id), error=error,
+                exc_info=True,
             )
     return event
 

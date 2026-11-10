@@ -54,7 +54,7 @@ class HealthCheckView(APIView):
                 cursor.execute("SELECT 1")
             return {"status": "ok"}
         except Exception as e:
-            logger.error("health_check_db_failed", error=str(e))
+            logger.error("health_check_db_failed", error=str(e), exc_info=True)
             return {"status": "error", "detail": "database unreachable"}
 
     def _check_redis(self):
@@ -65,7 +65,7 @@ class HealthCheckView(APIView):
                 return {"status": "ok"}
             return {"status": "error", "detail": "cache read/write failed"}
         except Exception as e:
-            logger.error("health_check_redis_failed", error=str(e))
+            logger.error("health_check_redis_failed", error=str(e), exc_info=True)
             return {"status": "error", "detail": "cache unreachable"}
 
     CELERY_CHECK_TTL = 30
@@ -103,7 +103,7 @@ class HealthCheckView(APIView):
                 return {"status": "ok", "workers": len(ping)}
             return {"status": "warning", "detail": "no workers responded"}
         except Exception as e:
-            logger.error("health_check_celery_failed", error=str(e))
+            logger.error("health_check_celery_failed", error=str(e), exc_info=True)
             return {"status": "error", "detail": "celery unreachable"}
 
     def _check_minio(self):
@@ -122,7 +122,7 @@ class HealthCheckView(APIView):
         except ImportError:
             return {"status": "warning", "detail": "boto3 not installed"}
         except Exception as e:
-            logger.error("health_check_minio_failed", error=str(e))
+            logger.error("health_check_minio_failed", error=str(e), exc_info=True)
             return {"status": "error", "detail": "s3 unreachable"}
 
 

@@ -99,7 +99,7 @@ def on_login_failed(sender, credentials, request=None, **kwargs):
             metadata={"email": login[:254], "failures": failures},
         )
     except Exception as exc:
-        logger.error("login_failed_audit_error", error=str(exc))
+        logger.error("login_failed_audit_error", error=str(exc), exc_info=True)
 
 
 @receiver(user_logged_in)

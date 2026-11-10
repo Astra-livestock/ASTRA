@@ -5,6 +5,7 @@ Web views для Bootstrap UI (Phase 1).
 
 import uuid
 
+import structlog
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
@@ -20,6 +21,9 @@ from apps.events.models import TransferRecord, WeighingRecord
 from .forms import AnimalForm, BreedForm, HousingGroupForm
 from .models import Animal, Breed, HousingGroup, Location, Species
 from .services import after_event_created
+
+logger = structlog.get_logger(__name__)
+
 
 # ---------------------------------------------------------------------------
 # Dashboard
@@ -719,10 +723,17 @@ def _start_import(request, fmt, suffixes, wrong_type_message):
                          "user_id": str(request.user.id)}, 3600)
 
     from .tasks import import_animals_task
-    import_animals_task.delay(
-        file_path=storage_path, user_id=str(request.user.id),
-        tenant_id=str(request.user.tenant_id), task_key=task_key, fmt=fmt,
-    )
+    try:
+        import_animals_task.delay(
+            file_path=storage_path, user_id=str(request.user.id),
+            tenant_id=str(request.user.tenant_id), task_key=task_key, fmt=fmt,
+        )
+    except Exception as exc:  # брокер недоступен: без 500 и «осиротевших» файлов (M8)
+        logger.error("import_enqueue_failed", task_key=task_key, error=str(exc), exc_info=True)
+        default_storage.delete(storage_path)
+        cache.delete(task_key)
+        messages.error(request, "Фоновая обработка временно недоступна. Повторите загрузку позже.")
+        return None
     return task_key
 
 

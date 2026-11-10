@@ -84,10 +84,11 @@ def generate_animal_card_pdf_task(self, animal_id: str, tenant_id: str, task_key
     except Animal.DoesNotExist:
         _set_status(task_key, {"status": "error", "error": "Животное не найдено."})
     except ImportError as exc:
-        _set_status(task_key, {"status": "error", "error": f"WeasyPrint недоступен: {exc}"})
+        logger.error("pdf_renderer_unavailable", error=str(exc), exc_info=True)
+        _set_status(task_key, {"status": "error", "error": "Модуль формирования PDF недоступен на сервере."})
     except Exception as exc:
-        logger.error("pdf_animal_card_failed", animal_id=animal_id, error=str(exc))
-        _set_status(task_key, {"status": "error", "error": str(exc)})
+        logger.error("pdf_animal_card_failed", animal_id=animal_id, error=str(exc), exc_info=True)
+        _set_status(task_key, {"status": "error", "error": "Не удалось сформировать PDF. Повторите попытку позже; если ошибка повторяется — сообщите администратору (подробности в журнале)."})
 
 
 @shared_task(name="apps.analytics.tasks.generate_herd_report_pdf_task", bind=True)
@@ -103,6 +104,10 @@ def generate_herd_report_pdf_task(self, tenant_id: str, species_code: str | None
 
         tenant = Tenant.objects.get(pk=tenant_id)
         species = Species.objects.filter(code=species_code).first() if species_code else None
+        if species_code and species is None:
+            # раньше неизвестный код молча давал отчёт по всему стаду (M3)
+            _set_status(task_key, {"status": "error", "error": f"Вид «{species_code}» не найден."})
+            return
 
         pdf_bytes = generate_herd_report_pdf(tenant, species=species)
         filename = f"herd_report{'_' + species_code if species_code else ''}.pdf"
@@ -115,7 +120,8 @@ def generate_herd_report_pdf_task(self, tenant_id: str, species_code: str | None
         })
         logger.info("pdf_herd_report_ready", tenant_id=tenant_id, task_key=task_key)
     except ImportError as exc:
-        _set_status(task_key, {"status": "error", "error": f"WeasyPrint недоступен: {exc}"})
+        logger.error("pdf_renderer_unavailable", error=str(exc), exc_info=True)
+        _set_status(task_key, {"status": "error", "error": "Модуль формирования PDF недоступен на сервере."})
     except Exception as exc:
-        logger.error("pdf_herd_report_failed", tenant_id=tenant_id, error=str(exc))
-        _set_status(task_key, {"status": "error", "error": str(exc)})
+        logger.error("pdf_herd_report_failed", tenant_id=tenant_id, error=str(exc), exc_info=True)
+        _set_status(task_key, {"status": "error", "error": "Не удалось сформировать PDF. Повторите попытку позже; если ошибка повторяется — сообщите администратору (подробности в журнале)."})

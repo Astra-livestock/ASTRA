@@ -9,6 +9,7 @@ PDF-генерация переведена на async-flow через Celery:
 import uuid
 from datetime import timedelta
 
+import structlog
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
@@ -21,6 +22,8 @@ from .tasks import (
     generate_herd_report_pdf_task,
     get_status,
 )
+
+logger = structlog.get_logger(__name__)
 
 
 @permission_required("report:read")
@@ -218,11 +221,16 @@ def pdf_animal_card(request, pk):
 
     task_key = f"animal_pdf_{uuid.uuid4().hex}"
     _set_status(task_key, {"status": "queued", "message": "В очереди..."}, tenant_id)
-    generate_animal_card_pdf_task.delay(
-        animal_id=str(pk),
-        tenant_id=tenant_id,
-        task_key=task_key,
-    )
+    try:
+        generate_animal_card_pdf_task.delay(
+            animal_id=str(pk),
+            tenant_id=tenant_id,
+            task_key=task_key,
+        )
+    except Exception as exc:  # брокер недоступен (M8)
+        logger.error("pdf_enqueue_failed", task_key=task_key, error=str(exc), exc_info=True)
+        _set_status(task_key, {"status": "error",
+                               "error": "Фоновая обработка временно недоступна. Повторите позже."}, tenant_id)
 
     return render(request, "analytics/pdf_pending.html", {
         "task_key": task_key,
@@ -244,11 +252,16 @@ def pdf_herd_report(request):
 
     task_key = f"herd_pdf_{uuid.uuid4().hex}"
     _set_status(task_key, {"status": "queued", "message": "В очереди..."}, tenant_id)
-    generate_herd_report_pdf_task.delay(
-        tenant_id=tenant_id,
-        species_code=species_code,
-        task_key=task_key,
-    )
+    try:
+        generate_herd_report_pdf_task.delay(
+            tenant_id=tenant_id,
+            species_code=species_code,
+            task_key=task_key,
+        )
+    except Exception as exc:  # брокер недоступен (M8)
+        logger.error("pdf_enqueue_failed", task_key=task_key, error=str(exc), exc_info=True)
+        _set_status(task_key, {"status": "error",
+                               "error": "Фоновая обработка временно недоступна. Повторите позже."}, tenant_id)
 
     return render(request, "analytics/pdf_pending.html", {
         "task_key": task_key,

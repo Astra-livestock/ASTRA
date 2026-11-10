@@ -67,6 +67,7 @@ class ReconciliationSummary:
     window_begin: datetime | None
     window_end: datetime
     duration_ms: int
+    failed: int = 0  # изменения, которые не удалось применить (окно не сдвигается)
 
 
 def pull_changes(
@@ -106,14 +107,25 @@ def pull_changes(
         logger.error(
             "vetis_reconciliation_fetch_failed",
             tenant_id=str(tenant.id), entity_type=entity_type, error=str(exc),
+            exc_info=True,
         )
         raise
 
     noop = updated = conflicts = unknown = 0
     local_entity_type = _ENTITY_TYPE_TO_LOCAL.get(entity_type, entity_type)
 
+    failed = 0
     for change in changes:
-        result = _apply_change(tenant, local_entity_type, change)
+        try:
+            with transaction.atomic():
+                result = _apply_change(tenant, local_entity_type, change)
+        except Exception as exc:
+            # сбой одной записи фиксируется в checkpoint, а не теряется (M4)
+            failed += 1
+            checkpoint.last_error = f"{type(exc).__name__}: {exc}"[:2000]
+            logger.error("vetis_reconciliation_apply_failed", tenant_id=str(tenant.id),
+                         entity_type=entity_type, error=str(exc), exc_info=True)
+            continue
         if result == "noop":
             noop += 1
         elif result == "updated":
@@ -122,7 +134,17 @@ def pull_changes(
             conflicts += 1
         elif result == "unknown":
             unknown += 1
+            logger.warning("vetis_reconciliation_unknown_entity", tenant_id=str(tenant.id), entity_type=entity_type)
 
+    if failed:
+        # окно не сдвигаем: несработавшие изменения будут получены повторно
+        checkpoint.save(update_fields=["last_run_at", "last_error", "updated_at"])
+        return ReconciliationSummary(
+            tenant_id=str(tenant.id), entity_type=entity_type, fetched=len(changes),
+            noop=noop, updated=updated, conflicts=conflicts, unknown=unknown,
+            window_begin=since, window_end=now,
+            duration_ms=int((time.monotonic() - started) * 1000), failed=failed,
+        )
     checkpoint.last_synced_at = now
     checkpoint.last_success_at = now
     checkpoint.last_error = ""
@@ -234,5 +256,6 @@ def pull_changes_for_all_tenants(entity_type: str) -> list[ReconciliationSummary
             logger.error(
                 "vetis_reconciliation_tenant_failed",
                 tenant_id=str(tenant.id), entity_type=entity_type, error=str(exc),
+                exc_info=True,
             )
     return summaries

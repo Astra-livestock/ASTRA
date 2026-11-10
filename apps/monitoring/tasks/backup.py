@@ -121,7 +121,7 @@ def notify_backup_failure(error: str) -> None:
                 tenant=admin.tenant,
             )
         except Exception as exc:  # уведомление вторично, ошибку бэкапа уже залогировали
-            logger.error("backup_failure_notify_failed", user=str(admin.pk), error=str(exc))
+            logger.error("backup_failure_notify_failed", user=str(admin.pk), error=str(exc), exc_info=True)
 
 
 # Явное имя: без него Celery зарегистрирует задачу как
@@ -138,7 +138,7 @@ def daily_backup(self):
         dump = dump_database(backup_dir, timestamp)
         media = archive_media(backup_dir, timestamp)
     except (BackupError, OSError) as exc:
-        logger.error("backup_failed", error=str(exc), attempt=self.request.retries + 1)
+        logger.error("backup_failed", error=str(exc), attempt=self.request.retries + 1, exc_info=True)
         if self.request.retries >= self.max_retries:
             notify_backup_failure(str(exc))
             raise

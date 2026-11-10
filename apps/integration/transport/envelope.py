@@ -114,6 +114,17 @@ def build_receive_envelope(
     return envelope.encode("utf-8")
 
 
+def _parse_xml(xml_bytes: bytes):
+    """Ответ не XML (HTML-страница прокси, обрыв) — транспортная ошибка, а не падение задачи (M9)."""
+    from .exceptions import VetisTransportError
+
+    try:
+        return etree.fromstring(xml_bytes)
+    except etree.XMLSyntaxError as exc:
+        snippet = (xml_bytes or b"")[:200].decode("utf-8", errors="replace")
+        raise VetisTransportError(f"Ответ ВетИС не является XML: {exc}; начало ответа: {snippet!r}") from exc
+
+
 def parse_submit_response(xml_bytes: bytes) -> dict:
     """
     Распарсить ответ submitApplicationRequest.
@@ -122,7 +133,7 @@ def parse_submit_response(xml_bytes: bytes) -> dict:
     """
     from .exceptions import VetisFault
 
-    root = etree.fromstring(xml_bytes)
+    root = _parse_xml(xml_bytes)
     fault = _extract_fault(root)
     if fault is not None:
         raise VetisFault(
@@ -159,7 +170,7 @@ def parse_receive_response(xml_bytes: bytes) -> dict:
     """
     from .exceptions import VetisFault
 
-    root = etree.fromstring(xml_bytes)
+    root = _parse_xml(xml_bytes)
     fault = _extract_fault(root)
     if fault is not None:
         raise VetisFault(
@@ -169,7 +180,13 @@ def parse_receive_response(xml_bytes: bytes) -> dict:
         )
 
     status_nodes = root.xpath("//*[local-name()='applicationStatus']")
-    state = status_nodes[0].text.strip() if status_nodes and status_nodes[0].text else "UNKNOWN"
+    if not status_nodes or not status_nodes[0].text:
+        # раньше — «UNKNOWN» и 3 дня бесполезного опроса до EXPIRED (M9)
+        raise VetisFault(
+            "receiveApplicationResultResponse не содержит applicationStatus",
+            details={"xml": xml_bytes.decode("utf-8", errors="replace")[:1000]},
+        )
+    state = status_nodes[0].text.strip()
 
     # Текстовые ошибки внутри <errors><error>...</error></errors>
     error_nodes = root.xpath("//*[local-name()='error']")

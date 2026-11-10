@@ -42,11 +42,18 @@ _CACHE_PREFIX = "vetis_mock:"
 _CACHE_TTL = 24 * 3600
 
 
+def _warn_cache_down(exc):
+    """M10: при сбое Redis mock работает в памяти процесса — при -c N это ломает poll."""
+    logger.warning("mock_vetis_cache_unavailable", error=str(exc),
+                   hint="заявки видны только этому процессу Celery")
+
+
 def _cache_get(key):
     try:
         from django.core.cache import cache
         return cache.get(_CACHE_PREFIX + key)
-    except Exception:  # Redis недоступен — работаем только с памятью процесса
+    except Exception as exc:  # Redis недоступен — работаем только с памятью процесса
+        _warn_cache_down(exc)
         return None
 
 
@@ -55,7 +62,8 @@ def _cache_set(key, value) -> bool:
         from django.core.cache import cache
         cache.set(_CACHE_PREFIX + key, value, _CACHE_TTL)
         return True
-    except Exception:
+    except Exception as exc:
+        _warn_cache_down(exc)
         return False
 
 
