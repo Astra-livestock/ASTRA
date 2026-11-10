@@ -12,7 +12,7 @@ from datetime import date, timedelta
 from django.http import JsonResponse
 from django.shortcuts import render
 
-from apps.accounts.decorators import role_required
+from apps.accounts.decorators import permission_required
 
 from .tasks import (
     _set_status,
@@ -22,13 +22,13 @@ from .tasks import (
 )
 
 
-@role_required("admin", "vet", "zootech", "viewer")
+@permission_required("report:read")
 def analytics_dashboard(request):
     """Страница аналитики с Chart.js графиками."""
     return render(request, "analytics/dashboard.html")
 
 
-@role_required("admin", "vet", "zootech", "viewer")
+@permission_required("report:read")
 def farm_health_dashboard(request):
     """
     Операционный дашборд здоровья стада (C-11).
@@ -200,7 +200,7 @@ def farm_health_dashboard(request):
     return render(request, "analytics/farm_health.html", context)
 
 
-@role_required("admin", "vet", "zootech", "viewer")
+@permission_required("report:export")
 def pdf_animal_card(request, pk):
     """
     PDF-карточка животного — async через Celery.
@@ -227,7 +227,7 @@ def pdf_animal_card(request, pk):
     })
 
 
-@role_required("admin", "vet", "zootech", "viewer")
+@permission_required("report:export")
 def pdf_herd_report(request):
     """PDF-отчёт по стаду — async."""
     tenant_id = str(request.user.tenant_id) if request.user.tenant_id else None
@@ -253,7 +253,7 @@ def pdf_herd_report(request):
     })
 
 
-@role_required("admin", "vet", "zootech", "viewer")
+@permission_required("report:export")
 def pdf_status(request, task_key):
     """AJAX-endpoint для опроса статуса PDF-задачи."""
     data = get_status(task_key)

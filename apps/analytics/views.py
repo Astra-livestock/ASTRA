@@ -12,7 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.accounts.authentication import BlacklistAwareJWTAuthentication
-from apps.accounts.permissions import IsViewer, TenantPermission
+from apps.accounts.permissions import RBACPermission, TenantPermission
 from apps.core.models import Animal, HousingGroup
 from apps.events.models import CullingDecision, TransferRecord, WeighingRecord
 
@@ -30,7 +30,9 @@ class HerdCompositionView(APIView):
     """Распределение стада по видам и статусам — для Chart.js pie/bar."""
 
     authentication_classes = [SessionAuthentication, BlacklistAwareJWTAuthentication]
-    permission_classes = [IsAuthenticated, TenantPermission, IsViewer]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "report:read"
+    write_permission = "report:read"
 
     def get(self, request):
         tenant = request.user.tenant
@@ -62,7 +64,9 @@ class WeightAnalyticsView(APIView):
     """Аналитика привесов: средний вес по месяцам, по видам."""
 
     authentication_classes = [SessionAuthentication, BlacklistAwareJWTAuthentication]
-    permission_classes = [IsAuthenticated, TenantPermission, IsViewer]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "report:read"
+    write_permission = "report:read"
 
     def get(self, request):
         tenant = request.user.tenant
@@ -101,7 +105,9 @@ class EventsAnalyticsView(APIView):
     """Статистика событий: количество по типам и месяцам."""
 
     authentication_classes = [SessionAuthentication, BlacklistAwareJWTAuthentication]
-    permission_classes = [IsAuthenticated, TenantPermission, IsViewer]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "report:read"
+    write_permission = "report:read"
 
     def get(self, request):
         tenant = request.user.tenant
@@ -138,7 +144,9 @@ class GroupOccupancyView(APIView):
     """Заполненность групп содержания."""
 
     authentication_classes = [SessionAuthentication, BlacklistAwareJWTAuthentication]
-    permission_classes = [IsAuthenticated, TenantPermission, IsViewer]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "report:read"
+    write_permission = "report:read"
 
     def get(self, request):
         tenant = request.user.tenant

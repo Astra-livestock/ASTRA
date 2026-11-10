@@ -106,6 +106,7 @@
 <nav class="sidebar" id="sidebar">
   <div class="brand"><i class="bi bi-flower3"></i> АСТРА</div>
   <div class="nav-section">Основное</div>
+  {% if 'animal:read' in rbac %}
   <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
     <i class="bi bi-speedometer2"></i> Дашборд
   </a>
@@ -115,7 +116,8 @@
   <a href="{% url 'pwa_scan' %}" class="nav-link {% if request.resolver_match.url_name == 'pwa_scan' %}active{% endif %}" target="_blank" rel="noopener">
     <i class="bi bi-qr-code-scan"></i> Сканер (PWA)
   </a>
-  {% if request.user.role == 'admin' or request.user.role == 'zootech' %}
+  {% endif %}
+  {% if 'animal:read' in rbac %}
   <div class="nav-section">Справочники</div>
   <a href="{% url 'group_list' %}" class="nav-link {% if 'group' in request.resolver_match.url_name %}active{% endif %}">
     <i class="bi bi-collection"></i> Группы
@@ -131,7 +133,7 @@
     <i class="bi bi-arrow-left-right"></i> Перемещения
   </a>
   {% endif %}
-  {% if request.user.role == 'admin' or request.user.role == 'vet' %}
+  {% if 'vet:read' in rbac %}
   <div class="nav-section">Ветеринария</div>
   <a href="{% url 'vet_action_list' %}" class="nav-link {% if 'vet_action' in request.resolver_match.url_name %}active{% endif %}">
     <i class="bi bi-clipboard2-pulse"></i> Вет. действия
@@ -143,29 +145,33 @@
     <i class="bi bi-calendar-check"></i> Вет. план
   </a>
   {% endif %}
-  {% if request.user.role == 'admin' or request.user.role == 'vet' or request.user.role == 'zootech' %}
+  {% if 'report:read' in rbac %}
   <div class="nav-section">Аналитика</div>
   <a href="{% url 'farm_health_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'farm_health_dashboard' %}active{% endif %}">
     <i class="bi bi-heart-pulse"></i> Здоровье стада
   </a>
-  {% endif %}
-  {% if request.user.role == 'admin' %}
   <a href="{% url 'analytics_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'analytics_dashboard' %}active{% endif %}">
     <i class="bi bi-graph-up"></i> Аналитика
   </a>
+  {% endif %}
+  {% if 'import:excel' in rbac or 'report:export' in rbac %}
   <div class="nav-section">Данные</div>
+  {% if 'import:excel' in rbac %}
   <a href="{% url 'import_animals' %}" class="nav-link {% if 'import' in request.resolver_match.url_name %}active{% endif %}">
     <i class="bi bi-upload"></i> Импорт
   </a>
+  {% endif %}
+  {% if 'report:export' in rbac %}
   <a href="{% url 'export_animals' %}" class="nav-link {% if 'export' in request.resolver_match.url_name %}active{% endif %}">
     <i class="bi bi-download"></i> Экспорт
   </a>
+  {% endif %}
   {% endif %}
   <div class="nav-section">Система</div>
   <a href="{% url 'notification_list' %}" class="nav-link {% if 'notification' in request.resolver_match.url_name %}active{% endif %}">
     <i class="bi bi-bell"></i> Уведомления
   </a>
-  {% if request.user.role == 'admin' or request.user.role == 'support' %}
+  {% if 'sync:read' in rbac %}
   <a href="{% url 'outbox_list' %}" class="nav-link {% if 'outbox' in request.resolver_match.url_name %}active{% endif %}">
     <i class="bi bi-arrow-left-right"></i> Обмен с ВетИС
   </a>
@@ -173,7 +179,7 @@
     <i class="bi bi-exclamation-diamond"></i> Конфликты данных
   </a>
   {% endif %}
-  {% if request.user.role == 'admin' %}
+  {% if 'user:manage' in rbac %}
   <div class="nav-section">Управление</div>
   <a href="{% url 'pending_users' %}" class="nav-link {% if request.resolver_match.url_name == 'pending_users' %}active{% endif %}">
     <i class="bi bi-person-check"></i> Заявки

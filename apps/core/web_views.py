@@ -9,12 +9,13 @@ import uuid
 from datetime import date
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.db.models import Count, Q
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
-from apps.accounts.decorators import role_required
+from apps.accounts.decorators import permission_required
 from apps.accounts.services import get_client_ip, log_action
 from apps.events.models import TransferRecord, WeighingRecord
 
@@ -26,8 +27,15 @@ from .services import EffectiveStateService
 # Dashboard
 # ---------------------------------------------------------------------------
 
-@role_required("admin", "vet", "zootech", "viewer")
+@login_required
 def dashboard(request):
+    """Главная страница. Роли без доступа к поголовью (support) — на свой раздел."""
+    from apps.accounts.permissions import user_has_permission
+
+    if not user_has_permission(request.user, "animal:read"):
+        if user_has_permission(request.user, "sync:read"):
+            return redirect("outbox_list")
+        return HttpResponseForbidden("Недостаточно прав для данной операции.")
     tenant = request.user.tenant
     if not tenant:
         return render(request, "dashboard.html", {"stats": {}, "tenant": None})
@@ -108,7 +116,7 @@ def dashboard(request):
 # PWA — мобильный QR/RFID-сканер
 # ---------------------------------------------------------------------------
 
-@role_required("admin", "vet", "zootech", "viewer")
+@permission_required("scan:read")
 def pwa_scan(request):
     """
     Мобильный сканер идентификаторов (PWA).
@@ -118,7 +126,7 @@ def pwa_scan(request):
     return render(request, "pwa/scan.html")
 
 
-@role_required("admin", "vet", "zootech", "viewer")
+@permission_required("scan:read")
 def pwa_lookup(request):
     """
     Web-аналог /api/animals/by-identifier/ для PWA-сканера.
@@ -215,7 +223,7 @@ def pwa_service_worker(request):
 # Animal CRUD
 # ---------------------------------------------------------------------------
 
-@role_required("admin", "vet", "zootech", "viewer")
+@permission_required("animal:read")
 def animal_list(request):
     tenant = request.user.tenant
     if not tenant:
@@ -256,7 +264,7 @@ def animal_list(request):
     })
 
 
-@role_required("admin", "vet", "zootech", "viewer")
+@permission_required("animal:read")
 def animal_detail(request, pk):
     tenant = request.user.tenant
     animal = get_object_or_404(
@@ -329,7 +337,7 @@ def animal_detail(request, pk):
     })
 
 
-@role_required("admin", "zootech", "vet")
+@permission_required("attachment:write")
 def attachment_upload(request, animal_pk):
     """Загрузка файла к карточке животного."""
     tenant = request.user.tenant
@@ -365,7 +373,7 @@ def attachment_upload(request, animal_pk):
     return redirect("animal_detail", pk=animal.pk)
 
 
-@role_required("admin", "zootech", "vet")
+@permission_required("attachment:write")
 def attachment_delete(request, pk):
     """Удаление вложения (только владелец tenant)."""
     from .models import Attachment
@@ -386,7 +394,7 @@ def attachment_delete(request, pk):
     return redirect("animal_list")
 
 
-@role_required("admin", "zootech", "vet")
+@permission_required("identifier:write")
 def identifier_create(request, animal_pk):
     """Добавление идентификатора (бирка, RFID, УИН, QR) к животному."""
     from datetime import date as _date
@@ -447,7 +455,7 @@ def identifier_create(request, animal_pk):
     return redirect("animal_detail", pk=animal.pk)
 
 
-@role_required("admin", "zootech", "vet")
+@permission_required("identifier:write")
 def identifier_deactivate(request, pk):
     """Снять идентификатор (is_active=False, removed_at=сегодня)."""
     from datetime import date as _date
@@ -470,7 +478,7 @@ def identifier_deactivate(request, pk):
     return redirect("animal_detail", pk=identifier.animal_id)
 
 
-@role_required("admin", "zootech")
+@permission_required("animal:write")
 def animal_create(request):
     tenant = request.user.tenant
     if request.method == "POST":
@@ -497,7 +505,7 @@ def animal_create(request):
     })
 
 
-@role_required("admin", "zootech")
+@permission_required("animal:write")
 def animal_edit(request, pk):
     tenant = request.user.tenant
     animal = get_object_or_404(Animal, pk=pk, tenant=tenant)
@@ -530,7 +538,7 @@ def animal_edit(request, pk):
 # Groups
 # ---------------------------------------------------------------------------
 
-@role_required("admin", "vet", "zootech", "viewer")
+@permission_required("animal:read")
 def group_list(request):
     tenant = request.user.tenant
     groups = (
@@ -542,7 +550,7 @@ def group_list(request):
     return render(request, "core/group_list.html", {"groups": groups})
 
 
-@role_required("admin", "zootech")
+@permission_required("animal:write")
 def group_create(request):
     tenant = request.user.tenant
     if request.method == "POST":
@@ -567,7 +575,7 @@ def group_create(request):
 # Breeds
 # ---------------------------------------------------------------------------
 
-@role_required("admin", "vet", "zootech", "viewer")
+@permission_required("breed:read")
 def breed_list(request):
     breeds = Breed.objects.select_related("species").annotate(
         animal_count=Count("animals"),
@@ -576,7 +584,7 @@ def breed_list(request):
     return render(request, "core/breed_list.html", {"breeds": breeds})
 
 
-@role_required("admin", "zootech")
+@permission_required("breed:write")
 def breed_create(request):
     if request.method == "POST":
         form = BreedForm(request.POST)
@@ -597,7 +605,7 @@ def breed_create(request):
 # Weighings (web)
 # ---------------------------------------------------------------------------
 
-@role_required("admin", "vet", "zootech", "viewer")
+@permission_required("weighing:read")
 def weighing_list(request):
     tenant = request.user.tenant
     weighings = (
@@ -609,7 +617,7 @@ def weighing_list(request):
     return render(request, "events/weighing_list.html", {"weighings": weighings})
 
 
-@role_required("admin", "zootech")
+@permission_required("weighing:write")
 def weighing_create(request):
     tenant = request.user.tenant
 
@@ -640,7 +648,7 @@ def weighing_create(request):
 # Transfers (web)
 # ---------------------------------------------------------------------------
 
-@role_required("admin", "vet", "zootech", "viewer")
+@permission_required("transfer:read")
 def transfer_list(request):
     tenant = request.user.tenant
     transfers = (
@@ -652,7 +660,7 @@ def transfer_list(request):
     return render(request, "events/transfer_list.html", {"transfers": transfers})
 
 
-@role_required("admin", "zootech")
+@permission_required("transfer:write")
 def transfer_create(request):
     tenant = request.user.tenant
 
@@ -686,7 +694,7 @@ def transfer_create(request):
 # Import Excel
 # ---------------------------------------------------------------------------
 
-@role_required("admin", "zootech")
+@permission_required("import:excel")
 def import_animals(request):
     """Загрузка Excel → Celery task → уведомление по готовности."""
     result = None
@@ -722,7 +730,7 @@ def import_animals(request):
     return render(request, "core/import.html", {"result": result, "task_key": task_key})
 
 
-@role_required("admin", "zootech")
+@permission_required("import:excel")
 def import_status(request, task_key):
     """AJAX-эндпоинт для проверки статуса импорта."""
     data = cache.get(task_key)
@@ -735,14 +743,14 @@ def import_status(request, task_key):
 # Export
 # ---------------------------------------------------------------------------
 
-@role_required("admin", "vet", "zootech", "viewer")
+@permission_required("report:export")
 def export_animals(request):
     return render(request, "core/export.html", {
         "species_list": Species.objects.all(),
     })
 
 
-@role_required("admin", "vet", "zootech", "viewer")
+@permission_required("report:export")
 def export_animals_file(request):
     """Экспорт в CSV или XLSX."""
     tenant = request.user.tenant
@@ -828,7 +836,7 @@ SELEKS_STATUS_MAP = {
 SELEKS_STATUS_REVERSE = {v: k for k, v in SELEKS_STATUS_MAP.items()}
 
 
-@role_required("admin", "zootech")
+@permission_required("report:export")
 def export_seleks(request):
     """Экспорт в формат СЕЛЭКС (CSV, Windows-1251, ';')."""
     tenant = request.user.tenant
@@ -868,7 +876,7 @@ def export_seleks(request):
     return response
 
 
-@role_required("admin", "zootech")
+@permission_required("import:excel")
 def import_seleks(request):
     """Импорт из формата СЕЛЭКС (CSV, Windows-1251, ';')."""
     result = None

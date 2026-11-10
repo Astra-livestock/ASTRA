@@ -20,7 +20,9 @@
 {% block content %}
 <div class="top-bar">
   <h4 class="mb-0">Ветеринарный план</h4>
+  {% if 'vet:write' in rbac %}
   <a href="{% url 'schedule_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Новое мероприятие</a>
+  {% endif %}
 </div>
 
 <div class="card p-3 mb-3">

@@ -18,6 +18,7 @@ class VeterinaryActionViewSet(ImmutableEventViewSet):
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
     read_permission = "vet:read"
     write_permission = "vet:write"
+    correct_permission = "vet:correct"
 
     def get_queryset(self):
         if not self.request.user.tenant_id:

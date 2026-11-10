@@ -46,6 +46,7 @@ class WeighingRecordViewSet(BaseEventViewSet):
     serializer_class = WeighingRecordSerializer
     read_permission = "weighing:read"
     write_permission = "weighing:write"
+    correct_permission = "weighing:correct"
 
     def _get_cancel_defaults(self, original):
         # weight обязателен в модели; у отмены он копируется из исходного
@@ -57,6 +58,7 @@ class TransferRecordViewSet(BaseEventViewSet):
     serializer_class = TransferRecordSerializer
     read_permission = "transfer:read"
     write_permission = "transfer:write"
+    correct_permission = "transfer:correct"
     select_related_fields = BaseEventViewSet.select_related_fields + ("from_group", "to_group")
 
     def _post_create(self, event):
@@ -77,6 +79,7 @@ class CullingDecisionViewSet(BaseEventViewSet):
     serializer_class = CullingDecisionSerializer
     read_permission = "animal:read"
     write_permission = "animal:cull"
+    correct_permission = "animal:cull"
 
     def _get_cancel_defaults(self, original):
         return {"reason": original.reason}

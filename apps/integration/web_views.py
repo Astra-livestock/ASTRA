@@ -4,12 +4,12 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from apps.accounts.decorators import role_required
+from apps.accounts.decorators import permission_required
 
 from .models import SyncConflictLog
 
 
-@role_required("admin", "support")
+@permission_required("sync:read")
 def conflict_list(request):
     tenant = request.user.tenant
     if not tenant:
@@ -30,7 +30,7 @@ def conflict_list(request):
     })
 
 
-@role_required("admin", "support")
+@permission_required("sync:write")
 def conflict_resolve(request, pk):
     tenant = request.user.tenant
     conflict = get_object_or_404(SyncConflictLog, pk=pk, tenant=tenant)
@@ -59,7 +59,7 @@ OUTBOX_FILTERS = {
 }
 
 
-@role_required("admin", "support")
+@permission_required("sync:read")
 def outbox_list(request):
     """Состояние обмена с ВетИС для своего хозяйства."""
     from django.conf import settings
@@ -90,7 +90,7 @@ def outbox_list(request):
     })
 
 
-@role_required("admin")
+@permission_required("sync:write")
 def outbox_retry_view(request, pk):
     from .models import OutboxEvent
     from .services import OutboxRetryError, retry_outbox_event
@@ -105,7 +105,7 @@ def outbox_retry_view(request, pk):
     return redirect("outbox_list")
 
 
-@role_required("admin")
+@permission_required("sync:write")
 def outbox_resolve_manual_view(request, pk):
     """Оператор внёс коррекцию/отмену в ВетИС вручную — закрыть событие."""
     from .models import OutboxEvent
@@ -126,7 +126,7 @@ def outbox_resolve_manual_view(request, pk):
     return redirect("outbox_list")
 
 
-@role_required("admin", "support")
+@permission_required("sync:write")
 def reconciliation_resolve_view(request, pk):
     from .models import ReconciliationConflict
 

@@ -20,7 +20,9 @@
 {% block content %}
 <div class="top-bar">
   <h4 class="mb-0">Ветеринарные действия</h4>
+  {% if 'vet:write' in rbac %}
   <a href="{% url 'vet_action_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Новое действие</a>
+  {% endif %}
 </div>
 
 <!-- Фильтры -->

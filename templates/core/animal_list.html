@@ -24,7 +24,9 @@
 {% block content %}
 <div class="top-bar">
   <h4 class="mb-0">Животные</h4>
+  {% if 'animal:write' in rbac %}
   <a href="{% url 'animal_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Добавить</a>
+  {% endif %}
 </div>
 
 <!-- Filters -->
@@ -114,13 +116,17 @@
             {% endif %}
           </td>
           <td>
+            {% if 'animal:write' in rbac %}
             <a href="{% url 'animal_edit' animal.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+            {% endif %}
           </td>
         </tr>
         {% empty %}
         <tr>
           <td colspan="10" class="text-center text-muted py-4">
+            {% if 'animal:write' in rbac and 'import:excel' in rbac %}
             Животных пока нет. <a href="{% url 'animal_create' %}">Добавьте первое</a> или <a href="{% url 'import_animals' %}">импортируйте из Excel</a>.
+            {% endif %}
           </td>
         </tr>
         {% endfor %}
@@ -156,12 +162,16 @@
     <div class="card-detail"><span class="label">Вес</span><span>{% if animal.last_weight %}{{ animal.last_weight }} кг{% else %}—{% endif %}</span></div>
     <div class="d-flex gap-2 mt-2">
       <a href="{% url 'animal_detail' animal.pk %}" class="btn btn-sm btn-outline-primary flex-fill">Подробнее</a>
+      {% if 'animal:write' in rbac %}
       <a href="{% url 'animal_edit' animal.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
+      {% endif %}
     </div>
   </div>
   {% empty %}
   <div class="text-center text-muted py-4">
+    {% if 'animal:write' in rbac %}
     Животных пока нет. <a href="{% url 'animal_create' %}">Добавьте первое</a>.
+    {% endif %}
   </div>
   {% endfor %}
 </div>

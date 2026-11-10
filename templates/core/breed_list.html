@@ -4,7 +4,9 @@
 {% block content %}
 <div class="top-bar">
   <h4 class="mb-0">Породы</h4>
+  {% if 'breed:write' in rbac %}
   <a href="{% url 'breed_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Добавить</a>
+  {% endif %}
 </div>
 
 <div class="card">
@@ -19,7 +21,9 @@
           <td>{{ b.animal_count }}</td>
         </tr>
         {% empty %}
+        {% if 'breed:write' in rbac %}
         <tr><td colspan="3" class="text-center text-muted py-4">Нет пород. <a href="{% url 'breed_create' %}">Добавьте первую</a>.</td></tr>
+        {% endif %}
         {% endfor %}
       </tbody>
     </table>

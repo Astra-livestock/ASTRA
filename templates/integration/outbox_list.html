@@ -49,7 +49,7 @@
           <td>{{ e.attempts }}</td>
           <td style="max-width: 420px"><small>{{ e.error|default:"—"|truncatechars:300 }}</small></td>
           <td class="text-nowrap">
-            {% if request.user.role == 'admin' %}
+            {% if 'sync:write' in rbac %}
               {% if e.status == 'manual' and not e.result_payload.on_complete_failed %}
               <form method="post" action="{% url 'outbox_resolve_manual' e.pk %}" class="d-inline">
                 {% csrf_token %}

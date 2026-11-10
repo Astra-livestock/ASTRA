@@ -1,7 +1,7 @@
 from rest_framework import mixins, viewsets
 from rest_framework.permissions import IsAuthenticated
 
-from apps.accounts.permissions import IsSupport, TenantPermission
+from apps.accounts.permissions import RBACPermission, TenantPermission
 
 from .models import OutboxEvent, SyncConflictLog, SyncLog
 from .serializers import OutboxEventSerializer, SyncConflictLogSerializer, SyncLogSerializer
@@ -14,7 +14,9 @@ class OutboxEventViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
     """
 
     serializer_class = OutboxEventSerializer
-    permission_classes = [IsAuthenticated, TenantPermission, IsSupport]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "outbox:read"
+    write_permission = "sync:write"
 
     def get_queryset(self):
         if not self.request.user.tenant_id:
@@ -32,7 +34,9 @@ class SyncLogViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.
     """Логи синхронизации — readonly для admin/support."""
 
     serializer_class = SyncLogSerializer
-    permission_classes = [IsAuthenticated, TenantPermission, IsSupport]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "sync:read"
+    write_permission = "sync:write"
 
     def get_queryset(self):
         if not self.request.user.tenant_id:
@@ -47,7 +51,9 @@ class SyncConflictLogViewSet(viewsets.ModelViewSet):
     """
 
     serializer_class = SyncConflictLogSerializer
-    permission_classes = [IsAuthenticated, TenantPermission, IsSupport]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "sync:read"
+    write_permission = "sync:write"
 
     def get_queryset(self):
         if not self.request.user.tenant_id:

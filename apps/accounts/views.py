@@ -7,7 +7,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from apps.accounts.services import get_client_ip
 
 from .models import User, UserActionLog
-from .permissions import IsAdmin, TenantPermission
+from .permissions import RBACPermission, TenantPermission
 from .serializers import (
     LoginSerializer,
     TenantSerializer,
@@ -86,7 +86,9 @@ class MeView(generics.RetrieveAPIView):
 class UserViewSet(viewsets.ModelViewSet):
     """CRUD пользователей — только admin (§5.2)."""
 
-    permission_classes = [IsAuthenticated, TenantPermission, IsAdmin]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "user:manage"
+    write_permission = "user:manage"
     serializer_class = UserSerializer
 
     def get_serializer_class(self):
@@ -125,7 +127,9 @@ class TenantDetailView(generics.RetrieveUpdateAPIView):
     """GET/PATCH /api/tenant/ — настройки хозяйства (только admin)."""
 
     serializer_class = TenantSerializer
-    permission_classes = [IsAuthenticated, TenantPermission, IsAdmin]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "tenant:settings"
+    write_permission = "tenant:settings"
 
     def get_object(self):
         return self.request.user.tenant
@@ -135,7 +139,9 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
     """GET /api/audit-log/ — только admin (§5.2)."""
 
     serializer_class = UserActionLogSerializer
-    permission_classes = [IsAuthenticated, TenantPermission, IsAdmin]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "audit:read"
+    write_permission = "audit:read"
 
     def get_queryset(self):
         if self.request.user.tenant_id:

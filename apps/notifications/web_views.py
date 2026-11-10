@@ -2,12 +2,12 @@
 
 from django.shortcuts import redirect, render
 
-from apps.accounts.decorators import role_required
+from apps.accounts.decorators import permission_required
 
 from .models import Notification
 
 
-@role_required("admin", "vet", "zootech", "viewer")
+@permission_required("notification:read")
 def notification_list(request):
     notifications = Notification.objects.filter(user=request.user).order_by("-created_at")[:100]
     unread_count = Notification.objects.filter(user=request.user, is_read=False).count()
@@ -18,13 +18,13 @@ def notification_list(request):
     })
 
 
-@role_required("admin", "vet", "zootech", "viewer")
+@permission_required("notification:write")
 def mark_read(request, pk):
     Notification.objects.filter(pk=pk, user=request.user).update(is_read=True)
     return redirect("notification_list")
 
 
-@role_required("admin", "vet", "zootech", "viewer")
+@permission_required("notification:write")
 def mark_all_read(request):
     Notification.objects.filter(user=request.user, is_read=False).update(is_read=True)
     return redirect("notification_list")

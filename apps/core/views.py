@@ -110,6 +110,7 @@ class AnimalViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
     read_permission = "animal:read"
     write_permission = "animal:write"
+    delete_permission = "animal:delete"  # удаление — только администратор (§5.2)
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["inventory_number", "name", "rfid_tag"]
     ordering_fields = ["inventory_number", "name", "date_of_birth", "status", "created_at"]

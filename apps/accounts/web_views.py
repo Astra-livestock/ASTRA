@@ -3,7 +3,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 
-from apps.accounts.decorators import role_required
+from apps.accounts.decorators import permission_required
 from apps.accounts.services import log_action
 
 from .forms import RegistrationForm
@@ -53,7 +53,7 @@ def register_pending_view(request):
 
 
 @login_required
-@role_required("admin")
+@permission_required("user:manage")
 def pending_users_view(request):
     """Список заявок на регистрацию (is_active=False) для админа."""
     pending = User.objects.filter(
@@ -64,7 +64,7 @@ def pending_users_view(request):
 
 
 @login_required
-@role_required("admin")
+@permission_required("user:manage")
 def approve_user_view(request, user_id):
     """Подтвердить заявку: назначить роль, активировать пользователя."""
     user = get_object_or_404(User, pk=user_id, is_active=False, tenant=request.user.tenant)
@@ -97,7 +97,7 @@ def approve_user_view(request, user_id):
 
 
 @login_required
-@role_required("admin")
+@permission_required("user:manage")
 def reject_user_view(request, user_id):
     """Отклонить заявку: удалить неактивного пользователя."""
     user = get_object_or_404(User, pk=user_id, is_active=False, tenant=request.user.tenant)
@@ -136,7 +136,7 @@ AVAILABLE_MODULES = [
 
 
 @login_required
-@role_required("admin")
+@permission_required("user:manage")
 def admin_users_view(request):
     """Управление пользователями."""
     users = User.objects.filter(
@@ -150,7 +150,7 @@ def admin_users_view(request):
 
 
 @login_required
-@role_required("admin")
+@permission_required("user:manage")
 def admin_user_create_view(request):
     """Создать пользователя напрямую (минуя регистрацию)."""
     if request.method == "POST":
@@ -204,7 +204,7 @@ def admin_user_create_view(request):
 
 
 @login_required
-@role_required("admin")
+@permission_required("user:manage")
 def admin_user_update_view(request, user_id):
     """Изменить роль / активировать / деактивировать пользователя."""
     user = get_object_or_404(User, pk=user_id, tenant=request.user.tenant)
@@ -254,7 +254,7 @@ def admin_user_update_view(request, user_id):
 
 
 @login_required
-@role_required("admin")
+@permission_required("tenant:settings")
 def admin_settings_view(request):
     """Настройки хозяйства."""
     tenant = request.user.tenant

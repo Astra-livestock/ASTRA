@@ -4,7 +4,9 @@
 {% block content %}
 <div class="top-bar">
   <h4 class="mb-0">Ветеринарные препараты</h4>
+  {% if 'vet:write' in rbac %}
   <a href="{% url 'drug_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Добавить препарат</a>
+  {% endif %}
 </div>
 
 <div class="card">
@@ -34,7 +36,9 @@
           </td>
         </tr>
         {% empty %}
+        {% if 'vet:write' in rbac %}
         <tr><td colspan="6" class="text-muted text-center py-4">Нет препаратов. <a href="{% url 'drug_create' %}">Добавьте первый</a>.</td></tr>
+        {% endif %}
         {% endfor %}
       </tbody>
     </table>

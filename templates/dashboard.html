@@ -196,7 +196,9 @@
         </tbody>
       </table>
       {% else %}
+      {% if 'animal:write' in rbac %}
       <p class="text-muted mb-0">Нет данных. <a href="{% url 'animal_create' %}">Добавьте первое животное</a>.</p>
+      {% endif %}
       {% endif %}
     </div>
   </div>
@@ -224,19 +226,35 @@
 <div class="card p-3">
   <h6 class="mb-3"><i class="bi bi-lightning"></i> Быстрые действия</h6>
   <div class="d-flex flex-wrap gap-2">
-    {% if user_role == 'admin' or user_role == 'zootech' %}
+    {% if 'animal:write' in rbac %}
+    {% if 'animal:write' in rbac %}
     <a href="{% url 'animal_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Добавить животное</a>
+    {% endif %}
+    {% if 'weighing:write' in rbac %}
     <a href="{% url 'weighing_create' %}" class="btn btn-outline-primary"><i class="bi bi-speedometer"></i> Взвешивание</a>
+    {% endif %}
+    {% if 'transfer:write' in rbac %}
     <a href="{% url 'transfer_create' %}" class="btn btn-outline-primary"><i class="bi bi-arrow-left-right"></i> Перемещение</a>
     {% endif %}
-    {% if user_role == 'admin' or user_role == 'vet' %}
+    {% endif %}
+    {% if 'vet:write' in rbac %}
+    {% if 'vet:write' in rbac %}
     <a href="{% url 'vet_action_create' %}" class="btn btn-outline-primary"><i class="bi bi-clipboard2-pulse"></i> Вет. действие</a>
+    {% endif %}
+    {% if 'vet:write' in rbac %}
     <a href="{% url 'schedule_create' %}" class="btn btn-outline-primary"><i class="bi bi-calendar-check"></i> Вет. план</a>
     {% endif %}
-    {% if user_role == 'admin' %}
+    {% endif %}
+    {% if 'report:read' in rbac %}
+    {% if 'report:read' in rbac %}
     <a href="{% url 'analytics_dashboard' %}" class="btn btn-outline-primary"><i class="bi bi-graph-up"></i> Аналитика</a>
+    {% endif %}
+    {% if 'import:excel' in rbac %}
     <a href="{% url 'import_animals' %}" class="btn btn-outline-secondary"><i class="bi bi-upload"></i> Импорт Excel</a>
+    {% endif %}
+    {% if 'report:export' in rbac %}
     <a href="{% url 'export_animals' %}" class="btn btn-outline-secondary"><i class="bi bi-download"></i> Экспорт</a>
+    {% endif %}
     {% endif %}
   </div>
 </div>

@@ -5,7 +5,7 @@ from datetime import date
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 
-from apps.accounts.decorators import role_required
+from apps.accounts.decorators import permission_required
 from apps.accounts.services import get_client_ip, log_action
 from apps.core.models import Animal, HousingGroup
 
@@ -13,7 +13,7 @@ from .forms import VetDrugForm, VeterinaryActionForm, VetScheduleForm
 from .models import VetDrug, VeterinaryAction, VetSchedule
 
 
-@role_required("admin", "vet")
+@permission_required("vet:read")
 def vet_action_list(request):
     tenant = request.user.tenant
     qs = (
@@ -41,7 +41,7 @@ def vet_action_list(request):
     })
 
 
-@role_required("admin", "vet")
+@permission_required("vet:write")
 def vet_action_create(request):
     tenant = request.user.tenant
 
@@ -71,7 +71,7 @@ def vet_action_create(request):
     })
 
 
-@role_required("admin", "vet")
+@permission_required("vet:read")
 def vet_action_detail(request, pk):
     tenant = request.user.tenant
     action = get_object_or_404(
@@ -112,7 +112,7 @@ def vet_action_detail(request, pk):
     })
 
 
-@role_required("admin", "vet")
+@permission_required("vet:read")
 def drug_list(request):
     tenant = request.user.tenant
     drugs = VetDrug.objects.filter(tenant=tenant) if tenant else VetDrug.objects.none()
@@ -120,7 +120,7 @@ def drug_list(request):
     return render(request, "veterinary/drug_list.html", {"drugs": drugs})
 
 
-@role_required("admin", "vet")
+@permission_required("vet:write")
 def drug_create(request):
     tenant = request.user.tenant
 
@@ -144,7 +144,7 @@ def drug_create(request):
     return render(request, "veterinary/drug_form.html", {"form": form})
 
 
-@role_required("admin", "vet")
+@permission_required("vet:read")
 def schedule_list(request):
     tenant = request.user.tenant
     qs = (
@@ -163,7 +163,7 @@ def schedule_list(request):
     })
 
 
-@role_required("admin", "vet")
+@permission_required("vet:write")
 def schedule_create(request):
     tenant = request.user.tenant
 

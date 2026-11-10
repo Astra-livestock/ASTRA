@@ -3,7 +3,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.permissions import IsAdmin
+from apps.accounts.permissions import RBACPermission, TenantPermission
 
 from .models import License
 from .serializers import LicenseSerializer
@@ -14,10 +14,14 @@ class LicenseDetailView(generics.RetrieveAPIView):
     """GET /api/license/ — только admin (§5.2)."""
 
     serializer_class = LicenseSerializer
-    permission_classes = [IsAuthenticated, IsAdmin]
+    permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    read_permission = "tenant:settings"
+    write_permission = "tenant:settings"
 
     def get_object(self):
-        return License.objects.get(tenant=self.request.user.tenant)
+        from django.shortcuts import get_object_or_404
+
+        return get_object_or_404(License, tenant=self.request.user.tenant)
 
 
 class EnabledFeaturesView(APIView):

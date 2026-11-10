@@ -4,7 +4,9 @@
 {% block content %}
 <div class="top-bar">
   <h4 class="mb-0">Группы содержания</h4>
+  {% if 'animal:write' in rbac %}
   <a href="{% url 'group_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Добавить</a>
+  {% endif %}
 </div>
 
 <div class="card">
@@ -24,7 +26,9 @@
           <td><a href="{% url 'animal_list' %}?group={{ g.pk }}" class="btn btn-sm btn-outline-secondary">Посмотреть</a></td>
         </tr>
         {% empty %}
+        {% if 'animal:write' in rbac %}
         <tr><td colspan="6" class="text-center text-muted py-4">Нет групп. <a href="{% url 'group_create' %}">Создайте первую</a>.</td></tr>
+        {% endif %}
         {% endfor %}
       </tbody>
     </table>
