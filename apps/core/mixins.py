@@ -62,24 +62,54 @@ class TenantFilteredSerializerMixin:
             return apps.get_model(model_ref)
         return model_ref
 
-    def save(self, **kwargs):
-        """
-        Гарантированно вызывает model.full_clean() после сохранения.
-        Атомарная транзакция: при ошибке валидации запись откатывается.
-        Без этого Django не дёргает clean() для DRF-flow → cross-FK
-        проверки в TenantFKValidationMixin молча игнорируются.
-        """
-        from django.db import transaction
+    # --- «проверить, затем сохранить» (.full-review A-21) -------------------
+    # Раньше full_clean() вызывался ПОСЛЕ save(): запись откатывалась, но
+    # загруженный файл уже лежал на диске, а побочные эффекты (сигналы) успевали
+    # сработать. Теперь модель проверяется до записи.
+
+    def _validate_instance(self, instance):
         from rest_framework import serializers as drf_serializers
 
-        with transaction.atomic():
-            instance = super().save(**kwargs)
-            try:
-                instance.full_clean(validate_unique=False)
-            except DjangoValidationError as exc:
-                if hasattr(exc, "message_dict"):
-                    raise drf_serializers.ValidationError(exc.message_dict)
-                raise drf_serializers.ValidationError(exc.messages)
+        try:
+            # ограничения БД (UNIQUE и т.п.) проверяет сама БД; здесь — поля,
+            # валидаторы и clean() модели (в т.ч. согласованность хозяйства)
+            instance.full_clean(validate_unique=False, validate_constraints=False)
+        except DjangoValidationError as exc:
+            if hasattr(exc, "message_dict"):
+                raise drf_serializers.ValidationError(exc.message_dict) from exc
+            raise drf_serializers.ValidationError(exc.messages) from exc
+
+    def create(self, validated_data):
+        from rest_framework.utils import model_meta
+
+        model_class = self.Meta.model
+        info = model_meta.get_field_info(model_class)
+        many_to_many = {
+            name: validated_data.pop(name)
+            for name, rel in info.relations.items()
+            if rel.to_many and name in validated_data
+        }
+        instance = model_class(**validated_data)
+        self._validate_instance(instance)
+        instance.save()
+        for name, value in many_to_many.items():
+            getattr(instance, name).set(value)
+        return instance
+
+    def update(self, instance, validated_data):
+        from rest_framework.utils import model_meta
+
+        info = model_meta.get_field_info(instance)
+        many_to_many = {}
+        for attr, value in validated_data.items():
+            if attr in info.relations and info.relations[attr].to_many:
+                many_to_many[attr] = value
+            else:
+                setattr(instance, attr, value)
+        self._validate_instance(instance)
+        instance.save()
+        for attr, value in many_to_many.items():
+            getattr(instance, attr).set(value)
         return instance
 
 

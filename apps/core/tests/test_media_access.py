@@ -181,3 +181,22 @@ def test_pdf_page_refresh_reuses_running_task(monkeypatch):
     first = web.get(f"/analytics/pdf/animal/{animal.id}/").context["task_key"]
     second = web.get(f"/analytics/pdf/animal/{animal.id}/").context["task_key"]
     assert first == second and len(calls) == 1
+
+
+@pytest.mark.django_db
+def test_invalid_upload_leaves_no_file(tmp_path, settings):
+    """A-21: проверка до сохранения — отклонённый файл не остаётся на диске."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from rest_framework.test import APIClient
+
+    settings.MEDIA_ROOT = tmp_path
+    user = UserFactory(role="admin")
+    api = APIClient()
+    api.force_authenticate(user=user)
+    animal = AnimalFactory(tenant=user.tenant)
+    resp = api.post("/api/attachments/", {
+        "animal": str(animal.id), "description": "x",
+        "file": SimpleUploadedFile("evil.pdf", b"<html><script>alert(1)</script>"),
+    }, format="multipart")
+    assert resp.status_code == 400
+    assert not any(p.is_file() for p in tmp_path.rglob("*"))
