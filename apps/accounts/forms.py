@@ -58,3 +58,50 @@ class RegistrationForm(forms.Form):
             except ValidationError as exc:
                 self.add_error("password1", exc)
         return cleaned
+
+
+# ---------------------------------------------------------------------------
+# Админ-панель хозяйства (.full-review F-M6)
+# ---------------------------------------------------------------------------
+def _assignable_roles():
+    from .serializers import ASSIGNABLE_ROLE_CHOICES
+
+    return ASSIGNABLE_ROLE_CHOICES
+
+
+class RoleForm(forms.Form):
+    """Назначение роли (подтверждение заявки, смена роли). Неизвестная роль — ошибка, а не «viewer» молча."""
+
+    role = forms.ChoiceField(label="Роль", choices=_assignable_roles)
+
+
+class AdminUserCreateForm(RoleForm):
+    """Поля новой учётной записи. Правила (пароль, уникальность email) — в UserCreateSerializer,
+    общем для web и API: форма только разбирает ввод."""
+
+    email = forms.EmailField(label="Email")
+    password = forms.CharField(label="Пароль", widget=forms.PasswordInput, strip=False)
+    first_name = forms.CharField(label="Имя", max_length=150, required=False)
+    last_name = forms.CharField(label="Фамилия", max_length=150, required=False)
+
+
+class UserActionForm(forms.Form):
+    action = forms.ChoiceField(choices=[("change_role", ""), ("deactivate", ""), ("activate", "")])
+    role = forms.ChoiceField(choices=_assignable_roles, required=False)
+
+
+class TenantSettingsForm(forms.Form):
+    name = forms.CharField(label="Название хозяйства", max_length=255)
+    maintenance_mode = forms.BooleanField(label="Режим обслуживания", required=False)
+
+
+AVAILABLE_MODULES = [
+    ("species_mrs", "МРС (овцы, козы)"),
+    ("species_cattle_dairy", "КРС молочный"),
+    ("species_cattle_beef", "КРС мясной"),
+    ("species_equine", "Лошади"),
+]
+
+
+class TenantModulesForm(forms.Form):
+    modules = forms.MultipleChoiceField(choices=AVAILABLE_MODULES, required=False)

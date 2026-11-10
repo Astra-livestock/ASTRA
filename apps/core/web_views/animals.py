@@ -131,18 +131,21 @@ def attachment_upload(request, animal_pk):
     tenant = request.user.tenant
     animal = get_object_or_404(Animal, pk=animal_pk, tenant=tenant)
 
-    if request.method == "POST" and request.FILES.get("file"):
+    if request.method == "POST":
         from django.core.exceptions import ValidationError as DjangoValidationError
 
+        from ..forms import AttachmentForm
         from ..models import Attachment
 
-        attachment = Attachment(
-            animal=animal,
-            file=request.FILES["file"],
-            description=request.POST.get("description", "")[:255],
-            uploaded_by=request.user,
-            tenant=tenant,
-        )
+        # Связи задаются до проверки: Attachment.clean() требует ровно одну сущность
+        form = AttachmentForm(request.POST, request.FILES,
+                              instance=Attachment(animal=animal, uploaded_by=request.user, tenant=tenant))
+        if not form.is_valid():
+            for field, errs in form.errors.items():
+                for err in errs:
+                    messages.error(request, f"{form.fields[field].label if field in form.fields else field}: {err}")
+            return redirect("animal_detail", pk=animal.pk)
+        attachment = form.save(commit=False)
         try:
             attachment.full_clean()
             attachment.save()
@@ -185,41 +188,25 @@ def attachment_delete(request, pk):
 @permission_required("identifier:write")
 def identifier_create(request, animal_pk):
     """Добавление идентификатора (бирка, RFID, УИН, QR) к животному."""
-    from datetime import date as _date
-
     from django.core.exceptions import ValidationError as DjangoValidationError
 
-    from ..models import AnimalIdentifier
+    from ..forms import AnimalIdentifierForm
 
     tenant = request.user.tenant
     animal = get_object_or_404(Animal, pk=animal_pk, tenant=tenant)
 
     if request.method == "POST":
-        identifier_type = request.POST.get("identifier_type", "").strip()
-        value = request.POST.get("value", "").strip()
-        location_on_body = request.POST.get("location_on_body", "")[:50]
-        is_primary = request.POST.get("is_primary") == "on"
-        applied_at_raw = request.POST.get("applied_at", "")
+        from ..models import AnimalIdentifier
 
-        if not identifier_type or not value:
-            messages.error(request, "Тип и значение идентификатора обязательны.")
+        form = AnimalIdentifierForm(request.POST, instance=AnimalIdentifier(animal=animal, tenant=tenant))
+        if not form.is_valid():
+            for field, errs in form.errors.items():
+                label = form.fields[field].label if field in form.fields else field
+                for err in errs:
+                    messages.error(request, f"{label}: {err}")
             return redirect("animal_detail", pk=animal.pk)
-
-        try:
-            applied_at = _date.fromisoformat(applied_at_raw) if applied_at_raw else timezone.localdate()
-        except ValueError:
-            messages.error(request, "Некорректная дата установки.")
-            return redirect("animal_detail", pk=animal.pk)
-
-        identifier = AnimalIdentifier(
-            animal=animal,
-            identifier_type=identifier_type,
-            value=value,
-            is_primary=is_primary,
-            applied_at=applied_at,
-            location_on_body=location_on_body,
-            tenant=tenant,
-        )
+        identifier = form.save(commit=False)
+        identifier.applied_at = form.cleaned_data["applied_at"] or timezone.localdate()
         try:
             identifier.full_clean()
             identifier.save()  # правило «один основной» — в AnimalIdentifier.save()

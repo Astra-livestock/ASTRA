@@ -526,13 +526,22 @@ def test_dead_letter_notify_retries_when_delivery_fails(monkeypatch):
 
 
 @pytest.mark.django_db
-def test_admin_settings_ignores_unknown_modules():
-    """В настройках хозяйства были модули без приложений (species_horse/pig/poultry)."""
+def test_admin_settings_rejects_unknown_modules():
+    """
+    В настройках хозяйства были модули без приложений (species_horse/pig/poultry).
+    Неизвестный модуль — ошибка формы, настройки не меняются (F-M6: раньше
+    неизвестные значения молча отбрасывались).
+    """
     admin = UserFactory(role="admin")
-    resp = _web_client(admin).post("/admin-panel/settings/", {
+    client = _web_client(admin)
+    resp = client.post("/admin-panel/settings/", {
         "section": "modules", "modules": ["species_mrs", "species_equine", "species_unicorn"],
-    })
-    assert resp.status_code == 302
+    }, follow=True)
+    admin.tenant.refresh_from_db()
+    assert admin.tenant.species_modules == ["species_mrs"]
+    assert any("species_unicorn" in str(m) for m in resp.context["messages"])
+
+    client.post("/admin-panel/settings/", {"section": "modules", "modules": ["species_mrs", "species_equine"]})
     admin.tenant.refresh_from_db()
     assert admin.tenant.species_modules == ["species_mrs", "species_equine"]
 

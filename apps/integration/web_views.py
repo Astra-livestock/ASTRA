@@ -36,8 +36,11 @@ def conflict_resolve(request, pk):
     conflict = get_object_or_404(SyncConflictLog, pk=pk, tenant=tenant)
 
     if request.method == "POST" and not conflict.resolved_at:
-        resolution = request.POST.get("resolution")
-        if resolution in ("local", "remote", "manual"):
+        from .forms import ConflictResolutionForm
+
+        form = ConflictResolutionForm(request.POST)
+        if form.is_valid():
+            resolution = form.cleaned_data["resolution"]
             conflict.resolution = resolution
             conflict.resolved_by = request.user
             conflict.resolved_at = timezone.now()
@@ -114,7 +117,13 @@ def outbox_resolve_manual_view(request, pk):
         OutboxEvent, pk=pk, tenant=request.user.tenant, status=OutboxEvent.EventStatus.MANUAL,
     )
     if request.method == "POST":
-        note = request.POST.get("note", "").strip()[:500]
+        from .forms import ManualOutboxResolutionForm
+
+        form = ManualOutboxResolutionForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, "Примечание длиннее 500 символов.")
+            return redirect("outbox_list")
+        note = form.cleaned_data["note"]
         event.result_payload = {
             **(event.result_payload or {}),
             "resolved_manually_by": str(request.user.pk),
@@ -135,13 +144,14 @@ def reconciliation_resolve_view(request, pk):
         status=ReconciliationConflict.Status.OPEN,
     )
     if request.method == "POST":
-        decision = request.POST.get("status")
-        allowed = {c for c, _ in ReconciliationConflict.Status.choices} - {ReconciliationConflict.Status.OPEN}
-        if decision in allowed:
-            conflict.status = decision
+        from .forms import ReconciliationDecisionForm
+
+        form = ReconciliationDecisionForm(request.POST)
+        if form.is_valid():
+            conflict.status = form.cleaned_data["status"]
             conflict.resolved_by = request.user
             conflict.resolved_at = timezone.now()
-            conflict.resolution_note = request.POST.get("note", "").strip()[:1000]
+            conflict.resolution_note = form.cleaned_data["note"]
             conflict.save(update_fields=["status", "resolved_by", "resolved_at", "resolution_note"])
             messages.success(request, f"Конфликт сверки: {conflict.get_status_display().lower()}.")
     return redirect("outbox_list")

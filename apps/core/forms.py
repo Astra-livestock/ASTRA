@@ -95,3 +95,27 @@ class LocationForm(TenantScopedFormMixin, forms.ModelForm):
     class Meta:
         model = Location
         fields = ("name", "type", "parent")
+
+
+class AnimalIdentifierForm(forms.ModelForm):
+    """Добавление идентификатора с карточки животного (F-M6): дата и обязательные
+    поля проверяются формой, правило «один основной» — в AnimalIdentifier.save()."""
+
+    applied_at = forms.DateField(label="Дата установки", required=False)
+
+    class Meta:
+        from .models import AnimalIdentifier
+
+        model = AnimalIdentifier
+        fields = ["identifier_type", "value", "location_on_body", "is_primary", "applied_at"]
+
+    def clean_value(self):
+        return self.cleaned_data["value"].strip()
+
+
+class AttachmentForm(forms.ModelForm):
+    class Meta:
+        from .models import Attachment
+
+        model = Attachment
+        fields = ["file", "description"]

@@ -71,10 +71,13 @@ def approve_user_view(request, user_id):
     user = get_object_or_404(User, pk=user_id, is_active=False, tenant=request.user.tenant)
 
     if request.method == "POST":
-        role = request.POST.get("role", "viewer")
-        valid_roles = [r[0] for r in User.Role.choices if r[0] not in ("support", "temp_admin")]
-        if role not in valid_roles:
-            role = "viewer"
+        from .forms import RoleForm
+
+        form = RoleForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, "Выберите роль из списка.")
+            return redirect("pending_users")
+        role = form.cleaned_data["role"]
 
         user.role = role
         user.is_active = True
@@ -128,14 +131,14 @@ def reject_user_view(request, user_id):
 # Встроенная админ-панель: пользователи + настройки
 # ---------------------------------------------------------------------------
 
+from .forms import AVAILABLE_MODULES  # noqa: E402
 from .serializers import ASSIGNABLE_ROLE_CHOICES as ASSIGNABLE_ROLES  # noqa: E402 — единый источник
 
-AVAILABLE_MODULES = [
-    ("species_mrs", "МРС (овцы, козы)"),
-    ("species_cattle_dairy", "КРС молочный"),
-    ("species_cattle_beef", "КРС мясной"),
-    ("species_equine", "Лошади"),
-]
+
+def _form_errors_to_messages(request, errors):
+    for field_errors in errors.values():
+        for err in field_errors if isinstance(field_errors, list) else [field_errors]:
+            messages.error(request, str(err))
 
 
 @login_required
@@ -157,19 +160,16 @@ def admin_users_view(request):
 def admin_user_create_view(request):
     """Создать пользователя напрямую (минуя регистрацию)."""
     if request.method == "POST":
+        from .forms import AdminUserCreateForm
         from .serializers import UserCreateSerializer
 
-        serializer = UserCreateSerializer(data={
-            "email": request.POST.get("email", ""),
-            "password": request.POST.get("password", ""),
-            "role": request.POST.get("role", "viewer"),
-            "first_name": request.POST.get("first_name", "").strip(),
-            "last_name": request.POST.get("last_name", "").strip(),
-        })
+        form = AdminUserCreateForm(request.POST)
+        if not form.is_valid():
+            _form_errors_to_messages(request, form.errors)
+            return redirect("admin_users")
+        serializer = UserCreateSerializer(data=form.cleaned_data)
         if not serializer.is_valid():
-            for field_errors in serializer.errors.values():
-                for err in field_errors if isinstance(field_errors, list) else [field_errors]:
-                    messages.error(request, str(err))
+            _form_errors_to_messages(request, serializer.errors)
             return redirect("admin_users")
         user = serializer.save(tenant=request.user.tenant, is_active=True)
         log_action(
@@ -192,12 +192,17 @@ def admin_user_update_view(request, user_id):
     user = get_object_or_404(User, pk=user_id, tenant=request.user.tenant)
 
     if request.method == "POST" and user.pk != request.user.pk:
-        action = request.POST.get("action")
+        from .forms import UserActionForm
+
+        form = UserActionForm(request.POST)
+        if not form.is_valid():
+            messages.error(request, "Некорректное действие или роль.")
+            return redirect("admin_users")
+        action = form.cleaned_data["action"]
 
         if action == "change_role":
-            new_role = request.POST.get("role", user.role)
-            valid = [r[0] for r in ASSIGNABLE_ROLES]
-            if new_role in valid and new_role != user.role:
+            new_role = form.cleaned_data["role"] or user.role
+            if new_role != user.role:
                 old_role = user.role
                 user.role = new_role
                 user.save(update_fields=["role"])
@@ -248,19 +253,25 @@ def admin_settings_view(request):
     tenant = request.user.tenant
 
     if request.method == "POST":
-        section = request.POST.get("section", "")
+        from .forms import TenantModulesForm, TenantSettingsForm
 
-        if section == "modules":
-            known = {code for code, _ in AVAILABLE_MODULES}
-            modules = [m for m in request.POST.getlist("modules") if m in known]
-            tenant.species_modules = modules
-            tenant.save(update_fields=["species_modules", "updated_at"])
-            messages.success(request, "Модули обновлены.")
+        if request.POST.get("section") == "modules":
+            form = TenantModulesForm(request.POST)
+            if form.is_valid():
+                tenant.species_modules = form.cleaned_data["modules"]
+                tenant.save(update_fields=["species_modules", "updated_at"])
+                messages.success(request, "Модули обновлены.")
+            else:
+                _form_errors_to_messages(request, form.errors)
         else:
-            tenant.name = request.POST.get("name", tenant.name).strip()
-            tenant.maintenance_mode = request.POST.get("maintenance_mode") == "on"
-            tenant.save(update_fields=["name", "maintenance_mode", "updated_at"])
-            messages.success(request, "Настройки сохранены.")
+            form = TenantSettingsForm(request.POST)
+            if form.is_valid():
+                tenant.name = form.cleaned_data["name"]
+                tenant.maintenance_mode = form.cleaned_data["maintenance_mode"]
+                tenant.save(update_fields=["name", "maintenance_mode", "updated_at"])
+                messages.success(request, "Настройки сохранены.")
+            else:
+                _form_errors_to_messages(request, form.errors)
 
         return redirect("admin_settings")
 
