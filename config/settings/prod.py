@@ -17,6 +17,8 @@ if not SECRET_KEY or SECRET_KEY.startswith("change-me"):  # noqa: F405
 # Security hardening (§12.2)
 # ---------------------------------------------------------------------------
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")  # FIX P1-2
+# За nginx: реальный IP клиента — в X-Real-IP (аудит, лимиты входа).
+TRUST_X_REAL_IP = True
 SECURE_SSL_REDIRECT = True
 SECURE_HSTS_SECONDS = 31536000
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True

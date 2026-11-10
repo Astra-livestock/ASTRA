@@ -47,6 +47,8 @@ class VeterinaryActionSerializer(TenantFilteredSerializerMixin, serializers.Mode
         read_only_fields = [
             "id", "recorded_by", "is_effective", "superseded_by",
             "corrected_by", "corrected_at", "created_at",
+            # только через POST /{id}/correct/ и /{id}/cancel/
+            "correction_of", "cancels",
         ]
 
 

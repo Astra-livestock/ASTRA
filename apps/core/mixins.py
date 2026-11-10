@@ -1,18 +1,34 @@
 """
 Миксины для tenant-safe сериализаторов и моделей.
 """
+from django.core.exceptions import FieldDoesNotExist
 from django.core.exceptions import ValidationError as DjangoValidationError
+
+
+def _has_tenant_field(model) -> bool:
+    try:
+        model._meta.get_field("tenant")
+    except FieldDoesNotExist:
+        return False
+    return True
 
 
 class TenantFilteredSerializerMixin:
     """
-    Автоматическая фильтрация FK-полей по tenant текущего пользователя
-    + вызов model.full_clean() в save() для срабатывания clean() (cross-FK
-    проверки в TenantFKValidationMixin).
+    Изоляция хозяйств для DRF-сериализаторов.
 
-    Использование:
-        class TransferRecordSerializer(TenantFilteredSerializerMixin, ModelSerializer):
-            tenant_filtered_fields = {"animal": Animal, "to_group": HousingGroup}
+    Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+    автоматически ограничивается хозяйством текущего пользователя: UUID
+    объекта чужого хозяйства → 400 «объект не существует». Явный список
+    ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+    заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+    и для моделей, заданных строкой.
+
+    Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+    пустой queryset.
+
+    Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+    TenantFKValidationMixin).
     """
 
     tenant_filtered_fields = {}
@@ -20,13 +36,23 @@ class TenantFilteredSerializerMixin:
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         request = self.context.get("request")
-        if request and hasattr(request, "user") and hasattr(request.user, "tenant"):
-            tenant = request.user.tenant
-            if tenant:
-                for field_name, model_ref in self.tenant_filtered_fields.items():
-                    if field_name in self.fields:
-                        model_class = self._resolve_model(model_ref)
-                        self.fields[field_name].queryset = model_class.objects.filter(tenant=tenant)
+        if request is None or not hasattr(request, "user"):
+            return
+        tenant_id = getattr(request.user, "tenant_id", None)
+
+        explicit = {
+            name: self._resolve_model(ref) for name, ref in self.tenant_filtered_fields.items()
+        }
+        for name, field in self.fields.items():
+            if field.read_only:
+                continue
+            target = getattr(field, "child_relation", field)  # M2M → ManyRelatedField
+            queryset = getattr(target, "queryset", None)
+            model = explicit.get(name) or (queryset.model if queryset is not None else None)
+            if model is None or not _has_tenant_field(model):
+                continue
+            base = model._default_manager.all() if queryset is None else queryset
+            target.queryset = base.filter(tenant_id=tenant_id) if tenant_id else base.none()
 
     @staticmethod
     def _resolve_model(model_ref):

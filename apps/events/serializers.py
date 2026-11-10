@@ -18,7 +18,10 @@ class WeighingRecordSerializer(TenantFilteredSerializerMixin, serializers.ModelS
             "correction_of", "cancels", "reason_code", "correction_note",
             "created_at",
         )
-        read_only_fields = ("recorded_by", "is_effective", "created_at", "tenant")
+        # correction_of/cancels — только через POST /{id}/correct/ и /{id}/cancel/
+        read_only_fields = (
+            "recorded_by", "is_effective", "created_at", "tenant", "correction_of", "cancels",
+        )
 
 
 class TransferRecordSerializer(TenantFilteredSerializerMixin, serializers.ModelSerializer):
@@ -36,7 +39,10 @@ class TransferRecordSerializer(TenantFilteredSerializerMixin, serializers.ModelS
             "correction_of", "cancels", "reason_code", "correction_note",
             "created_at",
         )
-        read_only_fields = ("recorded_by", "is_effective", "created_at", "tenant")
+        # correction_of/cancels — только через POST /{id}/correct/ и /{id}/cancel/
+        read_only_fields = (
+            "recorded_by", "is_effective", "created_at", "tenant", "correction_of", "cancels",
+        )
 
 
 class CullingDecisionSerializer(TenantFilteredSerializerMixin, serializers.ModelSerializer):
@@ -51,4 +57,7 @@ class CullingDecisionSerializer(TenantFilteredSerializerMixin, serializers.Model
             "correction_of", "cancels", "reason_code", "correction_note",
             "created_at",
         )
-        read_only_fields = ("recorded_by", "is_effective", "created_at", "tenant")
+        # correction_of/cancels — только через POST /{id}/correct/ и /{id}/cancel/
+        read_only_fields = (
+            "recorded_by", "is_effective", "created_at", "tenant", "correction_of", "cancels",
+        )

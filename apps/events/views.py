@@ -1,7 +1,6 @@
 from rest_framework.permissions import IsAuthenticated
 
 from apps.accounts.permissions import RBACPermission, TenantPermission
-from apps.accounts.services import log_action
 from apps.core.viewsets import ImmutableEventViewSet
 
 from .models import CullingDecision, TransferRecord, WeighingRecord
@@ -16,46 +15,30 @@ class BaseEventViewSet(ImmutableEventViewSet):
     """Общая логика для всех event-viewsets."""
 
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
+    select_related_fields = ("animal__species", "animal__breed", "recorded_by")
 
     def get_queryset(self):
         if not self.request.user.tenant_id:
             return self.model.objects.none()
         qs = self.model.objects.filter(tenant=self.request.user.tenant).select_related(
-            "animal", "recorded_by",
+            *self.select_related_fields,
         )
         show_all = self.request.query_params.get("all", "").lower() == "true"
         if not show_all:
-            qs = qs.filter(is_effective=True)
+            # «Действующие»: без заменённых и без самих событий-отмен
+            qs = qs.filter(is_effective=True, cancels__isnull=True)
         animal = self.request.query_params.get("animal")
         if animal:
             qs = qs.filter(animal_id=animal)
-        return qs
+        return qs.order_by("-event_date", "-created_at")
 
     def perform_create(self, serializer):
         event = serializer.save(
             recorded_by=self.request.user,
             tenant=self.request.user.tenant,
         )
-
-        if event.correction_of_id:
-            from apps.core.services import mark_corrected
-            mark_corrected(event.correction_of, event)
-
         self._post_create(event)
-
-        log_action(
-            user=self.request.user,
-            action=f"{self.model.__name__.lower()}_created",
-            object_type=self.model.__name__,
-            object_id=event.id,
-            ip_address=self.request.META.get("REMOTE_ADDR"),
-        )
-
-    def _post_create(self, event):
-        """Хук для действий после создания — пересчёт состояния."""
-        if event.is_effective:
-            from apps.core.services import EffectiveStateService
-            EffectiveStateService.recalculate_animal(event.animal)
+        self._audit(f"{self.model.__name__.lower()}_created", event)
 
 
 class WeighingRecordViewSet(BaseEventViewSet):
@@ -64,10 +47,9 @@ class WeighingRecordViewSet(BaseEventViewSet):
     read_permission = "weighing:read"
     write_permission = "weighing:write"
 
-    def _post_create(self, event):
-        if event.is_effective:
-            from apps.core.services import EffectiveStateService
-            EffectiveStateService.recalculate_animal(event.animal)
+    def _get_cancel_defaults(self, original):
+        # weight обязателен в модели; у отмены он копируется из исходного
+        return {"weight": str(original.weight)}
 
 
 class TransferRecordViewSet(BaseEventViewSet):
@@ -75,17 +57,19 @@ class TransferRecordViewSet(BaseEventViewSet):
     serializer_class = TransferRecordSerializer
     read_permission = "transfer:read"
     write_permission = "transfer:write"
+    select_related_fields = BaseEventViewSet.select_related_fields + ("from_group", "to_group")
 
     def _post_create(self, event):
+        super()._post_create(event)
         if event.is_effective:
             from apps.core.services import EffectiveStateService
-            EffectiveStateService.recalculate_animal(event.animal)
             EffectiveStateService.ensure_group_history(event)
 
     def _get_cancel_defaults(self, original):
-        return {
-            "to_group": str(original.to_group_id),
-        }
+        defaults = {"to_group": str(original.to_group_id)}
+        if original.from_group_id:
+            defaults["from_group"] = str(original.from_group_id)
+        return defaults
 
 
 class CullingDecisionViewSet(BaseEventViewSet):
@@ -94,12 +78,5 @@ class CullingDecisionViewSet(BaseEventViewSet):
     read_permission = "animal:read"
     write_permission = "animal:cull"
 
-    def _post_create(self, event):
-        if event.is_effective:
-            from apps.core.services import EffectiveStateService
-            EffectiveStateService.recalculate_animal(event.animal)
-
     def _get_cancel_defaults(self, original):
-        return {
-            "reason": original.reason,
-        }
+        return {"reason": original.reason}

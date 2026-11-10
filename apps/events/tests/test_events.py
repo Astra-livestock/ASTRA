@@ -44,17 +44,32 @@ class TestWeighingAPI:
             animal=self.animal, event_date=date.today(),
             weight=40, tenant=self.tenant, recorded_by=self.user,
         )
+        resp = self.client.post(f"/api/weighings/{original.id}/correct/", {
+            "weight": "42.00",
+            "reason_code": "typo",
+            "correction_note": "Ошибка при вводе",
+        })
+        assert resp.status_code == 201
+        assert resp.json()["correction_of"] == str(original.id)
+        original.refresh_from_db()
+        assert original.is_effective is False
+
+    def test_correction_of_in_plain_post_is_ignored(self):
+        """correction_of только для чтения: обычный POST не может «погасить» событие."""
+        original = WeighingRecord.objects.create(
+            animal=self.animal, event_date=date.today(),
+            weight=40, tenant=self.tenant, recorded_by=self.user,
+        )
         resp = self.client.post("/api/weighings/", {
             "animal": str(self.animal.id),
             "event_date": str(date.today()),
             "weight": "42.00",
             "correction_of": str(original.id),
-            "reason_code": "typo",
-            "correction_note": "Ошибка при вводе",
         })
         assert resp.status_code == 201
+        assert resp.json()["correction_of"] is None
         original.refresh_from_db()
-        assert original.is_effective is False
+        assert original.is_effective is True
 
     def test_only_effective_by_default(self):
         WeighingRecord.objects.create(

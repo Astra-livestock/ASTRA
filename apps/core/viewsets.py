@@ -1,6 +1,10 @@
 """
 Базовый ViewSet для immutable event моделей (§4.2).
-Только create + read. Коррекция и отмена — через actions.
+
+Только create + read. Коррекция и отмена — ИСКЛЮЧИТЕЛЬНО через actions
+POST /{id}/correct/ и POST /{id}/cancel/: поля correction_of/cancels в
+сериализаторах только для чтения. Так у цепочки событий один путь записи
+с едиными проверками (хозяйство, «действующее», атомарность, аудит).
 """
 from django.db import transaction
 from django.utils import timezone
@@ -8,6 +12,8 @@ from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
+
+from apps.accounts.services import get_client_ip, log_action
 
 
 class ImmutableEventViewSet(
@@ -19,8 +25,15 @@ class ImmutableEventViewSet(
     """
     Insert-only ViewSet для событий.
     PUT/PATCH/DELETE → 405 Method Not Allowed.
-    Коррекция и отмена — через POST /correct/ и POST /cancel/.
+
+    Дочерний класс задаёт:
+      * ``_post_create(event)`` — пересчёт состояния после нового события;
+      * ``_get_cancel_defaults(original)`` — обязательные поля отмены,
+        которые копируются из исходного события;
+      * ``audit_object_type`` — имя для аудит-лога.
     """
+
+    audit_object_type = ""
 
     @staticmethod
     def _ensure_correctable(original):
@@ -34,55 +47,82 @@ class ImmutableEventViewSet(
         if original.cancels_id:
             raise ValidationError({"detail": "Событие-отмену нельзя корректировать или отменять."})
 
+    def _audit(self, action_name, event, **metadata):
+        log_action(
+            user=self.request.user,
+            action=action_name,
+            object_type=self.audit_object_type or type(event).__name__,
+            object_id=event.id,
+            ip_address=get_client_ip(self.request),
+            user_agent=self.request.META.get("HTTP_USER_AGENT", ""),
+            metadata={k: str(v) for k, v in metadata.items()},
+        )
+
+    # Поля исходного события, которые НЕ наследуются коррекцией/отменой
+    _NOT_INHERITED = frozenset({
+        "id", "correction_of", "cancels", "reason_code", "correction_note",
+        "superseded_by", "corrected_by", "corrected_at",
+    })
+
+    def _chain_payload(self, original, extra_defaults=None):
+        """
+        Данные нового события цепочки: значения исходного события, поверх —
+        то, что прислал клиент. Коррекция = «исходное с изменениями», поэтому
+        клиенту достаточно передать изменённые поля и reason_code.
+        """
+        serializer = self.get_serializer(original)
+        data = {
+            name: value
+            for name, value in serializer.data.items()
+            if name in serializer.fields
+            and not serializer.fields[name].read_only
+            and name not in self._NOT_INHERITED
+            and value is not None
+        }
+        data.update(extra_defaults or {})
+        data.update({k: v for k, v in self.request.data.items() if k not in ("correction_of", "cancels")})
+        return data
+
     @action(detail=True, methods=["post"])
     @transaction.atomic
     def correct(self, request, pk=None):
-        """Создать корректирующее событие."""
+        """Создать корректирующее событие (исправление ошибки в исходном)."""
+        # get_object(): queryset ограничен хозяйством → чужой UUID = 404
         original = self.get_object()
         self._ensure_correctable(original)
-        data = request.data.copy()
-        data["correction_of"] = str(original.pk)
-        data.setdefault("animal", str(original.animal_id))
-        data.setdefault("event_date", str(original.event_date))
 
-        serializer = self.get_serializer(data=data)
+        serializer = self.get_serializer(data=self._chain_payload(original))
         serializer.is_valid(raise_exception=True)
         correction = serializer.save(
+            correction_of=original,
             recorded_by=request.user,
             tenant=request.user.tenant,
             corrected_by=request.user,
             corrected_at=timezone.now(),
         )
 
-        from apps.core.services import EffectiveStateService, mark_corrected
+        from apps.core.services import mark_corrected
         mark_corrected(original, correction)
-        EffectiveStateService.recalculate_animal(original.animal)
+        self._post_create(correction)
+        self._audit("event_corrected", correction, original=original.pk)
 
-        return Response(
-            self.get_serializer(correction).data,
-            status=status.HTTP_201_CREATED,
-        )
+        return Response(self.get_serializer(correction).data, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["post"])
     @transaction.atomic
     def cancel(self, request, pk=None):
-        """Отменить событие."""
+        """Отменить событие. Достаточно reason_code (и, по желанию, correction_note)."""
         original = self.get_object()
         self._ensure_correctable(original)
-        data = request.data.copy()
-        data["cancels"] = str(original.pk)
-        data.setdefault("animal", str(original.animal_id))
-        data.setdefault("event_date", str(original.event_date))
-        data.setdefault("reason_code", request.data.get("reason_code", "operator_cancel"))
-        data.setdefault("correction_note", request.data.get("correction_note", ""))
 
-        # Копируем обязательные поля из оригинала
-        for field_name, value in self._get_cancel_defaults(original).items():
-            data.setdefault(field_name, value)
+        data = self._chain_payload(original, self._get_cancel_defaults(original))
+        data.setdefault("reason_code", "operator_cancel")
+        data.setdefault("correction_note", "")
 
         serializer = self.get_serializer(data=data)
         serializer.is_valid(raise_exception=True)
         cancel_event = serializer.save(
+            cancels=original,
             recorded_by=request.user,
             tenant=request.user.tenant,
             corrected_by=request.user,
@@ -92,12 +132,16 @@ class ImmutableEventViewSet(
         from apps.core.services import EffectiveStateService, mark_cancelled
         mark_cancelled(original, cancel_event)
         EffectiveStateService.recalculate_animal(original.animal)
+        self._audit("event_cancelled", cancel_event, original=original.pk)
 
-        return Response(
-            self.get_serializer(cancel_event).data,
-            status=status.HTTP_201_CREATED,
-        )
+        return Response(self.get_serializer(cancel_event).data, status=status.HTTP_201_CREATED)
+
+    def _post_create(self, event):
+        """Пересчёт актуального состояния животного после нового события."""
+        if event.is_effective:
+            from apps.core.services import EffectiveStateService
+            EffectiveStateService.recalculate_animal(event.animal)
 
     def _get_cancel_defaults(self, original):
-        """Override в дочерних ViewSets для специфичных полей."""
+        """Override в дочерних ViewSets для специфичных обязательных полей."""
         return {}

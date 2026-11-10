@@ -1,157 +1,222 @@
 """
-P0 тесты: tenant isolation — cross-tenant FK injection (§5.1).
-Проверяем: пользователь tenant_A не видит данных tenant_B.
-Проверяем: невозможно создать FK на объект другого tenant через API.
-"""
+Изоляция хозяйств на путях ЗАПИСИ REST API (.full-review: A-C1, Q-C1, S-H6, T-C1)
+и правила записи животного (Q-H3, A-H3, Q-H2).
 
+Сценарий атаки: сотрудник хозяйства A знает UUID объекта хозяйства B и
+подставляет его в запрос. Ожидание: 400/404, чужой объект не меняется.
+"""
 from datetime import date
 
 import pytest
 from rest_framework.test import APIClient
 
 from apps.accounts.tests.factories import TenantFactory, UserFactory
-from apps.core.tests.factories import (
-    AnimalFactory,
-    BreedFactory,
-    HousingGroupFactory,
-    SpeciesFactory,
-)
+from apps.core.models import Animal
+from apps.core.tests.factories import AnimalFactory, HousingGroupFactory, LocationFactory
+from apps.events.models import CullingDecision, WeighingRecord
+from apps.veterinary.models import VeterinaryAction, VetSchedule
+
+
+@pytest.fixture
+def own():
+    user = UserFactory(role="admin")
+    client = APIClient()
+    client.force_authenticate(user=user)
+    return user, client
+
+
+@pytest.fixture
+def foreign_tenant():
+    return TenantFactory()
+
+
+def _weighing(animal, user, weight=40):
+    return WeighingRecord.objects.create(
+        animal=animal, event_date=date.today(), weight=weight,
+        tenant=animal.tenant, recorded_by=user,
+    )
 
 
 @pytest.mark.django_db
-class TestTenantIsolationRead:
-    """Tenant A не видит данных Tenant B."""
+class TestForeignReferencesRejected:
+    def test_patch_animal_mother_from_other_tenant(self, own, foreign_tenant):
+        user, client = own
+        mine = AnimalFactory(tenant=user.tenant, sex="female")
+        theirs = AnimalFactory(tenant=foreign_tenant, sex="female")
+        resp = client.patch(f"/api/animals/{mine.id}/", {"mother": str(theirs.id)}, format="json")
+        assert resp.status_code == 400
+        mine.refresh_from_db()
+        assert mine.mother_id is None
 
-    def setup_method(self):
-        self.species = SpeciesFactory()
-        self.tenant_a = TenantFactory()
-        self.tenant_b = TenantFactory()
-        self.animal_a = AnimalFactory(tenant=self.tenant_a, species=self.species)
-        self.animal_b = AnimalFactory(tenant=self.tenant_b, species=self.species)
-        self.client = APIClient()
+    def test_put_location_parent_from_other_tenant(self, own, foreign_tenant):
+        user, client = own
+        mine = LocationFactory(tenant=user.tenant)
+        theirs = LocationFactory(tenant=foreign_tenant)
+        resp = client.patch(f"/api/locations/{mine.id}/", {"parent": str(theirs.id)}, format="json")
+        assert resp.status_code == 400
+        mine.refresh_from_db()
+        assert mine.parent_id is None
 
-    def test_animals_filtered_by_tenant(self):
-        user_a = UserFactory(tenant=self.tenant_a, role="admin")
-        self.client.force_authenticate(user=user_a)
-        resp = self.client.get("/api/animals/")
-        ids = [r["id"] for r in resp.json()["results"]]
-        assert str(self.animal_a.id) in ids
-        assert str(self.animal_b.id) not in ids
+    def test_vet_schedule_completed_action_from_other_tenant(self, own, foreign_tenant):
+        user, client = own
+        animal = AnimalFactory(tenant=user.tenant)
+        foreign_animal = AnimalFactory(tenant=foreign_tenant)
+        foreign_action = VeterinaryAction.objects.create(
+            animal=foreign_animal, event_date=date.today(), action_type="inspection",
+            tenant=foreign_tenant, recorded_by=UserFactory(tenant=foreign_tenant),
+        )
+        schedule = VetSchedule.objects.create(
+            animal=animal, action_type="inspection", scheduled_date=date.today(),
+            tenant=user.tenant, created_by=user,
+        )
+        resp = client.patch(
+            f"/api/vet-schedules/{schedule.id}/", {"completed_action": str(foreign_action.id)}, format="json",
+        )
+        assert resp.status_code == 400
 
-    def test_animal_detail_cross_tenant_404(self):
-        user_a = UserFactory(tenant=self.tenant_a, role="admin")
-        self.client.force_authenticate(user=user_a)
-        resp = self.client.get(f"/api/animals/{self.animal_b.id}/")
+    def test_correct_foreign_event_is_404_and_untouched(self, own, foreign_tenant):
+        user, client = own
+        foreign_event = _weighing(AnimalFactory(tenant=foreign_tenant), UserFactory(tenant=foreign_tenant))
+        resp = client.post(f"/api/weighings/{foreign_event.id}/correct/", {"weight": "1"}, format="json")
         assert resp.status_code == 404
+        resp = client.post(f"/api/weighings/{foreign_event.id}/cancel/", {}, format="json")
+        assert resp.status_code == 404
+        foreign_event.refresh_from_db()
+        assert foreign_event.is_effective is True
 
-    def test_groups_filtered_by_tenant(self):
-        group_a = HousingGroupFactory(tenant=self.tenant_a, species=self.species)
-        HousingGroupFactory(tenant=self.tenant_b, species=self.species)
-        user_a = UserFactory(tenant=self.tenant_a, role="admin")
-        self.client.force_authenticate(user=user_a)
+    def test_plain_post_with_foreign_correction_of_does_not_touch_it(self, own, foreign_tenant):
+        user, client = own
+        animal = AnimalFactory(tenant=user.tenant)
+        foreign_event = _weighing(AnimalFactory(tenant=foreign_tenant), UserFactory(tenant=foreign_tenant))
+        resp = client.post("/api/weighings/", {
+            "animal": str(animal.id), "event_date": str(date.today()), "weight": "40",
+            "correction_of": str(foreign_event.id), "cancels": str(foreign_event.id),
+        }, format="json")
+        assert resp.status_code == 201
+        foreign_event.refresh_from_db()
+        assert foreign_event.is_effective is True
+        assert foreign_event.superseded_by_id is None
 
-        resp = self.client.get("/api/groups/")
-        ids = [r["id"] for r in resp.json()["results"]]
-        assert str(group_a.id) in ids
-        assert len(ids) == 1
+    def test_user_without_tenant_gets_no_related_choices(self):
+        from apps.core.serializers import AnimalCreateSerializer
 
-    def test_identifiers_filtered_by_tenant(self):
-        from apps.core.models import AnimalIdentifier
-        ident_a = AnimalIdentifier.objects.create(
-            animal=self.animal_a, identifier_type="rfid",
-            value="RFID-A", applied_at=date(2025, 1, 1), tenant=self.tenant_a,
-        )
-        AnimalIdentifier.objects.create(
-            animal=self.animal_b, identifier_type="rfid",
-            value="RFID-B", applied_at=date(2025, 1, 1), tenant=self.tenant_b,
-        )
-        user_a = UserFactory(tenant=self.tenant_a, role="admin")
-        self.client.force_authenticate(user=user_a)
-
-        resp = self.client.get("/api/identifiers/")
-        ids = [r["id"] for r in resp.json()["results"]]
-        assert str(ident_a.id) in ids
-        assert len(ids) == 1
+        user = UserFactory(role="support", tenant=None)
+        request = type("R", (), {"user": user})()
+        serializer = AnimalCreateSerializer(context={"request": request})
+        assert serializer.fields["current_group"].queryset.count() == 0
 
 
 @pytest.mark.django_db
-class TestTenantIsolationWrite:
-    """Невозможно создать cross-tenant FK через API."""
-
-    def setup_method(self):
-        self.species = SpeciesFactory()
-        self.tenant_a = TenantFactory()
-        self.tenant_b = TenantFactory()
-        self.user_a = UserFactory(tenant=self.tenant_a, role="admin")
-        self.animal_a = AnimalFactory(tenant=self.tenant_a, species=self.species)
-        self.animal_b = AnimalFactory(tenant=self.tenant_b, species=self.species)
-        self.client = APIClient()
-        self.client.force_authenticate(user=self.user_a)
-
-    def test_create_animal_with_cross_tenant_mother_rejected(self):
-        """Попытка указать мать из другого tenant."""
-        breed = BreedFactory(species=self.species)
-        resp = self.client.post("/api/animals/", {
-            "inventory_number": "XTEST-001",
-            "name": "Тест",
-            "species": str(self.species.id),
-            "breed": str(breed.id),
-            "sex": "female",
-            "date_of_birth": "2024-06-01",
-            "mother": str(self.animal_b.id),
-        }, format="json")
-        # Mixin фильтрует queryset — animal_b не в queryset tenant_a
-        assert resp.status_code == 400
-
-    def test_create_weighing_with_cross_tenant_animal_rejected(self):
-        """Попытка создать взвешивание для животного другого tenant."""
-        resp = self.client.post("/api/weighings/", {
-            "animal": str(self.animal_b.id),
-            "event_date": "2025-03-01",
-            "weight": 50.0,
+class TestAnimalWriteRules:
+    def test_duplicate_inventory_number_via_api_is_400(self, own):
+        user, client = own
+        existing = AnimalFactory(tenant=user.tenant)
+        resp = client.post("/api/animals/", {
+            "inventory_number": existing.inventory_number,
+            "species": str(existing.species_id), "breed": str(existing.breed_id),
+            "sex": "female", "date_of_birth": "2024-01-01",
         }, format="json")
         assert resp.status_code == 400
+        assert "inventory_number" in resp.json()
 
-    def test_create_transfer_with_cross_tenant_group_rejected(self):
-        """Попытка перевести в группу другого tenant."""
-        group_b = HousingGroupFactory(tenant=self.tenant_b, species=self.species)
-        resp = self.client.post("/api/transfers/", {
-            "animal": str(self.animal_a.id),
-            "event_date": "2025-03-01",
-            "to_group": str(group_b.id),
-        }, format="json")
+    def test_duplicate_rfid_via_patch_is_400(self, own):
+        user, client = own
+        AnimalFactory(tenant=user.tenant, rfid_tag="RFID-1")
+        other = AnimalFactory(tenant=user.tenant)
+        resp = client.patch(f"/api/animals/{other.id}/", {"rfid_tag": "RFID-1"}, format="json")
         assert resp.status_code == 400
 
-    def test_create_identifier_cross_tenant_animal_rejected(self):
-        """Попытка создать идентификатор для животного другого tenant."""
-        resp = self.client.post("/api/identifiers/", {
-            "animal": str(self.animal_b.id),
-            "identifier_type": "rfid",
-            "value": "CROSS-TENANT-RFID",
-            "applied_at": "2025-01-01",
-        }, format="json")
+    def test_duplicate_identifier_is_400(self, own):
+        user, client = own
+        animal = AnimalFactory(tenant=user.tenant)
+        payload = {"animal": str(animal.id), "identifier_type": "ear_tag", "value": "TAG-1",
+                   "applied_at": str(date.today())}
+        assert client.post("/api/identifiers/", payload, format="json").status_code == 201
+        assert client.post("/api/identifiers/", payload, format="json").status_code == 400
+
+    def test_status_culled_only_via_culling_event(self, own):
+        user, client = own
+        animal = AnimalFactory(tenant=user.tenant)
+        resp = client.patch(f"/api/animals/{animal.id}/", {"status": "culled"}, format="json")
+        assert resp.status_code == 400
+        resp = client.patch(f"/api/animals/{animal.id}/", {"status": "quarantine"}, format="json")
+        assert resp.status_code == 200
+
+    def test_current_group_changes_only_via_transfer(self, own):
+        user, client = own
+        animal = AnimalFactory(tenant=user.tenant)
+        group = HousingGroupFactory(tenant=user.tenant)
+        client.patch(f"/api/animals/{animal.id}/", {"current_group": str(group.id)}, format="json")
+        animal.refresh_from_db()
+        assert animal.current_group_id != group.id
+
+    def test_invalid_uuid_filter_is_400_not_500(self, own):
+        _, client = own
+        resp = client.get("/api/weighings/?animal=not-a-uuid")
         assert resp.status_code == 400
 
 
 @pytest.mark.django_db
-class TestAnimalIdentifierClean:
-    """Model-level tenant validation в AnimalIdentifier.clean()."""
+class TestCancelViaApi:
+    def test_cancel_weighing_needs_only_reason(self, own):
+        user, client = own
+        animal = AnimalFactory(tenant=user.tenant)
+        original = _weighing(animal, user, weight=40)
+        resp = client.post(f"/api/weighings/{original.id}/cancel/", {"reason_code": "error"}, format="json")
+        assert resp.status_code == 201, resp.content
+        original.refresh_from_db()
+        assert original.is_effective is False
+        animal.refresh_from_db()
+        assert animal.last_weight is None
 
-    def test_clean_rejects_cross_tenant(self):
-        from django.core.exceptions import ValidationError
+    def test_cancel_event_not_listed_as_effective(self, own):
+        user, client = own
+        animal = AnimalFactory(tenant=user.tenant)
+        original = _weighing(animal, user)
+        client.post(f"/api/weighings/{original.id}/cancel/", {"reason_code": "error"}, format="json")
+        assert client.get("/api/weighings/").json()["count"] == 0
 
-        from apps.core.models import AnimalIdentifier
+    def test_cancel_culling_restores_status(self, own):
+        user, client = own
+        animal = AnimalFactory(tenant=user.tenant)
+        resp = client.post("/api/cullings/", {
+            "animal": str(animal.id), "event_date": str(date.today()), "reason": "health",
+        }, format="json")
+        assert resp.status_code == 201, resp.content
+        animal.refresh_from_db()
+        assert animal.status == Animal.Status.CULLED
+        culling = CullingDecision.objects.get(pk=resp.json()["id"])
+        resp = client.post(f"/api/cullings/{culling.id}/cancel/", {"reason_code": "error"}, format="json")
+        assert resp.status_code == 201, resp.content
+        animal.refresh_from_db()
+        assert animal.status == Animal.Status.ACTIVE
 
-        tenant_a = TenantFactory()
-        tenant_b = TenantFactory()
-        animal_a = AnimalFactory(tenant=tenant_a)
+    def test_correction_and_cancel_are_audited(self, own):
+        from apps.accounts.models import UserActionLog
 
-        identifier = AnimalIdentifier(
-            animal=animal_a,
-            identifier_type="rfid",
-            value="CROSS",
-            applied_at=date(2025, 1, 1),
-            tenant=tenant_b,  # другой tenant!
-        )
-        with pytest.raises(ValidationError):
-            identifier.clean()
+        user, client = own
+        original = _weighing(AnimalFactory(tenant=user.tenant), user)
+        client.post(f"/api/weighings/{original.id}/correct/", {"weight": "41"}, format="json")
+        assert UserActionLog.objects.filter(user=user, action="event_corrected").exists()
+
+
+@pytest.mark.django_db
+def test_vet_action_detail_shows_full_chain_of_own_tenant_only():
+    from django.test import Client
+
+    vet = UserFactory(role="vet")
+    animal = AnimalFactory(tenant=vet.tenant)
+    api = APIClient()
+    api.force_authenticate(user=vet)
+    first = VeterinaryAction.objects.create(
+        animal=animal, event_date=date.today(), action_type="inspection",
+        tenant=vet.tenant, recorded_by=vet, diagnosis="v1",
+    )
+    second_id = api.post(f"/api/vet-actions/{first.id}/correct/", {"diagnosis": "v2"}, format="json").json()["id"]
+    third_id = api.post(f"/api/vet-actions/{second_id}/correct/", {"diagnosis": "v3"}, format="json").json()["id"]
+
+    web = Client()
+    web.force_login(vet)
+    resp = web.get(f"/vet/{first.id}/")
+    chain = [a.pk for a in resp.context["correction_chain"]]
+    assert [str(pk) for pk in chain] == [str(first.id), second_id, third_id]

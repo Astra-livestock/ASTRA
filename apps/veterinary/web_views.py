@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.accounts.decorators import role_required
-from apps.accounts.services import log_action
+from apps.accounts.services import get_client_ip, log_action
 from apps.core.models import Animal, HousingGroup
 
 from .forms import VetDrugForm, VeterinaryActionForm, VetScheduleForm
@@ -55,7 +55,7 @@ def vet_action_create(request):
             log_action(
                 user=request.user, action="vet_action_created",
                 object_type="VeterinaryAction", object_id=action.id,
-                ip_address=request.META.get("REMOTE_ADDR"),
+                ip_address=get_client_ip(request),
             )
             messages.success(request, f"Ветеринарное действие записано: {action}")
             return redirect("vet_action_list")
@@ -81,20 +81,29 @@ def vet_action_detail(request, pk):
         ),
         pk=pk, tenant=tenant,
     )
-    corrections = VeterinaryAction.objects.filter(correction_of=action).order_by("created_at")
+    same_tenant = VeterinaryAction.objects.filter(tenant=tenant)
+    corrections = same_tenant.filter(correction_of=action).order_by("created_at")
 
-    # Build full correction chain: original -> correction1 -> correction2 -> ...
-    chain = []
-    if action.correction_of:
-        original = action.correction_of
-        chain.append(original)
-        chain.extend(
-            VeterinaryAction.objects.filter(correction_of=original)
-            .order_by("created_at")
-        )
-    elif corrections.exists():
-        chain.append(action)
-        chain.extend(corrections)
+    # Полная цепочка: исходное → коррекция 1 → коррекция 2 → ...
+    # (только записи своего хозяйства, с защитой от циклов).
+    root = action
+    seen = {root.pk}
+    while root.correction_of_id and root.correction_of_id not in seen:
+        parent = same_tenant.filter(pk=root.correction_of_id).first()
+        if parent is None:
+            break
+        seen.add(parent.pk)
+        root = parent
+    chain = [root]
+    current = root
+    while True:
+        nxt = same_tenant.filter(correction_of=current).order_by("created_at").first()
+        if nxt is None or nxt.pk in {c.pk for c in chain}:
+            break
+        chain.append(nxt)
+        current = nxt
+    if len(chain) == 1:
+        chain = []
 
     return render(request, "veterinary/action_detail.html", {
         "action": action,

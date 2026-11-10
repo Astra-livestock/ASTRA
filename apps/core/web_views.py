@@ -15,7 +15,7 @@ from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from apps.accounts.decorators import role_required
-from apps.accounts.services import log_action
+from apps.accounts.services import get_client_ip, log_action
 from apps.events.models import TransferRecord, WeighingRecord
 
 from .forms import AnimalForm, BreedForm, HousingGroupForm
@@ -353,7 +353,7 @@ def attachment_upload(request, animal_pk):
             log_action(
                 user=request.user, action="attachment_uploaded",
                 object_type="Attachment", object_id=attachment.id,
-                ip_address=request.META.get("REMOTE_ADDR"),
+                ip_address=get_client_ip(request),
             )
             messages.success(request, "Файл загружен.")
         except DjangoValidationError as exc:
@@ -378,7 +378,7 @@ def attachment_delete(request, pk):
         log_action(
             user=request.user, action="attachment_deleted",
             object_type="Attachment", object_id=pk,
-            ip_address=request.META.get("REMOTE_ADDR"),
+            ip_address=get_client_ip(request),
         )
         messages.success(request, "Файл удалён.")
     if animal_pk:
@@ -435,7 +435,7 @@ def identifier_create(request, animal_pk):
             log_action(
                 user=request.user, action="identifier_created",
                 object_type="AnimalIdentifier", object_id=identifier.id,
-                ip_address=request.META.get("REMOTE_ADDR"),
+                ip_address=get_client_ip(request),
             )
             messages.success(request, "Идентификатор добавлен.")
         except DjangoValidationError as exc:
@@ -464,7 +464,7 @@ def identifier_deactivate(request, pk):
         log_action(
             user=request.user, action="identifier_deactivated",
             object_type="AnimalIdentifier", object_id=identifier.id,
-            ip_address=request.META.get("REMOTE_ADDR"),
+            ip_address=get_client_ip(request),
         )
         messages.success(request, "Идентификатор снят.")
     return redirect("animal_detail", pk=identifier.animal_id)
@@ -482,7 +482,7 @@ def animal_create(request):
             log_action(
                 user=request.user, action="animal_created",
                 object_type="Animal", object_id=animal.id,
-                ip_address=request.META.get("REMOTE_ADDR"),
+                ip_address=get_client_ip(request),
             )
             messages.success(request, f"Животное {animal} создано.")
             return redirect("animal_detail", pk=animal.pk)
@@ -509,7 +509,7 @@ def animal_edit(request, pk):
             log_action(
                 user=request.user, action="animal_updated",
                 object_type="Animal", object_id=animal.id,
-                ip_address=request.META.get("REMOTE_ADDR"),
+                ip_address=get_client_ip(request),
             )
             messages.success(request, f"Животное {animal} обновлено.")
             return redirect("animal_detail", pk=animal.pk)

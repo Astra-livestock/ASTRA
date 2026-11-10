@@ -27,7 +27,7 @@ class BreedSerializer(serializers.ModelSerializer):
         fields = ("id", "name", "species", "species_name")
 
 
-class LocationSerializer(serializers.ModelSerializer):
+class LocationSerializer(TenantFilteredSerializerMixin, serializers.ModelSerializer):
     class Meta:
         model = Location
         fields = ("id", "name", "type", "parent", "tenant")
@@ -65,7 +65,57 @@ class AnimalListSerializer(serializers.ModelSerializer):
         )
 
 
-class AnimalDetailSerializer(serializers.ModelSerializer):
+class AnimalWriteValidationMixin:
+    """
+    Общие проверки записи животного для API (аналог AnimalForm в web):
+    уникальность в пределах хозяйства и правила состояния.
+
+    ``status=culled`` оформляется только событием выбраковки (CullingDecision),
+    иначе EffectiveStateService откатит его при первом же пересчёте.
+    """
+
+    def _tenant(self):
+        request = self.context.get("request")
+        return getattr(getattr(request, "user", None), "tenant", None)
+
+    def _others(self):
+        qs = Animal.objects.filter(tenant=self._tenant())
+        if self.instance is not None:
+            qs = qs.exclude(pk=self.instance.pk)
+        return qs
+
+    def validate_inventory_number(self, value):
+        if self._others().filter(inventory_number=value).exists():
+            raise serializers.ValidationError("Животное с таким инвентарным номером уже есть в хозяйстве.")
+        return value
+
+    def validate_rfid_tag(self, value):
+        if value and self._others().filter(rfid_tag=value).exists():
+            raise serializers.ValidationError("Животное с такой RFID-меткой уже есть в хозяйстве.")
+        return value
+
+    def validate_status(self, value):
+        current = getattr(self.instance, "status", None)
+        if value == Animal.Status.CULLED and current != Animal.Status.CULLED:
+            raise serializers.ValidationError(
+                "Выбраковка оформляется событием выбраковки (POST /api/cullings/), а не сменой статуса.",
+            )
+        if current == Animal.Status.CULLED and value != Animal.Status.CULLED:
+            raise serializers.ValidationError(
+                "Чтобы вернуть животное, отмените событие выбраковки (POST /api/cullings/{id}/cancel/).",
+            )
+        return value
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        for parent in ("mother", "father"):
+            obj = attrs.get(parent)
+            if obj is not None and self.instance is not None and obj.pk == self.instance.pk:
+                raise serializers.ValidationError({parent: "Животное не может быть родителем самому себе."})
+        return attrs
+
+
+class AnimalDetailSerializer(AnimalWriteValidationMixin, TenantFilteredSerializerMixin, serializers.ModelSerializer):
     species_name = serializers.CharField(source="species.name", read_only=True)
     breed_name = serializers.CharField(source="breed.name", read_only=True)
     group_name = serializers.CharField(source="current_group.name", read_only=True, default="")
@@ -82,10 +132,11 @@ class AnimalDetailSerializer(serializers.ModelSerializer):
             "last_weight", "photo", "custom_fields", "species_data",
             "tenant", "created_at", "updated_at",
         )
-        read_only_fields = ("tenant", "created_at", "updated_at", "last_weight")
+        # current_group меняется только событием перемещения (TransferRecord)
+        read_only_fields = ("tenant", "created_at", "updated_at", "last_weight", "current_group")
 
 
-class AnimalCreateSerializer(TenantFilteredSerializerMixin, serializers.ModelSerializer):
+class AnimalCreateSerializer(AnimalWriteValidationMixin, TenantFilteredSerializerMixin, serializers.ModelSerializer):
     tenant_filtered_fields = {
         "mother": Animal,
         "father": Animal,
@@ -133,6 +184,19 @@ class AnimalIdentifierSerializer(TenantFilteredSerializerMixin, serializers.Mode
             "herriot_synced", "created_at",
         )
         read_only_fields = ("created_at", "tenant")
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        request = self.context.get("request")
+        tenant = getattr(getattr(request, "user", None), "tenant", None)
+        id_type = attrs.get("identifier_type", getattr(self.instance, "identifier_type", None))
+        value = attrs.get("value", getattr(self.instance, "value", None))
+        qs = AnimalIdentifier.objects.filter(tenant=tenant, identifier_type=id_type, value=value)
+        if self.instance is not None:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError({"value": "Такой идентификатор уже зарегистрирован в хозяйстве."})
+        return attrs
 
 
 class AttachmentSerializer(TenantFilteredSerializerMixin, serializers.ModelSerializer):

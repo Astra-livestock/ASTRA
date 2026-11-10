@@ -4,6 +4,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.accounts.services import get_client_ip
+
 from .models import User, UserActionLog
 from .permissions import IsAdmin, TenantPermission
 from .serializers import (
@@ -30,7 +32,7 @@ class LoginView(APIView):
         log_action(
             user=user,
             action="login",
-            ip_address=request.META.get("REMOTE_ADDR"),
+            ip_address=get_client_ip(request),
             user_agent=request.META.get("HTTP_USER_AGENT", ""),
         )
 
@@ -63,7 +65,7 @@ class LogoutView(APIView):
         log_action(
             user=request.user,
             action="logout",
-            ip_address=request.META.get("REMOTE_ADDR"),
+            ip_address=get_client_ip(request),
         )
 
         return Response(status=status.HTTP_205_RESET_CONTENT)
@@ -101,7 +103,7 @@ class UserViewSet(viewsets.ModelViewSet):
             action="user_created",
             object_type="User",
             object_id=user.id,
-            ip_address=self.request.META.get("REMOTE_ADDR"),
+            ip_address=get_client_ip(self.request),
         )
 
     def perform_destroy(self, instance):
@@ -110,7 +112,7 @@ class UserViewSet(viewsets.ModelViewSet):
             action="user_deleted",
             object_type="User",
             object_id=instance.id,
-            ip_address=self.request.META.get("REMOTE_ADDR"),
+            ip_address=get_client_ip(self.request),
         )
         instance.is_active = False
         instance.save(update_fields=["is_active"])

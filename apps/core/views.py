@@ -4,7 +4,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.accounts.permissions import RBACPermission, TenantPermission
-from apps.accounts.services import log_action
+from apps.accounts.services import get_client_ip, log_action
 
 from .models import (
     Animal,
@@ -144,7 +144,7 @@ class AnimalViewSet(viewsets.ModelViewSet):
             action="animal_created",
             object_type="Animal",
             object_id=animal.id,
-            ip_address=self.request.META.get("REMOTE_ADDR"),
+            ip_address=get_client_ip(self.request),
         )
 
     def perform_update(self, serializer):
@@ -154,7 +154,7 @@ class AnimalViewSet(viewsets.ModelViewSet):
             action="animal_updated",
             object_type="Animal",
             object_id=animal.id,
-            ip_address=self.request.META.get("REMOTE_ADDR"),
+            ip_address=get_client_ip(self.request),
         )
 
     @action(detail=True, methods=["get"])

@@ -2,7 +2,6 @@ from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
 
 from apps.accounts.permissions import RBACPermission, TenantPermission
-from apps.accounts.services import log_action
 from apps.core.viewsets import ImmutableEventViewSet
 
 from .models import VetDrug, VeterinaryAction, VetSchedule
@@ -25,11 +24,11 @@ class VeterinaryActionViewSet(ImmutableEventViewSet):
             return VeterinaryAction.objects.none()
         qs = VeterinaryAction.objects.filter(
             tenant=self.request.user.tenant,
-        ).select_related("animal", "drug", "recorded_by")
+        ).select_related("animal__species", "animal__breed", "drug", "recorded_by")
 
         show_all = self.request.query_params.get("all", "").lower() == "true"
         if not show_all:
-            qs = qs.filter(is_effective=True)
+            qs = qs.filter(is_effective=True, cancels__isnull=True)
 
         animal = self.request.query_params.get("animal")
         if animal:
@@ -41,23 +40,17 @@ class VeterinaryActionViewSet(ImmutableEventViewSet):
 
         return qs
 
+    audit_object_type = "VeterinaryAction"
+
     def perform_create(self, serializer):
         event = serializer.save(
             recorded_by=self.request.user,
             tenant=self.request.user.tenant,
         )
+        self._audit("vet_action_created", event)
 
-        if event.correction_of_id:
-            from apps.core.services import mark_corrected
-            mark_corrected(event.correction_of, event)
-
-        log_action(
-            user=self.request.user,
-            action="vet_action_created",
-            object_type="VeterinaryAction",
-            object_id=event.id,
-            ip_address=self.request.META.get("REMOTE_ADDR"),
-        )
+    def _post_create(self, event):
+        """Ветдействие не меняет вес/группу/статус — пересчёт не нужен."""
 
     def _get_cancel_defaults(self, original):
         return {

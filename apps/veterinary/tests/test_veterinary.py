@@ -49,13 +49,10 @@ class TestVeterinaryActionAPI:
             action_type="vaccination", drug=self.drug, dose="1 мл",
             tenant=self.tenant, recorded_by=self.vet,
         )
-        resp = self.client.post("/api/vet-actions/", {
-            "animal": str(self.animal.id),
-            "event_date": str(date.today()),
+        resp = self.client.post(f"/api/vet-actions/{original.id}/correct/", {
             "action_type": "vaccination",
             "drug": str(self.drug.id),
             "dose": "2 мл",
-            "correction_of": str(original.id),
             "reason_code": "wrong_dose",
             "correction_note": "Неверная дозировка",
         })
