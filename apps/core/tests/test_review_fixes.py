@@ -11,7 +11,7 @@ import pytest
 from django.core import mail
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
-from django.test import Client
+from django.test import Client, override_settings
 from rest_framework.test import APIClient
 
 from apps.accounts.tests.factories import TenantFactory, UserFactory
@@ -476,30 +476,50 @@ def test_mock_vetis_poll_works_from_another_process(monkeypatch):
 @pytest.mark.django_db
 def test_dead_letter_notify_only_for_new_events():
     """dead_letter_notify каждый час заново уведомлял об одних и тех же событиях."""
-    from django.core.cache import cache
-
     from apps.integration.models import OutboxEvent
     from apps.integration.tasks import dead_letter_notify
     from apps.notifications.models import Notification
 
     admin = UserFactory(role="admin")
-    cache.delete(f"vetis_dlq_notified:{admin.tenant_id}")
 
-    def make_failed():
+    def make_failed(status=OutboxEvent.EventStatus.DEAD_LETTER):
         return OutboxEvent.objects.create(
-            event_type="animal.created", payload={}, tenant=admin.tenant,
-            status=OutboxEvent.EventStatus.DEAD_LETTER,
+            event_type="animal.created", payload={}, tenant=admin.tenant, status=status,
         )
+
+    def count():
+        return Notification.objects.filter(user=admin, title="Проблемы обмена с ВетИС").count()
 
     make_failed()
     dead_letter_notify()
     dead_letter_notify()  # те же события — без повторного уведомления
-    assert Notification.objects.filter(user=admin, title="Ошибки интеграции ВетИС").count() == 1
+    assert count() == 1
 
-    make_failed()  # новое событие — уведомляем снова
+    make_failed(OutboxEvent.EventStatus.MANUAL)  # новое событие — уведомляем снова
     dead_letter_notify()
-    assert Notification.objects.filter(user=admin, title="Ошибки интеграции ВетИС").count() == 2
-    cache.delete(f"vetis_dlq_notified:{admin.tenant_id}")
+    assert count() == 2
+
+
+@pytest.mark.django_db
+def test_dead_letter_notify_retries_when_delivery_fails(monkeypatch):
+    """Метка «уведомлено» ставится только после успешной доставки."""
+    from apps.integration.models import OutboxEvent
+    from apps.integration.tasks import dead_letter_notify
+    from apps.notifications import services as notification_services
+
+    admin = UserFactory(role="admin")
+    event = OutboxEvent.objects.create(
+        event_type="animal.created", payload={}, tenant=admin.tenant,
+        status=OutboxEvent.EventStatus.DEAD_LETTER,
+    )
+
+    def broken(**kwargs):
+        raise RuntimeError("smtp down")
+
+    monkeypatch.setattr(notification_services, "create_notification", broken)
+    dead_letter_notify()
+    event.refresh_from_db()
+    assert event.notified_at is None
 
 
 @pytest.mark.django_db
@@ -535,6 +555,7 @@ def test_prod_settings_reject_placeholder_secret_key(monkeypatch):
 
 
 @pytest.mark.django_db
+@override_settings(HERRIOT_ENABLED=True)
 def test_outbox_retry_rechecks_status_before_submit(monkeypatch):
     """outbox_retry держал блокировку только на время выборки id и не
     перепроверял статус: событие, уже обработанное другим воркером, уходило

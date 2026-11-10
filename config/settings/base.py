@@ -114,6 +114,13 @@ DATABASES = {
         "PASSWORD": env("DB_PASSWORD"),
         "HOST": env("DB_HOST", default="db"),
         "PORT": env("DB_PORT", default="5432"),
+        # Каждый HTTP-запрос — одна транзакция: событие учёта, outbox-запись
+        # и аудит сохраняются вместе или не сохраняются вовсе (.full-review A-H4).
+        "ATOMIC_REQUESTS": True,
+        # Переиспользование соединений между запросами (P2: без пула каждое
+        # обращение открывало новое соединение); health-check соединения.
+        "CONN_MAX_AGE": env.int("DB_CONN_MAX_AGE", default=60),
+        "CONN_HEALTH_CHECKS": True,
     }
 }
 

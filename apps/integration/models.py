@@ -25,6 +25,11 @@ class OutboxEvent(models.Model):
         REJECTED = "rejected", "Отклонено ВетИС"
         EXPIRED = "expired", "TTL истёк"
         DEAD_LETTER = "dead_letter", "Мёртвая очередь"
+        # Автоматически отправить нельзя (коррекция/отмена уже переданного в
+        # ВетИС события, сбой сохранения ответа) — нужен оператор.
+        MANUAL = "manual", "Требует ручной обработки"
+        # Событие учёта отменено до отправки — в ВетИС передавать нечего.
+        CANCELLED = "cancelled", "Отменено до отправки"
 
     class ApplicationState(models.TextChoices):
         UNKNOWN = "unknown", "Не определено"
@@ -97,7 +102,8 @@ class OutboxEvent(models.Model):
 
     # --- Retries / polling ---
     attempts = models.PositiveSmallIntegerField("Попыток отправки", default=0)
-    max_attempts = models.PositiveSmallIntegerField("Макс. попыток", default=5)
+    # 8 попыток ≈ 1,5 суток повторов (см. RETRY_DELAYS) до мёртвой очереди
+    max_attempts = models.PositiveSmallIntegerField("Макс. попыток", default=8)
     next_retry_at = models.DateTimeField(
         "Следующая попытка",
         null=True,
@@ -134,6 +140,12 @@ class OutboxEvent(models.Model):
         help_text="Распарсенный SOAP-response (последний)",
     )
     error = models.TextField("Последняя ошибка", blank=True)
+    notified_at = models.DateTimeField(
+        "Администратор уведомлён",
+        null=True,
+        blank=True,
+        help_text="Когда по проблемному событию создано уведомление (dead_letter_notify)",
+    )
 
     tenant = models.ForeignKey(
         "accounts.Tenant",
@@ -159,12 +171,16 @@ class OutboxEvent(models.Model):
 
     # --- State transitions ---
 
+    # Backoff submit-фазы: 1 мин, 5 мин, 30 мин, 2 ч, 6 ч, 12 ч, 12 ч →
+    # при max_attempts=8 событие переживает недоступность ВетИС ~1,5 суток.
+    RETRY_DELAYS = (60, 300, 1800, 7200, 21600, 43200, 43200)
+    # «Аренда» события на время HTTP-вызова: другие воркеры его не берут,
+    # а при падении воркера событие вернётся в работу после её истечения.
+    LEASE_SECONDS = 300
+
     def schedule_retry(self):
-        """
-        Exponential backoff для submit-фазы: 1 мин, 5 мин, 30 мин, 2 ч, 12 ч.
-        error должен быть установлен ДО вызова.
-        """
-        delays = [60, 300, 1800, 7200, 43200]
+        """Повтор с экспоненциальной задержкой. error должен быть установлен ДО вызова."""
+        delays = self.RETRY_DELAYS
         delay = delays[min(self.attempts, len(delays) - 1)]
         self.attempts += 1
         self.next_retry_at = timezone.now() + timezone.timedelta(seconds=delay)
@@ -224,6 +240,41 @@ class OutboxEvent(models.Model):
             "status", "application_state", "sent_at",
             "next_poll_at", "error", "result_payload", "updated_at",
         ])
+
+    def mark_manual(self, reason: str):
+        """Нужна ручная обработка оператором (см. EventStatus.MANUAL)."""
+        self.status = self.EventStatus.MANUAL
+        self.error = reason
+        self.next_retry_at = None
+        self.next_poll_at = None
+        self.save(update_fields=["status", "error", "next_retry_at", "next_poll_at", "updated_at"])
+
+    def reset_for_retry(self, *, new_transaction: bool = False):
+        """
+        Вернуть событие в очередь отправки (кнопка «Повторить» в админке,
+        management-команда vetis_retry). new_transaction=True — новый
+        localTransactionId: нужен, если прежняя заявка ВетИС отклонена или
+        истекла (иначе ВетИС вернёт ту же отклонённую заявку по дедупликации).
+        """
+        import uuid as _uuid
+
+        self.status = self.EventStatus.PENDING
+        self.attempts = 0
+        self.poll_attempts = 0
+        self.next_retry_at = None
+        self.next_poll_at = None
+        self.error = ""
+        self.notified_at = None
+        fields = [
+            "status", "attempts", "poll_attempts", "next_retry_at", "next_poll_at",
+            "error", "notified_at", "updated_at",
+        ]
+        if new_transaction:
+            self.idempotency_key = _uuid.uuid4()
+            self.application_id = ""
+            self.application_state = self.ApplicationState.UNKNOWN
+            fields += ["idempotency_key", "application_id", "application_state"]
+        self.save(update_fields=fields)
 
     def mark_rejected(self, reason: str, result: dict | None = None):
         """ВетИС вернул REJECTED — финальный отказ, в очередь не возвращаем."""

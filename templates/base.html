@@ -166,8 +166,11 @@
     <i class="bi bi-bell"></i> Уведомления
   </a>
   {% if request.user.role == 'admin' or request.user.role == 'support' %}
+  <a href="{% url 'outbox_list' %}" class="nav-link {% if 'outbox' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-arrow-left-right"></i> Обмен с ВетИС
+  </a>
   <a href="{% url 'conflict_list' %}" class="nav-link {% if 'conflict' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-exclamation-diamond"></i> Конфликты
+    <i class="bi bi-exclamation-diamond"></i> Конфликты данных
   </a>
   {% endif %}
   {% if request.user.role == 'admin' %}

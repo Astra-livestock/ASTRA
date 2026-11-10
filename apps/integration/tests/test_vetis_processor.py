@@ -227,7 +227,7 @@ class TestPollPhase:
 
 @pytest.mark.django_db
 class TestProcessOutboxEventFacade:
-    def test_disabled_marks_sent_with_skipped_log(self, tenant):
+    def test_disabled_keeps_event_pending(self, tenant):
         from django.test.utils import override_settings
         event = OutboxEvent.objects.create(
             event_type="animal.created", payload={}, tenant=tenant,
@@ -235,8 +235,7 @@ class TestProcessOutboxEventFacade:
         with override_settings(HERRIOT_ENABLED=False):
             process_outbox_event(event)
         event.refresh_from_db()
-        assert event.status == OutboxEvent.EventStatus.SENT
-        assert SyncLog.objects.filter(status="skipped").exists()
+        assert event.status == OutboxEvent.EventStatus.PENDING
 
     def test_enabled_uses_processor(self, tenant, fast_mock, monkeypatch):
         from django.test.utils import override_settings

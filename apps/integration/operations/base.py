@@ -19,6 +19,14 @@ PayloadBuilder = Callable[[dict], str]
 ResultHandler = Callable[["OutboxEventLike", "PollResultLike"], None]
 
 
+class DictionaryNotReadyError(Exception):
+    """
+    Справочник ВетИС ещё не загружен в локальный кэш (t2/prod). Временная
+    ситуация: событие повторяется после refresh_vetis_dictionaries, а не
+    уходит в ВетИС с локальными кодами вместо GUID.
+    """
+
+
 @dataclass(frozen=True)
 class OperationSpec:
     event_type: str

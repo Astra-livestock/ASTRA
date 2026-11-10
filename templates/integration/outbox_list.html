@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Обмен с ВетИС — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h4 class="mb-0"><i class="bi bi-arrow-left-right"></i> Обмен с ВетИС</h4>
+  <div class="d-flex gap-2">
+    <a href="?filter=problems" class="btn btn-sm {% if current_filter == 'problems' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Проблемы</a>
+    <a href="?filter=queue" class="btn btn-sm {% if current_filter == 'queue' %}btn-primary{% else %}btn-outline-secondary{% endif %}">В очереди</a>
+    <a href="?filter=done" class="btn btn-sm {% if current_filter == 'done' %}btn-primary{% else %}btn-outline-secondary{% endif %}">Завершённые</a>
+  </div>
+</div>
+
+{% if not herriot_enabled %}
+<div class="alert alert-warning">
+  <i class="bi bi-pause-circle"></i> Отправка в ВетИС <strong>выключена</strong> (<code>HERRIOT_ENABLED=False</code>).
+  События учёта копятся в очереди и уйдут после включения интеграции.
+</div>
+{% elif vetis_env == "mock" %}
+<div class="alert alert-info">
+  <i class="bi bi-info-circle"></i> Режим <strong>симулятора</strong> (<code>VETIS_ENV=mock</code>): события отправляются во встроенный
+  симулятор, а не в государственную систему.
+</div>
+{% endif %}
+
+<div class="row g-2 mb-3">
+  <div class="col-auto"><span class="badge bg-secondary">В очереди: {{ counts.pending|default:0 }}</span></div>
+  <div class="col-auto"><span class="badge bg-info text-dark">Ждут ответа: {{ counts.awaiting_result|default:0 }}</span></div>
+  <div class="col-auto"><span class="badge bg-success">Приняты: {{ counts.sent|default:0 }}</span></div>
+  <div class="col-auto"><span class="badge bg-warning text-dark">Повтор: {{ counts.failed|default:0 }}</span></div>
+  <div class="col-auto"><span class="badge bg-danger">Не отправлены: {{ counts.dead_letter|default:0 }}</span></div>
+  <div class="col-auto"><span class="badge bg-danger">Отклонены: {{ counts.rejected|default:0 }}</span></div>
+  <div class="col-auto"><span class="badge bg-dark">Вручную: {{ counts.manual|default:0 }}</span></div>
+</div>
+
+{% if events %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr><th>Создано</th><th>Событие</th><th>Статус</th><th>Попыток</th><th>Причина</th><th></th></tr>
+      </thead>
+      <tbody>
+      {% for e in events %}
+        <tr>
+          <td class="text-nowrap">{{ e.created_at|date:"d.m.Y H:i" }}</td>
+          <td><code>{{ e.event_type }}</code></td>
+          <td>{{ e.get_status_display }}</td>
+          <td>{{ e.attempts }}</td>
+          <td style="max-width: 420px"><small>{{ e.error|default:"—"|truncatechars:300 }}</small></td>
+          <td class="text-nowrap">
+            {% if request.user.role == 'admin' %}
+              {% if e.status == 'manual' and not e.result_payload.on_complete_failed %}
+              <form method="post" action="{% url 'outbox_resolve_manual' e.pk %}" class="d-inline">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-outline-success" title="Изменение внесено в ВетИС вручную">
+                  <i class="bi bi-check2"></i> Внесено вручную
+                </button>
+              </form>
+              {% elif e.status in 'dead_letter rejected expired failed manual' %}
+              <form method="post" action="{% url 'outbox_retry' e.pk %}" class="d-inline">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-outline-primary"><i class="bi bi-arrow-repeat"></i> Повторить</button>
+              </form>
+              {% endif %}
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card p-4 text-center text-muted">
+  <i class="bi bi-check-circle" style="font-size: 2rem; color: var(--clr-green);"></i>
+  <p class="mt-2 mb-0">Событий в этой категории нет.</p>
+</div>
+{% endif %}
+
+<h5 class="mt-4"><i class="bi bi-intersect"></i> Расхождения сверки с ВетИС</h5>
+<p class="text-muted small mb-2">Записи, изменённые в ВетИС иначе, чем в АСТРА (ежечасная сверка).</p>
+{% if reconciliation_conflicts %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead><tr><th>Обнаружено</th><th>Сущность</th><th>GUID ВетИС</th><th>Решение</th></tr></thead>
+      <tbody>
+      {% for c in reconciliation_conflicts %}
+        <tr>
+          <td class="text-nowrap">{{ c.detected_at|date:"d.m.Y H:i" }}</td>
+          <td>{{ c.entity_type }}</td>
+          <td><code>{{ c.entity_guid|truncatechars:20 }}</code></td>
+          <td>
+            <form method="post" action="{% url 'reconciliation_resolve' c.pk %}" class="d-flex gap-1">
+              {% csrf_token %}
+              <button name="status" value="resolved_local" class="btn btn-sm btn-outline-primary">Оставить нашу</button>
+              <button name="status" value="resolved_remote" class="btn btn-sm btn-outline-secondary">Принять ВетИС</button>
+              <button name="status" value="ignored" class="btn btn-sm btn-outline-secondary">Игнорировать</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="card p-3 text-muted small">Открытых расхождений нет.</div>
+{% endif %}
+{% endblock %}

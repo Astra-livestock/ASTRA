@@ -56,9 +56,11 @@ def _resolve_dict(dict_name: str, code: str, *, strict: bool = True) -> str | No
         3. базовый код до «_» — локальные подвиды видов (cattle_dairy,
            cattle_beef) соответствуют одной записи Цербера (cattle).
 
-    Если справочник ещё не загружен (кэш пуст) — None без ошибки, чтобы
-    в dev/CI без refresh_vetis_dictionaries события не падали в DEAD_LETTER.
-    Если кэш заполнен, но код не найден: strict=True → ValueError
+    Справочник ещё не загружен (кэш пуст):
+      * VETIS_ENV=mock (dev/CI) — None, событие отправляется в симулятор;
+      * t2/prod — DictionaryNotReadyError (временная ошибка → повтор), чтобы
+        в реальный ВетИС не ушли локальные коды вместо GUID.
+    Кэш заполнен, но код не найден: strict=True → ValueError
     (→ DEAD_LETTER), strict=False → None (для необязательных полей).
     """
     if not code:
@@ -77,7 +79,18 @@ def _resolve_dict(dict_name: str, code: str, *, strict: bool = True) -> str | No
         if base:
             return base
 
-    if strict and active.exists():
+    from django.conf import settings
+
+    from .base import DictionaryNotReadyError
+
+    if not active.exists():
+        if strict and getattr(settings, "VETIS_ENV", "mock") != "mock":
+            raise DictionaryNotReadyError(
+                f"Справочник {dict_name!r} не загружен. Выполните "
+                f"python manage.py refresh_vetis_dictionaries.",
+            )
+        return None
+    if strict:
         raise ValueError(
             f"Код {code!r} не найден в активном справочнике {dict_name!r}. "
             f"Обновите справочники: python manage.py refresh_vetis_dictionaries."

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import structlog
 from django.conf import settings
+from django.db import DatabaseError, transaction
 from django.utils import timezone
 
 from .models import OutboxEvent, SyncLog
@@ -37,6 +38,11 @@ from .transport import (
 )
 
 logger = structlog.get_logger(__name__)
+
+# Ошибки построения тела запроса, после которых имеет смысл повтор
+from .operations.base import DictionaryNotReadyError  # noqa: E402
+
+TRANSIENT_BUILD_ERRORS = (DatabaseError, DictionaryNotReadyError)
 
 
 # ---------------------------------------------------------------------------
@@ -126,8 +132,16 @@ class VetisOutboxProcessor:
 
         try:
             body_xml = spec.build_body(event.payload)
+        except TRANSIENT_BUILD_ERRORS as exc:
+            # БД/кэш справочников временно недоступны — данные в порядке, повторим
+            event.error = f"build_body temporary failure: {type(exc).__name__}: {exc}"
+            event.schedule_retry()
+            self._log_sync(event, "submit", status="error", error=str(exc))
+            logger.warning("outbox_submit_build_retry", event_id=str(event.id), error=str(exc))
+            return None
         except Exception as exc:
-            event.error = f"build_body failed: {exc}"
+            # Ошибка данных/маппинга: повтор не поможет — в мёртвую очередь
+            event.error = f"build_body failed: {type(exc).__name__}: {exc}"
             event.status = OutboxEvent.EventStatus.DEAD_LETTER
             event.save(update_fields=["error", "status", "updated_at"])
             self._log_sync(event, "submit", status="error", error=str(exc))
@@ -215,14 +229,7 @@ class VetisOutboxProcessor:
         if result.state == "COMPLETED":
             event.mark_sent(result={"state": result.state, "data_xml": result.result_data_xml})
             if spec and spec.on_complete:
-                try:
-                    spec.on_complete(event, result)
-                except Exception as exc:
-                    logger.error(
-                        "outbox_on_complete_failed",
-                        event_id=str(event.id),
-                        error=str(exc),
-                    )
+                self._apply_on_complete(event, spec, result)
             logger.info(
                 "outbox_completed",
                 event_id=str(event.id),
@@ -243,6 +250,25 @@ class VetisOutboxProcessor:
             event.status = OutboxEvent.EventStatus.DEAD_LETTER
             event.save(update_fields=["error", "status", "updated_at"])
         return result
+
+    def _apply_on_complete(self, event, spec, result) -> bool:
+        """
+        Сохранить результат ВетИС локально (GUID/UUID → VetisEntityRef и т.п.).
+        Заявка в ВетИС уже принята, поэтому при сбое событие не возвращается
+        в отправку, а переводится в MANUAL с сохранённым ответом: команда
+        `vetis_retry` (или действие в админке) применит его повторно.
+        """
+        try:
+            with transaction.atomic():
+                spec.on_complete(event, result)
+            return True
+        except Exception as exc:
+            event.result_payload = {**(event.result_payload or {}), "on_complete_failed": True}
+            event.save(update_fields=["result_payload", "updated_at"])
+            event.mark_manual(f"Ответ ВетИС принят, но не сохранён локально: {type(exc).__name__}: {exc}")
+            self._log_sync(event, "on_complete", status="error", error=str(exc))
+            logger.error("outbox_on_complete_failed", event_id=str(event.id), error=str(exc), exc_info=True)
+            return False
 
     # ---------------- error handlers ----------------
 
@@ -332,22 +358,11 @@ def process_outbox_event(event: OutboxEvent):
     """
     Submit-фаза. Вызывается из задачи `outbox_retry`.
 
-    Если HERRIOT_ENABLED=False — событие сразу помечается как sent (no-op
-    режим для dev/staging без боевой интеграции).
+    Если HERRIOT_ENABLED=False — событие НЕ трогается и остаётся PENDING:
+    события копятся и уйдут после включения интеграции (раньше они
+    необратимо помечались SENT — .full-review Q-C3/D-C1).
     """
     if not getattr(settings, "HERRIOT_ENABLED", False):
-        event.mark_sent()
-        SyncLog.objects.create(
-            direction=SyncLog.Direction.OUTBOUND,
-            system="herriot",
-            operation="noop",
-            event_type=event.event_type,
-            entity_type=event.entity_type,
-            entity_id=event.entity_id,
-            status="skipped",
-            details={"reason": "HERRIOT_ENABLED=False"},
-            tenant=event.tenant,
-        )
         return
 
     try:
@@ -362,6 +377,58 @@ def process_outbox_event(event: OutboxEvent):
             "outbox_submit_unexpected_exception",
             event_id=str(event.id), error=str(exc),
         )
+
+
+class OutboxRetryError(Exception):
+    """Событие нельзя повторить автоматически (нужны действия в ВетИС)."""
+
+
+RETRYABLE_STATUSES = (
+    OutboxEvent.EventStatus.DEAD_LETTER,
+    OutboxEvent.EventStatus.FAILED,
+    OutboxEvent.EventStatus.REJECTED,
+    OutboxEvent.EventStatus.EXPIRED,
+    OutboxEvent.EventStatus.MANUAL,
+)
+
+
+def retry_outbox_event(event: OutboxEvent) -> str:
+    """
+    Повторить обработку события после исправления причины сбоя.
+
+    * MANUAL после сбоя сохранения ответа → ответ ВетИС применяется заново;
+    * DEAD_LETTER / FAILED → в очередь с тем же localTransactionId
+      (ВетИС заявку не принимал или примет идемпотентно);
+    * REJECTED / EXPIRED → в очередь с новым localTransactionId;
+    * MANUAL коррекции/отмены → OutboxRetryError: исправление в ВетИС
+      выполняется оператором вручную, затем событие закрывается.
+
+    Возвращает краткое описание выполненного действия.
+    """
+    if event.status not in RETRYABLE_STATUSES:
+        raise OutboxRetryError(f"Статус «{event.get_status_display()}» не требует повтора.")
+
+    if event.status == OutboxEvent.EventStatus.MANUAL:
+        if not (event.result_payload or {}).get("on_complete_failed"):
+            raise OutboxRetryError(
+                "Коррекцию или отмену нужно внести в ВетИС вручную, затем закрыть событие.",
+            )
+        spec = get_operation(event.event_type)
+        result = PollResult(
+            state="COMPLETED", is_terminal=True,
+            result_data_xml=(event.result_payload or {}).get("data_xml", ""),
+        )
+        if spec and spec.on_complete and not VetisOutboxProcessor(client=object())._apply_on_complete(
+            event, spec, result,
+        ):
+            return "повторное сохранение ответа не удалось — см. ошибку события"
+        payload = {k: v for k, v in (event.result_payload or {}).items() if k != "on_complete_failed"}
+        event.mark_sent(result=payload)
+        return "ответ ВетИС сохранён"
+
+    new_transaction = event.status in (OutboxEvent.EventStatus.REJECTED, OutboxEvent.EventStatus.EXPIRED)
+    event.reset_for_retry(new_transaction=new_transaction)
+    return "возвращено в очередь отправки" + (" (новая заявка)" if new_transaction else "")
 
 
 def poll_outbox_event(event: OutboxEvent):

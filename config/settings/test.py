@@ -30,6 +30,7 @@ DATABASES = {
         # По умолчанию — те же учётные данные, что у docker-compose.dev.yml (.env)
         "USER": os.environ.get("TEST_DB_USER", os.environ.get("DB_USER", "farmuser")),
         "PASSWORD": os.environ.get("TEST_DB_PASSWORD", os.environ.get("DB_PASSWORD", "astra_db_password")),
+        "ATOMIC_REQUESTS": True,
     }
 }
 

@@ -1,14 +1,39 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 
-from .models import OutboxEvent, SyncConflictLog, SyncLog
+from .models import OutboxEvent, ReconciliationConflict, SyncConflictLog, SyncLog
 
 
 @admin.register(OutboxEvent)
 class OutboxEventAdmin(admin.ModelAdmin):
-    list_display = ("event_type", "status", "attempts", "created_at", "sent_at", "tenant")
+    list_display = ("event_type", "status", "attempts", "created_at", "sent_at", "notified_at", "tenant")
     list_filter = ("status", "event_type")
-    search_fields = ("event_type", "idempotency_key")
-    readonly_fields = ("id", "idempotency_key", "created_at", "sent_at")
+    search_fields = ("event_type", "idempotency_key", "application_id")
+    readonly_fields = ("id", "idempotency_key", "created_at", "sent_at", "notified_at")
+    actions = ["retry_selected"]
+
+    @admin.action(description="Повторить обработку выбранных событий")
+    def retry_selected(self, request, queryset):
+        from .services import OutboxRetryError, retry_outbox_event
+
+        done, skipped = 0, []
+        for event in queryset:
+            try:
+                retry_outbox_event(event)
+                done += 1
+            except OutboxRetryError as exc:
+                skipped.append(f"{event.event_type}: {exc}")
+        if done:
+            self.message_user(request, f"Повторено: {done}.", messages.SUCCESS)
+        for line in skipped[:10]:
+            self.message_user(request, line, messages.WARNING)
+
+
+@admin.register(ReconciliationConflict)
+class ReconciliationConflictAdmin(admin.ModelAdmin):
+    list_display = ("entity_type", "entity_guid", "status", "detected_at", "resolved_at", "tenant")
+    list_filter = ("status", "entity_type")
+    search_fields = ("entity_guid",)
+    readonly_fields = ("id", "detected_at")
 
 
 @admin.register(SyncLog)

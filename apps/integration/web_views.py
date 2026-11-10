@@ -46,3 +46,102 @@ def conflict_resolve(request, pk):
             messages.success(request, f"Конфликт разрешён: {labels[resolution]}")
 
     return redirect("conflict_list")
+
+
+# ---------------------------------------------------------------------------
+# Обмен с ВетИС: проблемные outbox-события + конфликты сверки
+# ---------------------------------------------------------------------------
+
+OUTBOX_FILTERS = {
+    "problems": ("dead_letter", "rejected", "expired", "manual", "failed"),
+    "queue": ("pending", "submitted", "awaiting_result"),
+    "done": ("sent", "cancelled"),
+}
+
+
+@role_required("admin", "support")
+def outbox_list(request):
+    """Состояние обмена с ВетИС для своего хозяйства."""
+    from django.conf import settings
+    from django.db.models import Count
+
+    from .models import OutboxEvent, ReconciliationConflict
+
+    tenant = request.user.tenant
+    current = request.GET.get("filter", "problems")
+    statuses = OUTBOX_FILTERS.get(current, OUTBOX_FILTERS["problems"])
+    events = OutboxEvent.objects.none()
+    counts = {}
+    conflicts = ReconciliationConflict.objects.none()
+    if tenant:
+        base = OutboxEvent.objects.filter(tenant=tenant)
+        events = base.filter(status__in=statuses).order_by("-created_at")[:100]
+        counts = dict(base.values_list("status").annotate(n=Count("id")))
+        conflicts = ReconciliationConflict.objects.filter(
+            tenant=tenant, status=ReconciliationConflict.Status.OPEN,
+        ).order_by("-detected_at")[:50]
+    return render(request, "integration/outbox_list.html", {
+        "events": events,
+        "counts": counts,
+        "current_filter": current,
+        "reconciliation_conflicts": conflicts,
+        "herriot_enabled": getattr(settings, "HERRIOT_ENABLED", False),
+        "vetis_env": getattr(settings, "VETIS_ENV", "mock"),
+    })
+
+
+@role_required("admin")
+def outbox_retry_view(request, pk):
+    from .models import OutboxEvent
+    from .services import OutboxRetryError, retry_outbox_event
+
+    event = get_object_or_404(OutboxEvent, pk=pk, tenant=request.user.tenant)
+    if request.method == "POST":
+        try:
+            outcome = retry_outbox_event(event)
+            messages.success(request, f"Событие «{event.event_type}»: {outcome}.")
+        except OutboxRetryError as exc:
+            messages.warning(request, str(exc))
+    return redirect("outbox_list")
+
+
+@role_required("admin")
+def outbox_resolve_manual_view(request, pk):
+    """Оператор внёс коррекцию/отмену в ВетИС вручную — закрыть событие."""
+    from .models import OutboxEvent
+
+    event = get_object_or_404(
+        OutboxEvent, pk=pk, tenant=request.user.tenant, status=OutboxEvent.EventStatus.MANUAL,
+    )
+    if request.method == "POST":
+        note = request.POST.get("note", "").strip()[:500]
+        event.result_payload = {
+            **(event.result_payload or {}),
+            "resolved_manually_by": str(request.user.pk),
+            "resolved_manually_at": timezone.now().isoformat(),
+            "note": note,
+        }
+        event.mark_sent(result=event.result_payload)
+        messages.success(request, "Событие отмечено как внесённое в ВетИС вручную.")
+    return redirect("outbox_list")
+
+
+@role_required("admin", "support")
+def reconciliation_resolve_view(request, pk):
+    from .models import ReconciliationConflict
+
+    conflict = get_object_or_404(
+        ReconciliationConflict, pk=pk, tenant=request.user.tenant,
+        status=ReconciliationConflict.Status.OPEN,
+    )
+    if request.method == "POST":
+        decision = request.POST.get("status")
+        allowed = {c for c, _ in ReconciliationConflict.Status.choices} - {ReconciliationConflict.Status.OPEN}
+        if decision in allowed:
+            conflict.status = decision
+            conflict.resolved_by = request.user
+            conflict.resolved_at = timezone.now()
+            conflict.resolution_note = request.POST.get("note", "").strip()[:1000]
+            conflict.save(update_fields=["status", "resolved_by", "resolved_at", "resolution_note"])
+            messages.success(request, f"Конфликт сверки: {conflict.get_status_display().lower()}.")
+    return redirect("outbox_list")

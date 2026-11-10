@@ -1,13 +1,21 @@
 """
 Сигналы для автоматического создания Outbox-событий (§3.4).
 
-При создании события (WeighingRecord, TransferRecord, и т.д.)
-автоматически создаётся OutboxEvent для отправки в Хорриот.
+При создании события учёта (WeighingRecord, TransferRecord, …) в той же
+транзакции создаётся OutboxEvent для отправки в ВетИС (Хорриот).
 
-Payload строится через apps.integration.mappers — это гарантирует:
-- валидацию структуры (Pydantic) ДО постановки в очередь;
-- единый источник истины для контракта с внешней системой;
-- юнит-тестируемость преобразования.
+Гарантии (.full-review Q-C2, A-H2):
+  * событие учёта НЕ сохраняется без записи в outbox: ошибка БД при создании
+    outbox-записи пробрасывается и откатывает всю операцию — пользователь
+    видит ошибку, а не тихую потерю синхронизации;
+  * ошибка маппера (неполные данные) не блокирует учёт, но фиксируется
+    outbox-записью в статусе DEAD_LETTER с текстом ошибки — её видно в
+    админке и в уведомлении администратору;
+  * коррекция/отмена не уходит в ВетИС как новое «*.created»:
+      - исходное ещё не отправлено → его заявка обновляется (коррекция)
+        или закрывается как CANCELLED (отмена);
+      - исходное уже передано в ВетИС → создаётся событие «*.corrected» /
+        «*.cancelled» в статусе MANUAL: изменение вносится оператором.
 """
 
 import structlog
@@ -26,107 +34,147 @@ from .mappers import (
 logger = structlog.get_logger(__name__)
 
 
-def _safe_create_outbox(tenant, event_type: str, payload_obj, *, entity_type: str = "", entity_id=None):
-    """
-    Создать outbox-событие через mapper-payload.
+def _dump(payload_obj) -> dict:
+    return payload_obj.model_dump(mode="json", exclude_none=False)
 
-    payload_obj — Pydantic-модель из apps.integration.mappers.
-    Если валидация не прошла или БД-операция упала — логируем,
-    но НЕ ломаем основной flow создания доменного события.
-    """
+
+def _create(tenant, event_type, payload, *, entity_type, entity_id, status=None, error=""):
+    from .models import OutboxEvent
+    from .services import create_outbox_event
+
+    event = create_outbox_event(
+        tenant=tenant, event_type=event_type, payload=payload,
+        entity_type=entity_type, entity_id=entity_id,
+    )
+    if status is not None:
+        event.status = status
+        event.error = error
+        event.save(update_fields=["status", "error", "updated_at"])
+        if status == OutboxEvent.EventStatus.DEAD_LETTER:
+            logger.error(
+                "outbox_event_dead_on_create", event_id=str(event.id), event_type=event_type,
+                tenant_id=str(tenant.pk), entity_type=entity_type, entity_id=str(entity_id), error=error,
+            )
+    return event
+
+
+def _map_or_dead_letter(instance, mapper, event_type, entity_type):
+    """Payload через маппер; при ошибке данных — DEAD_LETTER-запись, None."""
+    from .models import OutboxEvent
+
     try:
-        from .services import create_outbox_event
-        # Pydantic уже валидировал поля при создании; .model_dump() даст dict.
-        payload = payload_obj.model_dump(mode="json", exclude_none=False)
-        # entity_type/entity_id связывают outbox-событие с локальной сущностью:
-        # по ним SyncLog показывается в карточке животного, а on_complete
-        # сохраняет VetisEntityRef для reconciliation.
-        create_outbox_event(
-            tenant=tenant, event_type=event_type, payload=payload,
-            entity_type=entity_type, entity_id=entity_id,
-        )
+        return _dump(mapper(instance))
     except Exception as exc:
-        logger.error(
-            "outbox_signal_failed",
-            event_type=event_type,
-            error=str(exc),
-            error_type=type(exc).__name__,
+        _create(
+            instance.tenant, event_type,
+            {"mapper_error": f"{type(exc).__name__}: {exc}", "entity_id": str(instance.pk)},
+            entity_type=entity_type, entity_id=instance.pk,
+            status=OutboxEvent.EventStatus.DEAD_LETTER,
+            error=f"Не удалось сформировать данные для ВетИС: {type(exc).__name__}: {exc}",
         )
+        return None
+
+
+def _handle_chain_event(instance, *, base, entity_type, mapper) -> None:
+    """Коррекция (correction_of) или отмена (cancels) уже существующего события."""
+    from .models import OutboxEvent
+
+    is_cancel = bool(getattr(instance, "cancels_id", None))
+    original_id = instance.cancels_id if is_cancel else instance.correction_of_id
+    original_outbox = (
+        OutboxEvent.objects.filter(entity_type=entity_type, entity_id=original_id)
+        .order_by("-created_at").first()
+    )
+    not_sent_yet = (OutboxEvent.EventStatus.PENDING, OutboxEvent.EventStatus.FAILED)
+
+    if original_outbox is not None and original_outbox.status in not_sent_yet:
+        if is_cancel:
+            original_outbox.status = OutboxEvent.EventStatus.CANCELLED
+            original_outbox.error = f"Событие учёта отменено ({instance.pk}) до отправки в ВетИС."
+            original_outbox.next_retry_at = None
+            original_outbox.save(update_fields=["status", "error", "next_retry_at", "updated_at"])
+            return
+        payload = _map_or_dead_letter(instance, mapper, f"{base}.created", entity_type)
+        if payload is not None:
+            # В ВетИС уйдут уже исправленные данные
+            original_outbox.payload = payload
+            original_outbox.entity_id = instance.pk
+            original_outbox.save(update_fields=["payload", "entity_id", "updated_at"])
+        return
+
+    if original_outbox is None:
+        if not is_cancel:
+            # Исходное в outbox не попадало — отправляем исправленное как новое
+            payload = _map_or_dead_letter(instance, mapper, f"{base}.created", entity_type)
+            if payload is not None:
+                _create(instance.tenant, f"{base}.created", payload, entity_type=entity_type, entity_id=instance.pk)
+        return
+
+    kind = "cancelled" if is_cancel else "corrected"
+    try:
+        data = _dump(mapper(instance))
+    except Exception as exc:
+        data = {"mapper_error": f"{type(exc).__name__}: {exc}"}
+    _create(
+        instance.tenant, f"{base}.{kind}",
+        {
+            "original_event_id": str(original_id),
+            "original_outbox_id": str(original_outbox.pk),
+            "original_application_id": original_outbox.application_id,
+            "reason_code": getattr(instance, "reason_code", ""),
+            "correction_note": getattr(instance, "correction_note", ""),
+            "data": data,
+        },
+        entity_type=entity_type, entity_id=instance.pk,
+        status=OutboxEvent.EventStatus.MANUAL,
+        error=(
+            f"Исходное событие уже передано в ВетИС (статус «{original_outbox.get_status_display()}»). "
+            f"{'Отмену' if is_cancel else 'Исправление'} нужно внести в ВетИС вручную, затем закрыть событие."
+        ),
+    )
+
+
+def _on_created(instance, *, base, entity_type, mapper):
+    if getattr(instance, "correction_of_id", None) or getattr(instance, "cancels_id", None):
+        _handle_chain_event(instance, base=base, entity_type=entity_type, mapper=mapper)
+        return
+    payload = _map_or_dead_letter(instance, mapper, f"{base}.created", entity_type)
+    if payload is not None:
+        _create(instance.tenant, f"{base}.created", payload, entity_type=entity_type, entity_id=instance.pk)
 
 
 @receiver(post_save, sender="events.WeighingRecord")
 def on_weighing_created(sender, instance, created, **kwargs):
-    if not created:
-        return
-    try:
-        payload = map_weighing_to_herriot(instance)
-    except Exception as exc:
-        logger.error("herriot_mapper_weighing_failed", error=str(exc), event_id=str(instance.id))
-        return
-    _safe_create_outbox(instance.tenant, "weighing.created", payload, entity_type="weighing", entity_id=instance.id)
+    if created:
+        _on_created(instance, base="weighing", entity_type="weighing", mapper=map_weighing_to_herriot)
 
 
 @receiver(post_save, sender="events.TransferRecord")
 def on_transfer_created(sender, instance, created, **kwargs):
-    if not created:
-        return
-    try:
-        payload = map_transfer_to_herriot(instance)
-    except Exception as exc:
-        logger.error("herriot_mapper_transfer_failed", error=str(exc), event_id=str(instance.id))
-        return
-    _safe_create_outbox(instance.tenant, "transfer.created", payload, entity_type="transfer", entity_id=instance.id)
+    if created:
+        _on_created(instance, base="transfer", entity_type="transfer", mapper=map_transfer_to_herriot)
 
 
 @receiver(post_save, sender="events.CullingDecision")
 def on_culling_created(sender, instance, created, **kwargs):
-    if not created:
-        return
-    try:
-        payload = map_culling_to_herriot(instance)
-    except Exception as exc:
-        logger.error("herriot_mapper_culling_failed", error=str(exc), event_id=str(instance.id))
-        return
-    _safe_create_outbox(instance.tenant, "culling.created", payload, entity_type="culling", entity_id=instance.id)
+    if created:
+        _on_created(instance, base="culling", entity_type="culling", mapper=map_culling_to_herriot)
 
 
 @receiver(post_save, sender="veterinary.VeterinaryAction")
 def on_vet_action_created(sender, instance, created, **kwargs):
-    if not created:
-        return
-    try:
-        payload = map_vet_action_to_herriot(instance)
-    except Exception as exc:
-        logger.error("herriot_mapper_vet_failed", error=str(exc), event_id=str(instance.id))
-        return
-    _safe_create_outbox(instance.tenant, "vet_action.created", payload, entity_type="vet_event", entity_id=instance.id)
+    if created:
+        _on_created(instance, base="vet_action", entity_type="vet_event", mapper=map_vet_action_to_herriot)
 
 
 @receiver(post_save, sender="core.AnimalIdentifier")
 def on_identifier_created(sender, instance, created, **kwargs):
-    if not created:
-        return
-    try:
-        payload = map_identifier_to_herriot(instance)
-    except Exception as exc:
-        logger.error("herriot_mapper_identifier_failed", error=str(exc), identifier_id=str(instance.id))
-        return
-    _safe_create_outbox(instance.tenant, "identifier.created", payload, entity_type="identifier", entity_id=instance.id)
+    if created:
+        _on_created(instance, base="identifier", entity_type="identifier", mapper=map_identifier_to_herriot)
 
 
 @receiver(post_save, sender="core.Animal")
 def on_animal_created(sender, instance, created, **kwargs):
-    """
-    Animal.created → Outbox → Хорриот.
-
-    Dispatcher в HerriotAdapter.send_event() ожидает 'animal.created'.
-    Без этого сигнала новые животные не синхронизируются во ВетИС.
-    """
-    if not created:
-        return
-    try:
-        payload = map_animal_to_herriot(instance)
-    except Exception as exc:
-        logger.error("herriot_mapper_animal_failed", error=str(exc), animal_id=str(instance.id))
-        return
-    _safe_create_outbox(instance.tenant, "animal.created", payload, entity_type="animal", entity_id=instance.id)
+    """Animal.created → Outbox → Хорриот (регистрация животного)."""
+    if created:
+        _on_created(instance, base="animal", entity_type="animal", mapper=map_animal_to_herriot)

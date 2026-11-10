@@ -7,4 +7,5 @@ class IntegrationConfig(AppConfig):
     verbose_name = "Интеграции"
 
     def ready(self):
+        import apps.integration.checks  # noqa: F401
         import apps.integration.signals  # noqa: F401

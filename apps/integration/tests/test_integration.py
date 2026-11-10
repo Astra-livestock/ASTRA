@@ -2,7 +2,7 @@
 import pytest
 
 from apps.accounts.tests.factories import TenantFactory, UserFactory
-from apps.integration.models import OutboxEvent, SyncConflictLog, SyncLog
+from apps.integration.models import OutboxEvent, SyncConflictLog
 from apps.integration.services import create_outbox_event, process_outbox_event
 
 
@@ -22,7 +22,7 @@ class TestOutboxEvent:
         assert event.attempts == 0
 
     def test_process_outbox_event_success_disabled(self):
-        """Если HERRIOT_ENABLED=False — событие помечается sent/skipped."""
+        """HERRIOT_ENABLED=False — событие остаётся в очереди (копится), а не «отправлено»."""
         from django.test.utils import override_settings
         event = OutboxEvent.objects.create(
             event_type="weighing.created",
@@ -32,9 +32,8 @@ class TestOutboxEvent:
         with override_settings(HERRIOT_ENABLED=False):
             process_outbox_event(event)
         event.refresh_from_db()
-        assert event.status == "sent"
-        assert event.sent_at is not None
-        assert SyncLog.objects.filter(tenant=self.tenant, status="skipped").exists()
+        assert event.status == "pending"
+        assert event.sent_at is None
 
     def test_exponential_backoff(self):
         event = OutboxEvent.objects.create(
@@ -48,11 +47,18 @@ class TestOutboxEvent:
         assert event.status == "failed"
         assert event.next_retry_at is not None
 
-        for _ in range(4):
+        for _ in range(event.max_attempts - 2):
             event.schedule_retry()
+        assert event.status == "failed"
 
-        assert event.attempts == 5
+        event.schedule_retry()
+        assert event.attempts == event.max_attempts == 8
         assert event.status == "dead_letter"
+
+    def test_retry_schedule_survives_a_day_of_outage(self):
+        """Сумма задержек до мёртвой очереди — больше суток (документация: ~1,5 сут)."""
+        total = sum(OutboxEvent.RETRY_DELAYS[: OutboxEvent._meta.get_field("max_attempts").default - 1])
+        assert 24 * 3600 < total < 48 * 3600
 
     def test_idempotency_key_unique(self):
         e1 = OutboxEvent.objects.create(

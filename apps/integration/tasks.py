@@ -7,15 +7,14 @@ Celery-задачи Outbox / AMS state machine.
     dead_letter_notify   — каждый час, уведомляет admin о DEAD_LETTER
 
 Race-safety:
-    select_for_update(skip_locked=True) — несколько worker'ов берут разные
-    партии без конфликтов. Транзакция держится только на время выборки;
-    HTTP-вызовы выполняются вне транзакции.
+    событие «арендуется» условным UPDATE (next_retry_at / next_poll_at
+    сдвигается на LEASE_SECONDS) — несколько воркеров не возьмут одно событие,
+    а HTTP-вызовы к ВетИС выполняются вне транзакции и без блокировок строк.
 """
 from __future__ import annotations
 
 import structlog
 from celery import shared_task
-from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
@@ -32,10 +31,32 @@ def _ready_to_poll(now):
     return Q(next_poll_at__isnull=True) | Q(next_poll_at__lte=now)
 
 
-def _claim(queryset):
-    """Заблокировать строку события (внутри atomic) или None, если её уже
-    обрабатывает другой воркер либо статус успел измениться."""
-    return queryset.select_for_update(skip_locked=True).first()
+def _claim(queryset, lease_field: str) -> bool:
+    """
+    Атомарно «арендовать» событие: условный UPDATE сдвигает время следующей
+    обработки на LEASE_SECONDS вперёд. Возвращает True, если аренду получил
+    этот воркер (событие всё ещё в нужном статусе и готово к обработке).
+
+    HTTP-вызов к ВетИС выполняется ПОСЛЕ этого, вне транзакции: нет долгих
+    блокировок строк (.full-review P-H1), а параллельный воркер событие не
+    возьмёт (двойная отправка исключена). Если воркер упадёт, событие
+    вернётся в работу после истечения аренды; повторная отправка безопасна
+    благодаря localTransactionId (ВетИС дедуплицирует заявки).
+    """
+    from .models import OutboxEvent
+
+    lease_until = timezone.now() + timezone.timedelta(seconds=OutboxEvent.LEASE_SECONDS)
+    return queryset.update(**{lease_field: lease_until}) == 1
+
+
+# Бюджет одного запуска задачи: следующий запуск (beat) продолжит с места
+# остановки; так задача ВетИС не занимает воркер на десятки минут, пока PDF,
+# импорт и бэкапы ждут в очереди.
+RUN_BUDGET_SECONDS = 120
+
+
+def _out_of_budget(started) -> bool:
+    return (timezone.now() - started).total_seconds() > RUN_BUDGET_SECONDS
 
 
 # ---------------------------------------------------------------------------
@@ -43,54 +64,40 @@ def _claim(queryset):
 # ---------------------------------------------------------------------------
 
 
-@shared_task(name="apps.integration.tasks.outbox_retry")
+@shared_task(name="apps.integration.tasks.outbox_retry", soft_time_limit=280, time_limit=300)
 def outbox_retry(batch_size: int = 50):
-    """
-    Submit-фаза AMS: подбирает PENDING/FAILED-with-retry, отправляет в ВетИС.
-    """
+    """Submit-фаза AMS: отправляет в ВетИС события PENDING и FAILED (по backoff)."""
+    from django.conf import settings
+
     from .models import OutboxEvent
     from .services import process_outbox_event
 
-    now = timezone.now()
-
-    with transaction.atomic():
-        locked_ids = list(
-            OutboxEvent.objects
-            .select_for_update(skip_locked=True)
-            .filter(status__in=[
-                OutboxEvent.EventStatus.PENDING,
-                OutboxEvent.EventStatus.FAILED,
-            ])
-            .filter(_ready_filter(now))
-            .order_by("created_at")
-            .values_list("id", flat=True)[:batch_size]
-        )
-
-    if not locked_ids:
+    if not getattr(settings, "HERRIOT_ENABLED", False):
+        pending = OutboxEvent.objects.filter(status=OutboxEvent.EventStatus.PENDING).count()
+        if pending:
+            logger.info("outbox_disabled_events_queued", pending=pending)
         return 0
 
+    started = now = timezone.now()
+    statuses = [OutboxEvent.EventStatus.PENDING, OutboxEvent.EventStatus.FAILED]
+    candidate_ids = list(
+        OutboxEvent.objects.filter(status__in=statuses).filter(_ready_filter(now))
+        .order_by("created_at").values_list("id", flat=True)[:batch_size]
+    )
+
     processed = 0
-    for event_id in locked_ids:
+    for event_id in candidate_ids:
+        if _out_of_budget(started):
+            logger.info("outbox_retry_budget_exhausted", processed=processed)
+            break
+        ready = OutboxEvent.objects.filter(pk=event_id, status__in=statuses).filter(_ready_filter(now))
+        if not _claim(ready, "next_retry_at"):
+            continue  # уже взят другим воркером или статус изменился
         try:
-            # Строка блокируется на всё время отправки и статус перепроверяется:
-            # параллельный запуск задачи (несколько воркеров) пропустит событие,
-            # а не отправит его в ВетИС второй раз.
-            with transaction.atomic():
-                event = _claim(
-                    OutboxEvent.objects.filter(
-                        pk=event_id,
-                        status__in=[OutboxEvent.EventStatus.PENDING, OutboxEvent.EventStatus.FAILED],
-                    ).filter(_ready_filter(now))
-                )
-                if event is None:
-                    continue
-                process_outbox_event(event)
+            process_outbox_event(OutboxEvent.objects.get(pk=event_id))
             processed += 1
         except Exception as exc:
-            logger.error(
-                "outbox_retry_event_failed",
-                event_id=str(event_id), error=str(exc),
-            )
+            logger.error("outbox_retry_event_failed", event_id=str(event_id), error=str(exc), exc_info=True)
 
     if processed:
         logger.info("outbox_retry_completed", processed=processed)
@@ -102,7 +109,7 @@ def outbox_retry(batch_size: int = 50):
 # ---------------------------------------------------------------------------
 
 
-@shared_task(name="apps.integration.tasks.outbox_poll_results")
+@shared_task(name="apps.integration.tasks.outbox_poll_results", soft_time_limit=280, time_limit=300)
 def outbox_poll_results(batch_size: int = 100):
     """
     Poll-фаза AMS: опрашивает AWAITING_RESULT события.
@@ -110,42 +117,34 @@ def outbox_poll_results(batch_size: int = 100):
     Запускается каждую минуту. Каждое событие имеет свой next_poll_at
     с exponential backoff (30с → 30 мин), так что polling не флудит.
     """
+    from django.conf import settings
+
     from .models import OutboxEvent
     from .services import poll_outbox_event
 
-    now = timezone.now()
-
-    with transaction.atomic():
-        locked_ids = list(
-            OutboxEvent.objects
-            .select_for_update(skip_locked=True)
-            .filter(status=OutboxEvent.EventStatus.AWAITING_RESULT)
-            .filter(_ready_to_poll(now))
-            .order_by("submitted_at")
-            .values_list("id", flat=True)[:batch_size]
-        )
-
-    if not locked_ids:
+    if not getattr(settings, "HERRIOT_ENABLED", False):
         return 0
 
+    started = now = timezone.now()
+    awaiting = OutboxEvent.EventStatus.AWAITING_RESULT
+    candidate_ids = list(
+        OutboxEvent.objects.filter(status=awaiting).filter(_ready_to_poll(now))
+        .order_by("submitted_at").values_list("id", flat=True)[:batch_size]
+    )
+
     polled = 0
-    for event_id in locked_ids:
+    for event_id in candidate_ids:
+        if _out_of_budget(started):
+            logger.info("outbox_poll_budget_exhausted", polled=polled)
+            break
+        ready = OutboxEvent.objects.filter(pk=event_id, status=awaiting).filter(_ready_to_poll(now))
+        if not _claim(ready, "next_poll_at"):
+            continue
         try:
-            with transaction.atomic():
-                event = _claim(
-                    OutboxEvent.objects.filter(
-                        pk=event_id, status=OutboxEvent.EventStatus.AWAITING_RESULT,
-                    ).filter(_ready_to_poll(now))
-                )
-                if event is None:
-                    continue
-                poll_outbox_event(event)
+            poll_outbox_event(OutboxEvent.objects.get(pk=event_id))
             polled += 1
         except Exception as exc:
-            logger.error(
-                "outbox_poll_event_failed",
-                event_id=str(event_id), error=str(exc),
-            )
+            logger.error("outbox_poll_event_failed", event_id=str(event_id), error=str(exc), exc_info=True)
 
     if polled:
         logger.info("outbox_poll_completed", polled=polled)
@@ -206,72 +205,62 @@ def refresh_vetis_dictionaries():
 @shared_task(name="apps.integration.tasks.dead_letter_notify")
 def dead_letter_notify():
     """
-    Каждый час: dead_letter / rejected / expired события → нотификация admin.
+    Каждый час: уведомить администраторов хозяйства о НОВЫХ проблемных
+    событиях ВетИС (DEAD_LETTER, REJECTED, EXPIRED, MANUAL).
 
-    Отдельные подсчёты для разных финальных-неуспешных статусов, чтобы
-    в письме админу было понятно, нужно ли вмешательство человека.
+    Признак «уведомлено» хранится в OutboxEvent.notified_at и ставится только
+    после успешного создания уведомления: при сбое доставки событие попадёт
+    в следующий запуск (раньше метка ставилась до доставки — .full-review Q-H9).
     """
+    from apps.accounts.models import User
+    from apps.notifications.services import create_notification
+
     from .models import OutboxEvent
 
-    failed_statuses = [
+    problem_statuses = [
         OutboxEvent.EventStatus.DEAD_LETTER,
         OutboxEvent.EventStatus.REJECTED,
         OutboxEvent.EventStatus.EXPIRED,
+        OutboxEvent.EventStatus.MANUAL,
     ]
-    bad_events = OutboxEvent.objects.filter(status__in=failed_statuses)
-    count = bad_events.count()
+    fresh = OutboxEvent.objects.filter(status__in=problem_statuses, notified_at__isnull=True)
+    if not fresh.exists():
+        return 0
 
-    if count == 0:
-        return
-
-    logger.warning("vetis_failed_events_found", count=count)
-
-    from django.core.cache import cache
-
-    from apps.accounts.models import User
-
-    tenant_ids = bad_events.values_list("tenant_id", flat=True).distinct()
-    for tenant_id in tenant_ids:
-        per_tenant = bad_events.filter(tenant_id=tenant_id)
-
-        # Уведомляем только при появлении НОВЫХ проблемных событий —
-        # иначе админ каждый час получал бы одно и то же.
-        current_ids = {str(pk) for pk in per_tenant.values_list("id", flat=True)}
-        cache_key = f"vetis_dlq_notified:{tenant_id}"
-        try:
-            notified_ids = cache.get(cache_key) or set()
-        except Exception:
-            notified_ids = set()
-        if current_ids <= notified_ids:
+    notified = 0
+    for tenant_id in fresh.values_list("tenant_id", flat=True).distinct():
+        per_tenant = fresh.filter(tenant_id=tenant_id)
+        ids = list(per_tenant.values_list("id", flat=True))
+        breakdown = {
+            label: per_tenant.filter(status=status).count()
+            for status, label in (
+                (OutboxEvent.EventStatus.DEAD_LETTER, "не отправлено"),
+                (OutboxEvent.EventStatus.REJECTED, "отклонено ВетИС"),
+                (OutboxEvent.EventStatus.EXPIRED, "истёк срок ответа"),
+                (OutboxEvent.EventStatus.MANUAL, "требует ручной обработки"),
+            )
+        }
+        summary = ", ".join(f"{label}: {n}" for label, n in breakdown.items() if n)
+        admins = list(User.objects.filter(tenant_id=tenant_id, role="admin", is_active=True))
+        if not admins:
+            logger.warning("dead_letter_notify_no_admins", tenant_id=str(tenant_id), events=len(ids))
             continue
         try:
-            cache.set(cache_key, current_ids, 30 * 24 * 3600)
-        except Exception:
-            pass
-
-        breakdown = {
-            status: per_tenant.filter(status=status).count()
-            for status in failed_statuses
-        }
-
-        admins = User.objects.filter(tenant_id=tenant_id, role="admin", is_active=True)
-        for admin_user in admins:
-            try:
-                from apps.notifications.services import create_notification
+            for admin_user in admins:
                 create_notification(
                     user=admin_user,
-                    title="Ошибки интеграции ВетИС",
+                    title="Проблемы обмена с ВетИС",
                     message=(
-                        f"DLQ: {breakdown.get('dead_letter', 0)}, "
-                        f"REJECTED: {breakdown.get('rejected', 0)}, "
-                        f"EXPIRED: {breakdown.get('expired', 0)}. "
-                        f"Откройте раздел интеграций для разбора."
+                        f"Новые проблемные события ({len(ids)}): {summary}. "
+                        f"Разбор и повторная отправка: раздел «Обмен с ВетИС» (/sync/outbox/)."
                     ),
                     notification_type="integration_error",
                     tenant=admin_user.tenant,
                 )
-            except Exception as e:
-                logger.error(
-                    "dead_letter_notify_failed",
-                    error=str(e), tenant_id=str(tenant_id),
-                )
+        except Exception as exc:
+            logger.error("dead_letter_notify_failed", tenant_id=str(tenant_id), error=str(exc), exc_info=True)
+            continue
+        OutboxEvent.objects.filter(pk__in=ids).update(notified_at=timezone.now())
+        notified += len(ids)
+        logger.warning("vetis_problem_events_notified", tenant_id=str(tenant_id), events=len(ids))
+    return notified
