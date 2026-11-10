@@ -11,13 +11,7 @@
     {% csrf_token %}
 
     <div class="mb-3">
-      <label class="form-label">Животное *</label>
-      <select name="animal" class="form-select" required>
-        <option value="">— выберите —</option>
-        {% for a in animals %}
-        <option value="{{ a.id }}">{{ a.inventory_number }} — {{ a.name|default:a.species.name }}</option>
-        {% endfor %}
-      </select>
+      {% include "core/_animal_picker.html" with label="Животное" required=True selected_animal_obj=selected_animal_obj %}
     </div>
 
     <div class="row mb-3">

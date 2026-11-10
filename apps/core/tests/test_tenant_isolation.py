@@ -410,3 +410,21 @@ def test_orm_save_rejects_cross_tenant_links():
 
         WeighingRecord.objects.create(animal=AnimalFactory(tenant=theirs), event_date=date.today(),
                                       weight=1, tenant=mine)
+
+
+@pytest.mark.django_db
+def test_animal_autocomplete_is_tenant_scoped():
+    """P-M11: подсказки вместо <select> со всем стадом — только своё хозяйство."""
+    from django.test import Client
+
+    from apps.accounts.tests.factories import TenantFactory
+
+    user = UserFactory(role="zootech")
+    AnimalFactory(tenant=user.tenant, inventory_number="FIND-001")
+    AnimalFactory(tenant=TenantFactory(), inventory_number="FIND-999")
+    web = Client()
+    web.force_login(user)
+    labels = [r["label"] for r in web.get("/animals/autocomplete/?q=find").json()["results"]]
+    assert len(labels) == 1 and labels[0].startswith("FIND-001")
+    page = web.get("/weighings/create/").content.decode()
+    assert "animal-picker-input" in page and "FIND-001" not in page  # стадо не выгружается в форму

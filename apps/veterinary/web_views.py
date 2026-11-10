@@ -64,7 +64,8 @@ def vet_action_create(request):
 
     return render(request, "veterinary/action_form.html", {
         "form": form,
-        "animals": Animal.objects.filter(tenant=tenant, status=Animal.Status.ACTIVE).select_related("species") if tenant else [],
+        "selected_animal_obj": Animal.objects.filter(tenant=tenant, pk=request.GET.get("animal")).first()
+        if tenant and _is_uuid(request.GET.get("animal")) else None,
         "drugs": VetDrug.objects.filter(tenant=tenant, is_active=True) if tenant else [],
         "action_types": VeterinaryAction.ActionType.choices,
         "today": timezone.localdate().isoformat(),
@@ -181,9 +182,20 @@ def schedule_create(request):
 
     return render(request, "veterinary/schedule_form.html", {
         "form": form,
-        "animals": Animal.objects.filter(tenant=tenant, status=Animal.Status.ACTIVE).select_related("species") if tenant else [],
+        "selected_animal_obj": Animal.objects.filter(tenant=tenant, pk=request.GET.get("animal")).first()
+        if tenant and _is_uuid(request.GET.get("animal")) else None,
         "groups": HousingGroup.objects.filter(tenant=tenant) if tenant else [],
         "drugs": VetDrug.objects.filter(tenant=tenant, is_active=True) if tenant else [],
         "action_types": VeterinaryAction.ActionType.choices,
         "today": timezone.localdate().isoformat(),
     })
+
+
+def _is_uuid(value) -> bool:
+    import uuid as _uuid
+
+    try:
+        _uuid.UUID(str(value))
+        return True
+    except (TypeError, ValueError):
+        return False

@@ -53,8 +53,19 @@ def transfer_create(request):
 
     return render(request, "events/transfer_form.html", {
         "form": form,
-        "animals": Animal.objects.filter(tenant=tenant, status=Animal.Status.ACTIVE).select_related("species") if tenant else [],
+        "selected_animal_obj": Animal.objects.filter(tenant=tenant, pk=request.GET.get("animal")).first()
+        if tenant and _is_uuid(request.GET.get("animal")) else None,
         "groups": HousingGroup.objects.filter(tenant=tenant) if tenant else [],
         "selected_animal": request.GET.get("animal", ""),
         "today": timezone.localdate().isoformat(),
     })
+
+
+def _is_uuid(value) -> bool:
+    import uuid as _uuid
+
+    try:
+        _uuid.UUID(str(value))
+        return True
+    except (TypeError, ValueError):
+        return False

@@ -4,6 +4,7 @@ Web-интерфейс ядра (Django views), разбит по раздела
 Реэкспорт сохраняет прежний путь apps.core.web_views.<view> для URL-конфигурации.
 """
 from .animals import (  # noqa: F401
+    animal_autocomplete,
     animal_create,
     animal_detail,
     animal_edit,

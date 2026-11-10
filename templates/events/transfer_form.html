@@ -19,13 +19,7 @@
     {% endif %}
     <div class="row g-3">
       <div class="col-12">
-        <label class="form-label">Животное *</label>
-        <select name="animal" class="form-select" required>
-          <option value="">—</option>
-          {% for a in animals %}
-          <option value="{{ a.id }}" {% if selected_animal == a.id|slugify or selected_animal == a.id %}selected{% endif %}>{{ a.inventory_number }} — {{ a.name|default:a.species.name }}</option>
-          {% endfor %}
-        </select>
+        {% include "core/_animal_picker.html" with label="Животное" required=True selected_animal_obj=selected_animal_obj %}
       </div>
       <div class="col-md-6">
         <label class="form-label">Дата *</label>

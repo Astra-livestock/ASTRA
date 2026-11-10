@@ -3,6 +3,7 @@
 import structlog
 from django.contrib import messages
 from django.db.models import Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
@@ -314,3 +315,23 @@ def animal_edit(request, pk):
         "breeds_list": Breed.objects.select_related("species").all(),
         "groups_list": HousingGroup.objects.filter(tenant=tenant) if tenant else [],
     })
+
+
+@permission_required("animal:read")
+def animal_autocomplete(request):
+    """
+    Подсказки для выбора животного в формах: до 20 активных животных
+    хозяйства по инв. номеру, кличке или RFID (P-M11). Индексы — pg_trgm.
+    """
+    q = (request.GET.get("q") or "").strip()
+    tenant = request.user.tenant
+    if len(q) < 2 or tenant is None:
+        return JsonResponse({"results": []})
+    animals = (
+        Animal.objects.filter(tenant=tenant, status=Animal.Status.ACTIVE)
+        .filter(Q(inventory_number__icontains=q) | Q(name__icontains=q) | Q(rfid_tag__icontains=q))
+        .select_related("species").order_by("inventory_number")[:20]
+    )
+    return JsonResponse({"results": [
+        {"id": str(a.id), "label": f"{a.inventory_number} — {a.name or a.species.name}"} for a in animals
+    ]})

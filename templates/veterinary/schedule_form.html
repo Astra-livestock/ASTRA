@@ -10,13 +10,7 @@
   <form method="post">
     {% csrf_token %}
     <div class="mb-3">
-      <label class="form-label">Животное (или группа ниже)</label>
-      <select name="animal" class="form-select">
-        <option value="">— индивидуально или группа —</option>
-        {% for a in animals %}
-        <option value="{{ a.id }}">{{ a.inventory_number }} — {{ a.name|default:a.species.name }}</option>
-        {% endfor %}
-      </select>
+      {% include "core/_animal_picker.html" with label="Животное (или группа ниже)" required=False selected_animal_obj=selected_animal_obj %}
     </div>
     <div class="mb-3">
       <label class="form-label">Группа (для групповых мероприятий)</label>

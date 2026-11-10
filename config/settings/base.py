@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django.contrib.postgres",  # pg_trgm-индексы поиска (P-L7)
     # Third-party
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",

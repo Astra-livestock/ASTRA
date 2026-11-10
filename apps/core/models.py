@@ -1,8 +1,10 @@
 import uuid
 
+from django.contrib.postgres.indexes import GinIndex, OpClass
 from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
+from django.db.models.functions import Upper
 from simple_history.models import HistoricalRecords
 
 from .mixins import TenantFKValidationMixin
@@ -236,6 +238,12 @@ class Animal(TenantFKValidationMixin, models.Model):
                 name="animal_unique_tenant_rfid",
                 condition=models.Q(rfid_tag__gt=""),
             ),
+        ]
+        # Поиск по подстроке (icontains → UPPER(col) LIKE) — триграммные индексы (P-L7)
+        indexes = [
+            GinIndex(OpClass(Upper("inventory_number"), name="gin_trgm_ops"), name="animal_inv_trgm"),
+            GinIndex(OpClass(Upper("name"), name="gin_trgm_ops"), name="animal_name_trgm"),
+            GinIndex(OpClass(Upper("rfid_tag"), name="gin_trgm_ops"), name="animal_rfid_trgm"),
         ]
 
     def __str__(self):

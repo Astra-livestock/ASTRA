@@ -11,6 +11,7 @@ urlpatterns = [
     path("sw.js", web_views.pwa_service_worker, name="pwa_sw"),
     # Animals
     path("animals/", web_views.animal_list, name="animal_list"),
+    path("animals/autocomplete/", web_views.animal_autocomplete, name="animal_autocomplete"),
     path("animals/create/", web_views.animal_create, name="animal_create"),
     path("animals/<uuid:pk>/", web_views.animal_detail, name="animal_detail"),
     path("animals/<uuid:pk>/edit/", web_views.animal_edit, name="animal_edit"),

@@ -35,23 +35,33 @@ def dashboard(request):
     today = timezone.localdate()
     role = request.user.role
 
-    stats = {
-        "total_animals": animals.count(),
-        "active_animals": animals.filter(status=Animal.Status.ACTIVE).count(),
-        "groups_count": HousingGroup.objects.filter(tenant=tenant).count(),
-        "events_today": WeighingRecord.objects.filter(
-            tenant=tenant, event_date=today, is_effective=True,
-        ).count() + TransferRecord.objects.filter(
-            tenant=tenant, event_date=today, is_effective=True,
-        ).count(),
-    }
+    # Агрегаты дашборда кэшируются на минуту на хозяйство: главная страница
+    # открывается чаще всего, а счётчики не обязаны быть точными до секунды (P-L9)
+    from django.core.cache import cache
 
-    species_stats = (
-        animals.filter(status=Animal.Status.ACTIVE)
-        .values("species__name")
-        .annotate(count=Count("id"))
-        .order_by("-count")
-    )
+    cache_key = f"dashboard:{tenant.pk}:{today.isoformat()}"
+    cached = cache.get(cache_key)
+    if cached is None:
+        cached = {
+            "stats": {
+                "total_animals": animals.count(),
+                "active_animals": animals.filter(status=Animal.Status.ACTIVE).count(),
+                "groups_count": HousingGroup.objects.filter(tenant=tenant).count(),
+                "events_today": WeighingRecord.objects.filter(
+                    tenant=tenant, event_date=today, is_effective=True,
+                ).count() + TransferRecord.objects.filter(
+                    tenant=tenant, event_date=today, is_effective=True,
+                ).count(),
+            },
+            "species_stats": list(
+                animals.filter(status=Animal.Status.ACTIVE)
+                .values("species__name")
+                .annotate(count=Count("id"))
+                .order_by("-count"),
+            ),
+        }
+        cache.set(cache_key, cached, 60)
+    stats, species_stats = cached["stats"], cached["species_stats"]
 
     context = {
         "tenant": tenant,
