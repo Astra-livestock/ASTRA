@@ -23,7 +23,12 @@ fi
 # Celery-сервисы стартуют после того, как web стал healthy (depends_on).
 if [ "$1" = "gunicorn" ]; then
     echo "=== Applying database migrations ==="
-    python manage.py migrate --noinput
+    if ! python manage.py migrate --noinput; then
+        echo "!!! Миграции не применились. Контейнер будет перезапущен."
+        echo "!!! Откат: bash scripts/deploy.sh <предыдущая версия> или восстановление бэкапа."
+        sleep 30   # не крутить перезапуски в плотном цикле
+        exit 1
+    fi
 
     echo "=== Collecting static files ==="
     python manage.py collectstatic --noinput

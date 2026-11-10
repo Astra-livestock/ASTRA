@@ -47,3 +47,6 @@ backups/
 
 # Шаблон конфигурации — в репозитории
 !.env.example
+
+# Состояние scripts/deploy.sh (текущая версия образа)
+.deploy-state

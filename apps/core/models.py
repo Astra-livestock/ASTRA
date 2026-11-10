@@ -377,7 +377,7 @@ class Attachment(TenantFKValidationMixin, models.Model):
         ordering = ["-created_at"]
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(animal__isnull=False, vet_action__isnull=True, weighing__isnull=True)
                     | models.Q(animal__isnull=True, vet_action__isnull=False, weighing__isnull=True)
                     | models.Q(animal__isnull=True, vet_action__isnull=True, weighing__isnull=False)

@@ -89,6 +89,12 @@ class HealthCheckView(APIView):
         return result
 
     def _ping_celery(self):
+        # Свежий heartbeat (задача beat → worker раз в минуту) — без ожидания
+        from apps.monitoring.tasks.health import heartbeat_age_seconds
+
+        age = heartbeat_age_seconds()
+        if age is not None and age < 180:
+            return {"status": "ok", "heartbeat_age_s": int(age)}
         try:
             from config.celery import app
             inspect = app.control.inspect(timeout=3.0)

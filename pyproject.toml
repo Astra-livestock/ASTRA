@@ -5,7 +5,10 @@ python_classes = ["Test*"]
 python_functions = ["test_*"]
 addopts = "-v --tb=short"
 filterwarnings = [
+    # Чужие библиотеки — не валим тесты; собственный код проверяем строго:
+    # устаревшее API Django (удаляется в 6.0) — ошибка (.full-review F-M2)
     "ignore::DeprecationWarning",
+    "error::django.utils.deprecation.RemovedInDjango60Warning",
 ]
 
 [tool.ruff]

@@ -233,6 +233,17 @@ CELERY_TIMEZONE = TIME_ZONE
 # никто не слушает → PDF, импорт, письма, бэкапы и outbox ВетИС не выполняются.
 CELERY_TASK_DEFAULT_QUEUE = "default"
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+# Надёжная доставка (.full-review OPS-H5, F-M7): задача подтверждается после
+# выполнения, а не при получении — при перезапуске/падении воркера она
+# вернётся в очередь; по одной задаче на процесс (длинные PDF не блокируют
+# очередь ВетИС); результаты не храним — статусы задач идут через кэш.
+CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_TASK_SOFT_TIME_LIMIT = 1500
+CELERY_TASK_TIME_LIMIT = 1800
+CELERY_BROKER_TRANSPORT_OPTIONS = {"visibility_timeout": 3600}
 
 from celery.schedules import crontab  # noqa: E402
 
@@ -269,7 +280,20 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.core.tasks.cleanup_temporary_media",
         "schedule": crontab(hour=4, minute=0),
     },
+    # Мониторинг: heartbeat подтверждает работу beat+worker, проверка здоровья
+    # уведомляет администраторов о проблемах (диск, бэкап, WAL, Celery, ВетИС, TLS)
+    "heartbeat": {
+        "task": "apps.monitoring.tasks.heartbeat",
+        "schedule": crontab(minute="*"),
+    },
+    "system-health-check": {
+        "task": "apps.monitoring.tasks.system_health_check",
+        "schedule": crontab(minute="*/15"),
+    },
 }
+
+# Хост nginx для проверки срока TLS-сертификата (в Docker — сервис nginx)
+TLS_CHECK_HOST = env("TLS_CHECK_HOST", default="")
 
 # ---------------------------------------------------------------------------
 # ВетИС.API integration (Цербер / Хорриот / Меркурий)

@@ -13,3 +13,12 @@ media/
 .pytest_cache
 htmlcov
 .coverage
+# Не нужны в образе: тесты/отчёты/CI, локальные окружения и данные
+venv/
+.venv/
+.full-review/
+.github/
+docs/
+*.log
+.ruff_cache/
+requirements-dev.txt
