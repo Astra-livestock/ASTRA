@@ -145,6 +145,9 @@ def import_rows(rows: list[RawAnimal], tenant, *, progress=None) -> tuple[int, l
         Animal.objects.filter(tenant=tenant).exclude(rfid_tag="").values_list("rfid_tag", flat=True),
     )
 
+    from apps.licensing.services import allowed_species_codes
+
+    allowed_codes = allowed_species_codes(tenant)
     created, errors = 0, []
 
     def fail(r, msg):
@@ -159,6 +162,9 @@ def import_rows(rows: list[RawAnimal], tenant, *, progress=None) -> tuple[int, l
         species = species_by_key.get(r.species.lower())
         if species is None:
             fail(r, f"Вид «{r.species}» не найден")
+            continue
+        if allowed_codes is not None and species.code not in allowed_codes:
+            fail(r, f"Модуль вида «{species.name}» не подключён для хозяйства")
             continue
         if r.sex not in ("male", "female"):
             fail(r, f"Пол «{r.sex}» не распознан (male/female, БЫК/КОР)")

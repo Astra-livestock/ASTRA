@@ -99,36 +99,39 @@ def farm_health_dashboard(request):
     # 5. ADG по группам за последние 90 дней.
     # ADG = (последний вес − первый вес) / интервал в днях, на животное.
     # Группируем по current_group; берём среднее по животным группы.
-    adg_by_group = []
-    for group in HousingGroup.objects.filter(tenant=tenant).select_related("species"):
-        animal_ids = animals.filter(current_group=group).values_list("id", flat=True)
-        if not animal_ids:
+    # Один запрос на все взвешивания хозяйства (раньше — запрос на каждую
+    # группу и загрузка моделей целиком, P-M8); только нужные поля.
+    groups = {g.id: g for g in HousingGroup.objects.filter(tenant=tenant).select_related("species")}
+    series_by_animal = {}
+    animal_group = {}
+    rows = (
+        WeighingRecord.objects.filter(
+            tenant=tenant, is_effective=True, event_date__gte=threshold_90,
+            animal__in=animals, animal__current_group__isnull=False,
+        )
+        .order_by("animal_id", "event_date")
+        .values_list("animal_id", "animal__current_group_id", "event_date", "weight")
+    )
+    for animal_id, group_id, event_date, weight in rows.iterator(chunk_size=2000):
+        series_by_animal.setdefault(animal_id, []).append((event_date, float(weight)))
+        animal_group[animal_id] = group_id
+    adg_per_group = {}
+    for animal_id, series in series_by_animal.items():
+        if len(series) < 2:
             continue
-        per_animal_adg = []
-        weighings = WeighingRecord.objects.filter(
-            tenant=tenant, animal_id__in=list(animal_ids),
-            is_effective=True, event_date__gte=threshold_90,
-        ).order_by("animal_id", "event_date")
-        # Группируем в Python — простой подход для маленьких/средних стад.
-        grouped = {}
-        for w in weighings:
-            grouped.setdefault(w.animal_id, []).append((w.event_date, float(w.weight)))
-        for series in grouped.values():
-            if len(series) < 2:
-                continue
-            (first_d, first_w), (last_d, last_w) = series[0], series[-1]
-            days = (last_d - first_d).days
-            if days <= 0:
-                continue
-            per_animal_adg.append((last_w - first_w) / days)
-        if per_animal_adg:
-            avg_adg = sum(per_animal_adg) / len(per_animal_adg)
-            adg_by_group.append({
-                "group": group.name,
-                "species": group.species.name,
-                "animals_with_adg": len(per_animal_adg),
-                "adg_kg_per_day": round(avg_adg, 3),
-            })
+        (first_d, first_w), (last_d, last_w) = series[0], series[-1]
+        days = (last_d - first_d).days
+        if days > 0:
+            adg_per_group.setdefault(animal_group[animal_id], []).append((last_w - first_w) / days)
+    adg_by_group = [
+        {
+            "group": groups[gid].name,
+            "species": groups[gid].species.name,
+            "animals_with_adg": len(values),
+            "adg_kg_per_day": round(sum(values) / len(values), 3),
+        }
+        for gid, values in adg_per_group.items() if gid in groups
+    ]
     adg_by_group.sort(key=lambda x: x["adg_kg_per_day"], reverse=True)
 
     # 6. Покрытие вакцинацией за 365 дней.

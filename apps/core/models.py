@@ -551,6 +551,19 @@ class BaseEvent(models.Model):
     class Meta:
         abstract = True
         ordering = ["-event_date", "-created_at"]
+        # Индексы под фактические запросы: списки/аналитика хозяйства и
+        # пересчёт состояния животного по «действующим» событиям (P-M3, A-22)
+        indexes = [
+            models.Index(fields=["tenant", "is_effective", "event_date"], name="%(class)s_t_eff"),
+            models.Index(fields=["animal", "is_effective", "event_date"], name="%(class)s_a_eff"),
+        ]
+        # Инвариант цепочки на уровне БД: событие либо коррекция, либо отмена (A-12)
+        constraints = [
+            models.CheckConstraint(
+                condition=~(models.Q(correction_of__isnull=False) & models.Q(cancels__isnull=False)),
+                name="%(class)s_chain_one_kind",
+            ),
+        ]
 
     def save(self, *args, **kwargs):
         if self.pk and not self._state.adding:

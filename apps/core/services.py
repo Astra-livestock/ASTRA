@@ -21,6 +21,14 @@ class EffectiveStateService:
     def recalculate_animal(animal):
         from apps.events.models import CullingDecision, TransferRecord, WeighingRecord
 
+        from .models import Animal
+
+        # Блокировка строки животного: два одновременных события по одному
+        # животному иначе пересчитывали бы состояние наперегонки, и победил бы
+        # тот, кто записал последним, а не самое свежее событие (P-M2)
+        caller_instance = animal
+        animal = Animal.objects.select_for_update().get(pk=animal.pk)
+
         # Базовый фильтр: effective + не cancel/correction (только "реальные" события)
         effective_q = {"animal": animal, "is_effective": True, "cancels__isnull": True}
 
@@ -58,6 +66,8 @@ class EffectiveStateService:
             animal.status = "active"
 
         animal.save(update_fields=["last_weight", "current_group", "status", "updated_at"])
+        for field in ("last_weight", "current_group_id", "status", "updated_at"):
+            setattr(caller_instance, field, getattr(animal, field))
 
     @staticmethod
     def ensure_group_history(transfer):
@@ -103,24 +113,25 @@ def after_event_created(event, request=None):
 # Correction / cancellation helpers (immutable bypass через queryset.update)
 # ---------------------------------------------------------------------------
 
+def _supersede(event, new_event):
+    """
+    Пометить событие недействующим со ссылкой на заменившее его.
+    bulk_update не вызывает BaseEvent.save() (иммутабельность), а
+    bulk_update_with_history при этом пишет запись в историю изменений —
+    раньше queryset.update() проходил мимо simple_history (.full-review A-15).
+    """
+    from simple_history.utils import bulk_update_with_history
+
+    event.is_effective = False
+    event.superseded_by = new_event
+    bulk_update_with_history([event], type(event), ["is_effective", "superseded_by"])
+
+
 def mark_corrected(event, correcting_event):
-    """
-    Пометить событие как неактуальное при коррекции.
-    Использует queryset.update() для bypass иммутабельности BaseEvent.save().
-    """
-    type(event).objects.filter(pk=event.pk).update(
-        is_effective=False,
-        superseded_by=correcting_event,
-    )
+    """Исходное событие заменено коррекцией."""
+    _supersede(event, correcting_event)
 
 
 def mark_cancelled(event, cancelling_event):
-    """
-    Пометить событие как отменённое.
-    Симметрично mark_corrected: устанавливает superseded_by на cancel-событие
-    для прозрачной трассировки в timeline и audit log.
-    """
-    type(event).objects.filter(pk=event.pk).update(
-        is_effective=False,
-        superseded_by=cancelling_event,
-    )
+    """Исходное событие отменено (superseded_by → событие-отмена)."""
+    _supersede(event, cancelling_event)

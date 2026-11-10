@@ -19,7 +19,7 @@
 """
 
 import structlog
-from django.db.models.signals import post_save
+from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 
 from .mappers import (
@@ -173,8 +173,69 @@ def on_identifier_created(sender, instance, created, **kwargs):
         _on_created(instance, base="identifier", entity_type="identifier", mapper=map_identifier_to_herriot)
 
 
+# Поля карточки, изменение которых должно попасть в ВетИС (A-20)
+ANIMAL_TRACKED_FIELDS = ("name", "sex", "date_of_birth", "breed_id", "species_id")
+# Что умеет операция ModifyAnimalRegistration (operations/herriot.py)
+ANIMAL_AUTO_UPDATABLE = {"name"}
+
+
+@receiver(pre_save, sender="core.Animal")
+def remember_animal_state(sender, instance, **kwargs):
+    if instance.pk and not instance._state.adding:
+        instance._vetis_before = (
+            sender.objects.filter(pk=instance.pk).values(*ANIMAL_TRACKED_FIELDS).first() or {}
+        )
+
+
+def _vetis_ref(entity_type, entity_id):
+    from .models import VetisEntityRef
+
+    return VetisEntityRef.objects.filter(local_entity_type=entity_type, local_entity_id=entity_id).first()
+
+
 @receiver(post_save, sender="core.Animal")
 def on_animal_created(sender, instance, created, **kwargs):
-    """Animal.created → Outbox → Хорриот (регистрация животного)."""
+    """Animal: регистрация в Хорриот при создании; изменения карточки — после регистрации."""
     if created:
         _on_created(instance, base="animal", entity_type="animal", mapper=map_animal_to_herriot)
+        return
+    before = getattr(instance, "_vetis_before", None)
+    if not before:
+        return
+    changed = {f for f in ANIMAL_TRACKED_FIELDS if before.get(f) != getattr(instance, f)}
+    ref = _vetis_ref("animal", instance.pk) if changed else None
+    if not changed or ref is None:
+        return  # не изменилось или животное ещё не зарегистрировано в ВетИС
+    from .models import OutboxEvent
+
+    payload = {**_dump(map_animal_to_herriot(instance)), "record_uuid": ref.record_uuid,
+               "changed_fields": sorted(changed)}
+    if changed <= ANIMAL_AUTO_UPDATABLE:
+        _create(instance.tenant, "animal.updated", payload, entity_type="animal", entity_id=instance.pk)
+    else:
+        labels = ", ".join(sorted(changed - ANIMAL_AUTO_UPDATABLE))
+        _create(
+            instance.tenant, "animal.updated", payload, entity_type="animal", entity_id=instance.pk,
+            status=OutboxEvent.EventStatus.MANUAL,
+            error=f"Изменены поля ({labels}), которые ВетИС не позволяет менять заявкой — внесите вручную.",
+        )
+
+
+@receiver(post_save, sender="core.AnimalIdentifier")
+def on_identifier_removed(sender, instance, created, update_fields=None, **kwargs):
+    """Снятие зарегистрированного в ВетИС идентификатора — задача оператору (A-20)."""
+    if created or instance.is_active or (update_fields and "is_active" not in update_fields):
+        return
+    ref = _vetis_ref("identifier", instance.pk)
+    if ref is None:
+        return
+    from .models import OutboxEvent
+
+    _create(
+        instance.tenant, "identifier.removed",
+        {"identifier_id": str(instance.pk), "value": instance.value, "entity_guid": ref.entity_guid,
+         "removed_at": str(instance.removed_at or "")},
+        entity_type="identifier", entity_id=instance.pk,
+        status=OutboxEvent.EventStatus.MANUAL,
+        error="Идентификатор снят в АСТРА — отметьте снятие средства маркирования в Хорриот вручную.",
+    )

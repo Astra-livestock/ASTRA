@@ -256,8 +256,10 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": crontab(hour=2, minute=0),
     },
     "outbox-retry": {
+        # раз в минуту (с бюджетом 120 с на запуск): до ~3000 событий в час
+        # вместо 600 при запуске раз в 5 минут (P-M6)
         "task": "apps.integration.tasks.outbox_retry",
-        "schedule": crontab(minute="*/5"),
+        "schedule": crontab(minute="*"),
     },
     "outbox-poll-results": {
         "task": "apps.integration.tasks.outbox_poll_results",
@@ -288,6 +290,10 @@ CELERY_BEAT_SCHEDULE = {
     "heartbeat": {
         "task": "apps.monitoring.tasks.heartbeat",
         "schedule": crontab(minute="*"),
+    },
+    "cleanup-old-records": {
+        "task": "apps.monitoring.tasks.cleanup_old_records",
+        "schedule": crontab(hour=4, minute=30),
     },
     "system-health-check": {
         "task": "apps.monitoring.tasks.system_health_check",
@@ -418,6 +424,12 @@ if not SUPPORT_JWT_SIGNING_KEY and _support_key_file.is_file():
 # ---------------------------------------------------------------------------
 BACKUP_DIR = env("BACKUP_DIR", default=os.path.join(BASE_DIR, "backups"))
 BACKUP_KEEP_DAYS = env.int("BACKUP_KEEP_DAYS", default=7)
+
+# Ретенция журналов, дни (apps/monitoring/tasks/retention.py)
+SYNC_LOG_RETENTION_DAYS = env.int("SYNC_LOG_RETENTION_DAYS", default=180)
+NOTIFICATION_RETENTION_DAYS = env.int("NOTIFICATION_RETENTION_DAYS", default=180)
+OUTBOX_RETENTION_DAYS = env.int("OUTBOX_RETENTION_DAYS", default=365)
+AUDIT_RETENTION_DAYS = env.int("AUDIT_RETENTION_DAYS", default=1095)
 
 # ---------------------------------------------------------------------------
 # Email (Phase 2 — Notifications)

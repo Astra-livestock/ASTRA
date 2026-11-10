@@ -35,6 +35,14 @@ class TenantScopedFormMixin:
 class AnimalForm(TenantScopedFormMixin, forms.ModelForm):
     tenant_scoped_fields = ("current_group",)
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.tenant:
+            from apps.licensing.services import species_queryset_for
+
+            # только виды включённых модулей хозяйства (A-16)
+            self.fields["species"].queryset = species_queryset_for(self.tenant)
+
     class Meta:
         model = Animal
         fields = (

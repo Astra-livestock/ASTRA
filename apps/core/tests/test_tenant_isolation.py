@@ -276,3 +276,32 @@ def test_shared_breeds_cannot_be_renamed_by_tenant_admin(own):
     assert Breed.objects.get(pk=breed.pk).name == breed.name
     dup = client.post("/api/breeds/", {"name": breed.name.upper(), "species": str(breed.species_id)}, format="json")
     assert dup.status_code == 400
+
+
+@pytest.mark.django_db
+def test_chain_rules_history_and_group_timeline(own):
+    """A-11: коррекция не меняет животное; A-15: история; отмена перемещения в timeline."""
+    from apps.core.models import AnimalGroupHistory
+    from apps.events.models import TransferRecord
+
+    user, client = own
+    animal = AnimalFactory(tenant=user.tenant)
+    other = AnimalFactory(tenant=user.tenant)
+    w = _weighing(animal, user)
+    resp = client.post(f"/api/weighings/{w.id}/correct/", {"animal": str(other.id), "weight": "1"}, format="json")
+    assert resp.status_code == 400
+
+    client.post(f"/api/weighings/{w.id}/correct/", {"weight": "41"}, format="json")
+    w.refresh_from_db()
+    assert w.history.filter(is_effective=False).exists(), "смена флага должна попасть в историю"
+
+    g1, g2 = HousingGroupFactory(tenant=user.tenant), HousingGroupFactory(tenant=user.tenant)
+    animal.current_group = g1
+    animal.save()
+    t = client.post("/api/transfers/", {"animal": str(animal.id), "event_date": str(date.today()),
+                                         "to_group": str(g2.id)}, format="json").json()
+    client.post(f"/api/transfers/{t['id']}/cancel/", {"reason_code": "error"}, format="json")
+    animal.refresh_from_db()
+    assert animal.current_group == g1
+    assert AnimalGroupHistory.objects.filter(animal=animal, from_group=g2, to_group=g1).exists()
+    assert TransferRecord.objects.filter(pk=t["id"], is_effective=False).exists()

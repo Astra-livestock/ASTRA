@@ -270,8 +270,9 @@ def animal_detail(request, pk):
         pk=pk, tenant=tenant,
     )
 
+    # только действующие записи, как у перемещений (A-23); история — в карточке события
     weighings = WeighingRecord.objects.filter(
-        animal=animal,
+        animal=animal, is_effective=True,
     ).select_related("recorded_by").order_by("-event_date")[:20]
 
     transfers = TransferRecord.objects.filter(
@@ -564,8 +565,10 @@ def group_create(request):
 
 @permission_required("breed:read")
 def breed_list(request):
+    # Справочник общий, но счётчик — только по животным своего хозяйства
+    # (раньше показывались животные всех хозяйств — P-L8)
     breeds = Breed.objects.select_related("species").annotate(
-        animal_count=Count("animals"),
+        animal_count=Count("animals", filter=Q(animals__tenant=request.user.tenant)),
     ).order_by("species__name", "name")
 
     return render(request, "core/breed_list.html", {"breeds": breeds})
@@ -596,7 +599,7 @@ def breed_create(request):
 def weighing_list(request):
     tenant = request.user.tenant
     weighings = (
-        WeighingRecord.objects.filter(tenant=tenant)
+        WeighingRecord.objects.filter(tenant=tenant, is_effective=True)
         .select_related("animal__species", "recorded_by")
         .order_by("-event_date")[:100]
     ) if tenant else []

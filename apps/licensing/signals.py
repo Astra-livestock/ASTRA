@@ -8,9 +8,9 @@ from django.core.cache import cache
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
-from .models import TokenBlacklist
+from apps.accounts.authentication import _BLACKLIST_CACHE_PREFIX  # единый префикс (A-23)
 
-_BLACKLIST_CACHE_PREFIX = "jwt:blacklist:"
+from .models import TokenBlacklist
 
 
 def _invalidate(jti):

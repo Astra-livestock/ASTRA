@@ -241,3 +241,49 @@ def test_system_check_warns_about_mock_in_production():
         assert [w.id for w in vetis_mock_in_production(None)] == ["integration.W001"]
     with override_settings(DEBUG=False, VETIS_ENV="prod", HERRIOT_ENABLED=True):
         assert vetis_mock_in_production(None) == []
+
+
+@pytest.mark.django_db
+class TestCardChangesReachVetis:
+    def _register(self, obj, entity_type):
+        from apps.integration.models import VetisEntityRef
+
+        VetisEntityRef.objects.create(local_entity_type=entity_type, local_entity_id=obj.pk,
+                                      entity_guid="g-1", record_uuid="u-1", tenant=obj.tenant)
+
+    def test_name_change_of_registered_animal_queues_update(self, admin_api):
+        user, _ = admin_api
+        animal = AnimalFactory(tenant=user.tenant)
+        self._register(animal, "animal")
+        animal.name = "Новая кличка"
+        animal.save()
+        ev = OutboxEvent.objects.get(event_type="animal.updated")
+        assert ev.status == S.PENDING and ev.payload["record_uuid"] == "u-1"
+
+    def test_unsupported_change_requires_operator(self, admin_api):
+        user, _ = admin_api
+        animal = AnimalFactory(tenant=user.tenant)
+        self._register(animal, "animal")
+        animal.sex = "male" if animal.sex == "female" else "female"
+        animal.save()
+        assert OutboxEvent.objects.get(event_type="animal.updated").status == S.MANUAL
+
+    def test_unregistered_animal_change_is_ignored(self, admin_api):
+        user, _ = admin_api
+        animal = AnimalFactory(tenant=user.tenant)
+        animal.name = "x"
+        animal.save()
+        assert not OutboxEvent.objects.filter(event_type="animal.updated").exists()
+
+    def test_identifier_removal_is_flagged(self, admin_api):
+        from apps.core.models import AnimalIdentifier
+
+        user, _ = admin_api
+        ident = AnimalIdentifier.objects.create(
+            animal=AnimalFactory(tenant=user.tenant), identifier_type="ear_tag", value="T-1",
+            applied_at=date.today(), tenant=user.tenant,
+        )
+        self._register(ident, "identifier")
+        ident.is_active = False
+        ident.save(update_fields=["is_active"])
+        assert OutboxEvent.objects.get(event_type="identifier.removed").status == S.MANUAL

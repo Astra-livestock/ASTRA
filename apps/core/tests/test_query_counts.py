@@ -39,7 +39,7 @@ def _count(client, url):
 
 
 API_URLS = ["/api/animals/", "/api/weighings/", "/api/transfers/", "/api/vet-actions/", "/api/groups/"]
-WEB_URLS = ["/", "/animals/", "/weighings/", "/transfers/", "/vet/", "/groups/"]
+WEB_URLS = ["/", "/animals/", "/weighings/", "/transfers/", "/vet/", "/groups/", "/analytics/health/", "/breeds/"]
 
 
 @pytest.mark.django_db

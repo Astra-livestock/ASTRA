@@ -91,7 +91,12 @@ class ImmutableEventViewSet(
         original = self.get_object()
         self._ensure_correctable(original)
 
-        serializer = self.get_serializer(data=self._chain_payload(original))
+        payload = self._chain_payload(original)
+        if str(payload.get("animal")) != str(original.animal_id):
+            # коррекция исправляет данные события, а не переносит его на другое
+            # животное (иначе состояние исходного животного не пересчитывалось — A-11)
+            raise ValidationError({"animal": "Коррекция не может менять животное. Отмените событие и создайте новое."})
+        serializer = self.get_serializer(data=payload)
         serializer.is_valid(raise_exception=True)
         correction = serializer.save(
             correction_of=original,
@@ -133,9 +138,19 @@ class ImmutableEventViewSet(
             corrected_at=timezone.now(),
         )
 
+        from apps.core.models import AnimalGroupHistory
         from apps.core.services import EffectiveStateService, mark_cancelled
+
+        group_before = original.animal.current_group_id
         mark_cancelled(original, cancel_event)
         EffectiveStateService.recalculate_animal(original.animal)
+        if original.animal.current_group_id and original.animal.current_group_id != group_before:
+            # отмена перемещения вернула животное в прежнюю группу — фиксируем в истории
+            AnimalGroupHistory.objects.create(
+                animal=original.animal, from_group_id=group_before,
+                to_group_id=original.animal.current_group_id,
+                moved_by=request.user, tenant=request.user.tenant,
+            )
         self._audit("event_cancelled", cancel_event, original=original.pk)
 
         return Response(self.get_serializer(cancel_event).data, status=status.HTTP_201_CREATED)

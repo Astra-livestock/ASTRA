@@ -108,6 +108,15 @@ class AnimalWriteValidationMixin:
             raise serializers.ValidationError("Животное с такой RFID-меткой уже есть в хозяйстве.")
         return value
 
+    def validate_species(self, value):
+        from apps.licensing.services import allowed_species_codes
+
+        tenant = self._tenant()
+        codes = allowed_species_codes(tenant) if tenant else None
+        if codes is not None and value.code not in codes:
+            raise serializers.ValidationError("Модуль этого вида не подключён для хозяйства.")
+        return value
+
     def validate_status(self, value):
         current = getattr(self.instance, "status", None)
         if value == Animal.Status.CULLED and current != Animal.Status.CULLED:

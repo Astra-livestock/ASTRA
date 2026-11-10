@@ -82,3 +82,25 @@ def test_health_endpoint_prefers_heartbeat(client, monkeypatch):
 
     monkeypatch.setattr("config.celery.app.control.inspect", no_ping)
     assert HealthCheckView()._ping_celery()["status"] == "ok"
+
+
+@pytest.mark.django_db
+def test_retention_removes_only_old_finished_records():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from apps.integration.models import OutboxEvent, SyncLog
+    from apps.monitoring.tasks.retention import cleanup_old_records
+
+    user = UserFactory(role="admin")
+    old = timezone.now() - timedelta(days=400)
+    sent = OutboxEvent.objects.create(event_type="x", payload={}, tenant=user.tenant, status="sent")
+    dead = OutboxEvent.objects.create(event_type="x", payload={}, tenant=user.tenant, status="dead_letter")
+    log = SyncLog.objects.create(direction="outbound", system="herriot", status="ok", tenant=user.tenant)
+    OutboxEvent.objects.filter(pk__in=[sent.pk, dead.pk]).update(created_at=old)
+    SyncLog.objects.filter(pk=log.pk).update(created_at=old)
+
+    removed = cleanup_old_records()
+    assert removed["outbox"] == 1 and removed["sync_logs"] == 1
+    assert OutboxEvent.objects.filter(pk=dead.pk).exists()  # проблемные не трогаем
