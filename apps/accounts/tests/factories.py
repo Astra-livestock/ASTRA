@@ -20,7 +20,9 @@ class UserFactory(factory.django.DjangoModelFactory):
     email = factory.Sequence(lambda n: f"user{n}@farm.local")
     first_name = "Тест"
     last_name = "Тестов"
-    role = "admin"
+    # Минимальные права по умолчанию (.full-review T-L2): тест, забывший указать
+    # роль, не должен незаметно проходить с правами администратора.
+    role = "viewer"
     tenant = factory.SubFactory(TenantFactory)
     is_active = True
     password = factory.PostGenerationMethodCall("set_password", "testpass1234")

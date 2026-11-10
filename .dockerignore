@@ -26,3 +26,4 @@ staticfiles/
 .env*
 *.dump
 .deploy-state
+loadtests/

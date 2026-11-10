@@ -56,9 +56,12 @@ class TestAnimalAPI:
     def test_viewer_can_read(self):
         viewer = UserFactory(role="viewer", tenant=self.tenant)
         self.client.force_authenticate(user=viewer)
-        AnimalFactory(tenant=self.tenant, species=self.species, breed=self.breed)
+        animal = AnimalFactory(tenant=self.tenant, species=self.species, breed=self.breed)
         resp = self.client.get("/api/animals/")
         assert resp.status_code == 200
+        assert [a["id"] for a in resp.json()["results"]] == [str(animal.pk)]
+        # чтение разрешено, запись — нет
+        assert self.client.post("/api/animals/", {"inventory_number": "X"}).status_code == 403
 
     def test_species_endpoint(self):
         resp = self.client.get("/api/species/")
@@ -68,6 +71,9 @@ class TestAnimalAPI:
     def test_breeds_endpoint(self):
         resp = self.client.get("/api/breeds/")
         assert resp.status_code == 200
+        body = resp.json()
+        rows = body["results"] if isinstance(body, dict) else body
+        assert "Романовская" in {b["name"] for b in rows}
 
 
 @pytest.mark.django_db

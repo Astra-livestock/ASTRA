@@ -51,6 +51,7 @@ jobs:
       TEST_DB_PASSWORD: postgres
       TEST_DB_NAME: test_farmdb
       TEST_REDIS_URL: redis://localhost:6379/2
+      TEST_BROKER_URL: redis://localhost:6379/3
       DJANGO_SETTINGS_MODULE: config.settings.test
 
     steps:
@@ -158,6 +159,29 @@ jobs:
           docker compose exec -T web python manage.py check --deploy --fail-level ERROR
           docker compose exec -T web python manage.py backup_now
           docker compose exec -T web bash scripts/dr_drill.sh
+
+      - name: Инфраструктура (заголовки, ключи, nginx, страница обслуживания)
+        run: |
+          headers=$(curl -skI https://localhost/accounts/login/)
+          echo "$headers" | grep -qi '^content-security-policy:'
+          echo "$headers" | grep -qi '^x-frame-options: DENY'
+          if echo "$headers" | grep -qi '^server: nginx/'; then echo "nginx раскрывает версию"; exit 1; fi
+          docker compose exec -T web test -s /var/lib/astra/secret_key   # ключ создан entrypoint
+          test "$(docker compose exec -T web stat -c %a /var/lib/astra/secret_key | tr -d '\r')" = "600"
+          docker compose exec -T nginx nginx -t
+          docker compose stop web
+          curl -sk https://localhost/ | grep -q 'Сервис временно недоступен'
+          docker compose start web
+          docker compose up -d --wait --wait-timeout 300
+
+      - name: PITR (базовая копия + WAL-архив)
+        run: |
+          docker compose exec -T web python manage.py shell -c             "from apps.monitoring.tasks import weekly_base_backup; print(weekly_base_backup())"
+          docker compose exec -T db psql -U farmuser farmdb -c "SELECT pg_switch_wal()"
+          sleep 5
+          base=$(docker compose exec -T web sh -c 'ls -1d /backups/base_* | tail -1' | tr -d '\r')
+          bash scripts/pitr_restore.sh "$(basename "$base")" --verify | tee /tmp/pitr.txt
+          grep -q '^=== PASS' /tmp/pitr.txt
 
       - name: Логи при сбое
         if: failure()

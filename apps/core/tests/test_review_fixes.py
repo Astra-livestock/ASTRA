@@ -537,23 +537,24 @@ def test_admin_settings_ignores_unknown_modules():
     assert admin.tenant.species_modules == ["species_mrs", "species_equine"]
 
 
-def test_prod_settings_reject_placeholder_secret_key(monkeypatch):
-    """prod.py: пустой или шаблонный SECRET_KEY — явная ошибка конфигурации."""
-    import importlib
+def test_prod_settings_reject_placeholder_secret_key():
+    """
+    prod.py: пустой или шаблонный SECRET_KEY — явная ошибка конфигурации.
+    Импорт настроек — в отдельном процессе: перезагрузка config.settings.base
+    в этом процессе меняла бы глобальное состояние для остальных тестов (T-M7).
+    """
+    import os
+    import subprocess
     import sys
 
-    from django.core.exceptions import ImproperlyConfigured
+    from django.conf import settings
 
-    monkeypatch.setenv("SECRET_KEY", "change-me-to-random-50-char-string")
-    monkeypatch.setenv("ALLOWED_HOSTS", "localhost")
-    for mod in ("config.settings.prod", "config.settings.base"):
-        sys.modules.pop(mod, None)
-    try:
-        with pytest.raises(ImproperlyConfigured):
-            importlib.import_module("config.settings.prod")
-    finally:
-        for mod in ("config.settings.prod", "config.settings.base"):
-            sys.modules.pop(mod, None)
+    env = {**os.environ, "SECRET_KEY": "change-me-to-random-50-char-string", "ALLOWED_HOSTS": "localhost",
+           "SECRET_KEY_FILE": "/nonexistent"}
+    result = subprocess.run([sys.executable, "-c", "import config.settings.prod"], env=env,
+                            capture_output=True, text=True, cwd=settings.BASE_DIR, timeout=60)
+    assert result.returncode != 0
+    assert "ImproperlyConfigured" in result.stderr
 
 
 

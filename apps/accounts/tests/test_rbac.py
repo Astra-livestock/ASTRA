@@ -58,9 +58,14 @@ class TestUserManagementAPI:
 
     def test_admin_can_list_users(self):
         admin = UserFactory(role="admin", tenant=self.tenant)
+        colleague = UserFactory(role="vet", tenant=self.tenant)
+        UserFactory(role="vet")  # другое хозяйство — не видно
         self.client.force_authenticate(user=admin)
         resp = self.client.get("/api/users/")
         assert resp.status_code == 200
+        body = resp.json()
+        rows = body["results"] if isinstance(body, dict) else body
+        assert {u["email"] for u in rows} == {admin.email, colleague.email}
 
     def test_vet_cannot_list_users(self):
         vet = UserFactory(role="vet", tenant=self.tenant)
@@ -79,6 +84,11 @@ class TestUserManagementAPI:
         })
         assert resp.status_code == 201
         assert resp.json()["role"] == "vet"
+        from apps.accounts.models import User
+
+        created = User.objects.get(email="newvet@farm.local")
+        assert created.tenant_id == self.tenant.id and created.check_password("vetpass12345")
+        assert "password" not in resp.json()
 
     def test_viewer_cannot_create_user(self):
         viewer = UserFactory(role="viewer", tenant=self.tenant)
@@ -89,3 +99,6 @@ class TestUserManagementAPI:
             "role": "admin",
         })
         assert resp.status_code == 403
+        from apps.accounts.models import User
+
+        assert not User.objects.filter(email="hack@farm.local").exists()

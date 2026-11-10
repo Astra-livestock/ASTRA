@@ -25,7 +25,7 @@ class TestUserModel:
         user = UserFactory(email="ivan@farm.local")
         assert str(user) == "ivan@farm.local"
         assert user.check_password("testpass1234")
-        assert user.role == "admin"
+        assert user.role == "viewer"  # фабрика по умолчанию даёт минимальные права
 
     def test_create_superuser(self):
         tenant = TenantFactory()

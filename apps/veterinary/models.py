@@ -49,7 +49,7 @@ class VetDrug(models.Model):
         return self.name
 
 
-class VeterinaryAction(TenantFKValidationMixin, BaseEvent):
+class VeterinaryAction(BaseEvent):
     """
     Ветеринарное действие (§6.1, TABLE 14).
     Расширяет BaseEvent — immutable + correction policy.

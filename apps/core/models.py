@@ -504,10 +504,12 @@ class AnimalIdentifier(TenantFKValidationMixin, models.Model):
         super().save(*args, **kwargs)
 
 
-class BaseEvent(models.Model):
+class BaseEvent(TenantFKValidationMixin, models.Model):
     """
     Абстрактная модель для всех событий (§4.2).
-    Immutable + correction policy.
+    Immutable + correction policy. Связи (животное, партнёр, группа и т.п.) —
+    только своего хозяйства: проверка в базовом классе, поэтому её получают и
+    видовые модули (.full-review T-L1; раньше — только events и veterinary).
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

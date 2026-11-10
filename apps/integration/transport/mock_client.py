@@ -112,6 +112,8 @@ class MockVetisClient(VetisClient):
     # Сколько секунд "обработка" в happy-сценарии
     HAPPY_DELAY_SEC = 2.0
     SLOW_DELAY_SEC = 30.0
+    # Источник времени: тесты подменяют его, а не ждут через sleep (T-M7)
+    clock = staticmethod(time.time)
 
     def __init__(self, *, scenario: str = "happy"):
         self.default_scenario = scenario
@@ -165,7 +167,7 @@ class MockVetisClient(VetisClient):
                 operation_code=operation_code,
                 body_xml=body_xml,
                 local_transaction_id=local_transaction_id,
-                created_at=time.time(),
+                created_at=self.clock(),
                 scenario=scenario,
             )
             self._persist(self._store[app_id])
@@ -196,7 +198,7 @@ class MockVetisClient(VetisClient):
             )
 
         app.poll_count += 1
-        elapsed = time.time() - app.created_at
+        elapsed = self.clock() - app.created_at
         delay = self.SLOW_DELAY_SEC if app.scenario == "slow" else self.HAPPY_DELAY_SEC
 
         # Первый poll быстрее delay → ACCEPTED

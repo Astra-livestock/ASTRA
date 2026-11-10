@@ -56,7 +56,8 @@ CACHES = {
 _celery_eager = os.environ.get("CELERY_EAGER", "1") == "1"
 CELERY_TASK_ALWAYS_EAGER = _celery_eager
 CELERY_TASK_EAGER_PROPAGATES = True
-CELERY_BROKER_URL = os.environ.get("TEST_REDIS_URL", "redis://localhost:6379/3")
+# Отдельная база Redis: cache.clear() в тестах (FLUSHDB) не должен стирать очередь (T-M7)
+CELERY_BROKER_URL = os.environ.get("TEST_BROKER_URL", "redis://localhost:6379/3")
 
 # Быстрый хешер для тестов
 PASSWORD_HASHERS = [

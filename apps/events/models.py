@@ -1,11 +1,10 @@
 from django.db import models
 from simple_history.models import HistoricalRecords
 
-from apps.core.mixins import TenantFKValidationMixin
 from apps.core.models import BaseEvent
 
 
-class WeighingRecord(TenantFKValidationMixin, BaseEvent):
+class WeighingRecord(BaseEvent):
     """Запись взвешивания (§4.2, §4.3)."""
 
     tenant_fk_fields = ["animal"]
@@ -22,7 +21,7 @@ class WeighingRecord(TenantFKValidationMixin, BaseEvent):
         return f"{self.animal} — {self.weight} кг ({self.event_date})"
 
 
-class TransferRecord(TenantFKValidationMixin, BaseEvent):
+class TransferRecord(BaseEvent):
     """Перемещение между группами (§4.2)."""
 
     tenant_fk_fields = ["animal", "from_group", "to_group"]
@@ -52,7 +51,7 @@ class TransferRecord(TenantFKValidationMixin, BaseEvent):
         return f"{self.animal} → {self.to_group} ({self.event_date})"
 
 
-class CullingDecision(TenantFKValidationMixin, BaseEvent):
+class CullingDecision(BaseEvent):
     """Решение о выбраковке (§4.2)."""
 
     tenant_fk_fields = ["animal"]

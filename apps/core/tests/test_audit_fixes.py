@@ -185,7 +185,8 @@ class TestPwaLookup:
 
     def test_lookup_unauthenticated_redirects(self):
         resp = self.client.get("/m/lookup/?value=PWA-001")
-        assert resp.status_code in (302, 403)
+        assert resp.status_code == 302
+        assert resp["Location"].startswith("/accounts/login/")
 
     def test_lookup_found_via_session(self):
         self.client.force_login(self.user)
