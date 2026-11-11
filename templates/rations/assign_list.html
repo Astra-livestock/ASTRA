@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Назначения рационов — АСТРА{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-header__title"><i class="bi bi-link-45deg"></i> Назначения рационов</h1>
+    <div class="page-header__subtitle">Какой рацион сейчас выдаётся каким группам.</div>
+  </div>
+  <div class="page-header__actions"><a href="{% url 'ration_assign' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Назначить</a></div>
+</div>
+{% if assignments %}
+<div class="table-responsive">
+  <table class="table table-striped">
+    <thead><tr><th>Рацион</th><th>Группа</th><th>С</th><th>По</th><th class="text-end">Голов</th><th>Статус</th><th>Назначил</th><th class="table-actions"></th></tr></thead>
+    <tbody>
+      {% for a in assignments %}
+      <tr>
+        <td><a href="{% url 'ration_detail' a.ration.pk %}">{{ a.ration.name }}</a></td>
+        <td>{{ a.housing_group.name }}</td>
+        <td>{{ a.start_date|date:"d.m.Y" }}</td>
+        <td>{{ a.end_date|date:"d.m.Y"|default:"—" }}</td>
+        <td class="text-end">{{ a.head_count }}</td>
+        <td>{% if a.is_active %}<span class="badge bg-success">Активно</span>{% else %}<span class="badge bg-secondary">Архив</span>{% endif %}</td>
+        <td class="text-small text-muted">{{ a.assigned_by.email|default:"—" }}</td>
+        <td class="table-actions">
+          {% if a.is_active %}
+            <a href="{% url 'feeding_create' a.pk %}" class="btn btn-sm btn-primary"><i class="bi bi-box-arrow-up"></i> Выдать</a>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{% include "_partials/empty_state.html" with icon="bi-link-45deg" title="Нет назначений" text="Назначьте рацион группе, чтобы оформлять выдачу корма." cta_url="/rations/assign/" cta_text="Назначить" %}
+{% endif %}
+{% endblock %}

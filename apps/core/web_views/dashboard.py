@@ -102,6 +102,10 @@ def dashboard(request):
             .order_by("-event_date")[:5]
         )
 
+    # --- Корма на исходе (модуль кормов) ---
+    if user_has_permission(request.user, "feed:read"):
+        context["feed_critical_items"] = _feed_running_out(tenant)
+
     # --- Notifications for all ---
     from apps.notifications.models import Notification
 
@@ -111,3 +115,16 @@ def dashboard(request):
     )
 
     return render(request, "dashboard.html", context)
+
+
+def _feed_running_out(tenant, horizon_days: int = 14, limit: int = 6) -> list[dict]:
+    """Корма, которых при текущем расходе хватит меньше чем на horizon_days."""
+    from apps.feed.services import feed_horizon_summary
+
+    rows = [
+        {"name": r["name"], "unit": r["unit"], "stock": r["stock"], "days": r["days_remaining"],
+         "is_critical": r["days_remaining"] < 7}
+        for r in feed_horizon_summary(tenant=tenant)
+        if r["days_remaining"] is not None and r["days_remaining"] < horizon_days and r["stock"] > 0
+    ]
+    return sorted(rows, key=lambda r: r["days"])[:limit]

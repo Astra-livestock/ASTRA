@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ ration.name }} — Рацион{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-header__title"><i class="bi bi-clipboard-data"></i> {{ ration.name }}</h1>
+    <div class="page-header__subtitle">
+      {% if ration.target_species %}{{ ration.target_species.name }} · {% endif %}
+      {{ ration.get_target_status_display }}
+    </div>
+  </div>
+  <div class="page-header__actions"><a href="{% url 'ration_list' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> К списку</a></div>
+</div>
+
+{% if ration.description %}<div class="alert alert-info">{{ ration.description }}</div>{% endif %}
+
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-list-ul icon-primary"></i> Кормовые позиции</span>
+    <a href="{% url 'ration_line_add' ration.pk %}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> Добавить корм</a>
+  </div>
+  {% if lines %}
+  <div class="table-responsive">
+    <table class="table table-striped mb-0">
+      <thead><tr><th>Корм</th><th class="text-end">Норма на голову / день</th><th>Единица</th><th class="text-end">Стоимость/гол/день</th><th>Заметка</th></tr></thead>
+      <tbody>
+        {% for ln in lines %}
+        <tr>
+          <td>{{ ln.feed_item.name }}</td>
+          <td class="text-end">{{ ln.quantity_per_head_per_day }}</td>
+          <td>{{ ln.unit }}</td>
+          <td class="text-end text-mono">{{ ln.daily_cost_per_head|floatformat:2 }}</td>
+          <td class="text-small text-muted">{{ ln.note|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr class="fw-bold">
+          <td colspan="3" class="text-end">Итого на голову/день:</td>
+          <td class="text-end text-mono">{{ ration.total_cost_per_head_per_day|floatformat:2 }}</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">{% include "_partials/empty_state.html" with icon="bi-list-ul" title="Корма не добавлены" text="Добавьте первую позицию в рацион." cta_url="" cta_text="" %}</div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-header"><i class="bi bi-link-45deg icon-primary"></i> Назначения этого рациона</div>
+  {% if assignments %}
+  <div class="table-responsive">
+    <table class="table table-striped mb-0">
+      <thead><tr><th>Группа</th><th>С</th><th>По</th><th class="text-end">Голов</th><th>Статус</th></tr></thead>
+      <tbody>
+        {% for a in assignments %}
+        <tr>
+          <td>{{ a.housing_group.name }}</td>
+          <td>{{ a.start_date|date:"d.m.Y" }}</td>
+          <td>{{ a.end_date|date:"d.m.Y"|default:"—" }}</td>
+          <td class="text-end">{{ a.head_count }}</td>
+          <td>{% if a.is_active %}<span class="badge bg-success">Активно</span>{% else %}<span class="badge bg-secondary">Архив</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">{% include "_partials/empty_state.html" with icon="bi-link-45deg" title="Не назначен" text="Назначьте рацион группе животных." cta_url="/rations/assign/" cta_text="Назначить" %}</div>
+  {% endif %}
+</div>
+{% endblock %}

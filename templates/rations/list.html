@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Рационы — АСТРА{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-header__title"><i class="bi bi-clipboard-data"></i> Рационы</h1>
+    <div class="page-header__subtitle">Рецепты суточных норм. Назначаются группам животных.</div>
+  </div>
+  <div class="page-header__actions">
+    <a href="{% url 'ration_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Новый рацион</a>
+    <a href="{% url 'ration_assign_list' %}" class="btn btn-secondary"><i class="bi bi-link-45deg"></i> Назначения</a>
+    <a href="{% url 'feeding_report' %}" class="btn btn-secondary"><i class="bi bi-file-bar-graph"></i> Отчёт план/факт</a>
+  </div>
+</div>
+
+{% if rations %}
+<div class="row g-3">
+  {% for r in rations %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <h5 class="mb-0"><a href="{% url 'ration_detail' r.pk %}">{{ r.name }}</a></h5>
+          {% if r.is_active %}<span class="badge bg-success">Активен</span>{% else %}<span class="badge bg-secondary">Архив</span>{% endif %}
+        </div>
+        <div class="text-small text-muted mb-3">
+          {% if r.target_species %}{{ r.target_species.name }} · {% endif %}{{ r.get_target_status_display }}
+        </div>
+        {% if r.description %}<p class="text-small">{{ r.description|truncatewords:18 }}</p>{% endif %}
+        <div class="d-flex justify-content-between border-top pt-2 mt-2">
+          <span class="text-small text-muted">Стоимость/гол/день</span>
+          <strong>{{ r.total_cost_per_head_per_day|default:"0"|floatformat:2 }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+{% include "_partials/empty_state.html" with icon="bi-clipboard-data" title="Нет рационов" text="Создайте первый рацион для группы животных." cta_url="/rations/create/" cta_text="Создать рацион" %}
+{% endif %}
+{% endblock %}

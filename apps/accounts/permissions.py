@@ -42,28 +42,40 @@ class TenantPermission(BasePermission):
 # PATCH/DELETE; correct — POST /{id}/correct/ и /{id}/cancel/ событий;
 # manage/settings/export — отдельные функции. Таблица ролей и сопоставление с
 # документом — docs/ARCHITECTURE.md, «Роли и права».
+# Права модулей хозяйства: камеры и CV, IoT, корма, рационы, финансы, ЦИС
+_CAMERA_CV = {"camera:read", "camera:write", "cv:read", "cv:write", "cv_lab:read", "cv_lab:write"}
+_IOT = {"iot:read", "iot:write", "telemetry:read"}
+_FARM_ECONOMY = {
+    "feed:read", "feed:write", "ration:read", "ration:write",
+    "finance:read", "finance:write", "cis:read", "cis:write", "cis:export",
+}
+
+_ADMIN_CORE = {
+    "animal:read", "animal:write", "animal:cull", "animal:delete",
+    "vet:read", "vet:write", "vet:correct",
+    "weighing:read", "weighing:write", "weighing:correct",
+    "transfer:read", "transfer:write", "transfer:correct",
+    "species:read", "species:write",
+    "report:read", "report:export",
+    "import:excel",
+    "user:manage", "tenant:settings",
+    "audit:read", "health:read",
+    "outbox:read", "sync:read", "sync:write",
+    "identifier:read", "identifier:write",
+    "breed:read", "breed:write",
+    "notification:read", "notification:write",
+    "notification_rule:read", "notification_rule:write",
+    "attachment:read", "attachment:write",
+    "scan:read", "scan:write",
+}
+
 RBAC_MATRIX: dict[str, set[str] | None] = {
     # ЕДИНСТВЕННЫЙ источник прав: им пользуются и API (RBACPermission), и
     # web (@permission_required), и меню (контекст rbac). Раньше web проверял
     # роли отдельным списком, и модели разошлись (.full-review A-H5).
-    "admin":   {
-        "animal:read", "animal:write", "animal:cull", "animal:delete",
-        "vet:read", "vet:write", "vet:correct",
-        "weighing:read", "weighing:write", "weighing:correct",
-        "transfer:read", "transfer:write", "transfer:correct",
-        "species:read", "species:write",
-        "report:read", "report:export",
-        "import:excel",
-        "user:manage", "tenant:settings",
-        "audit:read", "health:read",
-        "outbox:read", "sync:read", "sync:write",
-        "identifier:read", "identifier:write",
-        "breed:read", "breed:write",
-        "notification:read", "notification:write",
-        "notification_rule:read", "notification_rule:write",
-        "attachment:read", "attachment:write",
-        "scan:read", "scan:write",
-    },
+    "admin": _ADMIN_CORE | _CAMERA_CV | _IOT | _FARM_ECONOMY,
+    # Владелец хозяйства: все функции, кроме технической поддержки сервера
+    "owner": (_ADMIN_CORE - {"health:read", "outbox:read", "sync:write"}) | _CAMERA_CV | _IOT | _FARM_ECONOMY,
     "vet":     {
         "animal:read",
         "vet:read", "vet:write", "vet:correct",
@@ -76,6 +88,8 @@ RBAC_MATRIX: dict[str, set[str] | None] = {
         "notification:read", "notification:write",
         "attachment:read", "attachment:write",
         "scan:read", "scan:write",
+        # данные камер и телеметрия — для оценки здоровья; корма — только чтение
+        "camera:read", "cv:read", "iot:read", "telemetry:read", "feed:read", "ration:read",
     },
     "zootech": {
         "animal:read", "animal:write", "animal:cull",
@@ -90,6 +104,19 @@ RBAC_MATRIX: dict[str, set[str] | None] = {
         "notification:read", "notification:write",
         "attachment:read", "attachment:write",
         "scan:read", "scan:write",
+        # зоотехник ведёт камеры, подсчёт, датасеты и обучение моделей, IoT, корма и рационы
+        *_CAMERA_CV, *_IOT,
+        "feed:read", "feed:write", "ration:read", "ration:write",
+    },
+    "accountant": {
+        # бухгалтер: финансы, ЦИС, чтение поголовья и кормов
+        "animal:read", "species:read", "breed:read",
+        "weighing:read", "transfer:read",
+        "report:read", "report:export",
+        "identifier:read",
+        "feed:read", "feed:write", "ration:read",
+        "finance:read", "finance:write", "cis:read", "cis:write", "cis:export",
+        "notification:read", "notification:write",
     },
     "viewer":  {
         "animal:read", "weighing:read", "transfer:read",
@@ -100,6 +127,7 @@ RBAC_MATRIX: dict[str, set[str] | None] = {
         "notification:read", "notification:write",
         "attachment:read",
         "scan:read",
+        "camera:read", "cv:read", "iot:read", "telemetry:read",
     },
     "support": {
         "health:read", "outbox:read", "sync:read",

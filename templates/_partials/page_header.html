@@ -1,0 +1,17 @@
+{% comment %}
+Общий заголовок страницы.
+Использование:
+  {% include "_partials/page_header.html" with title="Заголовок" subtitle="Подпись" icon="bi-flower3" %}
+  {# опционально слот действий: %}
+    {% block page_actions %}<a class="btn btn-primary">+</a>{% endblock %}
+{% endcomment %}
+<div class="page-header">
+  <div>
+    <h1 class="page-header__title">
+      {% if icon %}<i class="bi {{ icon }}"></i>{% endif %}
+      {{ title }}
+    </h1>
+    {% if subtitle %}<div class="page-header__subtitle">{{ subtitle }}</div>{% endif %}
+  </div>
+  <div class="page-header__actions">{{ actions|safe }}</div>
+</div>

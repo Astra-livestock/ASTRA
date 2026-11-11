@@ -646,6 +646,162 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenRefresh'
           description: ''
+  /api/batch-animals/:
+    get:
+      operationId: batch_animals_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - batch-animals
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBatchAnimalList'
+          description: ''
+    post:
+      operationId: batch_animals_create
+      tags:
+      - batch-animals
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchAnimalRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BatchAnimalRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BatchAnimalRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchAnimal'
+          description: ''
+  /api/batch-animals/{id}/:
+    get:
+      operationId: batch_animals_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Член партии.
+        required: true
+      tags:
+      - batch-animals
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchAnimal'
+          description: ''
+    put:
+      operationId: batch_animals_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Член партии.
+        required: true
+      tags:
+      - batch-animals
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchAnimalRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BatchAnimalRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BatchAnimalRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchAnimal'
+          description: ''
+    patch:
+      operationId: batch_animals_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Член партии.
+        required: true
+      tags:
+      - batch-animals
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBatchAnimalRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedBatchAnimalRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedBatchAnimalRequest'
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchAnimal'
+          description: ''
+    delete:
+      operationId: batch_animals_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Член партии.
+        required: true
+      tags:
+      - batch-animals
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/breeds/:
     get:
       operationId: breeds_list
@@ -808,6 +964,780 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/cis-export-jobs/:
+    get:
+      operationId: cis_export_jobs_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - cis-export-jobs
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedGovExportJobList'
+          description: ''
+    post:
+      operationId: cis_export_jobs_create
+      tags:
+      - cis-export-jobs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GovExportJobRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GovExportJobRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GovExportJobRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GovExportJob'
+          description: ''
+  /api/cis-export-jobs/{id}/:
+    get:
+      operationId: cis_export_jobs_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Экспортное задание (СНГ).
+        required: true
+      tags:
+      - cis-export-jobs
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GovExportJob'
+          description: ''
+    patch:
+      operationId: cis_export_jobs_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Экспортное задание (СНГ).
+        required: true
+      tags:
+      - cis-export-jobs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedGovExportJobRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedGovExportJobRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedGovExportJobRequest'
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GovExportJob'
+          description: ''
+  /api/cis-export-jobs/{id}/mark_submitted/:
+    post:
+      operationId: cis_export_jobs_mark_submitted_create
+      description: Оператор отметил, что подал файл вручную.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Экспортное задание (СНГ).
+        required: true
+      tags:
+      - cis-export-jobs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GovExportJobRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GovExportJobRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GovExportJobRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GovExportJob'
+          description: ''
+  /api/cis-export-jobs/{id}/run/:
+    post:
+      operationId: cis_export_jobs_run_create
+      description: POST /api/cis-export-jobs/{id}/run/ — запустить подготовку файла.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Экспортное задание (СНГ).
+        required: true
+      tags:
+      - cis-export-jobs
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GovExportJobRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GovExportJobRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GovExportJobRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GovExportJob'
+          description: ''
+  /api/cost-allocations/:
+    get:
+      operationId: cost_allocations_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - cost-allocations
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCostAllocationList'
+          description: ''
+    post:
+      operationId: cost_allocations_create
+      tags:
+      - cost-allocations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CostAllocationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CostAllocationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CostAllocationRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostAllocation'
+          description: ''
+  /api/cost-allocations/{id}/:
+    get:
+      operationId: cost_allocations_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Распределение затраты.
+        required: true
+      tags:
+      - cost-allocations
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostAllocation'
+          description: ''
+    put:
+      operationId: cost_allocations_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Распределение затраты.
+        required: true
+      tags:
+      - cost-allocations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CostAllocationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CostAllocationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CostAllocationRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostAllocation'
+          description: ''
+    patch:
+      operationId: cost_allocations_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Распределение затраты.
+        required: true
+      tags:
+      - cost-allocations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCostAllocationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCostAllocationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCostAllocationRequest'
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostAllocation'
+          description: ''
+    delete:
+      operationId: cost_allocations_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Распределение затраты.
+        required: true
+      tags:
+      - cost-allocations
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/cost-categories/:
+    get:
+      operationId: cost_categories_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - cost-categories
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCostCategoryList'
+          description: ''
+    post:
+      operationId: cost_categories_create
+      tags:
+      - cost-categories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CostCategoryRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CostCategoryRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CostCategoryRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostCategory'
+          description: ''
+  /api/cost-categories/{id}/:
+    get:
+      operationId: cost_categories_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Категория затрат.
+        required: true
+      tags:
+      - cost-categories
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostCategory'
+          description: ''
+    put:
+      operationId: cost_categories_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Категория затрат.
+        required: true
+      tags:
+      - cost-categories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CostCategoryRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CostCategoryRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CostCategoryRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostCategory'
+          description: ''
+    patch:
+      operationId: cost_categories_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Категория затрат.
+        required: true
+      tags:
+      - cost-categories
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCostCategoryRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCostCategoryRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCostCategoryRequest'
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostCategory'
+          description: ''
+    delete:
+      operationId: cost_categories_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Категория затрат.
+        required: true
+      tags:
+      - cost-categories
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/cost-centers/:
+    get:
+      operationId: cost_centers_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - cost-centers
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCostCenterList'
+          description: ''
+    post:
+      operationId: cost_centers_create
+      tags:
+      - cost-centers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CostCenterRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CostCenterRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CostCenterRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostCenter'
+          description: ''
+  /api/cost-centers/{id}/:
+    get:
+      operationId: cost_centers_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Центр затрат.
+        required: true
+      tags:
+      - cost-centers
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostCenter'
+          description: ''
+    put:
+      operationId: cost_centers_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Центр затрат.
+        required: true
+      tags:
+      - cost-centers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CostCenterRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CostCenterRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CostCenterRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostCenter'
+          description: ''
+    patch:
+      operationId: cost_centers_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Центр затрат.
+        required: true
+      tags:
+      - cost-centers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCostCenterRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCostCenterRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCostCenterRequest'
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostCenter'
+          description: ''
+    delete:
+      operationId: cost_centers_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Центр затрат.
+        required: true
+      tags:
+      - cost-centers
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/cost-entries/:
+    get:
+      operationId: cost_entries_list
+      description: |-
+        Затраты — immutable: разрешены GET/POST/HEAD/OPTIONS.
+        Корректировка через @action correct, а не PATCH/DELETE.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - cost-entries
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCostEntryList'
+          description: ''
+    post:
+      operationId: cost_entries_create
+      description: |-
+        Затраты — immutable: разрешены GET/POST/HEAD/OPTIONS.
+        Корректировка через @action correct, а не PATCH/DELETE.
+      tags:
+      - cost-entries
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CostEntryRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CostEntryRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CostEntryRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostEntry'
+          description: ''
+  /api/cost-entries/{id}/:
+    get:
+      operationId: cost_entries_retrieve
+      description: |-
+        Затраты — immutable: разрешены GET/POST/HEAD/OPTIONS.
+        Корректировка через @action correct, а не PATCH/DELETE.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Затрата.
+        required: true
+      tags:
+      - cost-entries
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CostEntry'
+          description: ''
+  /api/country-profiles/:
+    get:
+      operationId: country_profiles_list
+      description: |-
+        Только чтение: справочник стран загружается миграцией.
+        Для редактирования есть Django admin.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - country-profiles
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCountryProfileList'
+          description: ''
+  /api/country-profiles/{code}/:
+    get:
+      operationId: country_profiles_retrieve
+      description: |-
+        Только чтение: справочник стран загружается миграцией.
+        Для редактирования есть Django admin.
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+          title: Код ISO-3166-1 alpha-2
+        required: true
+      tags:
+      - country-profiles
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountryProfile'
+          description: ''
   /api/cullings/:
     get:
       operationId: cullings_list
@@ -948,6 +1878,813 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CullingDecision'
+          description: ''
+  /api/feed-balances/:
+    get:
+      operationId: feed_balances_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - feed-balances
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFeedStockBalanceList'
+          description: ''
+  /api/feed-balances/{id}/:
+    get:
+      operationId: feed_balances_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Остаток корма.
+        required: true
+      tags:
+      - feed-balances
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedStockBalance'
+          description: ''
+  /api/feed-balances/horizon/:
+    get:
+      operationId: feed_balances_horizon_retrieve
+      description: GET /api/feed-balances/horizon/?window=30 — прогноз дней по item.
+      tags:
+      - feed-balances
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedStockBalance'
+          description: ''
+  /api/feed-batches/:
+    get:
+      operationId: feed_batches_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - feed-batches
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFeedBatchList'
+          description: ''
+    post:
+      operationId: feed_batches_create
+      tags:
+      - feed-batches
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedBatchRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedBatchRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeedBatchRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedBatch'
+          description: ''
+  /api/feed-batches/{id}/:
+    get:
+      operationId: feed_batches_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Партия корма.
+        required: true
+      tags:
+      - feed-batches
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedBatch'
+          description: ''
+    put:
+      operationId: feed_batches_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Партия корма.
+        required: true
+      tags:
+      - feed-batches
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedBatchRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedBatchRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeedBatchRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedBatch'
+          description: ''
+    patch:
+      operationId: feed_batches_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Партия корма.
+        required: true
+      tags:
+      - feed-batches
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedBatchRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedBatchRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedBatchRequest'
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedBatch'
+          description: ''
+    delete:
+      operationId: feed_batches_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Партия корма.
+        required: true
+      tags:
+      - feed-batches
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/feed-items/:
+    get:
+      operationId: feed_items_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - feed-items
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFeedItemList'
+          description: ''
+    post:
+      operationId: feed_items_create
+      tags:
+      - feed-items
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedItemRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedItemRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeedItemRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedItem'
+          description: ''
+  /api/feed-items/{id}/:
+    get:
+      operationId: feed_items_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Карточка корма.
+        required: true
+      tags:
+      - feed-items
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedItem'
+          description: ''
+    put:
+      operationId: feed_items_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Карточка корма.
+        required: true
+      tags:
+      - feed-items
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedItemRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedItemRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeedItemRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedItem'
+          description: ''
+    patch:
+      operationId: feed_items_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Карточка корма.
+        required: true
+      tags:
+      - feed-items
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedItemRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedItemRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedItemRequest'
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedItem'
+          description: ''
+    delete:
+      operationId: feed_items_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Карточка корма.
+        required: true
+      tags:
+      - feed-items
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/feed-movements/:
+    get:
+      operationId: feed_movements_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - feed-movements
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFeedStockMovementList'
+          description: ''
+    post:
+      operationId: feed_movements_create
+      tags:
+      - feed-movements
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedStockMovementRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedStockMovementRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeedStockMovementRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedStockMovement'
+          description: ''
+  /api/feed-movements/{id}/:
+    get:
+      operationId: feed_movements_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Движение корма.
+        required: true
+      tags:
+      - feed-movements
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedStockMovement'
+          description: ''
+  /api/feed-suppliers/:
+    get:
+      operationId: feed_suppliers_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - feed-suppliers
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFeedSupplierList'
+          description: ''
+    post:
+      operationId: feed_suppliers_create
+      tags:
+      - feed-suppliers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedSupplierRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedSupplierRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeedSupplierRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedSupplier'
+          description: ''
+  /api/feed-suppliers/{id}/:
+    get:
+      operationId: feed_suppliers_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Поставщик корма.
+        required: true
+      tags:
+      - feed-suppliers
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedSupplier'
+          description: ''
+    put:
+      operationId: feed_suppliers_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Поставщик корма.
+        required: true
+      tags:
+      - feed-suppliers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedSupplierRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedSupplierRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeedSupplierRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedSupplier'
+          description: ''
+    patch:
+      operationId: feed_suppliers_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Поставщик корма.
+        required: true
+      tags:
+      - feed-suppliers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedSupplierRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedSupplierRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedSupplierRequest'
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedSupplier'
+          description: ''
+    delete:
+      operationId: feed_suppliers_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Поставщик корма.
+        required: true
+      tags:
+      - feed-suppliers
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/feed-warehouses/:
+    get:
+      operationId: feed_warehouses_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - feed-warehouses
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFeedWarehouseList'
+          description: ''
+    post:
+      operationId: feed_warehouses_create
+      tags:
+      - feed-warehouses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedWarehouseRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedWarehouseRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeedWarehouseRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedWarehouse'
+          description: ''
+  /api/feed-warehouses/{id}/:
+    get:
+      operationId: feed_warehouses_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Склад кормов.
+        required: true
+      tags:
+      - feed-warehouses
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedWarehouse'
+          description: ''
+    put:
+      operationId: feed_warehouses_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Склад кормов.
+        required: true
+      tags:
+      - feed-warehouses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedWarehouseRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedWarehouseRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeedWarehouseRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedWarehouse'
+          description: ''
+    patch:
+      operationId: feed_warehouses_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Склад кормов.
+        required: true
+      tags:
+      - feed-warehouses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedWarehouseRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedWarehouseRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedFeedWarehouseRequest'
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedWarehouse'
+          description: ''
+    delete:
+      operationId: feed_warehouses_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Склад кормов.
+        required: true
+      tags:
+      - feed-warehouses
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/feeding-records/:
+    get:
+      operationId: feeding_records_list
+      description: |-
+        FeedingRecord создаются через сервис feed_group(); прямой POST не предусмотрен,
+        чтобы избежать рассинхрона с FeedStockMovement и CostEntry.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - feeding-records
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFeedingRecordList'
+          description: ''
+  /api/feeding-records/{id}/:
+    get:
+      operationId: feeding_records_retrieve
+      description: |-
+        FeedingRecord создаются через сервис feed_group(); прямой POST не предусмотрен,
+        чтобы избежать рассинхрона с FeedStockMovement и CostEntry.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Выдача рациона.
+        required: true
+      tags:
+      - feeding-records
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedingRecord'
           description: ''
   /api/groups/:
     get:
@@ -1853,6 +3590,701 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/OutboxEvent'
+          description: ''
+  /api/production-batches/:
+    get:
+      operationId: production_batches_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - production-batches
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedProductionBatchList'
+          description: ''
+    post:
+      operationId: production_batches_create
+      tags:
+      - production-batches
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductionBatchRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProductionBatchRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProductionBatchRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductionBatch'
+          description: ''
+  /api/production-batches/{id}/:
+    get:
+      operationId: production_batches_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Партия продукции.
+        required: true
+      tags:
+      - production-batches
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductionBatch'
+          description: ''
+    put:
+      operationId: production_batches_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Партия продукции.
+        required: true
+      tags:
+      - production-batches
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductionBatchRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProductionBatchRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProductionBatchRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductionBatch'
+          description: ''
+    patch:
+      operationId: production_batches_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Партия продукции.
+        required: true
+      tags:
+      - production-batches
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProductionBatchRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProductionBatchRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProductionBatchRequest'
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductionBatch'
+          description: ''
+    delete:
+      operationId: production_batches_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Партия продукции.
+        required: true
+      tags:
+      - production-batches
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/ration-assignments/:
+    get:
+      operationId: ration_assignments_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - ration-assignments
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRationAssignmentList'
+          description: ''
+    post:
+      operationId: ration_assignments_create
+      tags:
+      - ration-assignments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RationAssignmentRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RationAssignmentRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RationAssignmentRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RationAssignment'
+          description: ''
+  /api/ration-assignments/{id}/:
+    get:
+      operationId: ration_assignments_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Назначение рациона.
+        required: true
+      tags:
+      - ration-assignments
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RationAssignment'
+          description: ''
+    put:
+      operationId: ration_assignments_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Назначение рациона.
+        required: true
+      tags:
+      - ration-assignments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RationAssignmentRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RationAssignmentRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RationAssignmentRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RationAssignment'
+          description: ''
+    patch:
+      operationId: ration_assignments_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Назначение рациона.
+        required: true
+      tags:
+      - ration-assignments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRationAssignmentRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedRationAssignmentRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedRationAssignmentRequest'
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RationAssignment'
+          description: ''
+    delete:
+      operationId: ration_assignments_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Назначение рациона.
+        required: true
+      tags:
+      - ration-assignments
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/ration-lines/:
+    get:
+      operationId: ration_lines_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - ration-lines
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRationLineList'
+          description: ''
+    post:
+      operationId: ration_lines_create
+      tags:
+      - ration-lines
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RationLineRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RationLineRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RationLineRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RationLine'
+          description: ''
+  /api/ration-lines/{id}/:
+    get:
+      operationId: ration_lines_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Строка рациона.
+        required: true
+      tags:
+      - ration-lines
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RationLine'
+          description: ''
+    put:
+      operationId: ration_lines_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Строка рациона.
+        required: true
+      tags:
+      - ration-lines
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RationLineRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RationLineRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RationLineRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RationLine'
+          description: ''
+    patch:
+      operationId: ration_lines_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Строка рациона.
+        required: true
+      tags:
+      - ration-lines
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRationLineRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedRationLineRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedRationLineRequest'
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RationLine'
+          description: ''
+    delete:
+      operationId: ration_lines_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Строка рациона.
+        required: true
+      tags:
+      - ration-lines
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/rations/:
+    get:
+      operationId: rations_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - rations
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRationList'
+          description: ''
+    post:
+      operationId: rations_create
+      tags:
+      - rations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RationRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ration'
+          description: ''
+  /api/rations/{id}/:
+    get:
+      operationId: rations_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Рацион.
+        required: true
+      tags:
+      - rations
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ration'
+          description: ''
+    put:
+      operationId: rations_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Рацион.
+        required: true
+      tags:
+      - rations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RationRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ration'
+          description: ''
+    patch:
+      operationId: rations_partial_update
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Рацион.
+        required: true
+      tags:
+      - rations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedRationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedRationRequest'
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ration'
+          description: ''
+    delete:
+      operationId: rations_destroy
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Рацион.
+        required: true
+      tags:
+      - rations
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/revenue-entries/:
+    get:
+      operationId: revenue_entries_list
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - revenue-entries
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedRevenueEntryList'
+          description: ''
+    post:
+      operationId: revenue_entries_create
+      tags:
+      - revenue-entries
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevenueEntryRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RevenueEntryRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RevenueEntryRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevenueEntry'
+          description: ''
+  /api/revenue-entries/{id}/:
+    get:
+      operationId: revenue_entries_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Выручка.
+        required: true
+      tags:
+      - revenue-entries
+      security:
+      - cookieAuth: []
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RevenueEntry'
           description: ''
   /api/species/:
     get:
@@ -3770,6 +6202,75 @@ components:
           maxLength: 255
       required:
       - file
+    BatchAnimal:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        batch:
+          type: string
+          format: uuid
+          title: Партия
+        animal:
+          type: string
+          format: uuid
+          title: Животное
+        joined_at:
+          type: string
+          format: date
+          nullable: true
+          title: Включено
+        left_at:
+          type: string
+          format: date
+          nullable: true
+          title: Исключено
+      required:
+      - animal
+      - batch
+      - id
+    BatchAnimalRequest:
+      type: object
+      properties:
+        batch:
+          type: string
+          format: uuid
+          title: Партия
+        animal:
+          type: string
+          format: uuid
+          title: Животное
+        joined_at:
+          type: string
+          format: date
+          nullable: true
+          title: Включено
+        left_at:
+          type: string
+          format: date
+          nullable: true
+          title: Исключено
+      required:
+      - animal
+      - batch
+    BatchTypeEnum:
+      enum:
+      - milk_period
+      - cohort
+      - breeding
+      - fattening
+      - cull_lot
+      - other
+      type: string
+      description: |-
+        * `milk_period` - Период лактации
+        * `cohort` - Когорта молодняка
+        * `breeding` - Племенная партия
+        * `fattening` - Откормочная партия
+        * `cull_lot` - Партия выбраковки/убоя
+        * `other` - Прочее
     BlankEnum:
       enum:
       - ''
@@ -3811,6 +6312,46 @@ components:
       required:
       - name
       - species
+    CategoryTypeEnum:
+      enum:
+      - feed
+      - labor
+      - veterinary
+      - utilities
+      - fuel
+      - equipment
+      - depreciation
+      - tax
+      - transport
+      - other
+      type: string
+      description: |-
+        * `feed` - Корма
+        * `labor` - Оплата труда
+        * `veterinary` - Ветеринария / лекарства
+        * `utilities` - Электричество / ЖКХ
+        * `fuel` - Топливо
+        * `equipment` - Оборудование / запчасти
+        * `depreciation` - Амортизация
+        * `tax` - Налоги / сборы
+        * `transport` - Транспорт / логистика
+        * `other` - Прочее
+    CenterTypeEnum:
+      enum:
+      - farm
+      - group
+      - animal
+      - batch
+      - department
+      - overhead
+      type: string
+      description: |-
+        * `farm` - Ферма
+        * `group` - Группа
+        * `animal` - Животное
+        * `batch` - Партия продукции
+        * `department` - Подразделение
+        * `overhead` - Накладные / общефермерские
     ChannelEnum:
       enum:
       - email
@@ -3821,6 +6362,466 @@ components:
         * `email` - Email
         * `in_app` - В приложении
         * `both` - Оба канала
+    CostAllocation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        cost_entry:
+          type: string
+          format: uuid
+          title: Источник затраты
+        target_animal:
+          type: string
+          format: uuid
+          nullable: true
+          title: Животное-цель
+        target_group:
+          type: string
+          format: uuid
+          nullable: true
+          title: Группа-цель
+        target_batch:
+          type: string
+          format: uuid
+          nullable: true
+          title: Партия-цель
+        allocated_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Распределённая сумма
+        method:
+          allOf:
+          - $ref: '#/components/schemas/MethodEnum'
+          title: Метод
+        note:
+          type: string
+          title: Примечание
+          maxLength: 200
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - allocated_amount
+      - cost_entry
+      - created_at
+      - id
+    CostAllocationRequest:
+      type: object
+      properties:
+        cost_entry:
+          type: string
+          format: uuid
+          title: Источник затраты
+        target_animal:
+          type: string
+          format: uuid
+          nullable: true
+          title: Животное-цель
+        target_group:
+          type: string
+          format: uuid
+          nullable: true
+          title: Группа-цель
+        target_batch:
+          type: string
+          format: uuid
+          nullable: true
+          title: Партия-цель
+        allocated_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Распределённая сумма
+        method:
+          allOf:
+          - $ref: '#/components/schemas/MethodEnum'
+          title: Метод
+        note:
+          type: string
+          title: Примечание
+          maxLength: 200
+      required:
+      - allocated_amount
+      - cost_entry
+    CostCategory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          title: Код
+          maxLength: 40
+        name:
+          type: string
+          title: Название
+          maxLength: 200
+        category_type:
+          allOf:
+          - $ref: '#/components/schemas/CategoryTypeEnum'
+          title: Тип
+        is_indirect:
+          type: boolean
+          title: Косвенная (требует распределения)
+        default_allocation_method:
+          allOf:
+          - $ref: '#/components/schemas/DefaultAllocationMethodEnum'
+          title: Метод распределения по умолчанию
+        is_active:
+          type: boolean
+          title: Активна
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - id
+      - name
+    CostCategoryRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          title: Код
+          maxLength: 40
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        category_type:
+          allOf:
+          - $ref: '#/components/schemas/CategoryTypeEnum'
+          title: Тип
+        is_indirect:
+          type: boolean
+          title: Косвенная (требует распределения)
+        default_allocation_method:
+          allOf:
+          - $ref: '#/components/schemas/DefaultAllocationMethodEnum'
+          title: Метод распределения по умолчанию
+        is_active:
+          type: boolean
+          title: Активна
+      required:
+      - code
+      - name
+    CostCenter:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          title: Код
+          maxLength: 40
+        name:
+          type: string
+          title: Название
+          maxLength: 200
+        center_type:
+          allOf:
+          - $ref: '#/components/schemas/CenterTypeEnum'
+          title: Тип центра
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+          title: Родительский центр
+        is_active:
+          type: boolean
+          title: Активен
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - id
+      - name
+      - updated_at
+    CostCenterRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          title: Код
+          maxLength: 40
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        center_type:
+          allOf:
+          - $ref: '#/components/schemas/CenterTypeEnum'
+          title: Тип центра
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+          title: Родительский центр
+        is_active:
+          type: boolean
+          title: Активен
+      required:
+      - code
+      - name
+    CostEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        idempotency_key:
+          type: string
+          format: uuid
+          title: Ключ идемпотентности
+          description: Уникален в рамках хозяйства (см. Meta.constraints).
+        event_date:
+          type: string
+          format: date
+          title: Дата операции
+        category:
+          type: string
+          format: uuid
+          title: Категория затрат
+        cost_center:
+          type: string
+          format: uuid
+          nullable: true
+          title: Центр затрат
+        production_batch:
+          type: string
+          format: uuid
+          nullable: true
+          title: Партия продукции
+        target_animal:
+          type: string
+          format: uuid
+          nullable: true
+          title: Целевое животное
+        target_group:
+          type: string
+          format: uuid
+          nullable: true
+          title: Целевая группа
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Сумма
+        currency:
+          type: string
+          title: Валюта
+          maxLength: 3
+        source:
+          allOf:
+          - $ref: '#/components/schemas/CostEntrySourceEnum'
+          title: Источник
+        source_type:
+          type: string
+          title: Тип исходного документа
+          description: 'Например: feeding_record, vet_action, culling_decision'
+          maxLength: 80
+        source_id:
+          type: string
+          format: uuid
+          nullable: true
+          title: ID исходного документа
+        description:
+          type: string
+          title: Описание
+        document_no:
+          type: string
+          title: Номер документа
+          maxLength: 80
+        is_effective:
+          type: boolean
+          readOnly: true
+          title: Актуальна
+        corrects:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Корректирует запись
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount
+      - category
+      - corrects
+      - created_at
+      - event_date
+      - id
+      - is_effective
+    CostEntryRequest:
+      type: object
+      properties:
+        idempotency_key:
+          type: string
+          format: uuid
+          title: Ключ идемпотентности
+          description: Уникален в рамках хозяйства (см. Meta.constraints).
+        event_date:
+          type: string
+          format: date
+          title: Дата операции
+        category:
+          type: string
+          format: uuid
+          title: Категория затрат
+        cost_center:
+          type: string
+          format: uuid
+          nullable: true
+          title: Центр затрат
+        production_batch:
+          type: string
+          format: uuid
+          nullable: true
+          title: Партия продукции
+        target_animal:
+          type: string
+          format: uuid
+          nullable: true
+          title: Целевое животное
+        target_group:
+          type: string
+          format: uuid
+          nullable: true
+          title: Целевая группа
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Сумма
+        currency:
+          type: string
+          minLength: 1
+          title: Валюта
+          maxLength: 3
+        source:
+          allOf:
+          - $ref: '#/components/schemas/CostEntrySourceEnum'
+          title: Источник
+        source_type:
+          type: string
+          title: Тип исходного документа
+          description: 'Например: feeding_record, vet_action, culling_decision'
+          maxLength: 80
+        source_id:
+          type: string
+          format: uuid
+          nullable: true
+          title: ID исходного документа
+        description:
+          type: string
+          title: Описание
+        document_no:
+          type: string
+          title: Номер документа
+          maxLength: 80
+      required:
+      - amount
+      - category
+      - event_date
+    CostEntrySourceEnum:
+      enum:
+      - manual
+      - feeding
+      - vet_action
+      - death_loss
+      - depreciation
+      - external
+      type: string
+      description: |-
+        * `manual` - Ручная
+        * `feeding` - Кормление
+        * `vet_action` - Ветеринарное действие
+        * `death_loss` - Падёж/убой (потери)
+        * `depreciation` - Амортизация
+        * `external` - Внешний документ
+    CountryProfile:
+      type: object
+      properties:
+        code:
+          type: string
+          title: Код ISO-3166-1 alpha-2
+          maxLength: 2
+        name_ru:
+          type: string
+          title: Название (рус.)
+          maxLength: 80
+        currency_code:
+          type: string
+          title: Валюта (ISO-4217)
+          maxLength: 3
+        currency_symbol:
+          type: string
+          title: Символ валюты
+          maxLength: 8
+        currency_decimals:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Знаков после запятой
+        locale:
+          type: string
+          title: Базовая локаль (BCP-47)
+          maxLength: 10
+        weight_unit:
+          type: string
+          title: Единица массы
+          maxLength: 10
+        distance_unit:
+          type: string
+          title: Единица расстояния
+          maxLength: 10
+        gov_system:
+          allOf:
+          - $ref: '#/components/schemas/GovSystemEnum'
+          title: Гос-система учёта животных
+        identifier_length:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          title: Длина национального идентификатора животного
+          description: Например, 14 для УИН Хорриот РФ. 0 = не регламентировано.
+        timezone:
+          type: string
+          title: Часовой пояс (по умолчанию)
+          maxLength: 40
+        is_active:
+          type: boolean
+          title: Активна
+      required:
+      - code
+      - currency_code
+      - gov_system
+      - name_ru
     CullingDecision:
       type: object
       description: |-
@@ -3956,6 +6957,22 @@ components:
       - animal
       - event_date
       - reason
+    DefaultAllocationMethodEnum:
+      enum:
+      - direct
+      - equal
+      - by_head
+      - by_weight
+      - by_days
+      - by_milk
+      type: string
+      description: |-
+        * `direct` - Прямое отнесение (без распределения)
+        * `equal` - Равномерно по головам
+        * `by_head` - По головам
+        * `by_weight` - По массе
+        * `by_days` - По дням содержания
+        * `by_milk` - По продуктивности
     DirectionEnum:
       enum:
       - outbound
@@ -3964,6 +6981,834 @@ components:
       description: |-
         * `outbound` - Исходящий
         * `inbound` - Входящий
+    FeedBatch:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        feed_item:
+          type: string
+          format: uuid
+          title: Корм
+        supplier:
+          type: string
+          format: uuid
+          nullable: true
+          title: Поставщик
+        batch_number:
+          type: string
+          title: № партии
+          maxLength: 80
+        manufactured_at:
+          type: string
+          format: date
+          nullable: true
+          title: Дата производства
+        expires_at:
+          type: string
+          format: date
+          nullable: true
+          title: Срок годности
+        initial_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          title: Изначальное количество
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          title: Себестоимость единицы
+        currency:
+          type: string
+          title: Валюта
+          maxLength: 3
+        quality_certificate:
+          type: string
+          title: № сертификата качества
+          maxLength: 120
+        is_quarantined:
+          type: boolean
+          title: На карантине / запрещена к выдаче
+        note:
+          type: string
+          title: Примечание
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - batch_number
+      - created_at
+      - feed_item
+      - id
+      - updated_at
+    FeedBatchRequest:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        feed_item:
+          type: string
+          format: uuid
+          title: Корм
+        supplier:
+          type: string
+          format: uuid
+          nullable: true
+          title: Поставщик
+        batch_number:
+          type: string
+          minLength: 1
+          title: № партии
+          maxLength: 80
+        manufactured_at:
+          type: string
+          format: date
+          nullable: true
+          title: Дата производства
+        expires_at:
+          type: string
+          format: date
+          nullable: true
+          title: Срок годности
+        initial_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          title: Изначальное количество
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          title: Себестоимость единицы
+        currency:
+          type: string
+          minLength: 1
+          title: Валюта
+          maxLength: 3
+        quality_certificate:
+          type: string
+          title: № сертификата качества
+          maxLength: 120
+        is_quarantined:
+          type: boolean
+          title: На карантине / запрещена к выдаче
+        note:
+          type: string
+          title: Примечание
+      required:
+      - batch_number
+      - feed_item
+    FeedItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          title: Артикул
+          maxLength: 50
+        name:
+          type: string
+          title: Название
+          maxLength: 200
+        feed_type:
+          allOf:
+          - $ref: '#/components/schemas/FeedTypeEnum'
+          title: Тип корма
+        unit:
+          allOf:
+          - $ref: '#/components/schemas/UnitEnum'
+          title: Базовая единица
+        description:
+          type: string
+          title: Описание
+        nutrient_data:
+          title: Питательная ценность
+          description: 'Свободный JSON: protein_pct, energy_mj, fiber_pct и т.д.'
+        is_active:
+          type: boolean
+          title: Активен
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - name
+      - sku
+      - updated_at
+    FeedItemRequest:
+      type: object
+      properties:
+        sku:
+          type: string
+          minLength: 1
+          title: Артикул
+          maxLength: 50
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        feed_type:
+          allOf:
+          - $ref: '#/components/schemas/FeedTypeEnum'
+          title: Тип корма
+        unit:
+          allOf:
+          - $ref: '#/components/schemas/UnitEnum'
+          title: Базовая единица
+        description:
+          type: string
+          title: Описание
+        nutrient_data:
+          title: Питательная ценность
+          description: 'Свободный JSON: protein_pct, energy_mj, fiber_pct и т.д.'
+        is_active:
+          type: boolean
+          title: Активен
+      required:
+      - name
+      - sku
+    FeedStockBalance:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        batch:
+          type: string
+          format: uuid
+          title: Партия
+        warehouse:
+          type: string
+          format: uuid
+          title: Склад
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          title: Текущий остаток
+        last_movement_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: Последнее движение
+        feed_item_name:
+          type: string
+          readOnly: true
+        warehouse_name:
+          type: string
+          readOnly: true
+      required:
+      - batch
+      - feed_item_name
+      - id
+      - warehouse
+      - warehouse_name
+    FeedStockMovement:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        idempotency_key:
+          type: string
+          format: uuid
+          title: Ключ идемпотентности
+          description: Защита от двойной записи при повторной отправке. Уникален в
+            рамках хозяйства (см. Meta.constraints).
+        movement_type:
+          allOf:
+          - $ref: '#/components/schemas/MovementTypeEnum'
+          title: Тип движения
+        batch:
+          type: string
+          format: uuid
+          title: Партия
+        warehouse:
+          type: string
+          format: uuid
+          title: Склад
+        destination_warehouse:
+          type: string
+          format: uuid
+          nullable: true
+          title: Склад-получатель
+          description: Заполняется только для transfer.
+        correlation_uuid:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Связка transfer in/out
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          title: Количество (всегда положительное; знак определяется типом)
+        unit:
+          allOf:
+          - $ref: '#/components/schemas/UnitEnum'
+          title: Единица измерения
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          title: Цена за единицу (для прихода)
+        total_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Итог (количество × цена)
+        currency:
+          type: string
+          title: Валюта
+          maxLength: 3
+        movement_date:
+          type: string
+          format: date
+          title: Дата операции
+        document_no:
+          type: string
+          title: Номер документа
+          maxLength: 80
+        consumed_by_group:
+          type: string
+          format: uuid
+          nullable: true
+          title: Расход на группу
+        consumed_by_animal:
+          type: string
+          format: uuid
+          nullable: true
+          title: Расход на животное
+        note:
+          type: string
+          title: Примечание
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - batch
+      - correlation_uuid
+      - created_at
+      - id
+      - movement_date
+      - movement_type
+      - quantity
+      - warehouse
+    FeedStockMovementRequest:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        idempotency_key:
+          type: string
+          format: uuid
+          title: Ключ идемпотентности
+          description: Защита от двойной записи при повторной отправке. Уникален в
+            рамках хозяйства (см. Meta.constraints).
+        movement_type:
+          allOf:
+          - $ref: '#/components/schemas/MovementTypeEnum'
+          title: Тип движения
+        batch:
+          type: string
+          format: uuid
+          title: Партия
+        warehouse:
+          type: string
+          format: uuid
+          title: Склад
+        destination_warehouse:
+          type: string
+          format: uuid
+          nullable: true
+          title: Склад-получатель
+          description: Заполняется только для transfer.
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          title: Количество (всегда положительное; знак определяется типом)
+        unit:
+          allOf:
+          - $ref: '#/components/schemas/UnitEnum'
+          title: Единица измерения
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          nullable: true
+          title: Цена за единицу (для прихода)
+        total_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+          title: Итог (количество × цена)
+        currency:
+          type: string
+          minLength: 1
+          title: Валюта
+          maxLength: 3
+        movement_date:
+          type: string
+          format: date
+          title: Дата операции
+        document_no:
+          type: string
+          title: Номер документа
+          maxLength: 80
+        consumed_by_group:
+          type: string
+          format: uuid
+          nullable: true
+          title: Расход на группу
+        consumed_by_animal:
+          type: string
+          format: uuid
+          nullable: true
+          title: Расход на животное
+        note:
+          type: string
+          title: Примечание
+      required:
+      - batch
+      - movement_date
+      - movement_type
+      - quantity
+      - warehouse
+    FeedSupplier:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 200
+        contact:
+          type: string
+          title: Контакт (legacy)
+          maxLength: 200
+        inn:
+          type: string
+          title: ИНН/БИН/УНП
+          maxLength: 20
+        note:
+          type: string
+          title: Примечание
+        is_active:
+          type: boolean
+          title: Активен (legacy bool)
+          description: Сохраняется для backward-compat; основное поле — status.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - name
+    FeedSupplierRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        contact:
+          type: string
+          title: Контакт (legacy)
+          maxLength: 200
+        inn:
+          type: string
+          title: ИНН/БИН/УНП
+          maxLength: 20
+        note:
+          type: string
+          title: Примечание
+        is_active:
+          type: boolean
+          title: Активен (legacy bool)
+          description: Сохраняется для backward-compat; основное поле — status.
+      required:
+      - name
+    FeedTypeEnum:
+      enum:
+      - grain
+      - forage
+      - silage
+      - hay
+      - concentrate
+      - premix
+      - mineral
+      - salt
+      - water
+      - other
+      type: string
+      description: |-
+        * `grain` - Зерно
+        * `forage` - Грубый корм
+        * `silage` - Силос/сенаж
+        * `hay` - Сено
+        * `concentrate` - Концентрат
+        * `premix` - Премикс
+        * `mineral` - Минеральная подкормка
+        * `salt` - Соль
+        * `water` - Вода
+        * `other` - Прочее
+    FeedWarehouse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 200
+        location:
+          type: string
+          format: uuid
+          nullable: true
+          title: Локация
+        is_active:
+          type: boolean
+          title: Активен
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - name
+    FeedWarehouseRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        location:
+          type: string
+          format: uuid
+          nullable: true
+          title: Локация
+        is_active:
+          type: boolean
+          title: Активен
+      required:
+      - name
+    FeedingRecord:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        ration_assignment:
+          type: string
+          format: uuid
+          nullable: true
+          title: Назначение рациона
+        housing_group:
+          type: string
+          format: uuid
+          title: Группа
+        fed_at:
+          type: string
+          format: date
+          title: Дата выдачи
+        head_count:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          title: Голов
+        expected_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Плановая стоимость
+        actual_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+          title: Фактическая стоимость
+        currency:
+          type: string
+          readOnly: true
+          title: Валюта
+        variance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          readOnly: true
+        note:
+          type: string
+          title: Примечание
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - actual_cost
+      - created_at
+      - currency
+      - expected_cost
+      - fed_at
+      - head_count
+      - housing_group
+      - id
+      - variance
+    FileFormatEnum:
+      enum:
+      - csv
+      - json
+      - xml
+      type: string
+      description: |-
+        * `csv` - CSV
+        * `json` - JSON
+        * `xml` - XML
+    GovExportJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        country_code:
+          type: string
+          title: Код страны
+          maxLength: 2
+        gov_system:
+          allOf:
+          - $ref: '#/components/schemas/GovSystemEnum'
+          title: Гос-система
+        job_type:
+          allOf:
+          - $ref: '#/components/schemas/JobTypeEnum'
+          title: Тип выгрузки
+        file_format:
+          allOf:
+          - $ref: '#/components/schemas/FileFormatEnum'
+          title: Формат файла
+        status:
+          allOf:
+          - $ref: '#/components/schemas/GovExportJobStatusEnum'
+          readOnly: true
+          title: Статус
+        period_from:
+          type: string
+          format: date
+          nullable: true
+          title: Период с
+        period_to:
+          type: string
+          format: date
+          nullable: true
+          title: Период по
+        record_count:
+          type: integer
+          readOnly: true
+          title: Подготовлено записей
+        file_path:
+          type: string
+          readOnly: true
+          title: Путь к файлу (относительный)
+        operator_note:
+          type: string
+          title: Примечание оператора
+          description: Например, дата ручной отправки в личный кабинет, номер заявки.
+        error:
+          type: string
+          readOnly: true
+          title: Ошибка
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Отправлено оператором
+      required:
+      - country_code
+      - created_at
+      - error
+      - file_path
+      - gov_system
+      - id
+      - job_type
+      - record_count
+      - status
+      - submitted_at
+      - updated_at
+    GovExportJobRequest:
+      type: object
+      properties:
+        country_code:
+          type: string
+          minLength: 1
+          title: Код страны
+          maxLength: 2
+        gov_system:
+          allOf:
+          - $ref: '#/components/schemas/GovSystemEnum'
+          title: Гос-система
+        job_type:
+          allOf:
+          - $ref: '#/components/schemas/JobTypeEnum'
+          title: Тип выгрузки
+        file_format:
+          allOf:
+          - $ref: '#/components/schemas/FileFormatEnum'
+          title: Формат файла
+        period_from:
+          type: string
+          format: date
+          nullable: true
+          title: Период с
+        period_to:
+          type: string
+          format: date
+          nullable: true
+          title: Период по
+        operator_note:
+          type: string
+          title: Примечание оператора
+          description: Например, дата ручной отправки в личный кабинет, номер заявки.
+      required:
+      - country_code
+      - gov_system
+      - job_type
+    GovExportJobStatusEnum:
+      enum:
+      - draft
+      - queued
+      - in_progress
+      - ready
+      - submitted
+      - accepted
+      - rejected
+      - error
+      type: string
+      description: |-
+        * `draft` - Черновик
+        * `queued` - В очереди
+        * `in_progress` - Готовится
+        * `ready` - Готов к скачиванию
+        * `submitted` - Отправлен оператором
+        * `accepted` - Принят гос-системой
+        * `rejected` - Отклонён
+        * `error` - Ошибка
+    GovSystemEnum:
+      enum:
+      - vetis
+      - isj_kz
+      - ais_by
+      - uzagro
+      - agrokg
+      type: string
+      description: |-
+        * `vetis` - ВетИС / Хорриот (РФ)
+        * `isj_kz` - ИСЖ (Казахстан)
+        * `ais_by` - АИС-Прослеживаемость (Беларусь)
+        * `uzagro` - УзАгро (Узбекистан)
+        * `agrokg` - АгроКР (Кыргызстан)
     HousingGroup:
       type: object
       description: |-
@@ -4088,6 +7933,22 @@ components:
         * `collar` - Ошейник с номером
         * `uin` - УИН Хорриот
         * `bolus` - Болюс
+    JobTypeEnum:
+      enum:
+      - animal_registry
+      - vet_events
+      - identifiers
+      - transfers
+      - cullings
+      - full
+      type: string
+      description: |-
+        * `animal_registry` - Реестр животных
+        * `vet_events` - Ветеринарные события
+        * `identifiers` - Средства маркирования
+        * `transfers` - Перемещения
+        * `cullings` - Выбытия
+        * `full` - Полная выгрузка
     License:
       type: object
       properties:
@@ -4252,6 +8113,38 @@ components:
           minLength: 1
       required:
       - refresh
+    MethodEnum:
+      enum:
+      - equal
+      - by_head
+      - by_weight
+      - by_days
+      - manual
+      type: string
+      description: |-
+        * `equal` - Равномерно по headcount
+        * `by_head` - Пропорционально головам
+        * `by_weight` - Пропорционально массе
+        * `by_days` - Пропорционально дням содержания
+        * `manual` - Ручное
+    MovementTypeEnum:
+      enum:
+      - purchase
+      - transfer_out
+      - transfer_in
+      - issue
+      - writeoff
+      - adjust
+      - return_supplier
+      type: string
+      description: |-
+        * `purchase` - Приход
+        * `transfer_out` - Перемещение (расход)
+        * `transfer_in` - Перемещение (приход)
+        * `issue` - Выдача
+        * `writeoff` - Списание
+        * `adjust` - Корректировка
+        * `return_supplier` - Возврат поставщику
     Notification:
       type: object
       properties:
@@ -4535,6 +8428,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Attachment'
+    PaginatedBatchAnimalList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchAnimal'
     PaginatedBreedList:
       type: object
       required:
@@ -4558,6 +8474,121 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Breed'
+    PaginatedCostAllocationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CostAllocation'
+    PaginatedCostCategoryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CostCategory'
+    PaginatedCostCenterList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CostCenter'
+    PaginatedCostEntryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CostEntry'
+    PaginatedCountryProfileList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/CountryProfile'
     PaginatedCullingDecisionList:
       type: object
       required:
@@ -4581,6 +8612,190 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CullingDecision'
+    PaginatedFeedBatchList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedBatch'
+    PaginatedFeedItemList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedItem'
+    PaginatedFeedStockBalanceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedStockBalance'
+    PaginatedFeedStockMovementList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedStockMovement'
+    PaginatedFeedSupplierList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedSupplier'
+    PaginatedFeedWarehouseList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedWarehouse'
+    PaginatedFeedingRecordList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedingRecord'
+    PaginatedGovExportJobList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/GovExportJob'
     PaginatedHousingGroupList:
       type: object
       required:
@@ -4696,6 +8911,121 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OutboxEvent'
+    PaginatedProductionBatchList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductionBatch'
+    PaginatedRationAssignmentList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RationAssignment'
+    PaginatedRationLineList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RationLine'
+    PaginatedRationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ration'
+    PaginatedRevenueEntryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/RevenueEntry'
     PaginatedSyncConflictLogList:
       type: object
       required:
@@ -5061,6 +9391,27 @@ components:
           type: string
           title: Описание
           maxLength: 255
+    PatchedBatchAnimalRequest:
+      type: object
+      properties:
+        batch:
+          type: string
+          format: uuid
+          title: Партия
+        animal:
+          type: string
+          format: uuid
+          title: Животное
+        joined_at:
+          type: string
+          format: date
+          nullable: true
+          title: Включено
+        left_at:
+          type: string
+          format: date
+          nullable: true
+          title: Исключено
     PatchedBreedRequest:
       type: object
       properties:
@@ -5073,6 +9424,263 @@ components:
           type: string
           format: uuid
           title: Вид
+    PatchedCostAllocationRequest:
+      type: object
+      properties:
+        cost_entry:
+          type: string
+          format: uuid
+          title: Источник затраты
+        target_animal:
+          type: string
+          format: uuid
+          nullable: true
+          title: Животное-цель
+        target_group:
+          type: string
+          format: uuid
+          nullable: true
+          title: Группа-цель
+        target_batch:
+          type: string
+          format: uuid
+          nullable: true
+          title: Партия-цель
+        allocated_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Распределённая сумма
+        method:
+          allOf:
+          - $ref: '#/components/schemas/MethodEnum'
+          title: Метод
+        note:
+          type: string
+          title: Примечание
+          maxLength: 200
+    PatchedCostCategoryRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          title: Код
+          maxLength: 40
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        category_type:
+          allOf:
+          - $ref: '#/components/schemas/CategoryTypeEnum'
+          title: Тип
+        is_indirect:
+          type: boolean
+          title: Косвенная (требует распределения)
+        default_allocation_method:
+          allOf:
+          - $ref: '#/components/schemas/DefaultAllocationMethodEnum'
+          title: Метод распределения по умолчанию
+        is_active:
+          type: boolean
+          title: Активна
+    PatchedCostCenterRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          title: Код
+          maxLength: 40
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        center_type:
+          allOf:
+          - $ref: '#/components/schemas/CenterTypeEnum'
+          title: Тип центра
+        parent:
+          type: string
+          format: uuid
+          nullable: true
+          title: Родительский центр
+        is_active:
+          type: boolean
+          title: Активен
+    PatchedFeedBatchRequest:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        feed_item:
+          type: string
+          format: uuid
+          title: Корм
+        supplier:
+          type: string
+          format: uuid
+          nullable: true
+          title: Поставщик
+        batch_number:
+          type: string
+          minLength: 1
+          title: № партии
+          maxLength: 80
+        manufactured_at:
+          type: string
+          format: date
+          nullable: true
+          title: Дата производства
+        expires_at:
+          type: string
+          format: date
+          nullable: true
+          title: Срок годности
+        initial_quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          title: Изначальное количество
+        unit_cost:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,4})?$
+          title: Себестоимость единицы
+        currency:
+          type: string
+          minLength: 1
+          title: Валюта
+          maxLength: 3
+        quality_certificate:
+          type: string
+          title: № сертификата качества
+          maxLength: 120
+        is_quarantined:
+          type: boolean
+          title: На карантине / запрещена к выдаче
+        note:
+          type: string
+          title: Примечание
+    PatchedFeedItemRequest:
+      type: object
+      properties:
+        sku:
+          type: string
+          minLength: 1
+          title: Артикул
+          maxLength: 50
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        feed_type:
+          allOf:
+          - $ref: '#/components/schemas/FeedTypeEnum'
+          title: Тип корма
+        unit:
+          allOf:
+          - $ref: '#/components/schemas/UnitEnum'
+          title: Базовая единица
+        description:
+          type: string
+          title: Описание
+        nutrient_data:
+          title: Питательная ценность
+          description: 'Свободный JSON: protein_pct, energy_mj, fiber_pct и т.д.'
+        is_active:
+          type: boolean
+          title: Активен
+    PatchedFeedSupplierRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        contact:
+          type: string
+          title: Контакт (legacy)
+          maxLength: 200
+        inn:
+          type: string
+          title: ИНН/БИН/УНП
+          maxLength: 20
+        note:
+          type: string
+          title: Примечание
+        is_active:
+          type: boolean
+          title: Активен (legacy bool)
+          description: Сохраняется для backward-compat; основное поле — status.
+    PatchedFeedWarehouseRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        location:
+          type: string
+          format: uuid
+          nullable: true
+          title: Локация
+        is_active:
+          type: boolean
+          title: Активен
+    PatchedGovExportJobRequest:
+      type: object
+      properties:
+        country_code:
+          type: string
+          minLength: 1
+          title: Код страны
+          maxLength: 2
+        gov_system:
+          allOf:
+          - $ref: '#/components/schemas/GovSystemEnum'
+          title: Гос-система
+        job_type:
+          allOf:
+          - $ref: '#/components/schemas/JobTypeEnum'
+          title: Тип выгрузки
+        file_format:
+          allOf:
+          - $ref: '#/components/schemas/FileFormatEnum'
+          title: Формат файла
+        period_from:
+          type: string
+          format: date
+          nullable: true
+          title: Период с
+        period_to:
+          type: string
+          format: date
+          nullable: true
+          title: Период по
+        operator_note:
+          type: string
+          title: Примечание оператора
+          description: Например, дата ручной отправки в личный кабинет, номер заявки.
     PatchedHousingGroupRequest:
       type: object
       description: |-
@@ -5167,6 +9775,125 @@ components:
         target_roles:
           title: Целевые роли
           description: 'Список ролей: ["admin", "vet"]'
+    PatchedProductionBatchRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          title: Код
+          maxLength: 40
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        batch_type:
+          allOf:
+          - $ref: '#/components/schemas/BatchTypeEnum'
+          title: Тип партии
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ProductionBatchStatusEnum'
+          title: Статус
+        start_date:
+          type: string
+          format: date
+          title: Начало
+        end_date:
+          type: string
+          format: date
+          nullable: true
+          title: Окончание
+        cost_center:
+          type: string
+          format: uuid
+          nullable: true
+          title: Центр затрат
+        note:
+          type: string
+          title: Примечание
+    PatchedRationAssignmentRequest:
+      type: object
+      properties:
+        ration:
+          type: string
+          format: uuid
+          title: Рацион
+        housing_group:
+          type: string
+          format: uuid
+          title: Группа
+        start_date:
+          type: string
+          format: date
+          title: Дата начала
+        end_date:
+          type: string
+          format: date
+          nullable: true
+          title: Дата окончания
+        head_count_override:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Поголовье (override)
+          description: Если не задано — берём текущее число животных в группе.
+        is_active:
+          type: boolean
+          title: Активно
+        note:
+          type: string
+          title: Примечание
+    PatchedRationLineRequest:
+      type: object
+      properties:
+        ration:
+          type: string
+          format: uuid
+          title: Рацион
+        feed_item:
+          type: string
+          format: uuid
+          title: Корм
+        quantity_per_head_per_day:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          title: Норма на голову в день
+        unit:
+          type: string
+          minLength: 1
+          title: Единица измерения
+          maxLength: 10
+        note:
+          type: string
+          title: Примечание
+          maxLength: 200
+    PatchedRationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        target_species:
+          type: string
+          format: uuid
+          nullable: true
+          title: Целевой вид
+        target_status:
+          allOf:
+          - $ref: '#/components/schemas/TargetStatusEnum'
+          title: Стадия продуктивности
+        description:
+          type: string
+          title: Описание / комментарий
+        is_active:
+          type: boolean
+          title: Активен
     PatchedSyncConflictLogRequest:
       type: object
       properties:
@@ -5312,6 +10039,339 @@ components:
         note:
           type: string
           title: Примечание
+    ProductionBatch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          title: Код
+          maxLength: 40
+        name:
+          type: string
+          title: Название
+          maxLength: 200
+        batch_type:
+          allOf:
+          - $ref: '#/components/schemas/BatchTypeEnum'
+          title: Тип партии
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ProductionBatchStatusEnum'
+          title: Статус
+        start_date:
+          type: string
+          format: date
+          title: Начало
+        end_date:
+          type: string
+          format: date
+          nullable: true
+          title: Окончание
+        head_count:
+          type: integer
+          readOnly: true
+          title: Голов (денормализованно)
+        cost_center:
+          type: string
+          format: uuid
+          nullable: true
+          title: Центр затрат
+        note:
+          type: string
+          title: Примечание
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - code
+      - created_at
+      - head_count
+      - id
+      - name
+      - start_date
+      - updated_at
+    ProductionBatchRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+          title: Код
+          maxLength: 40
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        batch_type:
+          allOf:
+          - $ref: '#/components/schemas/BatchTypeEnum'
+          title: Тип партии
+        status:
+          allOf:
+          - $ref: '#/components/schemas/ProductionBatchStatusEnum'
+          title: Статус
+        start_date:
+          type: string
+          format: date
+          title: Начало
+        end_date:
+          type: string
+          format: date
+          nullable: true
+          title: Окончание
+        cost_center:
+          type: string
+          format: uuid
+          nullable: true
+          title: Центр затрат
+        note:
+          type: string
+          title: Примечание
+      required:
+      - code
+      - name
+      - start_date
+    ProductionBatchStatusEnum:
+      enum:
+      - planned
+      - active
+      - closed
+      type: string
+      description: |-
+        * `planned` - Запланирована
+        * `active` - Активна
+        * `closed` - Закрыта
+    Ration:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          title: Название
+          maxLength: 200
+        target_species:
+          type: string
+          format: uuid
+          nullable: true
+          title: Целевой вид
+        target_status:
+          allOf:
+          - $ref: '#/components/schemas/TargetStatusEnum'
+          title: Стадия продуктивности
+        description:
+          type: string
+          title: Описание / комментарий
+        is_active:
+          type: boolean
+          title: Активен
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/RationLine'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - lines
+      - name
+      - updated_at
+    RationAssignment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        ration:
+          type: string
+          format: uuid
+          title: Рацион
+        housing_group:
+          type: string
+          format: uuid
+          title: Группа
+        start_date:
+          type: string
+          format: date
+          title: Дата начала
+        end_date:
+          type: string
+          format: date
+          nullable: true
+          title: Дата окончания
+        head_count_override:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Поголовье (override)
+          description: Если не задано — берём текущее число животных в группе.
+        is_active:
+          type: boolean
+          title: Активно
+        note:
+          type: string
+          title: Примечание
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - housing_group
+      - id
+      - ration
+      - start_date
+      - updated_at
+    RationAssignmentRequest:
+      type: object
+      properties:
+        ration:
+          type: string
+          format: uuid
+          title: Рацион
+        housing_group:
+          type: string
+          format: uuid
+          title: Группа
+        start_date:
+          type: string
+          format: date
+          title: Дата начала
+        end_date:
+          type: string
+          format: date
+          nullable: true
+          title: Дата окончания
+        head_count_override:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Поголовье (override)
+          description: Если не задано — берём текущее число животных в группе.
+        is_active:
+          type: boolean
+          title: Активно
+        note:
+          type: string
+          title: Примечание
+      required:
+      - housing_group
+      - ration
+      - start_date
+    RationLine:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        ration:
+          type: string
+          format: uuid
+          title: Рацион
+        feed_item:
+          type: string
+          format: uuid
+          title: Корм
+        quantity_per_head_per_day:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          title: Норма на голову в день
+        unit:
+          type: string
+          title: Единица измерения
+          maxLength: 10
+        note:
+          type: string
+          title: Примечание
+          maxLength: 200
+      required:
+      - feed_item
+      - id
+      - quantity_per_head_per_day
+      - ration
+    RationLineRequest:
+      type: object
+      properties:
+        ration:
+          type: string
+          format: uuid
+          title: Рацион
+        feed_item:
+          type: string
+          format: uuid
+          title: Корм
+        quantity_per_head_per_day:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,9}(?:\.\d{0,3})?$
+          title: Норма на голову в день
+        unit:
+          type: string
+          minLength: 1
+          title: Единица измерения
+          maxLength: 10
+        note:
+          type: string
+          title: Примечание
+          maxLength: 200
+      required:
+      - feed_item
+      - quantity_per_head_per_day
+      - ration
+    RationRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        target_species:
+          type: string
+          format: uuid
+          nullable: true
+          title: Целевой вид
+        target_status:
+          allOf:
+          - $ref: '#/components/schemas/TargetStatusEnum'
+          title: Стадия продуктивности
+        description:
+          type: string
+          title: Описание / комментарий
+        is_active:
+          type: boolean
+          title: Активен
+      required:
+      - name
     ReasonEnum:
       enum:
       - age
@@ -5336,19 +10396,189 @@ components:
         * `local` - Локальная версия
         * `remote` - Удалённая версия
         * `manual` - Ручное разрешение
+    RevenueEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        idempotency_key:
+          type: string
+          format: uuid
+          title: Ключ идемпотентности
+          description: Уникален в рамках хозяйства (см. Meta.constraints).
+        event_date:
+          type: string
+          format: date
+          title: Дата
+        source:
+          allOf:
+          - $ref: '#/components/schemas/RevenueEntrySourceEnum'
+          title: Источник
+        cost_center:
+          type: string
+          format: uuid
+          nullable: true
+          title: Центр затрат
+        production_batch:
+          type: string
+          format: uuid
+          nullable: true
+          title: Партия продукции
+        target_animal:
+          type: string
+          format: uuid
+          nullable: true
+          title: Целевое животное
+        target_group:
+          type: string
+          format: uuid
+          nullable: true
+          title: Целевая группа
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Сумма
+        currency:
+          type: string
+          title: Валюта
+          maxLength: 3
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          nullable: true
+          title: Количество (объём продукции)
+        unit:
+          type: string
+          title: Единица
+          maxLength: 10
+        description:
+          type: string
+          title: Описание
+        document_no:
+          type: string
+          title: Номер документа
+          maxLength: 80
+        is_effective:
+          type: boolean
+          readOnly: true
+          title: Актуальна
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount
+      - created_at
+      - event_date
+      - id
+      - is_effective
+      - source
+    RevenueEntryRequest:
+      type: object
+      properties:
+        idempotency_key:
+          type: string
+          format: uuid
+          title: Ключ идемпотентности
+          description: Уникален в рамках хозяйства (см. Meta.constraints).
+        event_date:
+          type: string
+          format: date
+          title: Дата
+        source:
+          allOf:
+          - $ref: '#/components/schemas/RevenueEntrySourceEnum'
+          title: Источник
+        cost_center:
+          type: string
+          format: uuid
+          nullable: true
+          title: Центр затрат
+        production_batch:
+          type: string
+          format: uuid
+          nullable: true
+          title: Партия продукции
+        target_animal:
+          type: string
+          format: uuid
+          nullable: true
+          title: Целевое животное
+        target_group:
+          type: string
+          format: uuid
+          nullable: true
+          title: Целевая группа
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          title: Сумма
+        currency:
+          type: string
+          minLength: 1
+          title: Валюта
+          maxLength: 3
+        quantity:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,11}(?:\.\d{0,3})?$
+          nullable: true
+          title: Количество (объём продукции)
+        unit:
+          type: string
+          title: Единица
+          maxLength: 10
+        description:
+          type: string
+          title: Описание
+        document_no:
+          type: string
+          title: Номер документа
+          maxLength: 80
+      required:
+      - amount
+      - event_date
+      - source
+    RevenueEntrySourceEnum:
+      enum:
+      - milk_sale
+      - meat_sale
+      - breeding_sale
+      - wool_sale
+      - animal_sale
+      - subsidy
+      - other
+      type: string
+      description: |-
+        * `milk_sale` - Продажа молока
+        * `meat_sale` - Продажа мяса
+        * `breeding_sale` - Продажа племенных
+        * `wool_sale` - Продажа шерсти
+        * `animal_sale` - Продажа животных
+        * `subsidy` - Субсидия / дотация
+        * `other` - Прочее
     RoleEnum:
       enum:
       - admin
+      - owner
       - vet
       - zootech
+      - accountant
       - viewer
       - support
       - temp_admin
       type: string
       description: |-
         * `admin` - Администратор
+        * `owner` - Владелец
         * `vet` - Ветеринар
         * `zootech` - Зоотехник
+        * `accountant` - Бухгалтер
         * `viewer` - Наблюдатель
         * `support` - Поддержка
         * `temp_admin` - Временный администратор
@@ -5515,6 +10745,24 @@ components:
       - id
       - status
       - system
+    TargetStatusEnum:
+      enum:
+      - growing
+      - lactating
+      - dry
+      - breeding
+      - fattening
+      - maintenance
+      - other
+      type: string
+      description: |-
+        * `growing` - Растущие
+        * `lactating` - Лактирующие
+        * `dry` - Сухостой
+        * `breeding` - Племенные
+        * `fattening` - Откорм
+        * `maintenance` - Поддержание
+        * `other` - Другое
     Tenant:
       type: object
       properties:
@@ -5750,6 +10998,20 @@ components:
         * `building` - Здание
         * `pen` - Загон
         * `pasture` - Пастбище
+    UnitEnum:
+      enum:
+      - kg
+      - ton
+      - l
+      - bag
+      - piece
+      type: string
+      description: |-
+        * `kg` - Килограмм
+        * `ton` - Тонна
+        * `l` - Литр
+        * `bag` - Мешок
+        * `piece` - Шт.
     User:
       type: object
       properties:

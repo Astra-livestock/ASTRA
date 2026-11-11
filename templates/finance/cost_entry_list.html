@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Затраты — АСТРА{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-header__title"><i class="bi bi-coin"></i> Затраты</h1>
+    <div class="page-header__subtitle">Иммутабельный журнал затрат. Корректировка — отдельной записью.</div>
+  </div>
+  <div class="page-header__actions">
+    <a href="{% url 'cost_entry_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Новая затрата</a>
+    <a href="?format=csv" class="btn btn-secondary"><i class="bi bi-download"></i> CSV</a>
+  </div>
+</div>
+
+{% if entries %}
+<div class="table-responsive">
+  <table class="table table-striped">
+    <thead><tr><th>Дата</th><th>Категория</th><th>Центр затрат</th><th>Партия</th><th>Цель</th><th class="text-end">Сумма</th><th>Источник</th><th>Документ</th></tr></thead>
+    <tbody>
+      {% for e in entries %}
+      <tr {% if not e.is_effective %}class="text-muted"{% endif %}>
+        <td>{{ e.event_date|date:"d.m.Y" }}</td>
+        <td>{{ e.category.name|default:"—" }}</td>
+        <td>{{ e.cost_center.name|default:"—" }}</td>
+        <td>{{ e.production_batch.code|default:"—" }}</td>
+        <td>
+          {% if e.target_animal %}<i class="bi bi-heart-pulse"></i> {{ e.target_animal.inventory_number }}
+          {% elif e.target_group %}<i class="bi bi-collection"></i> {{ e.target_group.name }}
+          {% else %}<span class="text-muted">общая</span>{% endif %}
+        </td>
+        <td class="text-end text-mono">{{ e.amount|floatformat:2 }} {{ e.currency }}</td>
+        <td><span class="badge badge-soft">{{ e.get_source_display }}</span></td>
+        <td class="text-small">{{ e.document_no|default:"—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{% include "_partials/empty_state.html" with icon="bi-coin" title="Нет затрат" text="Зарегистрируйте первую затрату — корма, оплата труда, ветеринария." cta_url="/finance/costs/create/" cta_text="Создать затрату" %}
+{% endif %}
+{% endblock %}

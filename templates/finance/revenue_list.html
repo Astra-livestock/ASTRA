@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Выручка — АСТРА{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-header__title"><i class="bi bi-graph-up-arrow"></i> Выручка</h1>
+    <div class="page-header__subtitle">Иммутабельный журнал поступлений от продажи продукции и животных.</div>
+  </div>
+  <div class="page-header__actions">
+    <a href="{% url 'revenue_entry_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Новая выручка</a>
+    <a href="?format=csv" class="btn btn-secondary"><i class="bi bi-download"></i> CSV</a>
+  </div>
+</div>
+
+{% if entries %}
+<div class="table-responsive">
+  <table class="table table-striped">
+    <thead><tr><th>Дата</th><th>Источник</th><th>Партия</th><th>Цель</th><th class="text-end">Кол-во</th><th class="text-end">Сумма</th><th>Документ</th></tr></thead>
+    <tbody>
+      {% for e in entries %}
+      <tr {% if not e.is_effective %}class="text-muted"{% endif %}>
+        <td>{{ e.event_date|date:"d.m.Y" }}</td>
+        <td><span class="badge badge-soft-success">{{ e.get_source_display }}</span></td>
+        <td>{{ e.production_batch.code|default:"—" }}</td>
+        <td>
+          {% if e.target_animal %}<i class="bi bi-heart-pulse"></i> {{ e.target_animal.inventory_number }}
+          {% elif e.target_group %}<i class="bi bi-collection"></i> {{ e.target_group.name }}
+          {% else %}<span class="text-muted">общая</span>{% endif %}
+        </td>
+        <td class="text-end">{{ e.quantity|default:"—" }} {{ e.unit|default:"" }}</td>
+        <td class="text-end text-mono">{{ e.amount|floatformat:2 }} {{ e.currency }}</td>
+        <td class="text-small">{{ e.document_no|default:"—" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{% include "_partials/empty_state.html" with icon="bi-graph-up-arrow" title="Нет выручки" text="Зарегистрируйте первую выручку — продажа животных, молока, шерсти и т.д." cta_url="/finance/revenue/create/" cta_text="Создать выручку" %}
+{% endif %}
+{% endblock %}

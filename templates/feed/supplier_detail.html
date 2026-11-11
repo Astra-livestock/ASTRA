@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}{{ supplier.name }} — Поставщик{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-header__title"><i class="bi bi-shop"></i> {{ supplier.name }}</h1>
+    <div class="page-header__subtitle">
+      {{ supplier.get_supplier_type_display }} · ИНН {{ supplier.inn|default:"—" }}
+    </div>
+  </div>
+  <div class="page-header__actions">
+    <a href="{% url 'feed_supplier_update' supplier.pk %}" class="btn btn-secondary"><i class="bi bi-pencil"></i> Редактировать</a>
+    <a href="{% url 'feed_supplier_list' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> К списку</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">{% include "_partials/stat_card.html" with icon="bi-box-seam" tone="primary" label="Поставок" value=deliveries_count %}</div>
+  <div class="col-md-4">{% include "_partials/stat_card.html" with icon="bi-cash-stack" tone="ochre" label="Сумма поставок" value=total_amount|floatformat:2 %}</div>
+  <div class="col-md-4">{% include "_partials/stat_card.html" with icon="bi-calendar2-check" tone="info" label="Последняя поставка" value=last_date|default:"—" %}</div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-person-lines-fill icon-primary"></i> Контакты</div>
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-5 text-muted">Контактное лицо</dt><dd class="col-7">{{ supplier.contact_person|default:"—" }}</dd>
+          <dt class="col-5 text-muted">Телефон</dt><dd class="col-7">{{ supplier.phone|default:"—" }}</dd>
+          <dt class="col-5 text-muted">Email</dt><dd class="col-7">{{ supplier.email|default:"—" }}</dd>
+          <dt class="col-5 text-muted">Адрес</dt><dd class="col-7">{{ supplier.address|default:"—" }}</dd>
+          <dt class="col-5 text-muted">Сайт</dt><dd class="col-7">{% if supplier.website %}<a href="{{ supplier.website }}" target="_blank">{{ supplier.website }}</a>{% else %}—{% endif %}</dd>
+          <dt class="col-5 text-muted">Виды продукции</dt><dd class="col-7">{{ supplier.product_types|default:"—" }}</dd>
+          <dt class="col-5 text-muted">Статус</dt><dd class="col-7">
+            {% if supplier.status == 'active' %}<span class="badge bg-success">{{ supplier.get_status_display }}</span>
+            {% elif supplier.status == 'blocked' %}<span class="badge bg-danger">{{ supplier.get_status_display }}</span>
+            {% else %}<span class="badge bg-secondary">{{ supplier.get_status_display }}</span>{% endif %}
+          </dd>
+          <dt class="col-5 text-muted">Рейтинг</dt><dd class="col-7">
+            {% for i in "12345" %}{% if forloop.counter <= supplier.rating %}<i class="bi bi-star-fill icon-ochre"></i>{% else %}<i class="bi bi-star text-muted"></i>{% endif %}{% endfor %}
+          </dd>
+        </dl>
+        {% if supplier.note %}
+        <hr><div class="text-small text-muted">{{ supplier.note }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-box-seam icon-primary"></i> Партии от поставщика</div>
+      {% if batches %}
+      <div class="table-responsive">
+        <table class="table table-striped mb-0">
+          <thead><tr><th>Корм</th><th>Партия</th><th>Произведено</th><th>Срок годности</th><th class="text-end">Количество</th><th class="text-end">Цена</th></tr></thead>
+          <tbody>
+            {% for b in batches %}
+            <tr>
+              <td>{{ b.feed_item.name }}</td>
+              <td>{{ b.batch_number }}</td>
+              <td>{{ b.manufactured_at|date:"d.m.Y"|default:"—" }}</td>
+              <td>{{ b.expires_at|date:"d.m.Y"|default:"—" }}</td>
+              <td class="text-end">{{ b.initial_quantity }} {{ b.feed_item.unit }}</td>
+              <td class="text-end text-mono">{{ b.unit_cost|floatformat:2 }} {{ b.currency }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body">{% include "_partials/empty_state.html" with icon="bi-box-seam" title="Нет партий" text="От этого поставщика ещё не было поступлений." %}</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

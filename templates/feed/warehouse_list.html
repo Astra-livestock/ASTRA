@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Склады кормов — АСТРА{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-header__title"><i class="bi bi-building"></i> Склады кормов</h1>
+    <div class="page-header__subtitle">Физические места хранения корма с привязкой к локациям.</div>
+  </div>
+  <div class="page-header__actions"><a href="{% url 'feed_warehouse_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Новый склад</a></div>
+</div>
+
+{% if warehouses %}
+<div class="row g-3">
+  {% for w in warehouses %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start">
+          <h5 class="mb-1"><i class="bi bi-building icon-primary"></i> {{ w.obj.name }}</h5>
+          {% if w.obj.is_active %}<span class="badge bg-success">Активен</span>{% else %}<span class="badge bg-secondary">Архив</span>{% endif %}
+        </div>
+        {% if w.obj.location %}<div class="text-small text-muted"><i class="bi bi-geo-alt"></i> {{ w.obj.location.name }}</div>{% endif %}
+        <hr>
+        <div class="d-flex justify-content-between">
+          <div class="text-small text-muted">Партий на складе</div>
+          <strong>{{ w.batches }}</strong>
+        </div>
+        <div class="d-flex justify-content-between mt-1">
+          <div class="text-small text-muted">Суммарный остаток</div>
+          <strong>{{ w.total_qty|floatformat:3 }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+{% include "_partials/empty_state.html" with icon="bi-building" title="Складов нет" text="Заведите хотя бы один склад, чтобы оформлять приход и выдачу корма." cta_url="/feed/warehouses/create/" cta_text="Создать склад" %}
+{% endif %}
+{% endblock %}

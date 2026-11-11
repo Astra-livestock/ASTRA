@@ -1,0 +1,25 @@
+{% comment %}
+KPI-карточка.
+Использование:
+  {% include "_partials/stat_card.html" with icon="bi-flower3" tone="primary" label="Голов" value=42 trend_text="+3 за неделю" trend="up" %}
+tone ∈ primary | ochre | success | warning | danger | info
+trend ∈ up | down | flat
+{% endcomment %}
+<div class="stat-card">
+  <div class="d-flex justify-content-between align-items-center">
+    <div class="stat-card__icon stat-card__icon--{{ tone|default:'primary' }}">
+      <i class="bi {{ icon|default:'bi-bar-chart' }}"></i>
+    </div>
+    {% if badge_text %}<span class="badge badge-soft-{{ badge_tone|default:'primary' }}">{{ badge_text }}</span>{% endif %}
+  </div>
+  <div class="stat-card__label">{{ label }}</div>
+  <div class="stat-card__value">{{ value }}</div>
+  {% if trend_text %}
+    <div class="stat-card__trend stat-card__trend--{{ trend|default:'flat' }}">
+      {% if trend == 'up' %}<i class="bi bi-arrow-up-right"></i>
+      {% elif trend == 'down' %}<i class="bi bi-arrow-down-right"></i>
+      {% else %}<i class="bi bi-dash"></i>{% endif %}
+      {{ trend_text }}
+    </div>
+  {% endif %}
+</div>

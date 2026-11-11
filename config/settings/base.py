@@ -92,6 +92,11 @@ INSTALLED_APPS = [
     # Local — Phase 2
     "apps.veterinary",
     "apps.integration",
+    # Хозяйственные модули: корма, рационы, финансы, ЦИС
+    "apps.feed",
+    "apps.rations",
+    "apps.finance",
+    "apps.cis",
     "apps.notifications",
     "apps.analytics",
 ]

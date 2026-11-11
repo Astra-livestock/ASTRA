@@ -145,6 +145,46 @@
     <i class="bi bi-calendar-check"></i> Вет. план
   </a>
   {% endif %}
+  {% if 'feed:read' in rbac or 'ration:read' in rbac %}
+  <div class="nav-section">Кормление</div>
+  {% if 'feed:read' in rbac %}
+  <a href="{% url 'feed_dashboard' %}" class="nav-link {% if request.resolver_match.url_name and request.resolver_match.url_name|slice:':5' == 'feed_' %}active{% endif %}">
+    <i class="bi bi-basket3"></i> Склад кормов
+  </a>
+  {% endif %}
+  {% if 'ration:read' in rbac %}
+  <a href="{% url 'ration_list' %}" class="nav-link {% if 'ration' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-list-check"></i> Рационы
+  </a>
+  <a href="{% url 'feeding_report' %}" class="nav-link {% if request.resolver_match.url_name == 'feeding_report' %}active{% endif %}">
+    <i class="bi bi-clipboard-data"></i> Отчёт по кормлению
+  </a>
+  {% endif %}
+  {% endif %}
+
+  {% if 'finance:read' in rbac %}
+  <div class="nav-section">Финансы</div>
+  <a href="{% url 'finance_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'finance_dashboard' %}active{% endif %}">
+    <i class="bi bi-cash-coin"></i> Обзор
+  </a>
+  <a href="{% url 'cost_entry_list' %}" class="nav-link {% if 'cost_' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-receipt"></i> Затраты
+  </a>
+  <a href="{% url 'revenue_entry_list' %}" class="nav-link {% if 'revenue' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-graph-up-arrow"></i> Доходы
+  </a>
+  <a href="{% url 'batch_list' %}" class="nav-link {% if request.resolver_match.url_name and request.resolver_match.url_name|slice:':6' == 'batch_' %}active{% endif %}">
+    <i class="bi bi-box-seam"></i> Партии производства
+  </a>
+  {% endif %}
+
+  {% if 'cis:read' in rbac %}
+  <div class="nav-section">Госотчётность</div>
+  <a href="{% url 'cis_dashboard' %}" class="nav-link {% if 'cis_' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-building-check"></i> Выгрузки в ЦИС
+  </a>
+  {% endif %}
+
   {% if 'report:read' in rbac %}
   <div class="nav-section">Аналитика</div>
   <a href="{% url 'farm_health_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'farm_health_dashboard' %}active{% endif %}">

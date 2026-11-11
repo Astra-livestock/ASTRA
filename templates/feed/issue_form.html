@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Выдача корма — АСТРА{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-header__title"><i class="bi bi-box-arrow-up"></i> Выдача корма (FIFO)</h1>
+    <div class="page-header__subtitle">Списание со склада по правилу «первая партия — первая выдаётся».</div>
+  </div>
+  <div class="page-header__actions"><a href="{% url 'feed_dashboard' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> К складу</a></div>
+</div>
+
+<form method="post" class="card card-form">
+  {% csrf_token %}
+  <div class="card-body">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label">Корм *</label>
+        <select name="feed_item" class="form-select" required>
+          <option value="">— выберите —</option>
+          {% for it in items %}<option value="{{ it.id }}">{{ it.name }} ({{ it.get_unit_display }})</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Склад *</label>
+        <select name="warehouse" class="form-select" required>
+          <option value="">— выберите —</option>
+          {% for w in warehouses %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Количество *</label>
+        <input type="number" step="0.001" min="0" name="quantity" class="form-control" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Группа животных (получатель)</label>
+        <select name="group" class="form-select">
+          <option value="">— не указана —</option>
+          {% for g in groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Документ</label>
+        <input type="text" name="document_no" class="form-control" maxlength="80">
+      </div>
+      <div class="col-12">
+        <label class="form-label">Примечание</label>
+        <textarea name="note" class="form-control" rows="2"></textarea>
+      </div>
+    </div>
+    <div class="d-flex justify-content-end gap-2 mt-4">
+      <a href="{% url 'feed_dashboard' %}" class="btn btn-secondary">Отмена</a>
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Выдать</button>
+    </div>
+  </div>
+</form>
+{% endblock %}

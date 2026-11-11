@@ -23,6 +23,10 @@ urlpatterns = [
     path("api/", include("apps.integration.urls")),
     path("api/", include("apps.notifications.urls")),
     path("api/", include("apps.analytics.urls")),
+    path("api/", include("apps.feed.urls")),
+    path("api/", include("apps.rations.urls")),
+    path("api/", include("apps.finance.urls")),
+    path("api/", include("apps.cis.urls")),
     # Web UI — auth
     path("", include("apps.accounts.web_urls")),
     # Web UI
@@ -31,4 +35,8 @@ urlpatterns = [
     path("", include("apps.analytics.web_urls")),
     path("", include("apps.notifications.web_urls")),
     path("", include("apps.integration.web_urls")),
+    path("", include("apps.feed.web_urls")),
+    path("", include("apps.rations.web_urls")),
+    path("", include("apps.finance.web_urls")),
+    path("", include("apps.cis.web_urls")),
 ]

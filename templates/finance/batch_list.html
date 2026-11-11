@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Партии продукции — АСТРА{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-header__title"><i class="bi bi-diagram-3"></i> Партии продукции</h1>
+    <div class="page-header__subtitle">Период лактации, когорта молодняка, откорм — единица учёта затрат.</div>
+  </div>
+  <div class="page-header__actions"><a href="{% url 'batch_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Новая партия</a></div>
+</div>
+
+{% if batches %}
+<div class="table-responsive">
+  <table class="table table-striped">
+    <thead><tr><th>Код</th><th>Название</th><th>Тип</th><th>Статус</th><th>Начало</th><th>Окончание</th><th class="text-end">Голов</th><th></th></tr></thead>
+    <tbody>
+      {% for b in batches %}
+      <tr>
+        <td class="text-mono">{{ b.code }}</td>
+        <td><a href="{% url 'batch_detail' b.pk %}">{{ b.name }}</a></td>
+        <td><span class="badge badge-soft">{{ b.get_batch_type_display }}</span></td>
+        <td>
+          {% if b.status == 'active' %}<span class="badge bg-success">Активна</span>
+          {% elif b.status == 'closed' %}<span class="badge bg-secondary">Закрыта</span>
+          {% else %}<span class="badge badge-soft-info">{{ b.get_status_display }}</span>{% endif %}
+        </td>
+        <td>{{ b.start_date|date:"d.m.Y" }}</td>
+        <td>{{ b.end_date|date:"d.m.Y"|default:"—" }}</td>
+        <td class="text-end">{{ b.head_count }}</td>
+        <td><a href="{% url 'batch_detail' b.pk %}" class="btn btn-sm btn-secondary"><i class="bi bi-eye"></i></a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{% include "_partials/empty_state.html" with icon="bi-diagram-3" title="Нет партий продукции" text="Создайте партию, чтобы группировать затраты и считать себестоимость." cta_url="/finance/batches/create/" cta_text="Создать партию" %}
+{% endif %}
+{% endblock %}

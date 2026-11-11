@@ -23,6 +23,26 @@ class Tenant(models.Model):
         default=False,
         help_text="При True все write-запросы возвращают 503",
     )
+    # --- Страновой профиль: валюта, ЦИС-выгрузки, форматы (модули finance и cis) ---
+    country_code = models.CharField(
+        "Код страны",
+        max_length=2,
+        choices=[
+            ("RU", "Россия"),
+            ("KZ", "Казахстан"),
+            ("BY", "Беларусь"),
+            ("UZ", "Узбекистан"),
+            ("KG", "Кыргызстан"),
+        ],
+        default="RU",
+        help_text="ISO 3166-1 alpha-2: валюта, государственная система учёта, формат идентификаторов.",
+    )
+    default_currency = models.CharField("Валюта", max_length=3, default="RUB",
+                                        help_text="ISO 4217 (RUB, KZT, BYN, UZS, KGS).")
+    locale = models.CharField("Локаль интерфейса", max_length=10, default="ru-RU",
+                              help_text="BCP 47, например ru-RU, ru-KZ, kk-KZ, be-BY.")
+    weight_unit = models.CharField("Единица массы", max_length=10,
+                                   choices=[("kg", "Килограммы"), ("lb", "Фунты")], default="kg")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -39,8 +59,10 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     class Role(models.TextChoices):
         ADMIN = "admin", "Администратор"
+        OWNER = "owner", "Владелец"
         VET = "vet", "Ветеринар"
         ZOOTECH = "zootech", "Зоотехник"
+        ACCOUNTANT = "accountant", "Бухгалтер"
         VIEWER = "viewer", "Наблюдатель"
         SUPPORT = "support", "Поддержка"
         TEMP_ADMIN = "temp_admin", "Временный администратор"

@@ -6,6 +6,7 @@ pytest==8.3.4
 pytest-django==4.9.0
 factory-boy==3.3.1
 pytest-cov==6.0.0
+hypothesis==6.122.1
 
 # Linting и типизация
 ruff==0.8.6

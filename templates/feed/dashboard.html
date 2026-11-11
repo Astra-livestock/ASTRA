@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}Склад кормов — АСТРА{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-header__title"><i class="bi bi-basket3"></i> Склад кормов</h1>
+    <div class="page-header__subtitle">Остатки, движения и горизонт кормления.</div>
+  </div>
+  <div class="page-header__actions">
+    <a href="{% url 'feed_purchase' %}" class="btn btn-primary"><i class="bi bi-box-arrow-in-down"></i> Приход</a>
+    <a href="{% url 'feed_issue' %}" class="btn btn-secondary"><i class="bi bi-box-arrow-up"></i> Выдача</a>
+  </div>
+</div>
+
+<!-- KPI -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-md-3">
+    {% include "_partials/stat_card.html" with icon="bi-card-list" tone="primary" label="Видов кормов" value=items_count %}
+  </div>
+  <div class="col-sm-6 col-md-3">
+    {% include "_partials/stat_card.html" with icon="bi-box-seam" tone="ochre" label="Партий" value=batches_count %}
+  </div>
+  <div class="col-sm-6 col-md-3">
+    {% include "_partials/stat_card.html" with icon="bi-building" tone="info" label="Складов" value=warehouses_count %}
+  </div>
+  <div class="col-sm-6 col-md-3">
+    {% include "_partials/stat_card.html" with icon="bi-arrow-down-up" tone="success" label="Операций за месяц" value=movements_30d %}
+  </div>
+</div>
+
+<!-- Critical alerts -->
+{% if horizon_critical %}
+<div class="notice-banner notice-danger mb-4">
+  <i class="bi bi-exclamation-triangle-fill"></i>
+  <div>
+    <strong>Критический остаток:</strong> {{ horizon_critical|length }} позиций закончатся менее чем за 7 дней.
+    <a href="{% url 'feed_horizon' %}" class="ms-2">Открыть прогноз →</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <!-- Горизонт кормления -->
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-clock-history icon-primary"></i> Горизонт кормления (30 дней)</span>
+        <a href="{% url 'feed_horizon' %}" class="text-small">Детально →</a>
+      </div>
+      {% if horizon %}
+      <div class="table-responsive" style="max-height: 360px;">
+        <table class="table table-striped mb-0">
+          <thead>
+            <tr><th>Корм</th><th>Остаток</th><th>Расход/день</th><th>Дней хватит</th></tr>
+          </thead>
+          <tbody>
+            {% for h in horizon %}
+            <tr>
+              <td>{{ h.name }}</td>
+              <td>{{ h.stock }} {{ h.unit }}</td>
+              <td>{{ h.daily|default:"0" }} {{ h.unit }}</td>
+              <td>
+                {% if h.days_remaining is None %}
+                  <span class="text-muted">—</span>
+                {% elif h.days_remaining < 7 %}
+                  <span class="badge bg-danger">{{ h.days_remaining }} д.</span>
+                {% elif h.days_remaining < 21 %}
+                  <span class="badge bg-warning">{{ h.days_remaining }} д.</span>
+                {% else %}
+                  <span class="badge bg-success">{{ h.days_remaining }} д.</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+        {% include "_partials/empty_state.html" with icon="bi-graph-down" title="Нет данных о расходе" text="Оформите приход и выдачу кормов, чтобы увидеть горизонт." cta_url="/feed/purchase/" cta_text="Оформить приход" %}
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Истекающие партии -->
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-calendar2-x icon-warning"></i> Скоро истекут</div>
+      {% if expiring_soon %}
+      <ul class="list-group list-group-flush">
+        {% for b in expiring_soon %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <div>
+            <div>{{ b.feed_item.name }}</div>
+            <div class="text-small text-muted">партия {{ b.batch_number }}</div>
+          </div>
+          <span class="badge badge-soft-warning">до {{ b.expires_at|date:"d.m.Y" }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="card-body">
+        {% include "_partials/empty_state.html" with icon="bi-check-circle" title="Сроки в норме" text="Истекающих партий не найдено." %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Быстрые ссылки -->
+<div class="page-section mt-4">
+  <div class="page-section__title">Управление</div>
+  <div class="row g-2">
+    <div class="col-md-3"><a href="{% url 'feed_item_list' %}" class="card text-decoration-none p-3 h-100"><i class="bi bi-card-list icon-primary"></i> Виды кормов</a></div>
+    <div class="col-md-3"><a href="{% url 'feed_batch_list' %}" class="card text-decoration-none p-3 h-100"><i class="bi bi-box-seam icon-ochre"></i> Партии</a></div>
+    <div class="col-md-3"><a href="{% url 'feed_supplier_list' %}" class="card text-decoration-none p-3 h-100"><i class="bi bi-shop icon-info"></i> Поставщики</a></div>
+    <div class="col-md-3"><a href="{% url 'feed_warehouse_list' %}" class="card text-decoration-none p-3 h-100"><i class="bi bi-building icon-success"></i> Склады</a></div>
+  </div>
+</div>
+{% endblock %}

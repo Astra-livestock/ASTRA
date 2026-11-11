@@ -221,12 +221,32 @@
   </div>
 </div>
 
+{% if feed_critical_items is not None and 'feed:read' in rbac %}
+<div class="card p-3 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h6 class="mb-0"><i class="bi bi-basket3"></i> Корма на исходе</h6>
+    <a href="{% url 'feed_horizon' %}" class="small">Кормовой горизонт →</a>
+  </div>
+  {% if feed_critical_items %}
+  <ul class="list-group list-group-flush">
+    {% for f in feed_critical_items %}
+    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+      <div><strong>{{ f.name }}</strong> <span class="text-muted small">остаток {{ f.stock }} {{ f.unit }}</span></div>
+      <span class="badge {% if f.is_critical %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ f.days }} дн.</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="text-muted small mb-0">Запасов хватит больше чем на две недели.</p>
+  {% endif %}
+</div>
+{% endif %}
+
 <!-- Quick actions (not for viewer) -->
 {% if user_role != 'viewer' %}
 <div class="card p-3">
   <h6 class="mb-3"><i class="bi bi-lightning"></i> Быстрые действия</h6>
   <div class="d-flex flex-wrap gap-2">
-    {% if 'animal:write' in rbac %}
     {% if 'animal:write' in rbac %}
     <a href="{% url 'animal_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Добавить животное</a>
     {% endif %}
@@ -236,16 +256,10 @@
     {% if 'transfer:write' in rbac %}
     <a href="{% url 'transfer_create' %}" class="btn btn-outline-primary"><i class="bi bi-arrow-left-right"></i> Перемещение</a>
     {% endif %}
-    {% endif %}
-    {% if 'vet:write' in rbac %}
     {% if 'vet:write' in rbac %}
     <a href="{% url 'vet_action_create' %}" class="btn btn-outline-primary"><i class="bi bi-clipboard2-pulse"></i> Вет. действие</a>
-    {% endif %}
-    {% if 'vet:write' in rbac %}
     <a href="{% url 'schedule_create' %}" class="btn btn-outline-primary"><i class="bi bi-calendar-check"></i> Вет. план</a>
     {% endif %}
-    {% endif %}
-    {% if 'report:read' in rbac %}
     {% if 'report:read' in rbac %}
     <a href="{% url 'analytics_dashboard' %}" class="btn btn-outline-primary"><i class="bi bi-graph-up"></i> Аналитика</a>
     {% endif %}
@@ -254,7 +268,6 @@
     {% endif %}
     {% if 'report:export' in rbac %}
     <a href="{% url 'export_animals' %}" class="btn btn-outline-secondary"><i class="bi bi-download"></i> Экспорт</a>
-    {% endif %}
     {% endif %}
   </div>
 </div>

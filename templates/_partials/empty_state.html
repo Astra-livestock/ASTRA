@@ -1,0 +1,13 @@
+{% comment %}
+Пустое состояние списка.
+Использование:
+  {% include "_partials/empty_state.html" with icon="bi-inbox" title="Нет записей" text="Создайте первую запись." cta_url="..." cta_text="Создать" %}
+{% endcomment %}
+<div class="empty-state">
+  <div class="empty-state__icon"><i class="bi {{ icon|default:'bi-inbox' }}"></i></div>
+  <div class="empty-state__title">{{ title|default:"Нет данных" }}</div>
+  {% if text %}<div class="empty-state__text">{{ text }}</div>{% endif %}
+  {% if cta_url and cta_text %}
+    <a href="{{ cta_url }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> {{ cta_text }}</a>
+  {% endif %}
+</div>

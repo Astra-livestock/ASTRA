@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Горизонт кормления — АСТРА{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1 class="page-header__title"><i class="bi bi-clock-history"></i> Горизонт кормления</h1>
+    <div class="page-header__subtitle">На сколько дней хватит запасов при текущем темпе расходования (за 30 дней).</div>
+  </div>
+  <div class="page-header__actions"><a href="{% url 'feed_dashboard' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> К складу</a></div>
+</div>
+
+{% if horizon %}
+<div class="table-responsive">
+  <table class="table table-striped">
+    <thead><tr><th>Корм</th><th class="text-end">Остаток</th><th class="text-end">Средний дневной расход</th><th class="text-end">Дней хватит</th><th>Статус</th></tr></thead>
+    <tbody>
+      {% for h in horizon %}
+      <tr>
+        <td>{{ h.name }}</td>
+        <td class="text-end">{{ h.stock }} {{ h.unit }}</td>
+        <td class="text-end">{{ h.daily|default:"0" }} {{ h.unit }}</td>
+        <td class="text-end">
+          {% if h.days_remaining is None %}<span class="text-muted">—</span>
+          {% else %}<strong>{{ h.days_remaining }}</strong>{% endif %}
+        </td>
+        <td>
+          {% if h.days_remaining is None %}<span class="badge badge-soft">Нет данных</span>
+          {% elif h.days_remaining < 7 %}<span class="badge bg-danger">Критично</span>
+          {% elif h.days_remaining < 21 %}<span class="badge bg-warning">Скоро закончится</span>
+          {% else %}<span class="badge bg-success">В норме</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+{% include "_partials/empty_state.html" with icon="bi-graph-down" title="Нет данных" text="Оформите хотя бы одну выдачу корма, чтобы рассчитать средний расход и горизонт." %}
+{% endif %}
+{% endblock %}
