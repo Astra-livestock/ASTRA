@@ -75,3 +75,23 @@ def test_db_failure_is_reported_without_details(monkeypatch):
 def test_liveness_is_trivial(client):
     resp = client.get("/api/livez/")
     assert resp.status_code == 200 and resp.json() == {"status": "alive"}
+
+
+@pytest.mark.django_db
+def test_mqtt_broker_checked_only_when_enabled(settings):
+    """MQTT_ENABLED: недоступный брокер — 503 без подробностей; иначе ok."""
+    import socket
+
+    health_tasks.heartbeat()
+    settings.MQTT_ENABLED = True
+    settings.MQTT_BROKER_HOST, settings.MQTT_BROKER_PORT = "127.0.0.1", 9  # порт закрыт
+    resp = APIClient().get("/api/health/")
+    assert resp.status_code == 503
+    assert resp.json()["checks"]["mosquitto"] == {"status": "error", "detail": "mqtt broker unreachable"}
+
+    with socket.socket() as srv:
+        srv.bind(("127.0.0.1", 0))
+        srv.listen(1)
+        settings.MQTT_BROKER_PORT = srv.getsockname()[1]
+        resp = APIClient().get("/api/health/")
+    assert resp.status_code == 200 and resp.json()["checks"]["mosquitto"] == {"status": "ok"}

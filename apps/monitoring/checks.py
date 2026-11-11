@@ -6,7 +6,7 @@ from django.conf import settings
 from django.core.checks import Warning, register
 from django.db import DatabaseError
 
-DEFAULT_SECRETS = {"astra_db_password", "astra_redis_password", "change-me-strong-password"}
+DEFAULT_SECRETS = {"astra_db_password", "astra_redis_password", "astra_mqtt_password", "change-me-strong-password"}
 DEMO_EMAILS = ("admin@astra.local", "vet@astra.local", "zootech@astra.local",
                "viewer@astra.local", "support@astra.local")
 
@@ -19,6 +19,8 @@ def insecure_defaults() -> list[str]:
     broker = getattr(settings, "CELERY_BROKER_URL", "")
     if any(f":{p}@" in broker for p in DEFAULT_SECRETS):
         problems.append("Пароль Redis по умолчанию (REDIS_PASSWORD) — задайте свой в .env.")
+    if getattr(settings, "MQTT_ENABLED", False) and getattr(settings, "MQTT_PASSWORD", "") in DEFAULT_SECRETS:
+        problems.append("Пароль брокера MQTT по умолчанию (MQTT_PASSWORD) — задайте свой в .env.")
     try:
         from apps.accounts.models import User
 

@@ -3,3 +3,5 @@
 Dockerfile text eol=lf
 nginx/*.conf text eol=lf
 postgres/*.conf text eol=lf
+mosquitto/config/*.conf text eol=lf
+mosquitto/config/conf.d/* text eol=lf

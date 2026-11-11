@@ -28,6 +28,10 @@ media/
 
 # Docker / TLS
 nginx/certs/
+# MQTT: сертификаты и локально включённый TLS-листенер
+mosquitto/certs/*
+!mosquitto/certs/.gitkeep
+mosquitto/config/conf.d/*.conf
 
 # OS
 .DS_Store
@@ -50,3 +54,4 @@ backups/
 
 # Состояние scripts/deploy.sh (текущая версия образа)
 .deploy-state
+mqtt_auth/

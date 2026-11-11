@@ -76,7 +76,7 @@ def _download(url: str, out_path: Path, timeout: float = DEFAULT_TIMEOUT) -> int
 def _probe(path: Path) -> dict:
     """Открыть видео через cv2 и вернуть метаданные. Если cv2 нет — заглушка."""
     try:
-        import cv2  # type: ignore
+        import cv2
     except ImportError:
         return {"ok": True, "skipped": "cv2 not installed"}
     cap = cv2.VideoCapture(str(path))

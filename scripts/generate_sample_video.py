@@ -147,7 +147,7 @@ def _write_video(out_path: Path, frames_iter, fps: int, size):
     out_path.parent.mkdir(parents=True, exist_ok=True)
     w, h = size
     for fourcc_str in ("mp4v", "avc1", "MJPG"):
-        writer = cv2.VideoWriter(str(out_path), cv2.VideoWriter_fourcc(*fourcc_str), fps, (w, h))
+        writer = cv2.VideoWriter(str(out_path), cv2.VideoWriter.fourcc(*fourcc_str), fps, (w, h))
         if writer.isOpened():
             used = fourcc_str
             break

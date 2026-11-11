@@ -15,7 +15,6 @@ env = environ.Env(
     ALLOWED_HOSTS=(list, []),
     MINIO_ENABLED=(bool, False),
     MQTT_ENABLED=(bool, False),
-    CHANNELS_ENABLED=(bool, False),
 )
 
 env_file = BASE_DIR / ".env"
@@ -96,7 +95,8 @@ INSTALLED_APPS = [
     "apps.cameras",
     "apps.cv",
     "apps.cv_lab",
-    # Хозяйственные модули: корма, рационы, финансы, ЦИС
+    "apps.iot",
+    # Хозяйственные модули: корма, рационы, финансы, гос-системы СНГ
     "apps.feed",
     "apps.rations",
     "apps.finance",
@@ -497,8 +497,20 @@ structlog.configure(
 # Phase-aware feature flags
 # ---------------------------------------------------------------------------
 MINIO_ENABLED = env("MINIO_ENABLED")
+
+# ---------------------------------------------------------------------------
+# IoT: брокер MQTT (Mosquitto, профиль compose `iot`) и приём телеметрии
+# ---------------------------------------------------------------------------
+# MQTT_ENABLED — брокер включён: /api/health/ проверяет его доступность.
 MQTT_ENABLED = env("MQTT_ENABLED")
-CHANNELS_ENABLED = env("CHANNELS_ENABLED")
+MQTT_BROKER_HOST = env.str("MQTT_BROKER_HOST", default="mosquitto")
+MQTT_BROKER_PORT = env.int("MQTT_BROKER_PORT", default=1883)
+MQTT_USERNAME = env.str("MQTT_USERNAME", default="farm-app")
+MQTT_PASSWORD = env_secret("MQTT_PASSWORD")
+MQTT_USE_TLS = env.bool("MQTT_USE_TLS", default=False)
+MQTT_CA_PATH = env.str("MQTT_CA_PATH", default="")
+# Файлы паролей и ACL брокера (общий том mqtt_auth); пишет mosquitto_provision
+MQTT_AUTH_DIR = Path(env.str("MQTT_AUTH_DIR", default=str(BASE_DIR / "mqtt_auth")))
 
 # ---------------------------------------------------------------------------
 # Support JWT signing key (separate from SECRET_KEY per arch doc §5.3)

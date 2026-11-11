@@ -76,7 +76,7 @@ def _hamming(a: int, b: int) -> int:
 def _laplacian_variance(rgb) -> float:
     """Дисперсия Лапласиана — индикатор резкости. Низкая → размытие."""
     try:
-        import cv2  # type: ignore
+        import cv2
     except ImportError:
         return float("inf")  # без cv2 не фильтруем
 
@@ -98,7 +98,7 @@ def iter_video_frames(
     должен быть указан. По умолчанию sample_every_sec=1.0.
     """
     try:
-        import cv2  # type: ignore
+        import cv2
     except ImportError as exc:
         raise RuntimeError("opencv-python-headless не установлен.") from exc
 

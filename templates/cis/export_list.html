@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Журнал выгрузок — АСТРА{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-header__title"><i class="bi bi-list-ul"></i> Журнал выгрузок</h1>
+    <div class="page-header__subtitle">Файлы для подачи в государственные системы учёта (последние 100).</div>
+  </div>
+  <div class="page-header__actions">
+    <a href="{% url 'cis_dashboard' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Госотчётность</a>
+  </div>
+</div>
+
+<div class="card">
+  {% if jobs %}
+  <div class="table-responsive">
+    <table class="table table-striped mb-0">
+      <thead>
+        <tr><th>Создана</th><th>Страна / система</th><th>Тип</th><th>Период</th><th>Записей</th><th>Статус</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for job in jobs %}
+        <tr>
+          <td>{{ job.created_at|date:"d.m.Y H:i" }}</td>
+          <td>{{ job.country_code }} / {{ job.get_gov_system_display }}</td>
+          <td>{{ job.get_job_type_display }} ({{ job.get_file_format_display }})</td>
+          <td>{{ job.period_from|date:"d.m.Y"|default:"…" }} — {{ job.period_to|date:"d.m.Y"|default:"…" }}</td>
+          <td>{{ job.record_count }}</td>
+          <td>
+            {{ job.get_status_display }}
+            {% if job.error %}<div class="text-small text-danger">{{ job.error|truncatechars:120 }}</div>{% endif %}
+            {% if job.submitted_at %}<div class="text-small text-muted">подано {{ job.submitted_at|date:"d.m.Y" }}</div>{% endif %}
+          </td>
+          <td class="text-nowrap">
+            {% if job.file_path %}
+            <a href="{% url 'cis_export_download' job.pk %}" class="btn btn-sm btn-secondary"><i class="bi bi-download"></i> Скачать</a>
+            {% endif %}
+            {% if job.status == 'ready' and 'cis:write' in rbac %}
+            <form method="post" action="{% url 'cis_export_submitted' job.pk %}" class="d-inline">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-check2"></i> Подано</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body">
+    {% include "_partials/empty_state.html" with icon="bi-inbox" title="Выгрузок пока нет" text="Подготовьте выгрузку на странице «Госотчётность»." %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

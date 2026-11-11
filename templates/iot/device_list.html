@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}IoT-устройства — АСТРА{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-header__title"><i class="bi bi-cpu"></i> IoT-устройства</h1>
+    <div class="page-header__subtitle">Датчики, контроллеры, болюсы и прочее оборудование фермы.</div>
+  </div>
+  <div class="page-header__actions">
+    {% if silent_count %}
+      <span class="badge bg-warning text-dark" title="Устройства, не выходившие на связь более часа">
+        <i class="bi bi-exclamation-triangle"></i> Молчат: {{ silent_count }}
+      </span>
+    {% endif %}
+  </div>
+</div>
+
+<form method="get" class="card mb-3">
+  <div class="card-body">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label">Поиск</label>
+        <input type="text" name="q" class="form-control" placeholder="Название или внешний ID…" value="{{ q }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Тип</label>
+        <select name="type" class="form-select">
+          <option value="">— Все —</option>
+          {% for code, label in device_types %}
+            <option value="{{ code }}" {% if request.GET.type == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Статус</label>
+        <select name="status" class="form-select">
+          <option value="">— Все —</option>
+          {% for code, label in statuses %}
+            <option value="{{ code }}" {% if request.GET.status == code %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-secondary w-100"><i class="bi bi-funnel"></i> Применить</button>
+      </div>
+    </div>
+  </div>
+</form>
+
+{% if devices %}
+<div class="table-responsive">
+  <table class="table table-striped align-middle">
+    <thead>
+      <tr>
+        <th>Название</th>
+        <th>Тип</th>
+        <th>Внешний ID</th>
+        <th>Локация</th>
+        <th>Статус</th>
+        <th>Прошивка</th>
+        <th>Последняя связь</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for d in devices %}
+      <tr>
+        <td>
+          <a href="{% url 'iot_device_detail' d.pk %}"><strong>{{ d.name }}</strong></a>
+        </td>
+        <td><span class="badge badge-soft">{{ d.get_device_type_display }}</span></td>
+        <td class="text-mono">{{ d.external_id }}</td>
+        <td class="text-small text-muted">
+          {% if d.location %}{{ d.location }}{% else %}—{% endif %}
+          {% if d.housing_group %}<div>{{ d.housing_group }}</div>{% endif %}
+        </td>
+        <td>
+          {% if d.status == 'active' %}<span class="badge bg-success">{{ d.get_status_display }}</span>
+          {% elif d.status == 'offline' %}<span class="badge bg-secondary">{{ d.get_status_display }}</span>
+          {% elif d.status == 'maintenance' %}<span class="badge bg-warning text-dark">{{ d.get_status_display }}</span>
+          {% else %}<span class="badge bg-dark">{{ d.get_status_display }}</span>{% endif %}
+        </td>
+        <td class="text-mono text-small">{{ d.firmware_version|default:"—" }}</td>
+        <td class="text-small text-muted">
+          {% if d.last_seen_at %}{{ d.last_seen_at|date:"d.m.Y H:i:s" }}{% else %}—{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if page_obj.has_other_pages %}
+<nav aria-label="Пагинация" class="mt-3">
+  <ul class="pagination justify-content-center mb-0">
+    {% if page_obj.has_previous %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if q %}&q={{ q }}{% endif %}{% if request.GET.type %}&type={{ request.GET.type }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}">←</a>
+      </li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">←</span></li>
+    {% endif %}
+    <li class="page-item active"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}
+      <li class="page-item">
+        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if q %}&q={{ q }}{% endif %}{% if request.GET.type %}&type={{ request.GET.type }}{% endif %}{% if request.GET.status %}&status={{ request.GET.status }}{% endif %}">→</a>
+      </li>
+    {% else %}
+      <li class="page-item disabled"><span class="page-link">→</span></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+
+{% else %}
+{% include "_partials/empty_state.html" with icon="bi-cpu" title="Нет IoT-устройств" text="Устройства появятся здесь, когда они зарегистрируются через MQTT-провижининг или будут добавлены администратором через API." %}
+{% endif %}
+{% endblock %}

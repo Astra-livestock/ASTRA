@@ -169,6 +169,11 @@
   </a>
   {% endif %}
   {% endif %}
+  {% if 'iot:read' in rbac %}
+  <a href="{% url 'iot_device_list' %}" class="nav-link {% if request.resolver_match.url_name and request.resolver_match.url_name|slice:':4' == 'iot_' %}active{% endif %}">
+    <i class="bi bi-broadcast"></i> Датчики IoT
+  </a>
+  {% endif %}
 
   {% if 'feed:read' in rbac or 'ration:read' in rbac %}
   <div class="nav-section">Кормление</div>
@@ -206,7 +211,7 @@
   {% if 'cis:read' in rbac %}
   <div class="nav-section">Госотчётность</div>
   <a href="{% url 'cis_dashboard' %}" class="nav-link {% if 'cis_' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-building-check"></i> Выгрузки в ЦИС
+    <i class="bi bi-building-check"></i> Выгрузки в гос-системы
   </a>
   {% endif %}
 

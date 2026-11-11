@@ -1,0 +1,10 @@
+# TLS-порт для устройств из сети фермы или интернета.
+# Включение: положите ca.crt, broker.crt, broker.key в mosquitto/certs/,
+# скопируйте этот файл в conf.d/tls.conf и перезапустите брокер:
+#   docker compose --profile iot restart mosquitto
+listener 8883
+protocol mqtt
+cafile /mosquitto/certs/ca.crt
+certfile /mosquitto/certs/broker.crt
+keyfile /mosquitto/certs/broker.key
+tls_version tlsv1.2

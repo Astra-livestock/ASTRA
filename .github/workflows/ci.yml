@@ -106,7 +106,7 @@ jobs:
 
       - name: Образы закреплены по digest
         run: |
-          unpinned=$(docker compose -f docker-compose.yml --profile storage config --images | grep -v '@sha256:' | grep -v '^astra-app' || true)
+          unpinned=$(docker compose -f docker-compose.yml --profile storage --profile iot --profile training config --images | grep -v '@sha256:' | grep -vE '^astra-(app|trainer)' || true)
           unpinned_dev=$(docker compose -f docker-compose.dev.yml config --images | grep -v '@sha256:' || true)
           from_lines=$(grep -E '^FROM ' Dockerfile | grep -v '@sha256:' || true)
           if [ -n "$unpinned$unpinned_dev$from_lines" ]; then

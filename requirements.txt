@@ -47,6 +47,9 @@ httpx==0.28.1
 pydantic==2.14.3
 lxml==6.1.0
 
+# IoT: приём телеметрии по MQTT (apps.iot, профиль compose iot)
+paho-mqtt==2.1.0
+
 # Камеры и компьютерное зрение (apps.cameras, apps.cv, apps.cv_lab).
 # Инференс — ONNX Runtime; PyTorch и Ultralytics (AGPL-3.0) сюда НЕ входят:
 # обучение и дообучение — отдельный образ (requirements-training.txt).

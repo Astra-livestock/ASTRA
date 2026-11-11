@@ -44,7 +44,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH="/opt/venv/bin:$PATH"
 
 # Non-root user (§12.3)
-RUN groupadd -r django && useradd -r -g django -d /app -s /sbin/nologin django
+RUN groupadd -r django && useradd -r -g django -d /app -s /sbin/nologin django && \
+    groupadd -g 1883 mqtt && usermod -aG mqtt django
+# gid 1883 — группа брокера Mosquitto: общий том mqtt_auth (профиль iot)
 
 # Системные пакеты: PostgreSQL client (pg_dump/pg_restore), curl (healthcheck),
 # openssl (TLS-сертификат для nginx, сервис certs), библиотеки WeasyPrint,
@@ -73,8 +75,9 @@ COPY scripts ./scripts
 COPY models ./models
 
 # Каталоги: static, media, backups, /var/lib/astra (том app_secrets — SECRET_KEY)
-RUN mkdir -p /app/staticfiles /app/media /backups /var/lib/astra && \
-    chown -R django:django /app /backups /var/lib/astra
+RUN mkdir -p /app/staticfiles /app/media /app/mqtt_auth /backups /var/lib/astra && \
+    chown -R django:django /app /backups /var/lib/astra && \
+    chown django:mqtt /app/mqtt_auth && chmod 2770 /app/mqtt_auth
 
 COPY scripts/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
@@ -94,6 +97,7 @@ COPY --from=trainer-deps /opt/venv /opt/venv
 # Настройки и загруженные веса Ultralytics — в томе media (переживают пересоздание).
 # YOLO_AUTOINSTALL=false: Ultralytics не доустанавливает пакеты из сети во время
 # работы — состав образа задаёт только requirements-training.lock.
-ENV YOLO_CONFIG_DIR=/app/media/cv_lab/ultralytics     YOLO_AUTOINSTALL=false
+ENV YOLO_CONFIG_DIR=/app/media/cv_lab/ultralytics \
+    YOLO_AUTOINSTALL=false
 # Слушает только очередь обучения; одна задача за раз (обучение занимает все ядра)
 CMD ["celery", "-A", "config", "worker", "-l", "info", "-Q", "cv_lab_training", "-c", "1", "-n", "trainer@%h"]

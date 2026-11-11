@@ -23,7 +23,7 @@ class Tenant(models.Model):
         default=False,
         help_text="При True все write-запросы возвращают 503",
     )
-    # --- Страновой профиль: валюта, ЦИС-выгрузки, форматы (модули finance и cis) ---
+    # --- Страновой профиль: валюта, выгрузки в гос-системы СНГ, форматы (модули finance и cis) ---
     country_code = models.CharField(
         "Код страны",
         max_length=2,

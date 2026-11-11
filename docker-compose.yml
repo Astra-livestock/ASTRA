@@ -308,6 +308,57 @@ services:
       web:
         condition: service_healthy
 
+  # ---------------------------------------------------------------------------
+  # IoT (профиль iot): брокер MQTT и приём телеметрии в базу.
+  #   docker compose --profile iot up -d
+  # Учётная запись приложения (MQTT_USERNAME/MQTT_PASSWORD) создаётся брокером
+  # при старте; устройства — командой mosquitto_provision (mosquitto/README.md).
+  # ---------------------------------------------------------------------------
+  mosquitto:
+    image: ${MOSQUITTO_IMAGE:-eclipse-mosquitto:2.0.21@sha256:94f5a3d7deafa59fa3440d227ddad558f59d293c612138de841eec61bfa4d353}
+    profiles: ["iot"]
+    logging: *logging
+    command: ["sh", "/mosquitto/config/start.sh"]
+    environment:
+      MQTT_USERNAME: ${MQTT_USERNAME:-farm-app}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-astra_mqtt_password}
+    ports:
+      # 1883 без шифрования — по умолчанию только с этого компьютера; устройства
+      # из сети фермы: MQTT_TCP_BIND=0.0.0.0 и межсетевой экран, либо TLS 8883
+      - "${MQTT_TCP_BIND:-127.0.0.1}:1883:1883"
+      - "${MQTT_TLS_PORT:-8883}:8883"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config:ro
+      - ./mosquitto/certs:/mosquitto/certs:ro
+      - mqtt_auth:/mosquitto/auth
+      - mosquitto_data:/mosquitto/data
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 1883 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+
+  mqtt-consumer:
+    <<: *app
+    profiles: ["iot"]
+    command: python manage.py run_mqtt_consumer
+    environment:
+      <<: *app-env
+      MQTT_BROKER_HOST: mosquitto
+      MQTT_BROKER_PORT: "1883"
+      MQTT_USERNAME: ${MQTT_USERNAME:-farm-app}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-astra_mqtt_password}
+      MQTT_AUTH_DIR: /app/mqtt_auth
+    volumes:
+      - mqtt_auth:/app/mqtt_auth
+      - app_secrets:/var/lib/astra
+    depends_on:
+      mosquitto:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+
 volumes:
   pg_data:
   pg_wal_archive:
@@ -317,3 +368,5 @@ volumes:
   media_files:
   backup_data:
   app_secrets:
+  mqtt_auth:
+  mosquitto_data:

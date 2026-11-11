@@ -40,11 +40,16 @@
 | **Аналитика** | Дашборд, графики привесов и здоровья стада (Chart.js), PDF-карточка животного и PDF-отчёт по стаду |
 | **Обмен данными** | Импорт и экспорт Excel; обмен с СЕЛЭКС (CSV в кодировке Windows-1251) |
 | **Мобильный сканер** | PWA по адресу `/m/scan/`: поиск животного по бирке или RFID с телефона |
+| **Камеры и CV** | Камеры USB, IP (RTSP), Intel RealSense, ZED 2i; подсчёт животных на проходе, обработка видео, оценка упитанности по изображению. Лаборатория CV: датасеты, разметка, метрики (mAP, PR-кривые, PDF), **обучение и дообучение** моделей YOLO в отдельном контейнере, выполнение моделей через ONNX Runtime — [docs/CV.md](docs/CV.md) |
+| **Датчики IoT** | Приём телеметрии (весы, термометры, болюсы) по MQTT: брокер Mosquitto, учётная запись и ACL на каждое устройство, неизменяемые записи — [mosquitto/README.md](mosquitto/README.md) |
+| **Кормление** | Склад кормов (партии, остатки, сроки годности, «корма на исходе»), рационы и их назначение группам, отчёт по кормлению |
+| **Финансы** | Затраты и доходы хозяйства, себестоимость продукции, выгрузка CSV |
+| **Госотчётность** | Выгрузки в государственные системы учёта животных стран СНГ (ВетИС — Россия, ИСЖ — Казахстан, АИС — Беларусь и др.): CSV, JSON, XML; журнал подачи |
 | **ВетИС (Хорриот)** | Отправка событий через outbox, двухфазный протокол AMS (SOAP, WS-Security), справочники, сверка данных. Встроенный **симулятор** показывает интеграцию без реального доступа |
-| **Безопасность** | 6 ролей (admin, vet, zootech, viewer, support, temp_admin), изоляция данных хозяйств, журнал аудита, отзыв JWT-токенов, защита входа от перебора, CSP, файлы только после входа, HTTPS. Модель угроз — [docs/SECURITY.md](docs/SECURITY.md) |
+| **Безопасность** | 8 ролей (admin, owner, vet, zootech, accountant, viewer, support, temp_admin), изоляция данных хозяйств, журнал аудита, отзыв JWT-токенов, защита входа от перебора, CSP, файлы только после входа, HTTPS. Модель угроз — [docs/SECURITY.md](docs/SECURITY.md) |
 | **Эксплуатация** | Health-check и уведомления админу о сбоях, ежедневный проверенный бэкап (`pg_dump` + файлы, по желанию с шифрованием), еженедельная базовая копия и WAL-архив для восстановления на момент времени (PITR), учения по восстановлению, обновление с откатом |
 
-**Стек:** Python 3.12, Django 5.2, Django REST Framework, PostgreSQL 17, Redis 7, Celery 5.7 (worker + beat), gunicorn, nginx, WeasyPrint, Bootstrap 5.
+**Стек:** Python 3.12, Django 5.2, Django REST Framework, PostgreSQL 17, Redis 7, Celery 5.7 (worker + beat), gunicorn, nginx, WeasyPrint, Bootstrap 5; компьютерное зрение — OpenCV, ONNX Runtime, pycocotools (обучение — PyTorch и Ultralytics YOLO в отдельном образе); IoT — Eclipse Mosquitto, paho-mqtt.
 
 ---
 
@@ -179,6 +184,18 @@ curl -k https://localhost/api/health/
 | `redis` | Брокер задач и кэш (с паролем) |
 | `certs` | Одноразовый: создаёт самоподписанный сертификат в `nginx/certs/`, если его там нет |
 
+Необязательные сервисы включаются профилями compose:
+
+| Профиль | Сервисы | Когда нужен |
+|---|---|---|
+| `training` | `celery-trainer` (образ `trainer`: PyTorch CPU + Ultralytics, лицензия AGPL-3.0) | обучение и дообучение моделей в лаборатории CV — [docs/CV.md](docs/CV.md) |
+| `iot` | `mosquitto` (брокер MQTT), `mqtt-consumer` (приём телеметрии) | подключены датчики — [mosquitto/README.md](mosquitto/README.md) |
+| `storage` | `seaweedfs` (S3-хранилище) | файлы во внешнем S3-хранилище |
+
+```bash
+docker compose --profile training --profile iot up -d --build
+```
+
 Наружу открыты **только порты nginx** (80/443). PostgreSQL и Redis доступны только внутри Docker-сети. Образы закреплены по digest, Python-зависимости — по хэшам (`requirements.lock`).
 
 Данные хранятся в Docker-томах и переживают перезапуск и пересоздание контейнеров:
@@ -191,6 +208,7 @@ curl -k https://localhost/api/health/
 | `backup_data` | бэкапы `pg_dump`, архивы файлов, базовые копии `base_*` |
 | `app_secrets` | автоматически сгенерированные `SECRET_KEY` и ключ токенов поддержки |
 | `static_files`, `redis_data` | статика, данные Redis |
+| `mqtt_auth`, `mosquitto_data` | профиль `iot`: учётные записи и ACL брокера, сессии MQTT |
 
 ---
 
@@ -218,8 +236,12 @@ curl -k https://localhost/api/health/
 | `VETIS_ENV` | `mock` | `mock` — симулятор, `t2` — тестовый контур ВетИС, `prod` — боевой |
 | `VETIS_BASE_URL` | T2 | Адрес сервиса ВетИС. **Не выводится из `VETIS_ENV`** — для `prod` укажите боевой адрес (иначе предупреждение `integration.W002`) |
 | `HERRIOT_ENABLED` | `True` в шаблоне, **`False` без `.env`** | Главный выключатель отправки в ВетИС. При `False` события копятся в очереди и уходят после включения |
+| `CAMERA_AGENT_TOKEN` | *пусто* | Секрет агента камер на другом компьютере (пусто — агент отключён). Остальные `CV_*` — [docs/CV.md](docs/CV.md) |
+| `TRAINER_MEMORY_LIMIT` | `6g` | Предел памяти контейнера обучения (профиль `training`) |
+| `MQTT_ENABLED` | `False` | `True` — `/api/health/` проверяет брокер MQTT (профиль `iot`) |
+| `MQTT_PASSWORD` | `astra_mqtt_password` | Пароль приложения в брокере MQTT. Значение по умолчанию вызывает предупреждение |
 
-Секреты можно передавать файлами (Docker secrets): `DB_PASSWORD_FILE`, `REDIS_PASSWORD_FILE`, `BACKUP_PASSPHRASE_FILE`, `SECRET_KEY_FILE`.
+Секреты можно передавать файлами (Docker secrets): `DB_PASSWORD_FILE`, `REDIS_PASSWORD_FILE`, `BACKUP_PASSPHRASE_FILE`, `SECRET_KEY_FILE`, `MQTT_PASSWORD_FILE`, `CAMERA_AGENT_TOKEN_FILE`.
 
 После изменения `.env` пересоздайте контейнеры (данные не теряются):
 
@@ -622,6 +644,14 @@ curl -k https://localhost/api/animals/ -H "Authorization: Bearer <access>"
 │   ├── integration/       # ВетИС: outbox, транспорт (SOAP/mock), операции, справочники, сверка
 │   ├── licensing/         # лицензии, функции тарифа, support-токены
 │   ├── monitoring/        # health-check, бэкапы, базовые копии, проверки сервера
+│   ├── cameras/           # камеры: адаптеры (USB, RTSP, RealSense, ZED 2i), запись, агент камер
+│   ├── cv/                # подсчёт поголовья, обработка видео, оценка состояния, реестр моделей (ONNX)
+│   ├── cv_lab/            # лаборатория CV: датасеты, разметка, метрики, обучение и дообучение YOLO
+│   ├── iot/               # устройства IoT, телеметрия, MQTT-консьюмер, учётные записи брокера
+│   ├── feed/              # склад кормов
+│   ├── rations/           # рационы и назначения
+│   ├── finance/           # затраты, доходы, себестоимость
+│   ├── cis/               # выгрузки в гос-системы стран СНГ, страновые профили
 │   └── species_*/         # видовые модули: МРС, КРС молочный/мясной, лошади
 ├── config/
 │   ├── settings/          # base / dev / prod / test
@@ -633,6 +663,8 @@ curl -k https://localhost/api/animals/ -H "Authorization: Bearer <access>"
 ├── nginx/                 # reverse proxy + TLS, страница обслуживания
 ├── postgres/              # postgresql.conf, pg_hba.conf, архивация WAL
 ├── seaweedfs/             # S3-хранилище (профиль storage, необязательно)
+├── mosquitto/             # брокер MQTT (профиль iot): конфигурация, запуск, инструкция
+├── models/               # манифест предобученных моделей (веса скачиваются отдельно)
 ├── scripts/               # entrypoint, сертификаты, бэкапы, PITR, DR-drill, deploy, lock-файлы
 ├── loadtests/             # нагрузочный сценарий Locust
 ├── docs/                  # архитектура, безопасность, ВетИС, регламент, OpenAPI
@@ -644,6 +676,7 @@ curl -k https://localhost/api/animals/ -H "Authorization: Bearer <access>"
 ├── .env.example           # шаблон конфигурации
 ├── CHANGELOG.md
 ├── requirements.txt / requirements.lock / requirements-dev.txt
+├── requirements-training.txt / requirements-training.lock  # только образ trainer
 └── pyproject.toml         # pytest, ruff, mypy
 ```
 
@@ -676,6 +709,8 @@ curl -k https://localhost/api/animals/ -H "Authorization: Bearer <access>"
 - [docs/ARCHITECTURE_v4.5.md](docs/ARCHITECTURE_v4.5.md) — исходный проектный документ (целевая архитектура, экономика, план фаз)
 - [docs/SECURITY.md](docs/SECURITY.md) — модель угроз и принятые риски
 - [docs/INTEGRATION_VETIS.md](docs/INTEGRATION_VETIS.md) — интеграция с ВетИС (Хорриот): протокол, настройка, симулятор, эксплуатация
+- [docs/CV.md](docs/CV.md) — камеры и компьютерное зрение: подсчёт, лаборатория, обучение и дообучение, лицензии
+- [mosquitto/README.md](mosquitto/README.md) — датчики IoT: брокер MQTT, подключение устройств, TLS
 - [docs/RUNBOOK.md](docs/RUNBOOK.md) — регламент эксплуатации: инциденты, PITR, обновление
 - [docs/openapi.yaml](docs/openapi.yaml) — схема REST API
 - [CHANGELOG.md](CHANGELOG.md) — изменения и действия при обновлении

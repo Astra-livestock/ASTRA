@@ -42,7 +42,7 @@ class TenantPermission(BasePermission):
 # PATCH/DELETE; correct — POST /{id}/correct/ и /{id}/cancel/ событий;
 # manage/settings/export — отдельные функции. Таблица ролей и сопоставление с
 # документом — docs/ARCHITECTURE.md, «Роли и права».
-# Права модулей хозяйства: камеры и CV, IoT, корма, рационы, финансы, ЦИС
+# Права модулей хозяйства: камеры и CV, IoT, корма, рационы, финансы, гос-системы СНГ
 _CAMERA_CV = {"camera:read", "camera:write", "cv:read", "cv:write"}
 # Регистрация камер, реестр моделей, лаборатория CV (датасеты, обучение, дообучение)
 _CV_ADMIN = {"camera:manage", "cv:manage", "cv_lab:read", "cv_lab:write"}
@@ -112,7 +112,7 @@ RBAC_MATRIX: dict[str, set[str] | None] = {
         "feed:read", "feed:write", "ration:read", "ration:write",
     },
     "accountant": {
-        # бухгалтер: финансы, ЦИС, чтение поголовья и кормов
+        # бухгалтер: финансы, выгрузки в гос-системы, чтение поголовья и кормов
         "animal:read", "species:read", "breed:read",
         "weighing:read", "transfer:read",
         "report:read", "report:export",

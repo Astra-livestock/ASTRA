@@ -5911,6 +5911,255 @@ paths:
               schema:
                 $ref: '#/components/schemas/InferenceRun'
           description: ''
+  /api/iot/devices/:
+    get:
+      operationId: iot_devices_list
+      description: |-
+        Управление устройствами фермы (Phase 3 §B).
+
+        Не immutable: оператор может переименовать датчик, поменять локацию,
+        перевести в обслуживание. Удаление физически разрешено только если
+        у устройства нет привязанной телеметрии (FK PROTECT в TelemetryRecord);
+        в норме decommissioned-статус достаточен.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - iot
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedIoTDeviceList'
+          description: ''
+    post:
+      operationId: iot_devices_create
+      description: |-
+        Управление устройствами фермы (Phase 3 §B).
+
+        Не immutable: оператор может переименовать датчик, поменять локацию,
+        перевести в обслуживание. Удаление физически разрешено только если
+        у устройства нет привязанной телеметрии (FK PROTECT в TelemetryRecord);
+        в норме decommissioned-статус достаточен.
+      tags:
+      - iot
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IoTDeviceRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IoTDeviceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IoTDeviceRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IoTDevice'
+          description: ''
+  /api/iot/devices/{id}/:
+    get:
+      operationId: iot_devices_retrieve
+      description: |-
+        Управление устройствами фермы (Phase 3 §B).
+
+        Не immutable: оператор может переименовать датчик, поменять локацию,
+        перевести в обслуживание. Удаление физически разрешено только если
+        у устройства нет привязанной телеметрии (FK PROTECT в TelemetryRecord);
+        в норме decommissioned-статус достаточен.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Устройство IoT.
+        required: true
+      tags:
+      - iot
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IoTDevice'
+          description: ''
+    put:
+      operationId: iot_devices_update
+      description: |-
+        Управление устройствами фермы (Phase 3 §B).
+
+        Не immutable: оператор может переименовать датчик, поменять локацию,
+        перевести в обслуживание. Удаление физически разрешено только если
+        у устройства нет привязанной телеметрии (FK PROTECT в TelemetryRecord);
+        в норме decommissioned-статус достаточен.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Устройство IoT.
+        required: true
+      tags:
+      - iot
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IoTDeviceRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IoTDeviceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IoTDeviceRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IoTDevice'
+          description: ''
+    patch:
+      operationId: iot_devices_partial_update
+      description: |-
+        Управление устройствами фермы (Phase 3 §B).
+
+        Не immutable: оператор может переименовать датчик, поменять локацию,
+        перевести в обслуживание. Удаление физически разрешено только если
+        у устройства нет привязанной телеметрии (FK PROTECT в TelemetryRecord);
+        в норме decommissioned-статус достаточен.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Устройство IoT.
+        required: true
+      tags:
+      - iot
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedIoTDeviceRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedIoTDeviceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedIoTDeviceRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IoTDevice'
+          description: ''
+    delete:
+      operationId: iot_devices_destroy
+      description: |-
+        Управление устройствами фермы (Phase 3 §B).
+
+        Не immutable: оператор может переименовать датчик, поменять локацию,
+        перевести в обслуживание. Удаление физически разрешено только если
+        у устройства нет привязанной телеметрии (FK PROTECT в TelemetryRecord);
+        в норме decommissioned-статус достаточен.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Устройство IoT.
+        required: true
+      tags:
+      - iot
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/iot/telemetry/:
+    get:
+      operationId: iot_telemetry_list
+      description: |-
+        Read-only ListView/RetrieveView для исторической телеметрии.
+
+        Write-операций НЕТ намеренно: телеметрия попадает в систему только через
+        MQTT-консьюмер (apps.iot.mqtt.consumer). Любая возможность создавать запись
+        через API дала бы оператору фальсифицировать измерения, что разрушает
+        audit trail в духе immutability §3.2.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - iot
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTelemetryRecordList'
+          description: ''
+  /api/iot/telemetry/{id}/:
+    get:
+      operationId: iot_telemetry_retrieve
+      description: |-
+        Read-only ListView/RetrieveView для исторической телеметрии.
+
+        Write-операций НЕТ намеренно: телеметрия попадает в систему только через
+        MQTT-консьюмер (apps.iot.mqtt.consumer). Любая возможность создавать запись
+        через API дала бы оператору фальсифицировать измерения, что разрушает
+        audit trail в духе immutability §3.2.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Запись телеметрии.
+        required: true
+      tags:
+      - iot
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelemetryRecord'
+          description: ''
   /api/license/:
     get:
       operationId: license_retrieve
@@ -11458,6 +11707,26 @@ components:
         * `cuda` - CUDA (NVIDIA GPU)
         * `tensorrt` - TensorRT (Jetson)
         * `openvino` - OpenVINO
+    DeviceTypeEnum:
+      enum:
+      - weight_scale
+      - temp_humidity
+      - rfid_reader
+      - water_meter
+      - feeder
+      - gate
+      - bolus
+      - other
+      type: string
+      description: |-
+        * `weight_scale` - Весы
+        * `temp_humidity` - Климат-датчик
+        * `rfid_reader` - RFID/UHF-ридер
+        * `water_meter` - Водомер
+        * `feeder` - Кормушка
+        * `gate` - Ворота
+        * `bolus` - Болюс (in-rumen)
+        * `other` - Прочее
     DifficultFrame:
       type: object
       properties:
@@ -12866,6 +13135,177 @@ components:
         * `running` - Выполняется
         * `success` - Успех
         * `failed` - Ошибка
+    IoTDevice:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        external_id:
+          type: string
+          title: Внешний ID
+          description: MAC / серийный номер / EUI-64 — стабильный ID устройства.
+          maxLength: 128
+        name:
+          type: string
+          title: Название
+          maxLength: 200
+        device_type:
+          allOf:
+          - $ref: '#/components/schemas/DeviceTypeEnum'
+          title: Тип
+        device_type_display:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/IoTDeviceStatusEnum'
+          title: Статус
+        status_display:
+          type: string
+          readOnly: true
+        location:
+          type: string
+          format: uuid
+          nullable: true
+          title: Локация
+        location_name:
+          type: string
+          readOnly: true
+        housing_group:
+          type: string
+          format: uuid
+          nullable: true
+          title: Группа
+        housing_group_name:
+          type: string
+          readOnly: true
+        firmware_version:
+          type: string
+          title: Прошивка
+          maxLength: 50
+        last_seen_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Последняя связь
+          description: Обновляется при каждом успешном MQTT-сообщении от устройства.
+        metadata:
+          title: Доп. данные
+          description: 'Свободные поля: модель, поставщик, IP, RTSP-URL и т.д.'
+        tenant:
+          type: string
+          format: uuid
+          readOnly: true
+          title: Хозяйство
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - device_type
+      - device_type_display
+      - external_id
+      - housing_group_name
+      - id
+      - last_seen_at
+      - location_name
+      - name
+      - status_display
+      - tenant
+      - updated_at
+    IoTDeviceRequest:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        external_id:
+          type: string
+          minLength: 1
+          title: Внешний ID
+          description: MAC / серийный номер / EUI-64 — стабильный ID устройства.
+          maxLength: 128
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        device_type:
+          allOf:
+          - $ref: '#/components/schemas/DeviceTypeEnum'
+          title: Тип
+        status:
+          allOf:
+          - $ref: '#/components/schemas/IoTDeviceStatusEnum'
+          title: Статус
+        location:
+          type: string
+          format: uuid
+          nullable: true
+          title: Локация
+        housing_group:
+          type: string
+          format: uuid
+          nullable: true
+          title: Группа
+        firmware_version:
+          type: string
+          title: Прошивка
+          maxLength: 50
+        metadata:
+          title: Доп. данные
+          description: 'Свободные поля: модель, поставщик, IP, RTSP-URL и т.д.'
+      required:
+      - device_type
+      - external_id
+      - name
+    IoTDeviceStatusEnum:
+      enum:
+      - active
+      - offline
+      - maintenance
+      - decommissioned
+      type: string
+      description: |-
+        * `active` - Активно
+        * `offline` - Не выходит на связь
+        * `maintenance` - Обслуживание
+        * `decommissioned` - Выведено из эксплуатации
     JobTypeEnum:
       enum:
       - animal_registry
@@ -14034,6 +14474,28 @@ components:
         * `by_weight` - Пропорционально массе
         * `by_days` - Пропорционально дням содержания
         * `manual` - Ручное
+    MetricEnum:
+      enum:
+      - weight_kg
+      - temp_c
+      - humidity_pct
+      - water_l
+      - feed_kg
+      - rfid_scan
+      - heartrate_bpm
+      - alert
+      - other
+      type: string
+      description: |-
+        * `weight_kg` - Вес, кг
+        * `temp_c` - Температура, °C
+        * `humidity_pct` - Влажность, %
+        * `water_l` - Вода, л
+        * `feed_kg` - Корм, кг
+        * `rfid_scan` - RFID-скан
+        * `heartrate_bpm` - Пульс, уд/мин
+        * `alert` - Тревога
+        * `other` - Прочее
     ModelVersion:
       type: object
       properties:
@@ -15276,6 +15738,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/InferenceRun'
+    PaginatedIoTDeviceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/IoTDevice'
     PaginatedLabAnnotationList:
       type: object
       required:
@@ -15828,6 +16313,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SyncLog'
+    PaginatedTelemetryRecordList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/TelemetryRecord'
     PaginatedTransferRecordList:
       type: object
       required:
@@ -16675,6 +17183,60 @@ components:
           type: string
           format: uuid
           title: Вид
+    PatchedIoTDeviceRequest:
+      type: object
+      description: |-
+        Изоляция хозяйств для DRF-сериализаторов.
+
+        Каждое поле-связь (FK / M2M), чья модель имеет поле ``tenant``,
+        автоматически ограничивается хозяйством текущего пользователя: UUID
+        объекта чужого хозяйства → 400 «объект не существует». Явный список
+        ``tenant_filtered_fields`` больше не обязателен (раньше его забывали
+        заполнять — см. .full-review, A-C1/Q-C1) и оставлен для совместимости
+        и для моделей, заданных строкой.
+
+        Fail-closed: если у пользователя нет хозяйства, все такие поля получают
+        пустой queryset.
+
+        Дополнительно save() вызывает model.full_clean() (cross-FK проверки
+        TenantFKValidationMixin).
+      properties:
+        external_id:
+          type: string
+          minLength: 1
+          title: Внешний ID
+          description: MAC / серийный номер / EUI-64 — стабильный ID устройства.
+          maxLength: 128
+        name:
+          type: string
+          minLength: 1
+          title: Название
+          maxLength: 200
+        device_type:
+          allOf:
+          - $ref: '#/components/schemas/DeviceTypeEnum'
+          title: Тип
+        status:
+          allOf:
+          - $ref: '#/components/schemas/IoTDeviceStatusEnum'
+          title: Статус
+        location:
+          type: string
+          format: uuid
+          nullable: true
+          title: Локация
+        housing_group:
+          type: string
+          format: uuid
+          nullable: true
+          title: Группа
+        firmware_version:
+          type: string
+          title: Прошивка
+          maxLength: 50
+        metadata:
+          title: Доп. данные
+          description: 'Свободные поля: модель, поставщик, IP, RTSP-URL и т.д.'
     PatchedLabAnnotationRequest:
       type: object
       properties:
@@ -18342,6 +18904,95 @@ components:
         * `health_scoring` - Оценка состояния (BCS 1-5)
         * `point_cloud_reconstruction` - Реконструкция облака точек
         * `counting` - Подсчёт
+    TelemetryRecord:
+      type: object
+      description: |-
+        Read-only сериализатор. Запись в TelemetryRecord идёт ТОЛЬКО через
+        MQTT-консьюмер (apps.iot.mqtt.consumer). API для write никогда не
+        публикуется — телеметрия должна попадать в систему только из
+        устройств, не из ручных POST'ов.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        device:
+          type: string
+          format: uuid
+          readOnly: true
+          title: Устройство
+        device_name:
+          type: string
+          readOnly: true
+        device_external_id:
+          type: string
+          readOnly: true
+        metric:
+          allOf:
+          - $ref: '#/components/schemas/MetricEnum'
+          readOnly: true
+          title: Метрика
+        metric_display:
+          type: string
+          readOnly: true
+        value_numeric:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,6})?$
+          readOnly: true
+          nullable: true
+          title: Численное значение
+        value_text:
+          type: string
+          readOnly: true
+          title: Текстовое значение
+        unit:
+          type: string
+          readOnly: true
+          title: Единица
+          description: kg, C, %, l и т.д. Дублирует MetricType для удобства SI-конверсий.
+        raw_payload:
+          readOnly: true
+          title: Сырое сообщение
+          description: Декодированный JSON MQTT-payload для диагностики.
+        source_message_id:
+          type: string
+          readOnly: true
+          title: Идемпотентный ID
+          description: UUID из MQTT v5 Properties.UserProperty 'message_id'. Дедупликация
+            через UniqueConstraint(device, source_message_id).
+        measured_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Время измерения (с устройства)
+          description: Момент измерения по часам устройства. Может расходиться с received_at
+            из-за NTP-дрифта или offline-буфера датчика.
+        received_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Время приёма брокером
+        tenant:
+          type: string
+          format: uuid
+          readOnly: true
+          title: Хозяйство
+      required:
+      - device
+      - device_external_id
+      - device_name
+      - id
+      - measured_at
+      - metric
+      - metric_display
+      - raw_payload
+      - received_at
+      - source_message_id
+      - tenant
+      - unit
+      - value_numeric
+      - value_text
     Tenant:
       type: object
       properties:

@@ -1,3 +1,5 @@
+import socket
+
 import structlog
 from django.conf import settings
 from django.core.cache import cache
@@ -34,10 +36,7 @@ class HealthCheckView(APIView):
             checks["minio"] = self._check_minio()
 
         if getattr(settings, "MQTT_ENABLED", False):
-            checks["mosquitto"] = {"status": "skipped", "detail": "Phase 3+"}
-
-        if getattr(settings, "CHANNELS_ENABLED", False):
-            checks["channels"] = {"status": "skipped", "detail": "Phase 3+"}
+            checks["mosquitto"] = self._check_mosquitto()
 
         healthy = all(
             r["status"] in ("ok", "skipped") for r in checks.values()
@@ -70,6 +69,15 @@ class HealthCheckView(APIView):
         except Exception as e:
             logger.error("health_check_redis_failed", error=str(e), exc_info=True)
             return {"status": "error", "detail": "cache unreachable"}
+
+    def _check_mosquitto(self):
+        """Брокер MQTT принимает TCP-соединения (без входа: достаточно для liveness)."""
+        try:
+            with socket.create_connection((settings.MQTT_BROKER_HOST, settings.MQTT_BROKER_PORT), timeout=2):
+                return {"status": "ok"}
+        except OSError as e:
+            logger.error("health_check_mosquitto_failed", error=str(e), exc_info=True)
+            return {"status": "error", "detail": "mqtt broker unreachable"}
 
     CELERY_CHECK_TTL = 30
 
