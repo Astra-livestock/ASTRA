@@ -38,7 +38,7 @@
         <button type="button" class="btn btn-sm btn-outline-danger" id="cancelJobBtn">Отменить</button>
       {% endif %}
       {% if job.output_model_version_id %}
-        <button type="button" class="btn btn-sm btn-success" id="promoteBtn">Промоутировать в validated</button>
+        <button type="button" class="btn btn-sm btn-success" id="promoteBtn">Отметить как проверенную</button>
         <a href="{% url 'cv_lab:run_list' %}" class="btn btn-sm btn-outline-primary">Запустить оценку новой модели</a>
       {% endif %}
     </div>

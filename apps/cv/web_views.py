@@ -165,7 +165,7 @@ class VideoUploadListView(_PageAccess, View):
                     "scenario": it.get("scenario"),
                     "animal_type": "sheep",
                     "license": "synthetic (project)",
-                    "attribution": "FarmIQ/АСТРА",
+                    "attribution": "АСТРА",
                     "notes": it.get("notes"),
                     "available": path.exists(),
                     "source": "synthetic",

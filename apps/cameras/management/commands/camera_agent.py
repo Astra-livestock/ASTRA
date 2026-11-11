@@ -80,7 +80,7 @@ def _read_body(handler: BaseHTTPRequestHandler) -> dict:
 
 
 class _Handler(BaseHTTPRequestHandler):
-    server_version = "FarmIQ-CameraAgent/1.0"
+    server_version = "ASTRA-CameraAgent/1.0"
 
     def log_message(self, fmt, *args):  # noqa: D401
         logger.info("agent " + fmt, *args)

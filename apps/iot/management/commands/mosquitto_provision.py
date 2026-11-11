@@ -144,7 +144,7 @@ class Command(BaseCommand):
         except IoTDevice.DoesNotExist as exc:
             raise CommandError(
                 f"IoTDevice (tenant={tenant_uuid}, external_id={external_id!r}) не найден. "
-                "Сначала создайте устройство (POST /api/iot/devices/ или страница «Устройства IoT»)."
+                "Сначала создайте устройство: POST /api/iot/devices/ или служебная админка /admin/."
             ) from exc
 
         password: str | None = None

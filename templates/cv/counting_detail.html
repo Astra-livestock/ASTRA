@@ -44,7 +44,7 @@
   <div class="d-flex flex-wrap gap-2 mb-3">
     {% if session.status == 'draft' or session.status == 'running' %}
     <button class="btn btn-outline-primary btn-sm" onclick="runPipeline()">
-      <i class="bi bi-play-fill"></i> Запустить подсчёт (по кадрам camera_session)
+      <i class="bi bi-play-fill"></i> Запустить подсчёт по кадрам съёмки
     </button>
     {% endif %}
     <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#correctionModal">

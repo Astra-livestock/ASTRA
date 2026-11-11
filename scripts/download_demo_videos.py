@@ -30,7 +30,7 @@ from urllib.request import Request, urlopen
 
 logger = logging.getLogger("download_demo_videos")
 
-USER_AGENT = "FarmIQ-Demo-Downloader/1.0 (https://github.com/; legal stock video download)"
+USER_AGENT = "ASTRA-Demo-Downloader/1.0"
 CHUNK = 1024 * 64
 DEFAULT_TIMEOUT = 60.0
 

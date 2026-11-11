@@ -28,7 +28,7 @@ param(
     [string]$ZedVersion = "5.3.0",
     [string]$CudaVersion = "12",
     [string]$Python = "python",
-    [string]$DownloadDir = "$env:TEMP\farmiq-zed",
+    [string]$DownloadDir = "$env:TEMP\astra-zed",
     [switch]$SkipDownload,
     [switch]$NoGpuOk,
     [switch]$Force

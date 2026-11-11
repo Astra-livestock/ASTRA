@@ -108,7 +108,7 @@ if ($LASTEXITCODE -eq 0 -and -not $Force) {
 # --- Step 1: System SDK installer ---
 if (-not $SkipSystemInstall) {
     $installerUrl = "https://github.com/IntelRealSense/librealsense/releases/download/v$LibrealsenseVersion/$LibrealsenseInstaller"
-    $tempDir = Join-Path $env:TEMP "farmiq-realsense-installer"
+    $tempDir = Join-Path $env:TEMP "astra-realsense-installer"
     if (-not (Test-Path $tempDir)) { New-Item -ItemType Directory -Path $tempDir | Out-Null }
     $installerPath = Join-Path $tempDir $LibrealsenseInstaller
 

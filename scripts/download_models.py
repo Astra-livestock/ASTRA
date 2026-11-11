@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Download FarmIQ ML model weights and (optionally) register them in DB.
+Download ASTRA ML model weights and (optionally) register them in DB.
 
 Usage:
     # Скачать только default-Apache модели:

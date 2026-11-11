@@ -27,7 +27,7 @@ set -euo pipefail
 
 ZED_SDK_VERSION="${ZED_SDK_VERSION:-5.3.0}"
 CUDA_VERSION="${CUDA_VERSION:-12}"   # 12 или 13
-DOWNLOAD_DIR="${DOWNLOAD_DIR:-/tmp/farmiq-zed}"
+DOWNLOAD_DIR="${DOWNLOAD_DIR:-/tmp/astra-zed}"
 PIP="${PIP:-pip}"
 
 log() { printf '[install_zed] %s\n' "$*" >&2; }
