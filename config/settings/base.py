@@ -270,7 +270,7 @@ SPECTACULAR_SETTINGS = {
         "{\"поле\": [\"...\"]}; коды 400, 401, 403, 404, 405, 409, 429, 503 "
         "(режим обслуживания хозяйства). Подробно: README → «REST API»."
     ),
-    "VERSION": "1.0",
+    "VERSION": "2.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "SERVE_PERMISSIONS": ["rest_framework.permissions.IsAuthenticated"],
     "SERVE_AUTHENTICATION": [
