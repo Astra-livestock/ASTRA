@@ -80,12 +80,55 @@ class TestEventImmutability:
         with pytest.raises(ValueError, match="Удаление"):
             c.delete()
 
-    def test_queryset_update_bypasses_immutability(self):
-        """queryset.update() обходит save() — это легитимный путь для correction."""
-        w = self._make_weighing()
-        WeighingRecord.objects.filter(pk=w.pk).update(is_effective=False)
-        w.refresh_from_db()
-        assert w.is_effective is False
+    def test_only_service_fields_change_outside_save(self):
+        """
+        Обход save() (bulk_update/update) допустим только для служебных полей
+        цепочки в apps/core/services.mark_corrected; данные события (вес, дата,
+        животное) после создания не меняются ни одним путём кода (.full-review T-H2).
+        """
+        import ast
+        from pathlib import Path
+
+        from django.conf import settings
+
+        allowed = {"is_effective", "superseded_by"}
+        event_models = {"WeighingRecord", "TransferRecord", "CullingDecision", "VeterinaryAction",
+                        "ReproductionEvent", "ShearingRecord", "BoniteringResult", "MilkRecord",
+                        "InseminationRecord", "FeedingRecord", "HoofCareRecord", "TrainingRecord"}
+        violations = []
+        for path in Path(settings.BASE_DIR, "apps").rglob("*.py"):
+            if "tests" in path.parts or "migrations" in path.parts:
+                continue
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                func = node.func
+                name = getattr(func, "id", None) or getattr(func, "attr", None)
+                if name == "bulk_update_with_history" and len(node.args) >= 3:
+                    fields = {e.value for e in getattr(node.args[2], "elts", []) if isinstance(e, ast.Constant)}
+                    if not fields <= allowed:
+                        violations.append(f"{path.name}:{node.lineno} {fields - allowed}")
+                if name == "update" and isinstance(func, ast.Attribute):
+                    src = ast.unparse(func.value)
+                    if any(src.startswith(m + ".objects") for m in event_models):
+                        fields = {k.arg for k in node.keywords}
+                        if not fields <= allowed:
+                            violations.append(f"{path.name}:{node.lineno} {fields - allowed}")
+        assert violations == []
+
+    def test_mark_corrected_changes_only_chain_fields(self):
+        from apps.core.services import mark_corrected
+
+        original = self._make_weighing()
+        correction = WeighingRecord.objects.create(
+            animal=original.animal, event_date=original.event_date, weight=46,
+            tenant=original.tenant, recorded_by=original.recorded_by, correction_of=original,
+        )
+        mark_corrected(original, correction)
+        original.refresh_from_db()
+        assert (original.is_effective, original.superseded_by_id, float(original.weight)) == (
+            False, correction.pk, 45.0)
 
     def test_create_is_allowed(self):
         """Первичное создание НЕ блокируется."""
