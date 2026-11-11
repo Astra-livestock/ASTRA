@@ -7,9 +7,12 @@ Celery-задачи Outbox / AMS state machine.
     dead_letter_notify   — каждый час, уведомляет admin о DEAD_LETTER
 
 Race-safety:
-    событие «арендуется» условным UPDATE (next_retry_at / next_poll_at
-    сдвигается на LEASE_SECONDS) — несколько воркеров не возьмут одно событие,
-    а HTTP-вызовы к ВетИС выполняются вне транзакции и без блокировок строк.
+    выборка id — короткий запрос; затем каждое событие «арендуется» условным
+    UPDATE (next_retry_at / next_poll_at сдвигается на LEASE_SECONDS) —
+    несколько воркеров не возьмут одно событие (тест test_concurrency.py).
+    HTTP-вызов к ВетИС выполняется после аренды, вне транзакции и без
+    блокировок строк; повторная отправка после падения воркера безопасна
+    благодаря localTransactionId. Бюджет запуска — RUN_BUDGET_SECONDS.
 """
 from __future__ import annotations
 

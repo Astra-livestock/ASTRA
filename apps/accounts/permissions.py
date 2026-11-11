@@ -38,6 +38,10 @@ class TenantPermission(BasePermission):
 # ---------------------------------------------------------------------------
 # RBAC matrix (§5.2 архитектуры v4.5)
 # ---------------------------------------------------------------------------
+# Права — строки «ресурс:действие»: read — GET/HEAD/OPTIONS; write — POST/PUT/
+# PATCH/DELETE; correct — POST /{id}/correct/ и /{id}/cancel/ событий;
+# manage/settings/export — отдельные функции. Таблица ролей и сопоставление с
+# документом — docs/ARCHITECTURE.md, «Роли и права».
 RBAC_MATRIX: dict[str, set[str] | None] = {
     # ЕДИНСТВЕННЫЙ источник прав: им пользуются и API (RBACPermission), и
     # web (@permission_required), и меню (контекст rbac). Раньше web проверял

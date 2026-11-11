@@ -1,15 +1,23 @@
 """
 Сервисный слой интеграции ВетИС.API.
 
-Two-phase AMS state machine:
+Двухфазный протокол AMS (submitApplicationRequest → receiveApplicationResult):
 
-    [PENDING] ──submit──▶ [AWAITING_RESULT] ──poll──▶ [SENT]
-                  │            │                        ▲
-                  │            ├─ ACCEPTED/IN_PROCESS ──┘ (re-poll)
-                  │            └─ REJECTED ──▶ [REJECTED]
-                  └─ retryable error ──▶ [FAILED] ──retry──▶ [PENDING]
-                                                        ↓
-                                                  [DEAD_LETTER]
+    [PENDING] ──submit──▶ [AWAITING_RESULT] ──poll: COMPLETED──▶ [SENT]
+       │  ▲                   │  ├─ ACCEPTED / IN_PROCESS → повторный poll
+       │  │                   │  ├─ REJECTED ─────────────────▶ [REJECTED]
+       │  │                   │  ├─ TTL заявки (3 дня) истёк ──▶ [EXPIRED]
+       │  │                   │  └─ ответ не сохранён ─────────▶ [MANUAL]
+       │  └─ retry_outbox_event() (оператор: /sync/outbox/, vetis_retry, admin)
+       ├─ сетевая/временная ошибка ─▶ [FAILED] ─(снова берётся outbox_retry
+       │                                          по backoff RETRY_DELAYS)
+       │                                    └─ attempts ≥ max_attempts (8) ─▶ [DEAD_LETTER]
+       ├─ коррекция/отмена уже отправленного события ─▶ [MANUAL]
+       └─ событие учёта отменено до отправки ─▶ [CANCELLED]
+
+SUBMITTED — исторический статус (не выставляется: после submit событие сразу
+AWAITING_RESULT). При HERRIOT_ENABLED=False события остаются PENDING и уходят,
+когда интеграцию включат (не теряются).
 
 Публичный API:
     create_outbox_event(tenant, event_type, payload) → OutboxEvent

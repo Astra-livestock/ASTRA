@@ -1,13 +1,13 @@
-# Интеграция с ВетИС.API (Хорриот / Цербер / Меркурий)
+# Интеграция с ВетИС.API (Хорриот / Цербер)
 
 Практическое руководство по развёртыванию и эксплуатации модуля
 `apps.integration`. Состоит из трёх частей:
 
-1. **Архитектурный обзор** — схема компонентов и поток данных.
-2. **Onboarding** — что нужно сделать, чтобы включить боевую интеграцию у заказчика.
-3. **Эксплуатация** — дежурство, диагностика, восстановление.
+1. **Архитектурный обзор** — компоненты, поток данных, протокол AMS.
+2. **Onboarding** — что сделать, чтобы включить боевую интеграцию у заказчика.
+3. **Эксплуатация** — мониторинг, диагностика, восстановление.
 
-Спецификации протокола — в `docs/ARCHITECTURE_v4.5.md`, раздел «Интеграция ВетИС».
+Место интеграции в общей архитектуре — [ARCHITECTURE.md, «Интеграция с ВетИС»](ARCHITECTURE.md#интеграция-с-ветис).
 
 ---
 
@@ -16,65 +16,78 @@
 ### 1.1. Слои
 
 ```
- ┌──────────────────────────────────────────────────────────┐
- │                   Django-приложение                      │
- │                                                          │
- │  signals.py  ─┐                                          │
- │  admin-ui   ──┤→  services.create_outbox_event()         │
- │  web-views  ──┘        │                                 │
- │                        ▼                                 │
- │                 OutboxEvent (PENDING)                    │
- │                        │                                 │
- │   ┌────────────────────┴──────────────────────┐          │
- │   │                                           │          │
- │   ▼                                           ▼          │
- │ tasks.outbox_retry                 tasks.outbox_poll_results
- │ (submit-фаза AMS)                  (polling-фаза AMS)   │
- │   │                                           │          │
- │   ▼                                           ▼          │
- │                   VetisOutboxProcessor                   │
- │                          │                               │
- │                          ▼                               │
- │   transport.VetisClient (ABC)                            │
- │    ├─ MockVetisClient    (VETIS_ENV=mock)                │
- │    └─ SoapVetisClient    (VETIS_ENV=t2 / prod)           │
- └──────────────────────────────────────────────────────────┘
+ событие учёта (взвешивание, перемещение, выбраковка, вет. действие, идентификатор)
+        │  та же транзакция БД
+        ▼
+ signals.py → mappers (pydantic: строгий контракт) → services.create_outbox_event()
+        │
+        ▼
+ OutboxEvent (PENDING) ──────────────────────────────────────────────┐
+        │ celery-beat, раз в минуту                                  │
+        ▼                                                            ▼
+ tasks.outbox_retry  (submit-фаза)                  tasks.outbox_poll_results (poll-фаза)
+        │  аренда события условным UPDATE, HTTP — вне транзакции     │
+        ▼                                                            ▼
+                         VetisOutboxProcessor
+                                 │  OperationSpec (операции AMS.HRT.*)
+                                 ▼
+             transport.VetisClient
+              ├─ MockVetisClient   (VETIS_ENV=mock — встроенный симулятор)
+              └─ SoapVetisClient   (VETIS_ENV=t2 / prod — SOAP 1.1 + WS-Security)
 ```
+
+Протокол — двухфазный **AMS** (Application Management Service):
+
+1. `submitApplicationRequest` — заявка с `localTransactionId`, ответ — `applicationId`;
+2. `receiveApplicationResultRequest` — опрос результата по `applicationId`,
+   пока статус не станет `COMPLETED` или `REJECTED`. ВетИС хранит результат 3 дня.
+
+Тело заявки собирается вручную (`lxml`), подписывается WS-Security
+UsernameToken (PasswordDigest), GUID связанных сущностей берутся только из
+`VetisEntityRef` (без локальных UUID).
 
 Дополнительные потоки:
 
-- **Reconciliation** (`tasks.reconcile_vetis_changes`, раз в час) тянет
-  `GetXxxChangesList`, применяет изменения к `VetisEntityRef`,
-  создаёт `ReconciliationConflict` при расхождении record_uuid.
-- **Кэш справочников** (`tasks.refresh_vetis_dictionaries`, раз в сутки)
-  заполняет `VetisDictionaryEntry` из Цербер.API (или mock-data в dev).
+- **Сверка** (`tasks.reconcile_vetis_changes`, ежечасно в :20) запрашивает
+  `GetXxxChangesList`, обновляет `VetisEntityRef` и создаёт
+  `ReconciliationConflict`, если запись изменена в ВетИС извне.
+- **Справочники** (`tasks.refresh_vetis_dictionaries`, ежедневно в 03:15)
+  заполняют `VetisDictionaryEntry` (в mock — фиксированный набор).
+- **Уведомления** (`tasks.dead_letter_notify`, ежечасно) — администраторам о
+  событиях в DEAD_LETTER / REJECTED / EXPIRED / MANUAL.
 
-### 1.2. State-machine OutboxEvent
+### 1.2. Состояния OutboxEvent
 
 ```
-  PENDING ──submit OK──► AWAITING_RESULT ──poll COMPLETED──► SENT
-     │                        │                                  
-     │                        ├──poll REJECTED──► REJECTED       
-     │                        │                                  
-     │                        └──TTL 3 дня──► EXPIRED            
-     │                                                            
-     ├──retryable error──► FAILED (backoff 60s→12h)               
-     │                        │                                   
-     │                        └──max attempts──► DEAD_LETTER      
-     │                                                            
-     └──permanent error (auth, XSD, unknown)──► DEAD_LETTER       
+ PENDING ──submit OK──▶ AWAITING_RESULT ──poll COMPLETED──▶ SENT
+    │  ▲                   ├─ ACCEPTED / IN_PROCESS → повторный poll
+    │  │                   ├─ poll REJECTED ─────────────▶ REJECTED
+    │  │                   ├─ TTL 3 дня истёк ───────────▶ EXPIRED
+    │  │                   └─ ответ не удалось сохранить ▶ MANUAL
+    │  └── «Повторить» (оператор)
+    ├─ временная ошибка ─▶ FAILED ─(повтор по графику)─▶ … ─ 8-я неудача ─▶ DEAD_LETTER
+    ├─ коррекция/отмена уже переданного события ─▶ MANUAL
+    └─ событие учёта отменено до отправки ─▶ CANCELLED
 ```
+
+`SUBMITTED` — исторический статус, сейчас не выставляется.
+
+**Повторы при ошибке:** задержки 1 мин, 5 мин, 30 мин, 2 ч, 6 ч, 12 ч, 12 ч
+(`OutboxEvent.RETRY_DELAYS`); после 8-й неудачи (`max_attempts=8`, около
+1,5 суток) событие переходит в DEAD_LETTER и ждёт оператора.
+
+**`HERRIOT_ENABLED` — главный выключатель отправки.** При `False` (так без
+`.env`) задачи не отправляют ничего: события остаются в PENDING и уйдут после
+включения. Ничего не теряется и не помечается «отправленным».
 
 ### 1.3. Идентификаторы
 
-- **`OutboxEvent.idempotency_key`** — `localTransactionId` в SOAP-теле.
-  Гарантирует: повторный submit не создаёт дубль в ВетИС.
+- **`OutboxEvent.idempotency_key`** → `localTransactionId` в SOAP-теле:
+  повторная отправка той же заявки не создаёт дубль в ВетИС. При повторе
+  REJECTED/EXPIRED создаётся новый ключ (новая заявка).
 - **`VetisEntityRef.entity_guid`** — постоянный GUID сущности в ВетИС.
-  Используется навсегда (при удалении сущности в ВетИС GUID может
-  остаться в истории).
-- **`VetisEntityRef.record_uuid`** — версионный UUID записи. Меняется
-  при каждом `ModifyXxx` и используется reconciliation для детекции
-  внешних изменений.
+- **`VetisEntityRef.record_uuid`** — версионный UUID записи, меняется при
+  каждом `ModifyXxx`; по нему сверка обнаруживает внешние изменения.
 
 ---
 
@@ -82,70 +95,63 @@
 
 ### 2.1. Что нужно заранее от заказчика
 
-- [ ] Учётная запись в ВетИС.API (username + password) с правами на операции:
-      `AMS.HRT.1.*`, `AMS.HRT.2.*`, `AMS.HRT.3.*`, `DictionaryService.getXxx`.
-- [ ] `apiKey` и `issuerId` организации (выдаются Россельхознадзором при
-      подписании соглашения).
-- [ ] Подтверждение доступа к T2-контуру для интеграционного тестирования
-      (перед боевым подключением).
-- [ ] IP-адрес, с которого будет идти трафик (для whitelist у ВетИС).
+- [ ] Учётная запись ВетИС.API (username + password) с правами на операции
+      `AMS.HRT.*` и справочники.
+- [ ] `apiKey` и `issuerId` организации (выдаёт Россельхознадзор).
+- [ ] Доступ к тестовому контуру T2 для приёмочного тестирования.
+- [ ] IP-адрес сервера для whitelist у ВетИС.
 
 ### 2.2. Конфигурация
 
-Переключатель режима — `VETIS_ENV`:
-
-| Значение | Когда использовать                                                                 |
-|----------|--------------------------------------------------------------------------------------|
-| `mock`   | Разработка, CI, демо без интернета. Креды не нужны.                                  |
-| `t2`     | Тестовый контур ВетИС. Используется до приёмочного тестирования.                     |
-| `prod`   | Боевой контур. Переключение требует подтверждения заказчика и снятия `maintenance_mode`. |
-
-Полный список переменных окружения (см. `.env.example`):
+| `VETIS_ENV` | Когда использовать |
+|---|---|
+| `mock` | Разработка, CI, демонстрация без интернета. Реквизиты не нужны |
+| `t2` | Тестовый контур ВетИС — до приёмочного тестирования |
+| `prod` | Боевой контур — после подтверждения заказчика |
 
 ```dotenv
-# --- Основное ---
-VETIS_ENV=prod
-VETIS_BASE_URL=https://api2.vetrf.ru:8002
+VETIS_ENV=t2
+# ОБЯЗАТЕЛЕН, НЕ выводится из VETIS_ENV:
+#   t2   — https://api2.vetrf.ru:8002/platform/services/2.1/ApplicationManagementService
+#   prod — https://api.vetrf.ru/platform/services/2.1/ApplicationManagementService
+VETIS_BASE_URL=https://api2.vetrf.ru:8002/platform/services/2.1/ApplicationManagementService
 VETIS_USERNAME=farm-user
-VETIS_PASSWORD=...                    # НЕ коммитить; выдаёт Россельхознадзор
+VETIS_PASSWORD=...                    # не коммитить
 VETIS_API_KEY=...
 VETIS_ISSUER_ID=...
 VETIS_TIMEOUT=30                      # секунд на HTTP-вызов
-
-# --- Опционально (для mock) ---
-VETIS_MOCK_SCENARIO=happy             # happy|slow|reject|fault|validate
-
-# --- Legacy алиасы (backwards compat) ---
-HERRIOT_ENABLED=True
+HERRIOT_ENABLED=True                  # главный выключатель отправки
+VETIS_MOCK_SCENARIO=happy             # только для mock: happy|slow|reject|fault|validate
 ```
 
-После изменения значений — перезапустить `web` и `celery` контейнеры.
+Точные адреса сервисов уточняйте в документации ВетИС.API. Если `VETIS_ENV`
+и адрес указывают на разные контуры, при старте `web` выводится
+предупреждение `integration.W002`/`W003`; при `VETIS_ENV=mock` и включённой
+отправке — `integration.W001` (данные уходят в симулятор).
+
+После изменения: `docker compose up -d`.
 
 ### 2.3. Чек-лист запуска на T2
 
-1. **Миграции:** `python manage.py migrate`.
-2. **Справочники:** `python manage.py refresh_vetis_dictionaries` (в mock-режиме
-   вернёт фиксированный набор; в t2/prod — обратится к Цербер.API).
-3. **Healthcheck:** в admin → раздел «Мониторинг» → карточка ВетИС.API
-   должна показать «online».
-4. **Тестовое событие:** создать в админке «Тестовое животное», убедиться:
-   - OutboxEvent переходит PENDING → AWAITING_RESULT за ≤30 секунд;
-   - через 1–5 минут событие становится SENT;
-   - в VetisEntityRef появляется запись с заполненным entity_guid.
-5. **SyncLog:** в админке «Журнал синхронизации» не должно быть записей
-   со status=error за последние 15 минут.
-6. **Приёмочные сценарии:** прогнать `test_integration.py` против T2
-   (переменная окружения `VETIS_ENV=t2`) — опционально, для smoke-теста.
+1. `docker compose exec web python manage.py check --deploy` — без предупреждений `integration.*`.
+2. `docker compose exec web python manage.py refresh_vetis_dictionaries`.
+3. Создать в интерфейсе тестовое животное и взвешивание. На странице
+   «Синхронизация → Очередь отправки» (`/sync/outbox/`, вкладка «В очереди»)
+   событие проходит PENDING → AWAITING_RESULT за ≤ 1–2 минуты и затем SENT.
+4. В «Журнале синхронизации» (`/admin/` → SyncLog или API `sync-logs/`)
+   нет ошибок за последние 15 минут.
+5. В `VetisEntityRef` появилась запись с `entity_guid` (через `/admin/`
+   суперпользователем или `manage.py shell`).
 
 ### 2.4. Чек-лист перехода на prod
 
-- [ ] `VETIS_ENV=prod`.
-- [ ] Проверить, что `VETIS_BASE_URL` смотрит на боевой контур.
-- [ ] Убедиться, что `tenant.maintenance_mode=True` в момент переключения
-      (предотвращает случайные события в момент прогрева кэша).
-- [ ] Прогнать `refresh_vetis_dictionaries` заново.
-- [ ] Снять maintenance_mode.
-- [ ] Мониторить DLQ первые 48 часов.
+- [ ] `VETIS_ENV=prod` и боевой `VETIS_BASE_URL` (проверка: `check --deploy`).
+- [ ] При переключении включить режим обслуживания хозяйства
+      (`set_maintenance --tenant <uuid>`), чтобы сотрудники не вносили
+      события; фоновые задачи при этом продолжают работать.
+- [ ] `refresh_vetis_dictionaries`.
+- [ ] Снять режим обслуживания (`set_maintenance --tenant <uuid> --off`).
+- [ ] Первые 48 часов следить за вкладкой «Проблемы» на `/sync/outbox/`.
 
 ---
 
@@ -153,111 +159,98 @@ HERRIOT_ENABLED=True
 
 ### 3.1. Ежедневный мониторинг
 
-Куда смотреть:
+- **`/sync/outbox/`, вкладка «Проблемы»** — события DEAD_LETTER, REJECTED,
+  EXPIRED, MANUAL, FAILED. Норма — пусто. Там же — открытые конфликты сверки.
+- **Уведомления** администраторам: `dead_letter_notify` (ежечасно) и
+  проверка сервера «N событий не отправлены в ВетИС дольше 48 ч».
+- **`/api/health/`** проверяет БД, Redis и Celery; доступность ВетИС не
+  проверяется (это внешняя система — её сбои видны по росту очереди).
 
-- **Admin → OutboxEvent**, фильтр `status=dead_letter` или `rejected` или `expired`.
-  Норма — 0. Иначе см. §3.3.
-- **Admin → ReconciliationConflict**, фильтр `status=open`. Норма —
-  обнаруженные конфликты разрешаются оператором в течение рабочего дня.
-- **Health dashboard** (`/admin/health/`) — показывает последние результаты
-  `healthcheck()` для каждой интеграции.
+### 3.2. Инструменты оператора
 
-Автоматические уведомления:
+| Действие | Где |
+|---|---|
+| Повторить событие | кнопка «Повторить» на `/sync/outbox/`; admin-действие «Повторить выбранные» (OutboxEvent); `manage.py vetis_retry --id <uuid>` или `--status dead_letter [--tenant <uuid>] [--dry-run]` |
+| Закрыть MANUAL после ручного внесения в ВетИС | кнопка «Внесено вручную» на `/sync/outbox/` (с примечанием) |
+| Решить конфликт сверки | `/sync/outbox/`: «Оставить нашу», «Принять ВетИС», «Игнорировать» (с примечанием); также `/admin/` → ReconciliationConflict |
 
-- `tasks.dead_letter_notify` — каждый час собирает DLQ/rejected/expired по
-  tenant'ам и рассылает нотификацию admin-пользователям.
-- `tasks.reconcile_vetis_changes` — раз в час; тихо логирует статистику.
+Что делает «Повторить» (`services.retry_outbox_event`):
 
-### 3.2. Типовые проблемы и восстановление
+- DEAD_LETTER / FAILED → снова в очередь с тем же `localTransactionId`;
+- REJECTED / EXPIRED → снова в очередь как **новая** заявка (новый ключ);
+- MANUAL после сбоя сохранения ответа → ответ ВетИС применяется заново;
+- MANUAL коррекции/отмены уже переданного события — повтор невозможен:
+  изменение вносится в ВетИС вручную, затем «Внесено вручную».
 
-#### DLQ с причиной «unknown event_type»
+### 3.3. Типовые проблемы
 
-Сигнал на событие, которого нет в реестре операций. Или разработчик
-забыл зарегистрировать `OperationSpec`, или поступает событие из
-legacy-кода. Лечение — добавить `OperationSpec` в
-`apps/integration/operations/<service>.py`.
+**DEAD_LETTER «Неизвестный тип события»** — нет `OperationSpec` для
+`event_type`. Добавить операцию (§5), затем «Повторить».
 
-#### DLQ с причиной «Обязательное поле X пусто»
+**DEAD_LETTER / ошибка контракта (обязательное поле пусто, нет GUID)** —
+данные животного неполные или связанная сущность ещё не зарегистрирована в
+ВетИС. Исправить данные, дождаться регистрации связанной сущности, «Повторить».
 
-Payload пришёл неполным (валидатор `_req` в маппере упал). Нужно
-исправить источник события (signal / view) и вручную
-ретранслировать: `event.retry()` в admin-action.
+**Массовый `VetisAuthError`** — истёк пароль (сменить в ЛК ВетИС и
+`VETIS_PASSWORD`) или расхождение часов сервера более 5 минут: WS-Security
+digest становится недействительным (`timedatectl status`, включить chrony/NTP).
 
-#### Массовый `VetisAuthError`
+**EXPIRED** — за 3 дня опрос не получил результат (длительная недоступность
+ВетИС). «Повторить» отправит новую заявку.
 
-WS-Security UsernameToken Digest может сломаться по двум причинам:
-- истёкший пароль (надо сменить в ВетИС ЛК + обновить `VETIS_PASSWORD`);
-- рассинхронизация NTP (расхождение >5 минут между сервером и ВетИС
-  делает digest невалидным). `timedatectl status`, включить chrony/ntpd.
+**Конфликт сверки** — запись изменена в ВетИС извне. Сравнить локальную
+карточку с `remote_payload`; если верна ВетИС — перенести правки в карточку
+животного событием (коррекция/перемещение) и выбрать «Принять ВетИС»; если
+верна локальная — «Оставить нашу» и внести исправление в ВетИС.
 
-#### `EXPIRED` события
+### 3.4. Плановые работы
 
-ВетИС.API хранит результат заявки 3 дня. Если за это время polling не
-добрался до COMPLETED — обычно причина в длительной недоступности AMS
-(более 3 дней). Надо пересоздать событие: admin-action «Reset & retry»
-создаёт новый OutboxEvent с тем же payload и новым idempotency_key.
+`set_maintenance --tenant <uuid>` запрещает запись сотрудникам (web и API
+отвечают 503), но фоновая отправка продолжает работать — уже созданные
+события уйдут. Чтобы остановить и отправку, задайте `HERRIOT_ENABLED=False`
+(события будут копиться в PENDING) и `docker compose up -d`.
 
-#### `ReconciliationConflict.status=open`
+### 3.5. Отладка SOAP-трафика
 
-Оператор должен:
-1. Открыть карточку конфликта, сравнить `local_record_uuid` vs `remote_payload`.
-2. Если локальная версия верна → статус `resolved_local`, инициировать
-   `ModifyXxx` чтобы «протолкнуть» нашу версию в ВетИС.
-3. Если верна ВетИС-версия → статус `resolved_remote`, правки в локальной
-   карточке животного переносятся вручную.
-
-### 3.3. Плановая «полка» (maintenance)
-
-- Выставить `tenant.maintenance_mode = True` → все новые события
-  создаются как PENDING, но `outbox_retry` их пропускает.
-- Дождаться, пока AWAITING_RESULT-очередь опустеет (см. admin).
-- Провести работы.
-- Снять maintenance_mode.
-
-### 3.4. Отладка SOAP-трафика
-
-В `SoapVetisClient._post` все запросы/ответы логируются в `SyncLog`
-с усечённым телом. Для глубокой отладки включить
-`VETIS_DEBUG_DUMP_ENVELOPES=True` (логирует полный XML в structlog;
-использовать только в staging — в production это утечка PII и
-password digest в логах).
+`VetisOutboxProcessor` пишет каждую фазу обмена (submit, poll) в `SyncLog`:
+операция, статус, `applicationId`, ошибка, усечённые запрос и ответ; сверка
+пишет свои записи туда же. Полные конверты не логируются: в них
+персональные данные и digest пароля. Для разбора на тестовом контуре
+используйте `VETIS_ENV=t2` и `SyncLog`.
 
 ---
 
 ## 4. Локальная разработка
 
+Порядок установки — README, «Локальная разработка» (Windows: Celery с
+`--pool=solo`, команды запускать в отдельных терминалах, а не через `&`).
+Для интеграции достаточно `VETIS_ENV=mock`:
+
 ```bash
-# 1. venv + зависимости
-python -m venv venv
-source venv/Scripts/activate     # Windows Git Bash
-pip install -r requirements.txt
-
-# 2. .env (скопировать из .env.example, VETIS_ENV=mock)
-cp .env.example .env
-
-# 3. Миграции + суперюзер
-python manage.py migrate
-python manage.py createsuperuser
-
-# 4. Словари
 python manage.py refresh_vetis_dictionaries
-
-# 5. Celery (опционально, для polling)
-celery -A config worker -l info &
-celery -A config beat -l info &
-
-# 6. Сервер
-python manage.py runserver
 ```
-
-Тесты:
 
 ```bash
-pytest apps/integration/tests/ -v       # модульные
-pytest --cov=apps.integration           # с покрытием
+celery -A config worker -l info -Q default --pool=solo
 ```
 
-Все тесты должны проходить без интернета (используется MockVetisClient).
+```bash
+celery -A config beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler
+```
+
+Пользователь для входа — `seed_test_data` или `init_farm` (у
+`createsuperuser` нет хозяйства, он подходит только для `/admin/`).
+
+Тесты (без интернета, через `MockVetisClient`; часы симулятора подменяются
+в тестах, sleep не нужен):
+
+```bash
+pytest apps/integration
+```
+
+```bash
+pytest apps/integration --cov=apps.integration
+```
 
 ---
 
@@ -265,47 +258,49 @@ pytest --cov=apps.integration           # с покрытием
 
 Чтобы добавить новый тип события (например, `enterprise.updated`):
 
-1. Создать pydantic-схему в `apps/integration/mappers/herriot.py`.
+1. Pydantic-схема payload — `apps/integration/mappers/herriot.py`
+   (обязательные поля — без значений по умолчанию: строгий контракт).
 2. В `apps/integration/operations/herriot.py`:
-   - Написать `_build_xxx(payload: dict) -> str` (использовать `_req`/`_opt`).
-   - При необходимости — `_on_xxx_completed(event, poll_result)`
-     для обработки GUID/UUID из ответа.
-   - Зарегистрировать `OperationSpec` через `register_operation()`.
-3. Написать тесты в `apps/integration/tests/test_herriot_mapper.py`
-   (схема) и добавить сценарий в `test_vetis_processor.py` (end-to-end).
-4. Обновить раздел «Операции Хорриот» в `docs/ARCHITECTURE_v4.5.md`.
+   - `_build_xxx(payload)` через `_contract(Model, payload)` и
+     `_entity_guid(type, id)` (GUID только из `VetisEntityRef`);
+   - при необходимости `_on_xxx_completed(event, poll_result)` — сохранение
+     GUID/UUID из ответа (XML разбирается `safe_fromstring`);
+   - регистрация `OperationSpec` через `register_operation()`.
+3. Тесты: схема — `test_herriot_mapper.py`, сценарий целиком —
+   `test_vetis_processor.py`.
+4. Описать операцию в этом документе.
 
 ---
 
 ## 6. Безопасность
 
-- Пароль ВетИС хранится только в переменной окружения и в `WsseToken.password`
-  (объект живёт менее 1 секунды в памяти). Нигде не логируется:
-  `UsernameToken.as_dict()` специально не возвращает поле `password`.
-- Nonce генерируется из `os.urandom(16)` — криптостойкий источник.
-- `Created` в токене — UTC с миллисекундной точностью. Расхождение часов
-  более ±5 минут приводит к отклонению токена со стороны ВетИС.
-- Входящий XML парсится через `lxml` с `resolve_entities=False`
-  (см. `transport.envelope`) — защита от XXE-атак.
+- Пароль ВетИС — только в окружении (`VETIS_PASSWORD`) или файле секрета;
+  в конверт попадает лишь digest. `UsernameToken.as_dict()` не возвращает
+  digest для логов; пароль нигде не логируется.
+- Nonce — `os.urandom(16)`; `Created` — UTC с миллисекундами. Расхождение
+  часов более ±5 минут — отказ ВетИС.
+- Ответы ВетИС разбираются явным `etree.XMLParser(resolve_entities=False,
+  no_network=True, load_dtd=False)` (`transport/envelope.safe_fromstring`) —
+  защита от XXE; тест `test_vetis_xml_parser_does_not_expand_external_entities`.
+- Ответ, не являющийся XML (HTML-страница прокси, обрыв), — транспортная
+  ошибка с повтором, а не падение задачи.
 
 ---
 
 ## 7. FAQ
 
-**Q: Почему не использовать `zeep` (Python SOAP-клиент)?**
-A: WSDL Хорриот подтягивает десятки CDM-схем, `zeep` на нём запускается
-долго и плохо дружит с WS-Security UsernameToken Digest. Ручная сборка
-на `lxml` + `httpx` — ~200 строк, прозрачна и полностью под контролем.
+**Почему не `zeep`?** WSDL Хорриот подтягивает десятки схем; `zeep` на нём
+медленный и плохо работает с UsernameToken Digest. Ручная сборка на `lxml` +
+`httpx` компактна и прозрачна.
 
-**Q: Что если ВетИС недоступен час / день?**
-A: Все события копятся в OutboxEvent. `outbox_retry` продолжает пробовать
-с exponential backoff до 12 часов на попытку. Как только сервис
-восстанавливается — все события уходят в течение ~10 минут.
-TTL poll-фазы — 3 дня. Если ВетИС недоступен более 3 дней, события
-переходят в EXPIRED и требуют ручного retry.
+**Что если ВетИС недоступен час / день?** События ждут в очереди: первая
+отправка повторяется по графику (1 мин … 12 ч), всего около 1,5 суток; затем
+DEAD_LETTER и уведомление администратору — «Повторить» после восстановления
+ВетИС. Если ВетИС принял заявку, но результат не получен за 3 дня — EXPIRED,
+тоже «Повторить». Чтобы на время плановой недоступности ВетИС ничего не
+уходило в DEAD_LETTER, выключите отправку (`HERRIOT_ENABLED=False`) —
+события будут копиться без попыток.
 
-**Q: Как мигрировать с предыдущего REST-стаба (`HerriotAdapter`)?**
-A: На этапе 1.5 → 2.0 адаптер удалён. Код, который вызывал
-`HerriotAdapter.register_animal(...)`, надо перевести на
-`create_outbox_event(tenant, event_type='animal.created', payload=...)`.
-Контракт payload совпадает с pydantic-схемами в `apps/integration/mappers/herriot.py`.
+**Что стало с `HerriotAdapter` (REST)?** Удалён: реальный протокол — SOAP/AMS.
+Код вызывает `create_outbox_event(tenant, event_type, payload)`; контракт
+payload — pydantic-схемы в `apps/integration/mappers/herriot.py`.

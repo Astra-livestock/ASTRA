@@ -1,5 +1,5 @@
 """
-Базовый ViewSet для immutable event моделей (§4.2).
+Базовый ViewSet для неизменяемых событий учёта (ARCHITECTURE §3.2, BaseEvent).
 
 Только create + read. Коррекция и отмена — ИСКЛЮЧИТЕЛЬНО через actions
 POST /{id}/correct/ и POST /{id}/cancel/: поля correction_of/cancels в

@@ -513,10 +513,26 @@ class EventQuerySet(models.QuerySet):
 
 class BaseEvent(TenantFKValidationMixin, models.Model):
     """
-    Абстрактная модель для всех событий (§4.2).
-    Immutable + correction policy. Связи (животное, партнёр, группа и т.п.) —
-    только своего хозяйства: проверка в базовом классе, поэтому её получают и
-    видовые модули (.full-review T-L1; раньше — только events и veterinary).
+    Абстрактная модель для всех событий учёта (ARCHITECTURE §3.2).
+
+    Неизменяемость: после создания событие не редактируется и не удаляется.
+    Исправление — новое событие-коррекция (correction_of → исходное), отмена —
+    событие-отмена (cancels → исходное); оба создаются только через
+    POST /{id}/correct/ и /{id}/cancel/ (apps/core/viewsets.py).
+
+    Инварианты цепочки:
+      * событие — либо коррекция, либо отмена, не то и другое (CHECK в БД);
+      * корректировать/отменять можно только действующее первичное событие —
+        повторная коррекция заменённого и отмена отмены запрещены (400);
+      * у исходного события после коррекции/отмены is_effective=False и
+        superseded_by → заменившее событие (apps/core/services.mark_corrected);
+      * событие-отмена создаётся с is_effective=False: «действующее событие» —
+        это is_effective=True (EventQuerySet.effective() добавляет и
+        cancels IS NULL как страховку).
+
+    Связи (животное, партнёр, группа и т.п.) — только своего хозяйства:
+    проверка в базовом классе (TenantFKValidationMixin), поэтому её получают
+    и видовые модули.
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -566,6 +582,8 @@ class BaseEvent(TenantFKValidationMixin, models.Model):
         related_name="supersedes",
         verbose_name="Заменено на",
     )
+    # Действующее событие: не заменено коррекцией/отменой и само не является
+    # отменой (у событий-отмен False) — см. инварианты в docstring класса.
     is_effective = models.BooleanField(
         "Актуальное",
         default=True,

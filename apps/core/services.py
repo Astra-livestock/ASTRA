@@ -2,8 +2,12 @@
 Сервисы ядра: EffectiveStateService + correction/cancellation helpers.
 
 Принцип: единственный источник истины для денормализованных полей Animal —
-EffectiveStateService.recalculate_animal(). Прямая запись в Animal.last_weight,
-Animal.current_group, Animal.status вне этого сервиса запрещена.
+EffectiveStateService.recalculate_animal(). Last_weight, current_group и
+статус «выбыл» меняются только событиями (взвешивание, перемещение,
+выбраковка): формы и сериализаторы эти поля не принимают (тесты
+test_tenant_isolation: status_culled_only_via_culling_event и др.).
+Отмена выбраковки восстанавливает статус, сохранённый в
+CullingDecision.previous_status (болен, карантин и т.п.), а не «active».
 """
 from django.db import transaction
 
