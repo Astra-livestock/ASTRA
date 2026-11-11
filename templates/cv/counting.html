@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Учёт прохода — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h4 class="mb-0"><i class="bi bi-people"></i> Учёт прохода животных</h4>
+  <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newCountingModal">
+    <i class="bi bi-plus-lg"></i> Новая сессия
+  </button>
+</div>
+
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Создана</th>
+          <th>Камера</th>
+          <th>Вид</th>
+          <th>Направление</th>
+          <th>Статус</th>
+          <th>Raw (in/out)</th>
+          <th>Corrected (in/out)</th>
+          <th>Confidence</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sessions %}
+        <tr>
+          <td>{{ s.created_at|date:"d.m.Y H:i" }}</td>
+          <td>{{ s.camera.name }}</td>
+          <td>{{ s.species.name }}</td>
+          <td>{{ s.get_direction_display }}</td>
+          <td><span class="badge bg-{% if s.status == 'completed' %}success{% elif s.status == 'awaiting_review' %}warning text-dark{% elif s.status == 'running' %}info{% else %}secondary{% endif %}">{{ s.get_status_display }}</span></td>
+          <td>{{ s.raw_count_in }} / {{ s.raw_count_out }}</td>
+          <td>{% if s.corrected_count_in is not None %}{{ s.corrected_count_in }} / {{ s.corrected_count_out }}{% else %}—{% endif %}</td>
+          <td>{% if s.confidence %}{{ s.confidence|floatformat:2 }}{% else %}—{% endif %}</td>
+          <td><a href="{% url 'cv:counting_detail' s.id %}" class="btn btn-sm btn-outline-primary">Открыть</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="9" class="text-center text-muted py-4">Сессий подсчёта пока нет.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- New counting modal -->
+<div class="modal fade" id="newCountingModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Новая сессия подсчёта</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <form id="newCountingForm">
+          <div class="mb-2">
+            <label class="form-label small">Камера</label>
+            <select class="form-select form-select-sm" name="camera" required>
+              {% for cam in cameras %}<option value="{{ cam.id }}">{{ cam.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small">Вид</label>
+            <select class="form-select form-select-sm" name="species" required>
+              {% for sp in species_list %}<option value="{{ sp.id }}">{{ sp.name }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small">Направление</label>
+            <select class="form-select form-select-sm" name="direction">
+              <option value="into_pen">В загон</option>
+              <option value="out_of_pen">Из загона</option>
+              <option value="both">Двухсторонний</option>
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small">Линия (x1,y1,x2,y2 в пикселях)</label>
+            <input class="form-control form-control-sm" id="lineInput" placeholder="320,0,320,720">
+            <div class="form-text">Будет преобразовано в zone_config.line.</div>
+          </div>
+          <div id="newCountingError" class="alert alert-danger small" style="display:none"></div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+        <button class="btn btn-primary" onclick="createCounting()">Создать</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// URL'ы приходят из Django-reverse (тег url) — не хардкодим маршруты в JS.
+const COUNTING_API_URL = "{% url 'counting-session-list' %}";
+const COUNTING_DETAIL_URL = "{% url 'cv:counting_detail' session_id='00000000-0000-0000-0000-000000000000' %}";
+
+function csrf(){return document.cookie.split('; ').find(r=>r.startsWith('csrftoken='))?.split('=')[1] || '';}
+// DRF-ошибки → читаемый текст вместо сырого JSON.
+function formatApiErrors(d){
+  if (!d || typeof d !== 'object' || !Object.keys(d).length) {
+    return 'Не удалось создать сессию. Попробуйте ещё раз.';
+  }
+  return Object.entries(d).map(([k, v]) =>
+    (k === 'detail' || k === 'non_field_errors' ? '' : k + ': ') +
+    (Array.isArray(v) ? v.join('; ') : String(v))
+  ).join('; ');
+}
+async function createCounting(){
+  const form = document.getElementById('newCountingForm');
+  const fd = new FormData(form);
+  const payload = Object.fromEntries(fd.entries());
+  const line = document.getElementById('lineInput').value.trim();
+  if (line){
+    const parts = line.split(',').map(x => Number(x.trim()));
+    if (parts.length === 4 && parts.every(n => !Number.isNaN(n))){
+      payload.zone_config = {line: [[parts[0],parts[1]],[parts[2],parts[3]]]};
+    }
+  }
+  const errBox = document.getElementById('newCountingError');
+  errBox.style.display = 'none';
+  const r = await fetch(COUNTING_API_URL, {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json', 'X-CSRFToken': csrf()}, body: JSON.stringify(payload)});
+  if (!r.ok){
+    const d = await r.json().catch(()=>({}));
+    errBox.innerText = formatApiErrors(d);
+    errBox.style.display = 'block';
+    return;
+  }
+  const d = await r.json();
+  location.href = COUNTING_DETAIL_URL.replace('00000000-0000-0000-0000-000000000000', d.id);
+}
+</script>
+{% endblock %}

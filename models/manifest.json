@@ -1,0 +1,94 @@
+{
+  "$schema_version": 1,
+  "description": "Реестр предобученных моделей FarmIQ. scripts/download_models.py читает этот файл и скачивает только модели с явно разрешённой лицензией. Все веса хранятся в `models/`, регистрируются в БД через apps.cv.models.ModelVersion. Для production-задач (подсчёт коров, health-score BCS 1-5) baseline-моделей НЕДОСТАТОЧНО — их нужно дообучать на размеченных данных конкретного хозяйства.",
+  "license_policy": {
+    "allow_by_default": ["Apache-2.0", "MIT", "BSD-3-Clause", "BSD-2-Clause"],
+    "require_opt_in": ["AGPL-3.0", "GPL-3.0"],
+    "blocked": ["proprietary-no-redistribution"]
+  },
+  "models": [
+    {
+      "key": "ssd_mobilenet_v1_coco",
+      "task": "detection",
+      "name": "SSD MobileNet V1 (COCO)",
+      "version": "10",
+      "framework": "onnx",
+      "device": "cpu",
+      "source_url": "https://github.com/onnx/models/raw/main/validated/vision/object_detection_segmentation/ssd-mobilenetv1/model/ssd_mobilenet_v1_10.onnx",
+      "license": "Apache-2.0",
+      "license_url": "https://github.com/onnx/models/blob/main/LICENSE",
+      "checksum_sha256": null,
+      "checksum_policy": "record-after-download",
+      "input": {"shape": [1, 3, 300, 300], "layout": "NCHW", "color": "RGB", "normalize": "0..1"},
+      "output": {"format": "ssd-coco-80"},
+      "classes_file": "coco-80.txt",
+      "size_mb_approx": 27,
+      "description": "Baseline COCO-обученный детектор. Из 80 классов релевантны: 'cow' (id 19), 'sheep' (id 18), 'horse' (id 17), 'dog' (id 16). Production-точность для скотоводства НЕДОСТАТОЧНА — модель ловит грубые силуэты, путает похожих животных, не различает породы. Используется как baseline для UI-демо и старта counting-pipeline.",
+      "status": "baseline",
+      "notes_ru": "Baseline-только: для реального подсчёта животных доучите на ферм-датасете."
+    },
+    {
+      "key": "efficientnet_lite4_imagenet",
+      "task": "classification",
+      "name": "EfficientNet-Lite4 (ImageNet)",
+      "version": "11",
+      "framework": "onnx",
+      "device": "cpu",
+      "source_url": "https://github.com/onnx/models/raw/main/validated/vision/classification/efficientnet-lite4/model/efficientnet-lite4-11.onnx",
+      "license": "Apache-2.0",
+      "license_url": "https://github.com/onnx/models/blob/main/LICENSE",
+      "checksum_sha256": null,
+      "checksum_policy": "record-after-download",
+      "input": {"shape": [1, 224, 224, 3], "layout": "NHWC", "color": "RGB", "normalize": "imagenet"},
+      "output": {"format": "imagenet-1k"},
+      "size_mb_approx": 50,
+      "description": "Универсальная классификационная модель для quality-check кадров (заполненность, наличие объекта). Сам по себе не делает BCS — но может быть частью пайплайна (например, отсечь кадры без животного).",
+      "status": "optional-baseline",
+      "notes_ru": "Опционально: можно использовать для фильтрации плохих кадров перед health-scoring."
+    },
+    {
+      "key": "yolov8n_general_optional",
+      "task": "detection",
+      "name": "YOLOv8n (Ultralytics, AGPL)",
+      "version": "v8n",
+      "framework": "ultralytics",
+      "device": "cpu_or_cuda",
+      "source_url": "https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8n.pt",
+      "license": "AGPL-3.0",
+      "license_url": "https://github.com/ultralytics/ultralytics/blob/main/LICENSE",
+      "checksum_sha256": null,
+      "checksum_policy": "record-after-download",
+      "input": {"shape": [1, 3, 640, 640], "layout": "NCHW", "color": "RGB", "normalize": "0..1"},
+      "output": {"format": "yolo-coco-80"},
+      "size_mb_approx": 6,
+      "description": "Современный детектор Ultralytics. Точнее SSD MobileNet, но лицензия AGPL-3.0 запрещает использование в проприетарных SaaS без открытия кода всего продукта. Для on-prem-установок (фермы) — допустимо.",
+      "status": "opt-in-only",
+      "require_opt_in": true,
+      "notes_ru": "Только по явному согласию (--include-agpl). AGPL — закрытый коммерческий SaaS невозможен."
+    },
+    {
+      "key": "farmiq_health_score_v1",
+      "task": "health_scoring",
+      "name": "FarmIQ Body Condition Score 1-5 (placeholder)",
+      "version": "v1.0-placeholder",
+      "framework": "onnx",
+      "device": "cpu",
+      "source_url": null,
+      "license": "FarmIQ-internal",
+      "checksum_sha256": null,
+      "checksum_policy": "skip",
+      "input": {"shape": [1, 3, 224, 224], "layout": "NCHW", "color": "RGB", "normalize": "imagenet"},
+      "output": {"format": "softmax-5"},
+      "size_mb_approx": 0,
+      "description": "Placeholder. РЕАЛЬНОЙ обученной модели для оценки BCS 1-5 коров/овец нет в открытом доступе — её нужно ОБУЧИТЬ на размеченном датасете конкретного хозяйства. До обучения система использует BaselineHeuristicScorer (apps/cv/pipelines/health_scoring.py): эвристика по силуэту, fill-ratio, aspect-ratio. Это НЕ медицинское заключение, baseline для интерфейса. В UI и в HealthAssessment есть пометка source='baseline'.",
+      "status": "training-required",
+      "notes_ru": "ВАЖНО: для реального BCS 1-5 нужны размеченные ветеринаром фото 500+ животных каждого вида."
+    }
+  ],
+  "label_files": {
+    "coco-80.txt": {
+      "description": "80 классов COCO. См. apps/cv/data/coco_labels.txt.",
+      "license": "Public domain (имена классов)"
+    }
+  }
+}

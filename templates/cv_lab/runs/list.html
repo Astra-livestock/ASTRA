@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Прогоны моделей — Лаборатория CV{% endblock %}
+
+{% block content %}
+{% include "_partials/page_header.html" with title="Прогоны моделей" subtitle="Каждый прогон вычисляет метрики на выбранном датасете" icon="bi-play-circle" %}
+
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small">Сессия</label>
+        <select name="session" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="">Все сессии</option>
+          {% for s in lab_sessions %}
+            <option value="{{ s.id }}" {% if filter_session == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newRunModal">
+          <i class="bi bi-plus-lg"></i> Новый прогон
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    {% if runs %}
+      <table class="table table-hover m-0">
+        <thead>
+          <tr>
+            <th>Модель</th>
+            <th>Датасет</th>
+            <th>Статус</th>
+            <th>Прогресс</th>
+            <th>mAP@0.5</th>
+            <th>P / R / F1</th>
+            <th>FPS p50</th>
+            <th>Создан</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in runs %}
+            <tr>
+              <td><a href="{% url 'cv_lab:run_detail' r.id %}">{{ r.model_version.name }} {{ r.model_version.version }}</a></td>
+              <td>{{ r.dataset.name|default:"—" }}</td>
+              <td>
+                {% if r.status == 'completed' %}<span class="badge bg-success">{{ r.get_status_display }}</span>
+                {% elif r.status == 'running' %}<span class="badge bg-warning text-dark">{{ r.get_status_display }}</span>
+                {% elif r.status == 'failed' %}<span class="badge bg-danger">{{ r.get_status_display }}</span>
+                {% else %}<span class="badge bg-secondary">{{ r.get_status_display }}</span>{% endif %}
+              </td>
+              <td>{{ r.progress_pct }}%</td>
+              <td>{% if r.summary_json.map_50 %}{{ r.summary_json.map_50|floatformat:3 }}{% else %}—{% endif %}</td>
+              <td class="small">
+                {% if r.summary_json.precision %}{{ r.summary_json.precision|floatformat:2 }}{% else %}—{% endif %} /
+                {% if r.summary_json.recall %}{{ r.summary_json.recall|floatformat:2 }}{% else %}—{% endif %} /
+                {% if r.summary_json.f1 %}{{ r.summary_json.f1|floatformat:2 }}{% else %}—{% endif %}
+              </td>
+              <td>{% if r.summary_json.fps_p50 %}{{ r.summary_json.fps_p50|floatformat:1 }}{% else %}—{% endif %}</td>
+              <td>{{ r.created_at|date:"d.m.Y H:i" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      {% include "_partials/empty_state.html" with icon="bi-play-circle" title="Прогонов пока нет" text="Создайте первый прогон — выберите модель и датасет." %}
+    {% endif %}
+  </div>
+</div>
+
+<!-- Модалка создания -->
+<div class="modal fade" id="newRunModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="createRunForm">
+        <div class="modal-header">
+          <h5 class="modal-title">Новый прогон</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Сессия лаборатории</label>
+            <select name="lab_session" class="form-select" required>
+              {% for s in lab_sessions %}
+                <option value="{{ s.id }}" {% if filter_session == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Датасет</label>
+            <select name="dataset" class="form-select" required>
+              {% for d in datasets %}
+                <option value="{{ d.id }}">{{ d.name }} ({{ d.num_items }} кадров, {{ d.num_annotations }} bbox)</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">ID модели (ModelVersion UUID)</label>
+            <input type="text" name="model_version" class="form-control" required>
+            <div class="form-text">UUID можно найти в /admin/cv/modelversion/. Всего моделей в реестре: {{ model_versions_count|default:0 }}.</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">IoU для оценки (0..1)</label>
+            <input type="number" step="0.05" name="iou_for_eval" class="form-control" value="0.5" min="0" max="1">
+          </div>
+          <div id="createRunError" class="alert alert-danger d-none"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+          <button type="submit" class="btn btn-primary">Создать</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const form = document.getElementById('createRunForm');
+  if (!form) return;
+  const errBox = document.getElementById('createRunError');
+  function csrf(){
+    const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  form.addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    errBox.classList.add('d-none');
+    const fd = new FormData(form);
+    const payload = {
+      lab_session: fd.get('lab_session'),
+      dataset: fd.get('dataset'),
+      model_version: fd.get('model_version'),
+      kind: 'offline_dataset',
+      params_json: {iou_for_eval: parseFloat(fd.get('iou_for_eval'))},
+    };
+    try {
+      const resp = await fetch('/api/cv/lab/runs/', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+        body: JSON.stringify(payload),
+      });
+      if (!resp.ok) {
+        errBox.textContent = 'Ошибка: ' + await resp.text();
+        errBox.classList.remove('d-none');
+        return;
+      }
+      const obj = await resp.json();
+      // Сразу стартуем
+      await fetch('/api/cv/lab/runs/' + obj.id + '/start/', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'X-CSRFToken': csrf()},
+      });
+      window.location = '/cv/lab/runs/' + obj.id + '/';
+    } catch (e) {
+      errBox.textContent = 'Сетевая ошибка: ' + e.message;
+      errBox.classList.remove('d-none');
+    }
+  });
+})();
+</script>
+{% endblock %}

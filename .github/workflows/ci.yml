@@ -113,21 +113,28 @@ jobs:
             echo "Не закреплены по digest: $unpinned $unpinned_dev $from_lines"; exit 1
           fi
 
-      - name: requirements.lock соответствует requirements.txt
+      - name: lock-файлы соответствуют requirements*.txt
         run: |
           python3 - <<'EOF'
           import re, sys
-          top = {}
-          for line in open("requirements.txt", encoding="utf-8"):
-              line = line.split("#")[0].strip()
-              if "==" in line:
-                  name, ver = line.split("==")
-                  top[re.sub(r"\[.*\]", "", name).lower().replace("_", "-")] = ver.strip()
-          lock = dict(re.findall(r"^([a-z0-9_.-]+)==([^\s\\]+)", open("requirements.lock", encoding="utf-8").read(), re.M | re.I))
-          lock = {k.lower().replace("_", "-"): v for k, v in lock.items()}
-          bad = [f"{n}: {v} != {lock.get(n)}" for n, v in top.items() if lock.get(n) != v]
+
+          def pins(path):
+              top = {}
+              for line in open(path, encoding="utf-8"):
+                  line = line.split("#")[0].split(";")[0].strip()  # без комментариев и маркеров окружения
+                  if "==" in line and not line.startswith("-"):
+                      name, ver = line.split("==")
+                      top[re.sub(r"\[.*\]", "", name).lower().replace("_", "-")] = ver.strip()
+              return top
+
+          bad = []
+          for src, lock_path in (("requirements.txt", "requirements.lock"),
+                                 ("requirements-training.txt", "requirements-training.lock")):
+              lock = dict(re.findall(r"^([a-z0-9_.-]+)==([^\s\\;]+)", open(lock_path, encoding="utf-8").read(), re.M | re.I))
+              lock = {k.lower().replace("_", "-"): v for k, v in lock.items()}
+              bad += [f"{lock_path}: {n} {v} != {lock.get(n)}" for n, v in pins(src).items() if lock.get(n) != v]
           if bad:
-              sys.exit("requirements.lock устарел (bash scripts/lock-requirements.sh):\n" + "\n".join(bad))
+              sys.exit("lock-файл устарел (bash scripts/lock-requirements.sh):\n" + "\n".join(bad))
           EOF
 
       - name: ShellCheck
@@ -225,7 +232,7 @@ jobs:
           exit-code: "1"
 
       - name: Build image
-        run: docker build -t astra-app:ci .
+        run: docker build --target app -t astra-app:ci .
 
       - name: Trivy — образ приложения
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0

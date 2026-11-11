@@ -50,3 +50,27 @@ def permission_required(permission: str):
         wrapper.required_permission = permission
         return wrapper
     return decorator
+
+
+class RbacViewMixin:
+    """
+    Права для class-based страниц по единой матрице RBAC: GET/HEAD/OPTIONS —
+    read_permission, остальные методы — write_permission. Неавторизованный —
+    на страницу входа, без права — 403.
+    """
+
+    read_permission: str = ""
+    write_permission: str = ""
+
+    def dispatch(self, request, *args, **kwargs):
+        from django.contrib.auth.views import redirect_to_login
+
+        from .permissions import user_has_permission
+
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
+        safe = request.method in ("GET", "HEAD", "OPTIONS")
+        perm = self.read_permission if safe else (self.write_permission or self.read_permission)
+        if not perm or not user_has_permission(request.user, perm):
+            return HttpResponseForbidden("Недостаточно прав для этой операции.")
+        return super().dispatch(request, *args, **kwargs)

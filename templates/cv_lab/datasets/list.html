@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Датасеты — Лаборатория CV{% endblock %}
+
+{% block content %}
+{% include "_partials/page_header.html" with title="Датасеты лаборатории" subtitle="Импортируйте COCO/YOLO/Pascal VOC или CSV-счётчики; либо разметьте кадры вручную" icon="bi-collection" %}
+
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small">Сессия</label>
+        <select name="session" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="">Все сессии</option>
+          {% for s in lab_sessions %}
+            <option value="{{ s.id }}" {% if filter_session == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-4">
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newDatasetModal">
+          <i class="bi bi-plus-lg"></i> Новый датасет
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    {% if datasets %}
+      <table class="table table-hover m-0">
+        <thead>
+          <tr>
+            <th>Название</th>
+            <th>Сессия</th>
+            <th>Тип</th>
+            <th>Источник</th>
+            <th>Кадров</th>
+            <th>Разметок</th>
+            <th>Классов</th>
+            <th>Создан</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in datasets %}
+            <tr>
+              <td><a href="{% url 'cv_lab:dataset_detail' d.id %}">{{ d.name }}</a></td>
+              <td><a href="{% url 'cv_lab:session_detail' d.lab_session.id %}" class="text-muted">{{ d.lab_session.name }}</a></td>
+              <td><span class="badge bg-secondary">{{ d.get_kind_display }}</span></td>
+              <td>{{ d.get_source_kind_display }}</td>
+              <td>{{ d.num_items }}</td>
+              <td>{{ d.num_annotations }}</td>
+              <td>{{ d.num_classes }}</td>
+              <td>{{ d.created_at|date:"d.m.Y H:i" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      {% include "_partials/empty_state.html" with icon="bi-collection" title="Датасетов пока нет" text="Создайте первый датасет через кнопку выше." %}
+    {% endif %}
+  </div>
+</div>
+
+<!-- Модалка создания -->
+<div class="modal fade" id="newDatasetModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="createDatasetForm">
+        <div class="modal-header">
+          <h5 class="modal-title">Новый датасет</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Название</label>
+            <input type="text" name="name" class="form-control" required maxlength="200">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Сессия лаборатории</label>
+            <select name="lab_session" class="form-select" required>
+              {% for s in lab_sessions %}
+                <option value="{{ s.id }}" {% if filter_session == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }} ({{ s.get_kind_display }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Тип</label>
+            <select name="kind" class="form-select">
+              <option value="bbox_detection">Детекция (bbox)</option>
+              <option value="counting_gt">GT счётчиков</option>
+              <option value="mixed">Смешанный</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Описание</label>
+            <textarea name="description" class="form-control" rows="2"></textarea>
+          </div>
+          <div id="createDatasetError" class="alert alert-danger d-none"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+          <button type="submit" class="btn btn-primary">Создать</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const form = document.getElementById('createDatasetForm');
+  if (!form) return;
+  const errBox = document.getElementById('createDatasetError');
+  function csrf(){
+    const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  form.addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    errBox.classList.add('d-none');
+    const fd = new FormData(form);
+    const payload = {
+      name: fd.get('name'),
+      lab_session: fd.get('lab_session'),
+      kind: fd.get('kind'),
+      source_kind: 'manual_annotator',
+      description: fd.get('description') || '',
+    };
+    try {
+      const resp = await fetch('/api/cv/lab/datasets/', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+        body: JSON.stringify(payload),
+      });
+      if (!resp.ok) {
+        const body = await resp.text();
+        errBox.textContent = 'Ошибка: ' + body;
+        errBox.classList.remove('d-none');
+        return;
+      }
+      const obj = await resp.json();
+      window.location = '/cv/lab/datasets/' + obj.id + '/';
+    } catch (e) {
+      errBox.textContent = 'Сетевая ошибка: ' + e.message;
+      errBox.classList.remove('d-none');
+    }
+  });
+})();
+</script>
+{% endblock %}

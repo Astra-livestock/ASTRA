@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}Live-сессии — Лаборатория CV{% endblock %}
+
+{% block content %}
+{% include "_partials/page_header.html" with title="Live-сессии" subtitle="Подключение модели к камере + телеметрия FPS/latency/GPU" icon="bi-broadcast" %}
+
+<div class="card mb-3">
+  <div class="card-body">
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newLiveModal">
+      <i class="bi bi-plus-lg"></i> Новая live-сессия
+    </button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    {% if live_sessions %}
+      <table class="table table-hover m-0">
+        <thead>
+          <tr>
+            <th>Камера</th>
+            <th>Модель</th>
+            <th>Статус</th>
+            <th>Длительность, с</th>
+            <th>Создана</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in live_sessions %}
+            <tr>
+              <td><a href="{% url 'cv_lab:live_detail' s.id %}">{{ s.camera }}</a></td>
+              <td>{{ s.model_version.name }} {{ s.model_version.version }}</td>
+              <td>
+                {% if s.status == 'running' %}<span class="badge bg-warning text-dark">{{ s.get_status_display }}</span>
+                {% elif s.status == 'stopped' %}<span class="badge bg-success">{{ s.get_status_display }}</span>
+                {% elif s.status == 'failed' %}<span class="badge bg-danger">{{ s.get_status_display }}</span>
+                {% else %}<span class="badge bg-secondary">{{ s.get_status_display }}</span>{% endif %}
+              </td>
+              <td>{{ s.duration_sec_target }}</td>
+              <td>{{ s.created_at|date:"d.m.Y H:i" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      {% include "_partials/empty_state.html" with icon="bi-broadcast" title="Live-сессий нет" text="Создайте первую — выберите камеру и модель." %}
+    {% endif %}
+  </div>
+</div>
+
+<!-- Модалка создания -->
+<div class="modal fade" id="newLiveModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="createLiveForm">
+        <div class="modal-header">
+          <h5 class="modal-title">Новая live-сессия</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Сессия лаборатории</label>
+            <select name="lab_session" class="form-select" required>
+              {% for s in lab_sessions %}
+                <option value="{{ s.id }}">{{ s.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Камера</label>
+            <select name="camera" class="form-select" required>
+              {% for c in cameras %}
+                <option value="{{ c.id }}">{{ c.kind }} · {{ c.serial_number|default:"" }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">ID модели (ModelVersion UUID)</label>
+            <input type="text" name="model_version" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Длительность, сек</label>
+            <input type="number" name="duration_sec_target" class="form-control" value="60" min="5" max="3600">
+          </div>
+          <div id="createLiveError" class="alert alert-danger d-none"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+          <button type="submit" class="btn btn-primary">Создать и запустить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const form = document.getElementById('createLiveForm');
+  if (!form) return;
+  const errBox = document.getElementById('createLiveError');
+  function csrf(){
+    const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  form.addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    errBox.classList.add('d-none');
+    const fd = new FormData(form);
+    const payload = {
+      lab_session: fd.get('lab_session'),
+      camera: fd.get('camera'),
+      model_version: fd.get('model_version'),
+      duration_sec_target: parseInt(fd.get('duration_sec_target')),
+    };
+    try {
+      const resp = await fetch('/api/cv/lab/live-sessions/', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+        body: JSON.stringify(payload),
+      });
+      if (!resp.ok) {
+        errBox.textContent = 'Ошибка: ' + await resp.text();
+        errBox.classList.remove('d-none');
+        return;
+      }
+      const obj = await resp.json();
+      await fetch('/api/cv/lab/live-sessions/' + obj.id + '/start/', {
+        method: 'POST', credentials: 'same-origin', headers: {'X-CSRFToken': csrf()},
+      });
+      window.location = '/cv/lab/live/' + obj.id + '/';
+    } catch (e) {
+      errBox.textContent = 'Сетевая ошибка: ' + e.message;
+      errBox.classList.remove('d-none');
+    }
+  });
+})();
+</script>
+{% endblock %}

@@ -4,6 +4,10 @@ python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
 addopts = "-v --tb=short"
+markers = [
+    "smoke: быстрый набор основных сценариев (pytest -m smoke)",
+    "hardware: нужны физические камеры или SDK (RealSense, ZED); в CI пропускаются",
+]
 filterwarnings = [
     # Чужие библиотеки — не валим тесты; собственный код проверяем строго:
     # устаревшее API Django (удаляется в 6.0) — ошибка (.full-review F-M2)
@@ -56,6 +60,12 @@ ignore_errors = true
 [[tool.mypy.overrides]]
 module = ["apps.*.serializers"]
 disable_error_code = ["var-annotated"]
+
+# Адаптеры камер глубины работают с SDK без аннотаций (pyrealsense2, pyzed.sl),
+# которые ставятся отдельно и в CI недоступны: типы их объектов mypy не выводит
+[[tool.mypy.overrides]]
+module = ["apps.cameras.adapters.realsense", "apps.cameras.adapters.zed2i"]
+ignore_errors = true
 
 [tool.django-stubs]
 django_settings_module = "config.settings.dev"

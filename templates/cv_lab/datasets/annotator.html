@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Разметка кадра #{{ item.frame_index }} — {{ dataset.name }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'cv_lab/annotator/annotator.css' %}">
+{% endblock %}
+
+{% block content %}
+{% include "_partials/page_header.html" with title=dataset.name subtitle="Konva-аннотатор: рисуйте bbox мышью, переключайте классы клавишами 1–9" icon="bi-bounding-box" %}
+
+<div class="d-flex justify-content-between align-items-center mb-2">
+  <div>
+    <a href="{% url 'cv_lab:dataset_detail' dataset.id %}" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left"></i> К датасету
+    </a>
+    <span class="ms-2 text-muted">Кадр {{ item_index }} из {{ items_total }} (frame_index={{ item.frame_index }})</span>
+  </div>
+  <div>
+    {% if prev_id %}
+      <a href="{% url 'cv_lab:dataset_annotator' dataset.id prev_id %}" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-arrow-left-short"></i> Предыдущий (←)
+      </a>
+    {% endif %}
+    {% if next_id %}
+      <a href="{% url 'cv_lab:dataset_annotator' dataset.id next_id %}" class="btn btn-sm btn-outline-primary">
+        Следующий (→) <i class="bi bi-arrow-right-short"></i>
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-9">
+    <div class="card">
+      <div class="card-body p-0">
+        <div id="annotatorRoot" class="annotator-root">
+          {% if item.image %}
+            <div id="konvaContainer" data-image-url="{{ item.image.url }}" data-width="{{ item.width }}" data-height="{{ item.height }}" data-item-id="{{ item.id }}"></div>
+          {% else %}
+            <div class="alert alert-warning m-3">
+              У кадра нет загруженного изображения. Загрузите файл вручную или извлеките из видео.
+            </div>
+          {% endif %}
+        </div>
+      </div>
+      <div class="card-footer small text-muted">
+        Мышь: левая кнопка — нарисовать bbox; клик по bbox — выделить; Delete — удалить выделенный;
+        Колесо — zoom; Пробел+drag — pan; Ctrl+Z — отменить (only client-side).
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-3">
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-tags"></i> Классы</div>
+      <ul class="list-group list-group-flush" id="classList">
+        {% for c in classes_json %}
+          <li class="list-group-item d-flex justify-content-between align-items-center class-row" data-class-id="{{ c.id }}" data-class-name="{{ c.name }}">
+            <span><span class="badge bg-primary me-2">{{ forloop.counter }}</span> {{ c.name }}</span>
+            <i class="bi bi-check2 text-success class-active-icon d-none"></i>
+          </li>
+        {% empty %}
+          <li class="list-group-item text-muted small">Классы будут заданы автоматически. Текущий: <code>sheep</code></li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-list-ol"></i> bbox на кадре</span>
+        <span class="badge bg-secondary" id="bboxCount">{{ annotations.count }}</span>
+      </div>
+      <ul class="list-group list-group-flush" id="bboxList">
+        {% for a in annotations %}
+          <li class="list-group-item small d-flex justify-content-between align-items-center" data-ann-id="{{ a.id }}">
+            <span>{{ a.class_name }}</span>
+            <button class="btn btn-sm btn-link text-danger delete-ann">×</button>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- Сериализованные данные -->
+<script id="annotatorData" type="application/json">
+{
+  "item_id": "{{ item.id }}",
+  "image_url": "{% if item.image %}{{ item.image.url }}{% endif %}",
+  "width": {{ item.width }},
+  "height": {{ item.height }},
+  "classes": {{ classes_json|safe }},
+  "annotations": [
+    {% for a in annotations %}
+      {"id": "{{ a.id }}", "class_id": {{ a.class_id }}, "class_name": "{{ a.class_name|escapejs }}", "bbox_json": {{ a.bbox_json|safe }}}{% if not forloop.last %},{% endif %}
+    {% endfor %}
+  ]
+}
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'vendor/konva.min.js' %}"></script>
+<script src="{% static 'cv_lab/annotator/annotator.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Live: {{ live_session.camera }} — Лаборатория CV{% endblock %}
+
+{% block content %}
+{% include "_partials/page_header.html" with title=live_session.camera subtitle="Live-телеметрия модели" icon="bi-broadcast" %}
+
+{% include "cv_lab/_partials/session_tabs.html" with session=session active="live" %}
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-speedometer2" tone="primary" label="FPS" value="—" %}</div>
+  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-clock" tone="warning" label="Latency, мс" value="—" %}</div>
+  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-cpu" tone="info" label="CPU, %" value="—" %}</div>
+  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-percent" tone="success" label="Avg confidence" value="—" %}</div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-camera-video"></i> Last frame с overlay</span>
+        <span id="liveStatusBadge" class="badge bg-secondary">{{ live_session.get_status_display }}</span>
+      </div>
+      <div class="card-body p-0">
+        <img id="liveFrame" src="{% get_media_prefix %}cv_lab/live/{{ live_session.id }}/latest.jpg?t={{ live_session.id }}" alt="last frame"
+             style="width: 100%; max-height: 480px; object-fit: contain; background: #f6f6f6;">
+      </div>
+      <div class="card-footer">
+        {% if live_session.status == 'running' %}
+          <button type="button" class="btn btn-sm btn-outline-danger" id="stopLiveBtn">Остановить</button>
+        {% elif live_session.status == 'pending' %}
+          <button type="button" class="btn btn-sm btn-primary" id="startLiveBtn">Запустить</button>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-graph-up"></i> Rolling FPS</div>
+      <div class="card-body"><div id="fpsChart" style="height: 200px;"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><i class="bi bi-bar-chart"></i> Rolling latency</div>
+      <div class="card-body"><div id="latencyChart" style="height: 200px;"></div></div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'vendor/plotly.min.js' %}"></script>
+<script>
+(function(){
+  const liveId = "{{ live_session.id }}";
+  const ROLLING = 60;
+  const fpsX = [], fpsY = [], latX = [], latY = [];
+  let frame = 0;
+
+  Plotly.newPlot('fpsChart', [{x: fpsX, y: fpsY, type: 'scatter', mode: 'lines', line: {color: '#1976d2'}}],
+                 {xaxis: {title: 'frame'}, yaxis: {title: 'FPS'}, margin: {l: 40, r: 20, t: 10, b: 40}},
+                 {responsive: true, displayModeBar: false});
+  Plotly.newPlot('latencyChart', [{x: latX, y: latY, type: 'scatter', mode: 'lines', line: {color: '#7b1fa2'}}],
+                 {xaxis: {title: 'frame'}, yaxis: {title: 'ms'}, margin: {l: 40, r: 20, t: 10, b: 40}},
+                 {responsive: true, displayModeBar: false});
+
+  // Stat cards
+  const cards = document.querySelectorAll('.stat-card .stat-card__value');
+  // [0]=FPS, [1]=Latency, [2]=CPU, [3]=Confidence
+
+  function updateStats(t){
+    cards[0].textContent = (t.fps || 0).toFixed(1);
+    cards[1].textContent = (t.latency_ms || 0).toFixed(1);
+    cards[2].textContent = (t.cpu_pct || 0).toFixed(1);
+    cards[3].textContent = (t.avg_confidence || 0).toFixed(2);
+  }
+
+  function appendChart(t){
+    frame += 1;
+    fpsX.push(frame); fpsY.push(t.fps || 0);
+    latX.push(frame); latY.push(t.latency_ms || 0);
+    if (fpsX.length > ROLLING) { fpsX.shift(); fpsY.shift(); }
+    if (latX.length > ROLLING) { latX.shift(); latY.shift(); }
+    Plotly.update('fpsChart', {x: [fpsX], y: [fpsY]}, {});
+    Plotly.update('latencyChart', {x: [latX], y: [latY]}, {});
+  }
+
+  // SSE
+  const evt = new EventSource('/api/cv/lab/live-sessions/' + liveId + '/stream/');
+  evt.addEventListener('tick', function(ev){
+    try {
+      const t = JSON.parse(ev.data);
+      updateStats(t);
+      appendChart(t);
+    } catch (e) { console.error(e); }
+  });
+  evt.addEventListener('end', function(){ evt.close(); });
+
+  // Auto-reload preview
+  const img = document.getElementById('liveFrame');
+  setInterval(() => {
+    img.src = img.src.split('?')[0] + '?t=' + Date.now();
+  }, 600);
+
+  function csrf(){
+    const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  const stop = document.getElementById('stopLiveBtn');
+  if (stop) stop.addEventListener('click', async () => {
+    await fetch('/api/cv/lab/live-sessions/' + liveId + '/stop/', {
+      method: 'POST', credentials: 'same-origin', headers: {'X-CSRFToken': csrf()},
+    });
+    window.location.reload();
+  });
+  const start = document.getElementById('startLiveBtn');
+  if (start) start.addEventListener('click', async () => {
+    await fetch('/api/cv/lab/live-sessions/' + liveId + '/start/', {
+      method: 'POST', credentials: 'same-origin', headers: {'X-CSRFToken': csrf()},
+    });
+    window.location.reload();
+  });
+})();
+</script>
+{% endblock %}

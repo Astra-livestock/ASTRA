@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ dataset.name }} — Датасет{% endblock %}
+
+{% block content %}
+{% include "_partials/page_header.html" with title=dataset.name subtitle="Кадры и разметка" icon="bi-collection" %}
+
+{% include "cv_lab/_partials/session_tabs.html" with session=session active="datasets" %}
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3">
+    {% include "_partials/stat_card.html" with icon="bi-image" tone="primary" label="Кадров" value=dataset.num_items %}
+  </div>
+  <div class="col-md-3">
+    {% include "_partials/stat_card.html" with icon="bi-bounding-box" tone="ochre" label="Разметок (bbox)" value=dataset.num_annotations %}
+  </div>
+  <div class="col-md-3">
+    {% include "_partials/stat_card.html" with icon="bi-tags" tone="info" label="Классов" value=dataset.num_classes %}
+  </div>
+  <div class="col-md-3">
+    {% include "_partials/stat_card.html" with icon="bi-database" tone="success" label="Источник" value=dataset.get_source_kind_display %}
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header">
+        <i class="bi bi-cloud-upload"></i> Импорт разметки
+      </div>
+      <div class="card-body">
+        <form id="importForm" enctype="multipart/form-data">
+          <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+              <label class="form-label small">Формат</label>
+              <select name="kind" class="form-select form-select-sm" required>
+                <option value="coco">COCO JSON</option>
+                <option value="yolo">YOLO zip</option>
+                <option value="voc">Pascal VOC zip</option>
+                <option value="csv">CSV (счётчики)</option>
+              </select>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label small">Файл</label>
+              <input type="file" name="file" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-md-3">
+              <button type="submit" class="btn btn-primary btn-sm w-100">
+                <i class="bi bi-upload"></i> Импорт
+              </button>
+            </div>
+          </div>
+        </form>
+        <div id="importProgress" class="mt-2 small d-none">
+          <div class="progress" style="height: 4px;">
+            <div class="progress-bar" role="progressbar" style="width: 0%" id="importBar"></div>
+          </div>
+          <div id="importStage" class="text-muted mt-1">Запуск…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">
+        <i class="bi bi-film"></i> Извлечь кадры из видео
+      </div>
+      <div class="card-body">
+        <form id="extractForm">
+          <div class="mb-2">
+            <label class="form-label small">ID UploadedVideo</label>
+            <input type="text" name="uploaded_video_id" class="form-control form-control-sm" placeholder="UUID видео" required>
+            <div class="form-text">ID можно скопировать со страницы «Загрузка видео» (apps.cv).</div>
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <label class="form-label small">Кадр каждые N</label>
+              <input type="number" name="every_n_frames" class="form-control form-control-sm" value="30" min="1" max="1000">
+            </div>
+            <div class="col-6">
+              <label class="form-label small">Макс. кадров</label>
+              <input type="number" name="max_frames" class="form-control form-control-sm" value="200" min="1" max="10000">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm w-100 mt-2">
+            <i class="bi bi-scissors"></i> Извлечь
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-images"></i> Кадры ({{ items_total }})</span>
+    {% if items_total > 200 %}<small class="text-muted">показаны первые 200</small>{% endif %}
+  </div>
+  <div class="card-body">
+    {% if items %}
+      <div class="row g-2">
+        {% for it in items %}
+          <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+            <a href="{% url 'cv_lab:dataset_annotator' dataset.id it.id %}" class="d-block text-decoration-none">
+              <div class="card h-100">
+                {% if it.image %}
+                  <img src="{{ it.image.url }}" class="card-img-top" loading="lazy" style="aspect-ratio: 16/9; object-fit: cover;" alt="frame {{ it.frame_index }}">
+                {% else %}
+                  <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="aspect-ratio: 16/9;">
+                    <i class="bi bi-image text-muted" style="font-size: 2rem;"></i>
+                  </div>
+                {% endif %}
+                <div class="card-body p-2 small">
+                  <div>#{{ it.frame_index }}</div>
+                  <div class="text-muted">{{ it.annotations.count }} bbox</div>
+                </div>
+              </div>
+            </a>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      {% include "_partials/empty_state.html" with icon="bi-images" title="Кадров нет" text="Импортируйте разметку или извлеките кадры из видео." %}
+    {% endif %}
+  </div>
+</div>
+
+<script>
+(function(){
+  function csrf(){
+    const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  const datasetId = "{{ dataset.id }}";
+
+  // Импорт
+  const importForm = document.getElementById('importForm');
+  const progressBox = document.getElementById('importProgress');
+  const bar = document.getElementById('importBar');
+  const stage = document.getElementById('importStage');
+  importForm.addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    const fd = new FormData(importForm);
+    progressBox.classList.remove('d-none');
+    bar.style.width = '5%';
+    stage.textContent = 'Загрузка файла…';
+    const resp = await fetch('/api/cv/lab/datasets/' + datasetId + '/import/', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {'X-CSRFToken': csrf()},
+      body: fd,
+    });
+    if (!resp.ok) {
+      stage.textContent = 'Ошибка: ' + await resp.text();
+      return;
+    }
+    pollProgress();
+  });
+
+  // Извлечь кадры
+  const extractForm = document.getElementById('extractForm');
+  extractForm.addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    const fd = new FormData(extractForm);
+    const payload = {
+      uploaded_video_id: fd.get('uploaded_video_id'),
+      every_n_frames: parseInt(fd.get('every_n_frames')),
+      max_frames: parseInt(fd.get('max_frames')),
+    };
+    progressBox.classList.remove('d-none');
+    bar.style.width = '5%';
+    stage.textContent = 'Запуск извлечения…';
+    const resp = await fetch('/api/cv/lab/datasets/' + datasetId + '/extract-from-video/', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+      body: JSON.stringify(payload),
+    });
+    if (!resp.ok) {
+      stage.textContent = 'Ошибка: ' + await resp.text();
+      return;
+    }
+    pollProgress();
+  });
+
+  async function pollProgress(){
+    const r = await fetch('/api/cv/lab/datasets/' + datasetId + '/progress/', {credentials: 'same-origin'});
+    const data = await r.json();
+    if (!data || !data.stage) {
+      setTimeout(pollProgress, 1000);
+      return;
+    }
+    bar.style.width = (data.pct || 0) + '%';
+    stage.textContent = data.stage;
+    if (data.pct >= 100 || data.stage === 'failed' || data.stage === 'completed') {
+      setTimeout(() => window.location.reload(), 1200);
+      return;
+    }
+    setTimeout(pollProgress, 1500);
+  }
+})();
+</script>
+{% endblock %}

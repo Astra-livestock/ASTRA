@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}История записи — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h4 class="mb-0"><i class="bi bi-collection-play"></i> История записи</h4>
+</div>
+
+<div class="card p-3">
+  <div class="row g-2 mb-3">
+    <div class="col-md-3">
+      <label class="form-label small">Камера</label>
+      <select class="form-select form-select-sm" id="filterCamera" onchange="reload()">
+        <option value="">— все —</option>
+        {% for cam in cameras %}
+        <option value="{{ cam.id }}">{{ cam.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small">Статус</label>
+      <select class="form-select form-select-sm" id="filterStatus" onchange="reload()">
+        <option value="">— все —</option>
+        <option value="running">running</option>
+        <option value="completed">completed</option>
+        <option value="partial">partial</option>
+        <option value="failed">failed</option>
+        <option value="cancelled">cancelled</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small">Тип</label>
+      <select class="form-select form-select-sm" id="filterKind" onchange="reload()">
+        <option value="">— все —</option>
+        <option value="rgb_video">rgb_video</option>
+        <option value="depth_video">depth_video</option>
+        <option value="rgb_plus_depth">rgb_plus_depth</option>
+      </select>
+    </div>
+    <div class="col-md-3 d-flex align-items-end">
+      <button class="btn btn-sm btn-outline-secondary w-100" onclick="reload()">
+        <i class="bi bi-arrow-clockwise"></i> Обновить
+      </button>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-sm align-middle">
+      <thead>
+        <tr>
+          <th>Создана</th>
+          <th>Камера</th>
+          <th>Тип</th>
+          <th>Статус</th>
+          <th>Кадры</th>
+          <th>Длит, с</th>
+          <th>FPS</th>
+          <th>Размер</th>
+          <th>Mock</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="recordingsBody">
+        <tr><td colspan="10" class="text-center text-muted">Загрузка…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+function csrfToken(){ return document.cookie.split('; ').find(r=>r.startsWith('csrftoken='))?.split('=')[1] || ''; }
+function api(url){ return fetch(url, {credentials:'same-origin', headers:{'Accept':'application/json'}}); }
+
+async function reload(){
+  const cam = document.getElementById('filterCamera').value;
+  const st  = document.getElementById('filterStatus').value;
+  const kind = document.getElementById('filterKind').value;
+  const q = new URLSearchParams();
+  if (cam) q.append('camera', cam);
+  if (st) q.append('status', st);
+  if (kind) q.append('kind', kind);
+  const r = await api('/api/recordings/?' + q.toString());
+  const data = await r.json();
+  const list = data.results || data;
+  const body = document.getElementById('recordingsBody');
+  if (!list.length){
+    body.innerHTML = '<tr><td colspan="10" class="text-center text-muted">Нет записей</td></tr>';
+    return;
+  }
+  body.innerHTML = list.map(rec => `
+    <tr>
+      <td><small>${new Date(rec.created_at).toLocaleString('ru-RU')}</small></td>
+      <td><small>${(rec.camera || '').substring(0,8)}</small></td>
+      <td><span class="badge bg-secondary">${rec.kind}</span></td>
+      <td><span class="badge ${badgeFor(rec.status)}">${rec.status}</span></td>
+      <td>${rec.frames_count || 0}</td>
+      <td>${rec.duration_sec ? rec.duration_sec.toFixed(1) : '—'}</td>
+      <td>${rec.fps_actual ? rec.fps_actual.toFixed(2) : '—'}</td>
+      <td>${humanSize(rec.size_bytes)}</td>
+      <td>${rec.is_mock ? '<span class="badge bg-warning text-dark">mock</span>' : ''}</td>
+      <td>
+        ${rec.status === 'running' ? `<button class="btn btn-sm btn-outline-danger" onclick="stopRec('${rec.id}')"><i class="bi bi-stop-circle"></i></button>` : ''}
+      </td>
+    </tr>
+  `).join('');
+}
+function badgeFor(s){
+  return ({'running':'bg-success', 'completed':'bg-primary', 'partial':'bg-warning text-dark',
+    'failed':'bg-danger', 'cancelled':'bg-secondary', 'pending':'bg-info'}[s] || 'bg-secondary');
+}
+function humanSize(b){
+  if (!b) return '—';
+  if (b < 1024) return b + ' Б';
+  if (b < 1024*1024) return (b/1024).toFixed(1) + ' КБ';
+  if (b < 1024*1024*1024) return (b/1024/1024).toFixed(1) + ' МБ';
+  return (b/1024/1024/1024).toFixed(2) + ' ГБ';
+}
+async function stopRec(id){
+  const r = await fetch('/api/recordings/'+id+'/stop/', {
+    method:'POST', credentials:'same-origin',
+    headers:{'X-CSRFToken': csrfToken(), 'Content-Type':'application/json'}, body:'{}'
+  });
+  if (!r.ok){ alert('Не удалось остановить.'); return; }
+  reload();
+}
+reload();
+</script>
+{% endblock %}

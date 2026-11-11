@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Прогон {{ run.model_version }} — Лаборатория CV{% endblock %}
+
+{% block content %}
+{% include "_partials/page_header.html" with title=run.model_version subtitle="Метрики качества и производительности модели" icon="bi-play-circle" %}
+
+{% include "cv_lab/_partials/session_tabs.html" with session=session active="runs" %}
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3">
+    {% include "_partials/stat_card.html" with icon="bi-trophy" tone="success" label="mAP@0.5" value=run.summary_json.map_50|default:"—"|floatformat:3 %}
+  </div>
+  <div class="col-md-3">
+    {% include "_partials/stat_card.html" with icon="bi-bullseye" tone="ochre" label="mAP@[.5:.95]" value=run.summary_json.map_50_95|default:"—"|floatformat:3 %}
+  </div>
+  <div class="col-md-3">
+    {% include "_partials/stat_card.html" with icon="bi-check2-square" tone="primary" label="Precision" value=run.summary_json.precision|default:"—"|floatformat:3 %}
+  </div>
+  <div class="col-md-3">
+    {% include "_partials/stat_card.html" with icon="bi-bullseye" tone="primary" label="Recall" value=run.summary_json.recall|default:"—"|floatformat:3 %}
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-md-3">
+    {% include "_partials/stat_card.html" with icon="bi-graph-up" tone="info" label="F1" value=run.summary_json.f1|default:"—"|floatformat:3 %}
+  </div>
+  <div class="col-md-3">
+    {% include "_partials/stat_card.html" with icon="bi-speedometer" tone="primary" label="FPS p50" value=run.summary_json.fps_p50|default:"—"|floatformat:1 %}
+  </div>
+  <div class="col-md-3">
+    {% include "_partials/stat_card.html" with icon="bi-clock" tone="warning" label="Latency p95, мс" value=run.summary_json.latency_p95_ms|default:"—"|floatformat:1 %}
+  </div>
+  <div class="col-md-3">
+    {% include "_partials/stat_card.html" with icon="bi-percent" tone="success" label="Avg confidence" value=run.summary_json.confidence_avg|default:"—"|floatformat:3 %}
+  </div>
+</div>
+
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span><i class="bi bi-info-circle"></i> Статус прогона</span>
+    <span>
+      {% if run.status == 'completed' %}<span class="badge bg-success">{{ run.get_status_display }}</span>
+      {% elif run.status == 'running' %}<span class="badge bg-warning text-dark">{{ run.get_status_display }}</span>
+      {% elif run.status == 'failed' %}<span class="badge bg-danger">{{ run.get_status_display }}</span>
+      {% else %}<span class="badge bg-secondary">{{ run.get_status_display }}</span>{% endif %}
+    </span>
+  </div>
+  <div class="card-body">
+    <div class="progress mb-3" style="height: 6px;">
+      <div class="progress-bar" role="progressbar" id="runProgressBar" style="width: {{ run.progress_pct }}%"></div>
+    </div>
+    <div class="small text-muted" id="runProgressText">
+      {{ run.progress_pct }}% · {{ run.summary_json.n_frames|default:0 }} кадров · {{ run.summary_json.n_predictions|default:0 }} предсказаний
+    </div>
+    {% if run.error_message %}
+      <div class="alert alert-danger mt-2 small mb-0">{{ run.error_message }}</div>
+    {% endif %}
+    <div class="mt-2">
+      {% if run.status == 'pending' %}
+        <button type="button" class="btn btn-sm btn-primary" id="startRunBtn">Запустить</button>
+      {% endif %}
+      {% if run.status == 'running' %}
+        <button type="button" class="btn btn-sm btn-outline-danger" id="cancelRunBtn">Отменить</button>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-graph-up"></i> Precision-Recall кривая</div>
+      <div class="card-body"><div id="prChart" style="height: 320px;"></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-graph-up"></i> ROC кривая</div>
+      <div class="card-body"><div id="rocChart" style="height: 320px;"></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-bar-chart"></i> Распределение confidence</div>
+      <div class="card-body"><div id="confChart" style="height: 280px;"></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-activity"></i> Latency по кадрам</div>
+      <div class="card-body"><div id="latencyChart" style="height: 280px;"></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-grid-3x3"></i> Confusion matrix</div>
+      <div class="card-body"><div id="cmChart" style="height: 320px;"></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-tags"></i> Распределение классов</div>
+      <div class="card-body"><div id="classChart" style="height: 320px;"></div></div>
+    </div>
+  </div>
+</div>
+
+<script id="runMetricsData" type="application/json">{{ metrics_json|safe|default:"{}" }}</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'vendor/plotly.min.js' %}"></script>
+<script>
+(function(){
+  const metrics = JSON.parse(document.getElementById('runMetricsData').textContent || '{}');
+  const det = metrics.detection || {};
+  const tech = metrics.technical || {};
+  const beh = metrics.behavioral || {};
+
+  // 1. PR curve
+  if (det.pr_curve && det.pr_curve.available) {
+    Plotly.newPlot('prChart', [{
+      x: det.pr_curve.recall,
+      y: det.pr_curve.precision,
+      mode: 'lines',
+      name: 'AP = ' + (det.pr_curve.average_precision || 0).toFixed(3),
+      line: {color: '#1976d2', width: 2},
+      fill: 'tozeroy',
+    }], {
+      xaxis: {title: 'Recall', range: [0, 1]},
+      yaxis: {title: 'Precision', range: [0, 1]},
+      margin: {l: 50, r: 20, t: 10, b: 40},
+    }, {responsive: true});
+  } else {
+    document.getElementById('prChart').innerHTML = '<div class="text-muted small p-3">Нет ground truth — PR-кривая недоступна.</div>';
+  }
+
+  // 2. ROC
+  if (det.roc_curve && det.roc_curve.available) {
+    Plotly.newPlot('rocChart', [{
+      x: det.roc_curve.fpr,
+      y: det.roc_curve.tpr,
+      mode: 'lines',
+      name: 'AUC = ' + (det.roc_curve.auc || 0).toFixed(3),
+      line: {color: '#43a047', width: 2},
+    }, {
+      x: [0, 1], y: [0, 1], mode: 'lines',
+      line: {color: '#999', dash: 'dot'}, name: 'random',
+    }], {
+      xaxis: {title: 'FPR', range: [0, 1]},
+      yaxis: {title: 'TPR', range: [0, 1]},
+      margin: {l: 50, r: 20, t: 10, b: 40},
+    }, {responsive: true});
+  } else {
+    document.getElementById('rocChart').innerHTML = '<div class="text-muted small p-3">Нет ground truth — ROC недоступна.</div>';
+  }
+
+  // 3. Confidence histogram
+  if (beh.confidence_histogram) {
+    Plotly.newPlot('confChart', [{
+      x: beh.confidence_histogram.edges.slice(0, -1),
+      y: beh.confidence_histogram.counts,
+      type: 'bar',
+      marker: {color: '#fb8c00'},
+    }], {
+      xaxis: {title: 'Confidence', range: [0, 1]},
+      yaxis: {title: '# детекций'},
+      margin: {l: 50, r: 20, t: 10, b: 40},
+    }, {responsive: true});
+  } else {
+    document.getElementById('confChart').innerHTML = '<div class="text-muted small p-3">Нет данных confidence.</div>';
+  }
+
+  // 4. Latency timeline
+  if (tech.timeline && tech.timeline.length) {
+    Plotly.newPlot('latencyChart', [{
+      y: tech.timeline,
+      type: 'scatter', mode: 'lines',
+      line: {color: '#7b1fa2', width: 1},
+    }], {
+      xaxis: {title: '# кадра'},
+      yaxis: {title: 'Latency, мс'},
+      margin: {l: 50, r: 20, t: 10, b: 40},
+    }, {responsive: true});
+  } else {
+    document.getElementById('latencyChart').innerHTML = '<div class="text-muted small p-3">Нет данных latency.</div>';
+  }
+
+  // 5. Confusion matrix
+  if (det.confusion_matrix) {
+    const cm = det.confusion_matrix;
+    const nC = cm.n_classes;
+    const labels = (det.classes || []).map(c => c.name);
+    labels.push(cm.extra_label || 'bg');
+    Plotly.newPlot('cmChart', [{
+      z: cm.matrix,
+      x: labels,
+      y: labels,
+      type: 'heatmap',
+      colorscale: 'Greens',
+      showscale: true,
+    }], {
+      xaxis: {title: 'Predicted'},
+      yaxis: {title: 'GT'},
+      margin: {l: 80, r: 20, t: 10, b: 60},
+    }, {responsive: true});
+  } else {
+    document.getElementById('cmChart').innerHTML = '<div class="text-muted small p-3">Нет ground truth — confusion matrix недоступна.</div>';
+  }
+
+  // 6. Class distribution
+  if (beh.class_distribution) {
+    const labels = Object.keys(beh.class_distribution);
+    const values = labels.map(k => beh.class_distribution[k]);
+    Plotly.newPlot('classChart', [{
+      x: labels, y: values, type: 'bar', marker: {color: '#0288d1'},
+    }], {
+      xaxis: {title: 'Класс'},
+      yaxis: {title: '# предсказаний'},
+      margin: {l: 50, r: 20, t: 10, b: 60},
+    }, {responsive: true});
+  } else {
+    document.getElementById('classChart').innerHTML = '<div class="text-muted small p-3">Нет данных по классам.</div>';
+  }
+
+  // Polling прогресса, если run в running
+  function csrf(){
+    const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  const runId = "{{ run.id }}";
+  const isRunning = "{{ run.status }}" === "running" || "{{ run.status }}" === "pending";
+  if (isRunning) {
+    pollProgress();
+  }
+  async function pollProgress(){
+    const r = await fetch('/api/cv/lab/runs/' + runId + '/progress/', {credentials: 'same-origin'});
+    if (!r.ok) return;
+    const data = await r.json();
+    const pct = data.pct || 0;
+    document.getElementById('runProgressBar').style.width = pct + '%';
+    document.getElementById('runProgressText').textContent = pct + '% · ' + (data.stage || '...');
+    if (pct >= 100 || data.stage === 'completed' || data.stage === 'failed') {
+      setTimeout(() => window.location.reload(), 1500);
+      return;
+    }
+    setTimeout(pollProgress, 2000);
+  }
+  const startBtn = document.getElementById('startRunBtn');
+  if (startBtn) {
+    startBtn.addEventListener('click', async () => {
+      await fetch('/api/cv/lab/runs/' + runId + '/start/', {
+        method: 'POST', credentials: 'same-origin', headers: {'X-CSRFToken': csrf()},
+      });
+      window.location.reload();
+    });
+  }
+  const cancelBtn = document.getElementById('cancelRunBtn');
+  if (cancelBtn) {
+    cancelBtn.addEventListener('click', async () => {
+      await fetch('/api/cv/lab/runs/' + runId + '/cancel/', {
+        method: 'POST', credentials: 'same-origin', headers: {'X-CSRFToken': csrf()},
+      });
+      window.location.reload();
+    });
+  }
+})();
+</script>
+{% endblock %}

@@ -92,6 +92,10 @@ INSTALLED_APPS = [
     # Local — Phase 2
     "apps.veterinary",
     "apps.integration",
+    # Камеры и компьютерное зрение: подсчёт, оценка состояния, лаборатория CV
+    "apps.cameras",
+    "apps.cv",
+    "apps.cv_lab",
     # Хозяйственные модули: корма, рационы, финансы, ЦИС
     "apps.feed",
     "apps.rations",
@@ -283,6 +287,9 @@ SPECTACULAR_SETTINGS = {
         "VetScheduleStatusEnum": "apps.veterinary.models.VetSchedule.Status",
         "OutboxStatusEnum": "apps.integration.models.OutboxEvent.EventStatus",
         "ReconciliationStatusEnum": "apps.integration.models.ReconciliationConflict.Status",
+        "CountingDirectionEnum": "apps.cv.models.CountingSession.Direction",
+        "CountingEventDirectionEnum": "apps.cv.models.CountingEvent.Direction",
+        "SyncDirectionEnum": "apps.integration.models.SyncLog.Direction",
     },
 }
 
@@ -311,6 +318,16 @@ CELERY_TASK_IGNORE_RESULT = True
 CELERY_TASK_SOFT_TIME_LIMIT = 1500
 CELERY_TASK_TIME_LIMIT = 1800
 CELERY_BROKER_TRANSPORT_OPTIONS = {"visibility_timeout": 3600}
+# Очереди: default — всё прикладное; cv — камеры и инференс (OpenCV, ONNX
+# Runtime); cv_lab — лаборатория CV (метрики, отчёты, разметка); обучение и
+# дообучение моделей — cv_lab_training, её слушает только отдельный воркер
+# celery-trainer (образ с PyTorch/Ultralytics, профиль training в compose).
+CELERY_TASK_ROUTES = {
+    "apps.cv_lab.tasks.train_lab_model_task": {"queue": "cv_lab_training"},
+    "apps.cameras.tasks.*": {"queue": "cv"},
+    "apps.cv.tasks.*": {"queue": "cv"},
+    "apps.cv_lab.tasks.*": {"queue": "cv_lab"},
+}
 # Логи воркера и beat — через LOGGING Django (JSON в prod, время в UTC), а не
 # собственным форматтером Celery с местным временем (.full-review OPS-M5, OPS-L5)
 CELERY_WORKER_HIJACK_ROOT_LOGGER = False
@@ -490,6 +507,59 @@ SUPPORT_JWT_SIGNING_KEY = env("SUPPORT_JWT_SIGNING_KEY", default="")
 _support_key_file = Path(env("SUPPORT_JWT_SIGNING_KEY_FILE", default="/var/lib/astra/support_jwt_key"))
 if not SUPPORT_JWT_SIGNING_KEY and _support_key_file.is_file():
     SUPPORT_JWT_SIGNING_KEY = _support_key_file.read_text(encoding="utf-8").strip()
+
+# ---------------------------------------------------------------------------
+# Камеры и компьютерное зрение (apps.cameras, apps.cv, apps.cv_lab)
+# ---------------------------------------------------------------------------
+# Локальный агент камер (отдельная машина у камеры) ↔ сервер: общий секрет.
+CAMERA_AGENT_TOKEN = env_secret("CAMERA_AGENT_TOKEN")
+CAMERA_AGENT_URL = env("CAMERA_AGENT_URL", default="")
+# Демонстрационная (mock) камера в списке обнаруженных устройств
+CAMERA_AGENT_ALLOW_MOCK = env.bool("CAMERA_AGENT_ALLOW_MOCK", default=True)
+
+# Загрузки: файлы крупнее порога пишутся на диск, а не в память (видео, облака точек)
+DATA_UPLOAD_MAX_MEMORY_SIZE = env.int("DATA_UPLOAD_MAX_MEMORY_SIZE", default=10 * 1024 * 1024)
+FILE_UPLOAD_MAX_MEMORY_SIZE = env.int("FILE_UPLOAD_MAX_MEMORY_SIZE", default=5 * 1024 * 1024)
+
+# Параметры инференса по умолчанию (переопределяются в ModelVersion.config_json)
+CV_DEFAULT_CONFIDENCE = env.float("CV_DEFAULT_CONFIDENCE", default=0.25)
+CV_DEFAULT_IOU = env.float("CV_DEFAULT_IOU", default=0.45)
+CV_DEFAULT_TRACKER_IOU = env.float("CV_DEFAULT_TRACKER_IOU", default=0.3)
+CV_DEFAULT_TRACKER_MAX_MISSING = env.int("CV_DEFAULT_TRACKER_MAX_MISSING", default=5)
+CV_DEFAULT_INPUT_SIZE = env.int("CV_DEFAULT_INPUT_SIZE", default=640)
+CV_DEFAULT_FRAME_SKIP = env.int("CV_DEFAULT_FRAME_SKIP", default=1)
+CV_DEFAULT_TARGET_FPS = env.int("CV_DEFAULT_TARGET_FPS", default=10)
+# Подсчёт на линии: минимальная длина трека и пауза после засчитанного пересечения
+CV_DEFAULT_MIN_TRACK_LENGTH = env.int("CV_DEFAULT_MIN_TRACK_LENGTH", default=3)
+CV_DEFAULT_CROSS_COOLDOWN_FRAMES = env.int("CV_DEFAULT_CROSS_COOLDOWN_FRAMES", default=15)
+
+# Загрузка видео
+CV_VIDEO_MAX_SIZE_MB = env.int("CV_VIDEO_MAX_SIZE_MB", default=2048)
+CV_VIDEO_ALLOWED_FORMATS = env.list("CV_VIDEO_ALLOWED_FORMATS",
+                                    default=["mp4", "avi", "mov", "mkv", "webm", "m4v"])
+CV_VIDEO_ALLOWED_MIME_PREFIXES = env.list("CV_VIDEO_ALLOWED_MIME_PREFIXES", default=["video/"])
+CV_VIDEO_RETENTION_DAYS = env.int("CV_VIDEO_RETENTION_DAYS", default=30)
+CV_DIFFICULT_FRAMES_DIR = env.str("CV_DIFFICULT_FRAMES_DIR", default="cv_difficult_frames")
+CV_UPLOADED_VIDEOS_DIR = env.str("CV_UPLOADED_VIDEOS_DIR", default="cv_uploaded_videos")
+CV_OVERLAY_PREVIEWS_DIR = env.str("CV_OVERLAY_PREVIEWS_DIR", default="cv_overlay_previews")
+CV_DISK_FREE_THRESHOLD_PCT = env.int("CV_DISK_FREE_THRESHOLD_PCT", default=10)
+CV_CAMERA_OFFLINE_AFTER_SEC = env.int("CV_CAMERA_OFFLINE_AFTER_SEC", default=300)
+
+REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"].update({
+    "cv_video_upload": env("CV_THROTTLE_VIDEO_UPLOAD", default="20/hour"),
+    "cv_video_process": env("CV_THROTTLE_VIDEO_PROCESS", default="60/hour"),
+    "cv_streaming": env("CV_THROTTLE_STREAMING", default="120/minute"),
+})
+
+# Лаборатория CV: датасеты, прогоны, обучение и дообучение
+CV_LAB_MEDIA_ROOT = env.str("CV_LAB_MEDIA_ROOT", default="cv_lab")
+# MLflow — файловое хранилище в томе media (только в образе обучения)
+CV_LAB_MLFLOW_TRACKING_URI = env.str(
+    "CV_LAB_MLFLOW_TRACKING_URI", default=f"file://{(MEDIA_ROOT / 'cv_lab' / 'mlflow').as_posix()}",
+)
+CV_LAB_ENABLE_FIFTYONE = env.bool("CV_LAB_ENABLE_FIFTYONE", default=False)
+CV_LAB_QUEUE_NAME = env.str("CV_LAB_QUEUE_NAME", default="cv_lab")
+CV_LAB_TRAINING_QUEUE_NAME = env.str("CV_LAB_TRAINING_QUEUE_NAME", default="cv_lab_training")
 
 # ---------------------------------------------------------------------------
 # Backup

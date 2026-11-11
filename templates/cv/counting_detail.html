@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Подсчёт {{ session.id }} — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h4 class="mb-0"><i class="bi bi-people"></i> Подсчёт {{ session.species.name }} · {{ session.get_direction_display }}</h4>
+  <a href="{% url 'cv:counting' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> К списку</a>
+</div>
+
+<div class="card p-3 mb-3">
+  <div class="row small">
+    <div class="col-md-3"><strong>Статус</strong><div>{{ session.get_status_display }}</div></div>
+    <div class="col-md-3"><strong>Камера</strong><div>{{ session.camera.name }}</div></div>
+    <div class="col-md-3"><strong>Модель</strong><div>{{ session.model_version|default:"baseline / heuristic" }}</div></div>
+    <div class="col-md-3"><strong>Confidence</strong><div>{{ session.confidence|floatformat:2|default:"—" }}</div></div>
+  </div>
+</div>
+
+<div class="row mb-3">
+  <div class="col-md-4">
+    <div class="card stat-card">
+      <div class="label">Сырое: вошло</div>
+      <div class="number">{{ session.raw_count_in }}</div>
+      <div class="text-muted small">по алгоритму</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card stat-card">
+      <div class="label">Сырое: вышло</div>
+      <div class="number">{{ session.raw_count_out }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card stat-card">
+      <div class="label">После корректировки</div>
+      <div class="number">{% if session.corrected_count_in is not None %}{{ session.corrected_count_in }} / {{ session.corrected_count_out }}{% else %}—{% endif %}</div>
+      <div class="text-muted small">оператором</div>
+    </div>
+  </div>
+</div>
+
+<div class="card p-3 mb-3">
+  <h6>Действия</h6>
+  <div class="d-flex flex-wrap gap-2 mb-3">
+    {% if session.status == 'draft' or session.status == 'running' %}
+    <button class="btn btn-outline-primary btn-sm" onclick="runPipeline()">
+      <i class="bi bi-play-fill"></i> Запустить подсчёт (по кадрам camera_session)
+    </button>
+    {% endif %}
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#correctionModal">
+      <i class="bi bi-pencil"></i> Ручная корректировка
+    </button>
+  </div>
+</div>
+
+<h6>События ({{ events|length }})</h6>
+<div class="card p-3 mb-3">
+  <div class="table-responsive">
+    <table class="table table-sm">
+      <thead><tr><th>Время</th><th>Track</th><th>Направление</th><th>Confidence</th><th>BBox</th><th>Кадр</th></tr></thead>
+      <tbody>
+        {% for ev in events %}
+        <tr>
+          <td>{{ ev.occurred_at|date:"H:i:s" }}</td>
+          <td><code>{{ ev.track_id }}</code></td>
+          <td>{{ ev.get_direction_display }}</td>
+          <td>{{ ev.confidence|floatformat:2 }}</td>
+          <td><code>{{ ev.bbox_json.bbox }}</code></td>
+          <td>{% if ev.frame_capture %}<a href="{% url 'cameras:capture_file' ev.frame_capture_id %}" target="_blank">кадр</a>{% else %}—{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-muted">Событий нет. Запустите подсчёт.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h6>Корректировки</h6>
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table table-sm">
+      <thead><tr><th>Когда</th><th>Кто</th><th>Было</th><th>Стало</th><th>Причина</th><th>Комментарий</th></tr></thead>
+      <tbody>
+        {% for c in corrections %}
+        <tr>
+          <td>{{ c.created_at|date:"d.m.Y H:i" }}</td>
+          <td>{{ c.corrected_by.email }}</td>
+          <td>{{ c.before_count_in }} / {{ c.before_count_out }}</td>
+          <td>{{ c.after_count_in }} / {{ c.after_count_out }}</td>
+          <td>{{ c.get_reason_display }}</td>
+          <td>{{ c.note }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-muted">Корректировок нет.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Correction modal -->
+<div class="modal fade" id="correctionModal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">Ручная корректировка</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <form id="correctionForm">
+          <div class="row">
+            <div class="col-md-6 mb-2">
+              <label class="form-label small">Стало: вошло</label>
+              <input type="number" min="0" class="form-control" name="after_count_in" value="{{ session.effective_count_in }}" required>
+            </div>
+            <div class="col-md-6 mb-2">
+              <label class="form-label small">Стало: вышло</label>
+              <input type="number" min="0" class="form-control" name="after_count_out" value="{{ session.effective_count_out }}" required>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small">Причина</label>
+            <select name="reason" class="form-select" required>
+              <option value="false_positive">Ложное срабатывание</option>
+              <option value="missed">Пропуск</option>
+              <option value="double_count">Двойной учёт</option>
+              <option value="occlusion">Перекрытие</option>
+              <option value="wrong_direction">Неверное направление</option>
+              <option value="other">Другое</option>
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small">Комментарий</label>
+            <textarea class="form-control" name="note" rows="2"></textarea>
+          </div>
+          <div id="corrErr" class="alert alert-danger small" style="display:none"></div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
+        <button class="btn btn-primary" onclick="submitCorrection()">Сохранить</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function csrf(){return document.cookie.split('; ').find(r=>r.startsWith('csrftoken='))?.split('=')[1] || '';}
+async function runPipeline(){
+  if (!confirm('Запустить алгоритм подсчёта на кадрах привязанной camera_session? Существующие события перезапишутся.')) return;
+  const r = await fetch('/api/counting-sessions/{{ session.id }}/run/', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json','X-CSRFToken':csrf()}, body:'{}'});
+  if (!r.ok){ const d = await r.json().catch(()=>({})); alert(JSON.stringify(d)); return; }
+  location.reload();
+}
+async function submitCorrection(){
+  const fd = Object.fromEntries(new FormData(document.getElementById('correctionForm')).entries());
+  fd.after_count_in = Number(fd.after_count_in);
+  fd.after_count_out = Number(fd.after_count_out);
+  const r = await fetch('/api/counting-sessions/{{ session.id }}/correct/', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json','X-CSRFToken':csrf()}, body: JSON.stringify(fd)});
+  const errBox = document.getElementById('corrErr');
+  errBox.style.display = 'none';
+  if (!r.ok){ const d = await r.json().catch(()=>({})); errBox.innerText = JSON.stringify(d); errBox.style.display='block'; return; }
+  location.reload();
+}
+</script>
+{% endblock %}

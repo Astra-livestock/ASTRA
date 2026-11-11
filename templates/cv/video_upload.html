@@ -1,0 +1,316 @@
+{% extends "base.html" %}
+{% block title %}Загрузка видео — CV{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">Загрузка видео для тестирования модели</h1>
+        <p class="page-header__subtitle">
+            Загружайте записи камер, выбирайте модель, режим и зону подсчёта.
+            Обработка идёт в фоне, прогресс обновляется автоматически.
+        </p>
+    </div>
+</div>
+
+{% if demo_items %}
+<div class="card-form mb-3" style="background: #f7fbf6;">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="form-section__title m-0">
+            <i class="bi bi-stars"></i> Демо-видео ({{ demo_items_count_available }} из {{ demo_items|length }} доступны на диске)
+        </h2>
+        <small class="text-muted">Готовые сценарии для показа без загрузки своего файла.</small>
+    </div>
+    <div class="row g-2">
+        {% for it in demo_items %}
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="card h-100 {% if not it.available %}opacity-50{% endif %}">
+                <div class="card-body p-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <strong style="font-size: 0.85rem;">{{ it.id }}</strong>
+                        <span class="badge {% if it.source == 'real' %}bg-success{% else %}bg-info text-dark{% endif %}">
+                            {% if it.source == 'real' %}real{% else %}synth{% endif %}
+                        </span>
+                    </div>
+                    <div class="small text-muted">
+                        <span class="badge badge-soft">{{ it.scenario }}</span>
+                        <span class="badge badge-soft">{{ it.animal_type }}</span>
+                    </div>
+                    <div class="small mt-1" style="min-height: 2.4em;">{{ it.notes|truncatechars:90 }}</div>
+                    <div class="small text-muted">
+                        © {{ it.attribution }} · <em>{{ it.license }}</em>
+                    </div>
+                    {% if it.available %}
+                        <button class="btn btn-sm btn-success mt-2 useDemoBtn" data-demo-id="{{ it.id }}">
+                            <i class="bi bi-play-circle"></i> Использовать
+                        </button>
+                    {% else %}
+                        <small class="d-block mt-2 text-warning">
+                            <i class="bi bi-info-circle"></i>
+                            {% if it.source == 'real' %}
+                                Нет на диске — <code>python scripts/download_demo_videos.py --only {{ it.id }}</code>
+                            {% else %}
+                                Нет на диске — <code>python scripts/generate_sample_video.py --scenario {{ it.scenario }} --out media/cv_demo/{{ it.id }}.mp4</code>
+                            {% endif %}
+                        </small>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    <div id="demoUseAlert" class="mt-3"></div>
+</div>
+{% endif %}
+
+<div class="row g-3">
+    <div class="col-12 col-lg-5">
+        <div class="card-form">
+            <h2 class="form-section__title">Новое видео</h2>
+            <form id="uvForm" enctype="multipart/form-data">
+                {% csrf_token %}
+                <div class="mb-3" id="dropZone" style="border:2px dashed var(--clr-border); border-radius:var(--r-md); padding:var(--space-6); text-align:center; cursor:pointer;">
+                    <div id="dropPlaceholder">
+                        <i class="bi bi-cloud-arrow-up" style="font-size: 2rem;"></i>
+                        <div>Перетащите видео сюда или нажмите, чтобы выбрать.</div>
+                        <small class="text-muted">Допустимые форматы: mp4, mov, avi, mkv, webm, m4v</small>
+                    </div>
+                    <div id="filePreview" hidden></div>
+                    <input type="file" name="file" id="fileInput" accept="video/*" hidden required>
+                </div>
+
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label">Вид</label>
+                        <select name="species_id" class="form-select">
+                            <option value="">— любой —</option>
+                            {% for sp in species_list %}
+                                <option value="{{ sp.id }}">{{ sp.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Модель</label>
+                        <select name="model_version_id" class="form-select">
+                            <option value="">baseline (heuristic)</option>
+                            {% for m in models %}
+                                <option value="{{ m.id }}">{{ m.name }}@{{ m.version }} ({{ m.get_status_display }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Режим</label>
+                        <select name="mode" class="form-select">
+                            {% for value, label in modes %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label">Шаг кадров</label>
+                        <input type="number" name="frame_skip" class="form-control" min="1" max="60" value="3">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Направление</label>
+                        <select name="direction" class="form-select">
+                            {% for value, label in directions %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Конфигурация зоны (JSON)</label>
+                        <textarea name="zone_config" class="form-control" rows="3"
+                                  placeholder='{"line": [[100,300],[500,300]]}'></textarea>
+                        <small class="text-muted">
+                            Поддерживается <code>line</code>, <code>polygon</code>, <code>gate</code>.
+                            Если оставить пустым — события не будут засчитываться, но детектиции и спорные кадры всё равно сохранятся.
+                        </small>
+                    </div>
+                    <div class="col-12 form-check">
+                        <input type="checkbox" name="render_overlay" id="renderOverlay" class="form-check-input">
+                        <label for="renderOverlay" class="form-check-label">Сгенерировать MP4 с overlay (медленнее)</label>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2 mt-3">
+                    <button type="submit" class="btn btn-success" id="uploadBtn">
+                        <i class="bi bi-cloud-upload"></i> Загрузить и запустить
+                    </button>
+                    <button type="reset" class="btn btn-outline-secondary">Сбросить</button>
+                </div>
+
+                <div id="uploadAlert" class="mt-3"></div>
+            </form>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-7">
+        <div class="page-section">
+            <h2 class="page-section__title">Последние загрузки</h2>
+        </div>
+        {% if videos %}
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Создано</th>
+                        <th>Файл</th>
+                        <th>Модель</th>
+                        <th>Статус</th>
+                        <th>Прогресс</th>
+                        <th>Результат</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for v in videos %}
+                    <tr>
+                        <td>{{ v.created_at|date:"d.m.Y H:i" }}</td>
+                        <td><code>{{ v.original_name|default:v.id|truncatechars:24 }}</code></td>
+                        <td>{% if v.model_version %}{{ v.model_version.name }}@{{ v.model_version.version }}{% else %}<span class="badge badge-soft">baseline</span>{% endif %}</td>
+                        <td><span class="badge badge-soft">{{ v.get_status_display }}</span></td>
+                        <td>
+                            <div class="progress" style="height: 6px;">
+                                <div class="progress-bar bg-success" style="width: {{ v.progress_pct }}%"></div>
+                            </div>
+                            <small>{{ v.progress_pct }}%</small>
+                        </td>
+                        <td>
+                            {% if v.result_json.count_in is not None %}
+                                <strong>{{ v.result_json.count_in }}</strong> вошло
+                                / {{ v.result_json.count_out }} вышло
+                            {% else %}—{% endif %}
+                        </td>
+                        <td><a href="{% url 'cv:video_processing' v.id %}" class="btn btn-sm btn-outline-success">Открыть</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+            <div class="empty-state">
+                <i class="bi bi-camera-reels" style="font-size: 2.5rem;"></i>
+                <p>Пока нет загруженных видео. Используйте форму слева.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+(function () {
+    const form = document.getElementById('uvForm');
+    const dz = document.getElementById('dropZone');
+    const file = document.getElementById('fileInput');
+    const preview = document.getElementById('filePreview');
+    const placeholder = document.getElementById('dropPlaceholder');
+    const alertBox = document.getElementById('uploadAlert');
+    const renderOverlay = document.getElementById('renderOverlay');
+
+    dz.addEventListener('click', () => file.click());
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.style.background = 'var(--clr-green-light)'; });
+    dz.addEventListener('dragleave', () => { dz.style.background = ''; });
+    dz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dz.style.background = '';
+        if (e.dataTransfer.files.length) {
+            file.files = e.dataTransfer.files;
+            updatePreview();
+        }
+    });
+    file.addEventListener('change', updatePreview);
+
+    function updatePreview() {
+        if (!file.files.length) return;
+        const f = file.files[0];
+        preview.hidden = false;
+        placeholder.hidden = true;
+        preview.innerHTML = '<i class="bi bi-file-earmark-play"></i> <strong>' + f.name +
+            '</strong><br><small>' + (f.size / 1024 / 1024).toFixed(1) + ' МБ</small>';
+    }
+
+    function csrfToken() {
+        const m = document.cookie.match(/csrftoken=([^;]+)/);
+        return m ? m[1] : '';
+    }
+
+    // ---- Demo videos: "Использовать" ----
+    document.querySelectorAll('.useDemoBtn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const demoId = btn.dataset.demoId;
+            const alertBox = document.getElementById('demoUseAlert');
+            alertBox.innerHTML = '<div class="alert alert-info">Создаём UploadedVideo из demo и запускаем…</div>';
+            btn.disabled = true; btn.innerText = '...';
+            try {
+                const r = await fetch('/api/uploaded-videos/from-demo/', {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrfToken(), 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ demo_id: demoId }),
+                });
+                const data = await r.json();
+                if (!r.ok){
+                    alertBox.innerHTML = '<div class="alert alert-danger">' + (data.detail || JSON.stringify(data)) + '</div>';
+                    btn.disabled = false; btn.innerHTML = '<i class="bi bi-play-circle"></i> Использовать';
+                    return;
+                }
+                // Авто-старт обработки
+                await fetch('/api/uploaded-videos/' + data.id + '/start/', {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrfToken(), 'Content-Type': 'application/json' },
+                    body: '{"render_overlay": false}',
+                }).catch(() => {});
+                window.location.href = "{% url 'cv:video_upload' %}".replace(/\/$/, '') + '/' + data.id + '/';
+            } catch (e){
+                alertBox.innerHTML = '<div class="alert alert-danger">Сеть: ' + e + '</div>';
+                btn.disabled = false; btn.innerHTML = '<i class="bi bi-play-circle"></i> Использовать';
+            }
+        });
+    });
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        alertBox.innerHTML = '';
+        if (!file.files.length) {
+            alertBox.innerHTML = '<div class="alert alert-warning">Выберите файл.</div>';
+            return;
+        }
+        const fd = new FormData(form);
+        // Подчистим zone_config если он пустой — Django не примет ""
+        const zc = fd.get('zone_config');
+        if (zc && zc.trim()) {
+            try { JSON.parse(zc); }
+            catch { alertBox.innerHTML = '<div class="alert alert-danger">Неверный JSON в зоне.</div>'; return; }
+        } else {
+            fd.set('zone_config', '{}');
+        }
+
+        const btn = document.getElementById('uploadBtn');
+        btn.disabled = true; btn.innerText = 'Загрузка...';
+
+        try {
+            const r = await fetch('/api/uploaded-videos/', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrfToken() },
+                body: fd,
+            });
+            const data = await r.json();
+            if (!r.ok) {
+                alertBox.innerHTML = '<div class="alert alert-danger">Ошибка: ' + JSON.stringify(data) + '</div>';
+                return;
+            }
+            // Запускаем обработку.
+            const r2 = await fetch('/api/uploaded-videos/' + data.id + '/start/', {
+                method: 'POST',
+                headers: { 'X-CSRFToken': csrfToken(), 'Content-Type': 'application/json' },
+                body: JSON.stringify({ render_overlay: !!renderOverlay.checked }),
+            });
+            if (!r2.ok) {
+                const err = await r2.json();
+                alertBox.innerHTML = '<div class="alert alert-warning">Видео загружено, но не запустилось: ' +
+                    JSON.stringify(err) + '</div>';
+            }
+            // Переходим на детальную страницу.
+            window.location.href = "{% url 'cv:video_upload' %}".replace(/\/$/, '') + '/' + data.id + '/';
+        } catch (err) {
+            alertBox.innerHTML = '<div class="alert alert-danger">Сетевая ошибка: ' + err + '</div>';
+        } finally {
+            btn.disabled = false; btn.innerText = 'Загрузить и запустить';
+        }
+    });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}Сессии лаборатории CV — АСТРА{% endblock %}
+
+{% block content %}
+{% include "_partials/page_header.html" with title="Сессии лаборатории" subtitle="Все ваши расследования качества моделей" icon="bi-collection" %}
+
+<div class="card mb-3">
+  <div class="card-body">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-md-3">
+        <label class="form-label small">Тип</label>
+        <select name="kind" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="">Все типы</option>
+          {% for v, label in session_kinds %}
+            <option value="{{ v }}" {% if filter_kind == v %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small">Статус</label>
+        <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+          <option value="">Все статусы</option>
+          {% for v, label in session_statuses %}
+            <option value="{{ v }}" {% if filter_status == v %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newSessionModal">
+          <i class="bi bi-plus-lg"></i> Новая сессия
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    {% if sessions %}
+      <table class="table table-hover m-0">
+        <thead>
+          <tr>
+            <th>Название</th>
+            <th>Тип</th>
+            <th>Статус</th>
+            <th>Модель по умолчанию</th>
+            <th>Создал</th>
+            <th>Создана</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in sessions %}
+            <tr>
+              <td><a href="{% url 'cv_lab:session_detail' s.id %}">{{ s.name }}</a></td>
+              <td><span class="badge bg-secondary">{{ s.get_kind_display }}</span></td>
+              <td>{{ s.get_status_display }}</td>
+              <td>{% if s.default_model_version %}{{ s.default_model_version.name }} {{ s.default_model_version.version }}{% else %}—{% endif %}</td>
+              <td>{{ s.created_by.email|default:"—" }}</td>
+              <td>{{ s.created_at|date:"d.m.Y H:i" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      {% include "_partials/empty_state.html" with icon="bi-flask" title="Сессий пока нет" text="Создайте первую сессию через кнопку выше." %}
+    {% endif %}
+  </div>
+</div>
+
+<!-- Модалка создания -->
+<div class="modal fade" id="newSessionModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="createSessionForm">
+        <div class="modal-header">
+          <h5 class="modal-title">Новая сессия лаборатории</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label">Название</label>
+            <input type="text" name="name" class="form-control" required maxlength="200">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Тип сессии</label>
+            <select name="kind" class="form-select">
+              {% for v, label in session_kinds %}
+                <option value="{{ v }}" {% if filter_kind == v %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Описание</label>
+            <textarea name="description" class="form-control" rows="3"></textarea>
+          </div>
+          <div id="createSessionError" class="alert alert-danger d-none"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+          <button type="submit" class="btn btn-primary">Создать</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const form = document.getElementById('createSessionForm');
+  if (!form) return;
+  const errBox = document.getElementById('createSessionError');
+  function csrf(){
+    const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  form.addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    errBox.classList.add('d-none');
+    const fd = new FormData(form);
+    const payload = {
+      name: fd.get('name'),
+      kind: fd.get('kind'),
+      description: fd.get('description') || '',
+      status: 'draft',
+    };
+    try {
+      const resp = await fetch('/api/cv/lab/lab-sessions/', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+        body: JSON.stringify(payload),
+      });
+      if (!resp.ok) {
+        const body = await resp.text();
+        errBox.textContent = 'Ошибка: ' + body;
+        errBox.classList.remove('d-none');
+        return;
+      }
+      const obj = await resp.json();
+      window.location = '/cv/lab/sessions/' + obj.id + '/';
+    } catch (e) {
+      errBox.textContent = 'Сетевая ошибка: ' + e.message;
+      errBox.classList.remove('d-none');
+    }
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,59 @@
+/* Konva-аннотатор: контейнер фиксированной aspect-ratio + статусная панель. */
+.annotator-root {
+  position: relative;
+  width: 100%;
+  background: #f6f6f6;
+}
+
+#konvaContainer {
+  width: 100%;
+  /* Высота задаётся JS-кодом по соотношению сторон. */
+  display: block;
+  cursor: crosshair;
+}
+
+#konvaContainer.panning {
+  cursor: grab;
+}
+
+#konvaContainer.panning:active {
+  cursor: grabbing;
+}
+
+.class-row {
+  cursor: pointer;
+  transition: background 0.1s ease-in-out;
+}
+
+.class-row:hover {
+  background: #f3f6f7;
+}
+
+.class-row.active {
+  background: #e8f5e9;
+}
+
+.class-row.active .class-active-icon {
+  display: inline-block !important;
+}
+
+#bboxList .delete-ann {
+  text-decoration: none;
+  font-weight: bold;
+  font-size: 18px;
+  line-height: 1;
+  padding: 0 6px;
+}
+
+.annotator-hint {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 5;
+}

@@ -18,7 +18,9 @@ x-logging: &logging
 
 # Общая конфигурация контейнеров приложения (web, celery-default, celery-beat)
 x-app: &app
-  build: .
+  build:
+    context: .
+    target: app  # без PyTorch/Ultralytics; образ обучения — сервис celery-trainer
   # Версия образа: scripts/deploy.sh собирает astra-app:<git-sha> и при
   # неудачном обновлении откатывает APP_VERSION на предыдущую сборку
   image: astra-app:${APP_VERSION:-latest}
@@ -223,7 +225,9 @@ services:
   # ---------------------------------------------------------------------------
   celery-default:
     <<: *app
-    command: celery -A config worker -l info -Q default -c ${CELERY_CONCURRENCY:-2}
+    # default — прикладные задачи; cv — камеры и инференс (ONNX Runtime);
+    # cv_lab — метрики и отчёты лаборатории CV. Обучение — только celery-trainer.
+    command: celery -A config worker -l info -Q default,cv,cv_lab -c ${CELERY_CONCURRENCY:-2}
     # Время на завершение текущих задач при остановке/обновлении (acks_late
     # вернёт незавершённые в очередь, но лучше дать им закончиться)
     stop_grace_period: 120s
@@ -266,6 +270,39 @@ services:
         limits:
           memory: 512M
     volumes:
+      - app_secrets:/var/lib/astra
+    depends_on:
+      web:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # Обучение и дообучение моделей CV (лаборатория CV). Необязательный сервис:
+  #   docker compose --profile training up -d --build celery-trainer
+  # Образ trainer: PyTorch (CPU) + Ultralytics — лицензия AGPL-3.0, внутреннее
+  # использование хозяйством (docs/CV.md). Без него задания обучения ждут в
+  # очереди cv_lab_training; всё остальное работает.
+  # ---------------------------------------------------------------------------
+  celery-trainer:
+    <<: *app
+    profiles: ["training"]
+    build:
+      context: .
+      target: trainer
+    image: astra-trainer:${APP_VERSION:-latest}
+    command: celery -A config worker -l info -Q cv_lab_training -c 1 -n trainer@%h
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A config inspect ping -d trainer@$$HOSTNAME --timeout 10 | grep -q pong"]
+      interval: 60s
+      timeout: 20s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: ${TRAINER_MEMORY_LIMIT:-6g}
+    volumes:
+      - media_files:/app/media
       - app_secrets:/var/lib/astra
     depends_on:
       web:

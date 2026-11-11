@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Реестр моделей — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h4 class="mb-0"><i class="bi bi-cpu"></i> Реестр ML-моделей</h4>
+</div>
+
+<div class="alert alert-info py-2 small">
+  <strong>baseline</strong> — heuristic-модель для UI-демо, не для production-решений.
+  <strong>training-required</strong> — требует обучения на размеченных данных конкретного хозяйства.
+  Веса загружаются скриптом <code>scripts/download_models.py</code>; проверьте лицензии перед использованием.
+</div>
+
+<div class="card p-3 mb-3">
+  <h6>Активные модели в БД (apps.cv.ModelVersion)</h6>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle">
+      <thead><tr>
+        <th>Имя</th><th>Версия</th><th>Задача</th><th>Framework</th>
+        <th>Статус</th><th>Baseline</th><th>Лицензия</th><th>Файл</th>
+      </tr></thead>
+      <tbody>
+        {% for m in db_models %}
+        <tr>
+          <td><strong>{{ m.name }}</strong></td>
+          <td>{{ m.version }}</td>
+          <td>{{ m.task }}</td>
+          <td>{{ m.framework }}</td>
+          <td><span class="badge bg-{% if m.status == 'production' %}success{% elif m.status == 'placeholder' %}warning text-dark{% else %}secondary{% endif %}">{{ m.status }}</span></td>
+          <td>{% if m.is_baseline %}<span class="badge bg-warning text-dark">baseline</span>{% endif %}</td>
+          <td><small>{{ m.license|default:"—" }}</small></td>
+          <td><small><code>{{ m.weights_path|default:"—" }}</code></small></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center text-muted">
+          Моделей нет. Запустите <code>python scripts/download_models.py --register</code>
+          либо используйте только baseline-эвристики из apps.cv.pipelines.
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card p-3">
+  <h6>Manifest скачиваемых моделей (models/manifest.json)</h6>
+  <p class="small text-muted">
+    Полный manifest читается через <code>scripts/download_models.py --list</code>.
+    Чтобы скачать выбранные модели:
+  </p>
+  <pre class="bg-light p-2 small"><code># default: только Apache-2.0
+python scripts/download_models.py
+
+# включить AGPL-3.0 (Ultralytics YOLOv8) — нельзя в проприетарных SaaS
+python scripts/download_models.py --include-agpl
+
+# скачать конкретную:
+python scripts/download_models.py --key ssd_mobilenet_v1_coco
+
+# зарегистрировать в БД после скачивания:
+python scripts/download_models.py --register</code></pre>
+
+  {% if manifest %}
+  <table class="table table-sm">
+    <thead><tr><th>Key</th><th>Имя</th><th>Задача</th><th>Лицензия</th><th>Статус</th><th>Размер</th></tr></thead>
+    <tbody>
+    {% for m in manifest.models %}
+      <tr>
+        <td><code>{{ m.key }}</code></td>
+        <td>{{ m.name }}</td>
+        <td>{{ m.task }}</td>
+        <td>
+          {% if m.license == "AGPL-3.0" %}
+            <span class="badge bg-danger" title="opt-in only">AGPL-3.0</span>
+          {% elif m.license == "Apache-2.0" %}
+            <span class="badge bg-success">Apache-2.0</span>
+          {% elif m.license == "MIT" %}
+            <span class="badge bg-success">MIT</span>
+          {% else %}
+            <span class="badge bg-secondary">{{ m.license }}</span>
+          {% endif %}
+        </td>
+        <td><small>{{ m.status }}</small></td>
+        <td><small>{% if m.size_mb_approx %}~{{ m.size_mb_approx }} MB{% else %}—{% endif %}</small></td>
+      </tr>
+      <tr>
+        <td colspan="6"><small class="text-muted">{{ m.notes_ru|default:m.description }}</small></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+{% endblock %}

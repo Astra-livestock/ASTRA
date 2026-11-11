@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Сессия {{ session.id }} — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h4 class="mb-0"><i class="bi bi-camera"></i> {{ session.name|default:"Сессия съёмки" }}</h4>
+  <a href="{% url 'cameras:capture' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> К съёмке</a>
+</div>
+
+<div class="card p-3 mb-3">
+  <div class="row small">
+    <div class="col-md-3"><strong>Статус</strong><div>{{ session.get_status_display }}</div></div>
+    <div class="col-md-3"><strong>Камера</strong><div>{{ session.camera.name }}</div></div>
+    <div class="col-md-3"><strong>Режим</strong><div>{{ session.get_mode_display }}</div></div>
+    <div class="col-md-3"><strong>Оператор</strong><div>{{ session.operator.email|default:"—" }}</div></div>
+    <div class="col-md-3 mt-2"><strong>Старт</strong><div>{{ session.started_at|date:"d.m.Y H:i:s" }}</div></div>
+    <div class="col-md-3 mt-2"><strong>Финиш</strong><div>{{ session.finished_at|date:"d.m.Y H:i:s" }}</div></div>
+    <div class="col-md-3 mt-2"><strong>Вид</strong><div>{{ session.species.name|default:"—" }}</div></div>
+    <div class="col-md-3 mt-2"><strong>Животное</strong><div>{{ session.animal.inventory_number|default:"—" }}</div></div>
+  </div>
+  <div class="mt-2"><strong>Storage</strong>: <code>{{ session.storage_prefix }}</code></div>
+  {% if session.comment %}<div class="mt-2"><strong>Комментарий</strong>: {{ session.comment }}</div>{% endif %}
+</div>
+
+<h6>Снимки ({{ captures|length }})</h6>
+<div class="row g-2 mb-4">
+  {% for cap in captures %}
+  <div class="col-sm-6 col-md-4 col-lg-3">
+    <div class="card p-2">
+      <div class="d-flex justify-content-between">
+        <span class="small">{{ cap.get_kind_display }}</span>
+        {% if cap.is_mock %}<span class="badge bg-warning text-dark">mock</span>{% endif %}
+      </div>
+      <a href="{% url 'cameras:capture_file' cap.id %}" target="_blank">
+        {% if cap.mime_type|slice:":5" == "image" %}
+          <img src="{% url 'cameras:capture_file' cap.id %}" class="img-fluid rounded" alt="">
+        {% else %}
+          <div class="text-center text-muted py-3"><i class="bi bi-file-binary"></i><br>{{ cap.file_format }}</div>
+        {% endif %}
+      </a>
+      <div class="small text-muted">{{ cap.captured_at|date:"H:i:s" }} · {{ cap.size_bytes|filesizeformat }}</div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="text-muted small">Снимков нет.</div>
+  {% endfor %}
+</div>
+
+<h6>Облака точек ({{ clouds|length }})</h6>
+<div class="table-responsive">
+  <table class="table table-sm">
+    <thead><tr><th>Тип</th><th>Формат</th><th>Точек</th><th>Размер</th><th>Создано</th><th></th></tr></thead>
+    <tbody>
+      {% for pc in clouds %}
+      <tr>
+        <td>{{ pc.get_kind_display }} {% if pc.is_mock %}<span class="badge bg-warning text-dark">mock</span>{% endif %}</td>
+        <td>{{ pc.file_format }}</td>
+        <td>{{ pc.num_points|default:"—" }}</td>
+        <td>{{ pc.size_bytes|filesizeformat }}</td>
+        <td>{{ pc.captured_at|date:"H:i:s" }}</td>
+        <td><a href="{% url 'cameras:point_cloud_file' pc.id %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-download"></i></a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="text-muted">Облаков точек нет.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

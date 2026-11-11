@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}{{ session.name }} — Лаборатория CV{% endblock %}
+
+{% block content %}
+{% include "_partials/page_header.html" with title=session.name subtitle=session.get_kind_display icon="bi-flask" %}
+
+{% include "cv_lab/_partials/session_tabs.html" with session=session active="overview" %}
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-info-circle"></i> Параметры сессии</div>
+      <div class="card-body">
+        <dl class="row mb-0 small">
+          <dt class="col-sm-4">Статус</dt>
+          <dd class="col-sm-8">{{ session.get_status_display }}</dd>
+
+          <dt class="col-sm-4">Тип</dt>
+          <dd class="col-sm-8">{{ session.get_kind_display }}</dd>
+
+          <dt class="col-sm-4">Модель по умолчанию</dt>
+          <dd class="col-sm-8">{% if session.default_model_version %}{{ session.default_model_version.name }} {{ session.default_model_version.version }}{% else %}<span class="text-muted">не выбрана</span>{% endif %}</dd>
+
+          <dt class="col-sm-4">Создал</dt>
+          <dd class="col-sm-8">{{ session.created_by.email|default:"—" }}</dd>
+
+          <dt class="col-sm-4">Создана</dt>
+          <dd class="col-sm-8">{{ session.created_at|date:"d.m.Y H:i" }}</dd>
+
+          <dt class="col-sm-4">Обновлена</dt>
+          <dd class="col-sm-8">{{ session.updated_at|date:"d.m.Y H:i" }}</dd>
+
+          {% if session.description %}
+            <dt class="col-sm-12 mt-3">Описание</dt>
+            <dd class="col-sm-12"><pre class="mb-0 small">{{ session.description }}</pre></dd>
+          {% endif %}
+        </dl>
+      </div>
+      <div class="card-footer d-flex gap-2">
+        {% if session.status != 'archived' %}
+          <button type="button" class="btn btn-sm btn-outline-secondary" id="archiveBtn" data-session-id="{{ session.id }}">
+            <i class="bi bi-archive"></i> Архивировать
+          </button>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="alert alert-info small">
+      <i class="bi bi-info-circle"></i> Эта сессия — каркас. Со следующих этапов появятся вкладки:
+      <strong>Датасеты</strong> (импорт + аннотатор), <strong>Прогоны</strong> (метрики),
+      <strong>Live</strong> (FPS/latency с камер), <strong>Дообучение</strong>.
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-list-check"></i> Аудит-лог</div>
+      <div class="card-body p-0">
+        {% if audit_logs %}
+          <ul class="list-group list-group-flush small">
+            {% for log in audit_logs %}
+              <li class="list-group-item">
+                <div><strong>{{ log.action }}</strong></div>
+                <div class="text-muted">{{ log.user.email|default:"—" }} • {{ log.created_at|date:"d.m.Y H:i" }}</div>
+                {% if log.payload_json %}
+                  <pre class="small text-muted mb-0">{{ log.payload_json }}</pre>
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="p-3 text-muted small">Действий пока нет.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  function csrf(){
+    const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  const btn = document.getElementById('archiveBtn');
+  if (!btn) return;
+  btn.addEventListener('click', async function(){
+    if (!confirm('Архивировать сессию?')) return;
+    const sid = btn.dataset.sessionId;
+    const resp = await fetch('/api/cv/lab/lab-sessions/' + sid + '/archive/', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {'X-CSRFToken': csrf()},
+    });
+    if (resp.ok) window.location.reload();
+    else alert('Ошибка: ' + await resp.text());
+  });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Отчёт LabRun {{ run.id }}</title>
+  <style>
+    @page { size: A4; margin: 1.5cm; }
+    body { font-family: 'DejaVu Sans', sans-serif; font-size: 11pt; color: #222; }
+    h1 { font-size: 18pt; color: #1976d2; margin-bottom: 0.2em; }
+    h2 { font-size: 13pt; color: #333; border-bottom: 1px solid #ddd; padding-bottom: 0.3em; margin-top: 1.5em; }
+    .header { margin-bottom: 1em; }
+    .meta { color: #666; font-size: 9pt; }
+    table { width: 100%; border-collapse: collapse; margin: 0.5em 0; }
+    th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid #eee; font-size: 10pt; }
+    th { background: #f8f8f8; }
+    .stats { display: flex; flex-wrap: wrap; gap: 12px; margin: 1em 0; }
+    .stat { flex: 1 1 22%; background: #f6f6f6; padding: 0.6em; border-radius: 6px; }
+    .stat .label { font-size: 9pt; color: #666; }
+    .stat .value { font-size: 14pt; font-weight: bold; color: #1976d2; }
+    img.chart { max-width: 100%; margin: 0.5em 0; border: 1px solid #eee; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Отчёт по прогону модели</h1>
+    <div class="meta">
+      Модель: <strong>{{ run.model_version.name }} {{ run.model_version.version }}</strong><br>
+      Датасет: {{ run.dataset.name|default:"—" }}<br>
+      Создан: {{ run.created_at|date:"d.m.Y H:i" }} · Завершён: {{ run.finished_at|date:"d.m.Y H:i"|default:"—" }}<br>
+      Кадров: {{ run.summary_json.n_frames|default:0 }} · Предсказаний: {{ run.summary_json.n_predictions|default:0 }}
+    </div>
+  </div>
+
+  <h2>Метрики качества</h2>
+  <div class="stats">
+    <div class="stat"><div class="label">mAP@0.5</div><div class="value">{{ run.summary_json.map_50|default:"—"|floatformat:3 }}</div></div>
+    <div class="stat"><div class="label">mAP@[.5:.95]</div><div class="value">{{ run.summary_json.map_50_95|default:"—"|floatformat:3 }}</div></div>
+    <div class="stat"><div class="label">Precision</div><div class="value">{{ run.summary_json.precision|default:"—"|floatformat:3 }}</div></div>
+    <div class="stat"><div class="label">Recall</div><div class="value">{{ run.summary_json.recall|default:"—"|floatformat:3 }}</div></div>
+    <div class="stat"><div class="label">F1</div><div class="value">{{ run.summary_json.f1|default:"—"|floatformat:3 }}</div></div>
+    <div class="stat"><div class="label">FPS p50</div><div class="value">{{ run.summary_json.fps_p50|default:"—"|floatformat:1 }}</div></div>
+    <div class="stat"><div class="label">Latency p95, мс</div><div class="value">{{ run.summary_json.latency_p95_ms|default:"—"|floatformat:1 }}</div></div>
+    <div class="stat"><div class="label">Avg confidence</div><div class="value">{{ run.summary_json.confidence_avg|default:"—"|floatformat:3 }}</div></div>
+  </div>
+
+  {% if images.pr_curve %}
+    <h2>Precision-Recall кривая</h2>
+    <img class="chart" src="{{ images.pr_curve }}">
+  {% endif %}
+
+  {% if images.confusion_matrix %}
+    <h2>Confusion matrix</h2>
+    <img class="chart" src="{{ images.confusion_matrix }}">
+  {% endif %}
+
+  {% if images.confidence_hist %}
+    <h2>Распределение confidence</h2>
+    <img class="chart" src="{{ images.confidence_hist }}">
+  {% endif %}
+
+  <h2>Конфигурация</h2>
+  <table>
+    {% for k, v in run.params_json.items %}
+      <tr><th>{{ k }}</th><td>{{ v }}</td></tr>
+    {% endfor %}
+  </table>
+</body>
+</html>

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Запись {{ recording.id }} — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h4 class="mb-0"><i class="bi bi-record-circle"></i> Запись {{ recording.id }}</h4>
+</div>
+
+<div class="row">
+  <div class="col-lg-7">
+    <div class="card p-3 mb-3">
+      <h6>Видео / Файлы</h6>
+      {% if recording.rgb_file_path %}
+        {% if recording.kind == "rgb_video" or recording.kind == "rgb_plus_depth" %}
+          {% if recording.rgb_file_path|slice:"-4:" == ".mp4" %}
+            <video controls class="w-100" preload="metadata">
+              <source src="/media/{{ recording.rgb_file_path }}" type="video/mp4">
+              Ваш браузер не поддерживает MP4.
+            </video>
+          {% else %}
+            <div class="alert alert-info py-2 small">
+              Запись сохранена как последовательность кадров (PNG): <code>{{ recording.rgb_file_path }}</code>.
+              MP4-кодек был недоступен — используйте ffmpeg для конвертации.
+            </div>
+          {% endif %}
+        {% endif %}
+      {% else %}
+        <div class="text-muted">Видео-файл отсутствует (ещё пишется или не было RGB).</div>
+      {% endif %}
+
+      {% if recording.depth_dir_path %}
+        <div class="mt-3">
+          <strong>Depth:</strong> <code>{{ recording.depth_dir_path }}</code> ({{ recording.depth_frames_count }} кадров)
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="card p-3">
+      <h6>Параметры</h6>
+      <table class="table table-sm">
+        <tbody>
+          <tr><th>Камера</th><td>{{ recording.camera.name }} ({{ recording.camera.get_kind_display }})</td></tr>
+          <tr><th>Тип</th><td>{{ recording.get_kind_display }}</td></tr>
+          <tr><th>Статус</th><td><span class="badge bg-secondary">{{ recording.get_status_display }}</span></td></tr>
+          <tr><th>Backend</th><td><code>{{ recording.backend|default:"—" }}</code></td></tr>
+          <tr><th>FPS (target / actual)</th><td>{{ recording.fps_target }} / {{ recording.fps_actual|default:"—"|floatformat:2 }}</td></tr>
+          <tr><th>Длительность, с</th><td>{{ recording.duration_sec|default:"—"|floatformat:1 }}</td></tr>
+          <tr><th>Кадров (всего / RGB / Depth)</th><td>{{ recording.frames_count }} / {{ recording.rgb_frames_count }} / {{ recording.depth_frames_count }}</td></tr>
+          <tr><th>Разрешение</th><td>{{ recording.width|default:"—" }}x{{ recording.height|default:"—" }}</td></tr>
+          <tr><th>Размер RGB, байт</th><td>{{ recording.size_bytes|default:"—" }}</td></tr>
+          <tr><th>SHA-256</th><td><small><code>{{ recording.checksum_sha256|default:"—" }}</code></small></td></tr>
+          <tr><th>Mock</th><td>{{ recording.is_mock|yesno:"да,нет" }}</td></tr>
+          {% if recording.camera_session_id %}
+          <tr><th>Сессия</th><td><a href="{% url 'cameras:session_detail' recording.camera_session_id %}">{{ recording.camera_session_id }}</a></td></tr>
+          {% endif %}
+          {% if recording.multi_session_id %}
+          <tr><th>Multi-camera</th><td><code>{{ recording.multi_session_id }}</code></td></tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card p-3 mb-3">
+      <h6>Live статус</h6>
+      <div id="liveStatus" class="small text-muted">подключение к SSE…</div>
+    </div>
+
+    {% if recording.error_message %}
+    <div class="card p-3 mb-3 border-danger">
+      <h6 class="text-danger">Ошибка</h6>
+      <pre class="small">{{ recording.error_message }}</pre>
+    </div>
+    {% endif %}
+
+    {% if recording.partial_errors %}
+    <div class="card p-3 mb-3 border-warning">
+      <h6 class="text-warning">Несмертельные ошибки ({{ recording.partial_errors|length }})</h6>
+      <pre class="small" style="max-height:200px;overflow:auto;">{% for e in recording.partial_errors %}{{ e }}
+{% endfor %}</pre>
+    </div>
+    {% endif %}
+
+    <div class="card p-3">
+      <h6>Manifest</h6>
+      <pre class="small bg-light p-2" style="max-height:400px;overflow:auto;">{{ manifest|pprint }}</pre>
+    </div>
+  </div>
+</div>
+
+<script>
+const recId = "{{ recording.id }}";
+const recStatus = "{{ recording.status }}";
+const live = document.getElementById('liveStatus');
+
+if (['pending', 'running', 'stopping'].indexOf(recStatus) >= 0){
+  const es = new EventSource('/api/recordings/' + recId + '/stream/');
+  es.addEventListener('progress', e => render(JSON.parse(e.data)));
+  es.addEventListener('status_changed', e => render(JSON.parse(e.data)));
+  es.addEventListener('finished', e => { render(JSON.parse(e.data)); es.close(); });
+} else {
+  live.innerHTML = 'Запись завершена. <a href="javascript:location.reload()">Обновить страницу</a>';
+}
+function render(d){
+  live.innerHTML = `
+    <strong>${d.status}</strong> · ${d.frames_count} кадров (RGB ${d.rgb_frames_count}, Depth ${d.depth_frames_count})<br>
+    FPS: ${(d.fps_actual||0).toFixed(2)} · длительность: ${(d.duration_sec||0).toFixed(1)} с<br>
+    ${d.error_message ? '<span class="text-danger">'+d.error_message+'</span>' : ''}
+  `;
+}
+</script>
+{% endblock %}

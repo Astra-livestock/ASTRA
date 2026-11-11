@@ -145,6 +145,31 @@
     <i class="bi bi-calendar-check"></i> Вет. план
   </a>
   {% endif %}
+  {% if 'camera:read' in rbac or 'cv:read' in rbac %}
+  <div class="nav-section">Камеры и CV</div>
+  {% if 'camera:read' in rbac %}
+  <a href="{% url 'cameras:list' %}" class="nav-link {% if request.resolver_match.namespace == 'cameras' %}active{% endif %}">
+    <i class="bi bi-camera-video"></i> Камеры
+  </a>
+  {% endif %}
+  {% if 'cv:read' in rbac %}
+  <a href="{% url 'cv:counting' %}" class="nav-link {% if request.resolver_match.namespace == 'cv' and 'counting' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-people"></i> Подсчёт поголовья
+  </a>
+  <a href="{% url 'cv:video_upload' %}" class="nav-link {% if request.resolver_match.namespace == 'cv' and 'video' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-film"></i> Обработка видео
+  </a>
+  <a href="{% url 'cv:health' %}" class="nav-link {% if request.resolver_match.namespace == 'cv' and request.resolver_match.url_name == 'health' %}active{% endif %}">
+    <i class="bi bi-heart-pulse"></i> Состояние по камерам
+  </a>
+  {% endif %}
+  {% if 'cv_lab:read' in rbac %}
+  <a href="{% url 'cv_lab:home' %}" class="nav-link {% if request.resolver_match.namespace == 'cv_lab' %}active{% endif %}">
+    <i class="bi bi-cpu"></i> Лаборатория CV
+  </a>
+  {% endif %}
+  {% endif %}
+
   {% if 'feed:read' in rbac or 'ration:read' in rbac %}
   <div class="nav-section">Кормление</div>
   {% if 'feed:read' in rbac %}

@@ -43,7 +43,9 @@ class TenantPermission(BasePermission):
 # manage/settings/export — отдельные функции. Таблица ролей и сопоставление с
 # документом — docs/ARCHITECTURE.md, «Роли и права».
 # Права модулей хозяйства: камеры и CV, IoT, корма, рационы, финансы, ЦИС
-_CAMERA_CV = {"camera:read", "camera:write", "cv:read", "cv:write", "cv_lab:read", "cv_lab:write"}
+_CAMERA_CV = {"camera:read", "camera:write", "cv:read", "cv:write"}
+# Регистрация камер, реестр моделей, лаборатория CV (датасеты, обучение, дообучение)
+_CV_ADMIN = {"camera:manage", "cv:manage", "cv_lab:read", "cv_lab:write"}
 _IOT = {"iot:read", "iot:write", "telemetry:read"}
 _FARM_ECONOMY = {
     "feed:read", "feed:write", "ration:read", "ration:write",
@@ -73,9 +75,10 @@ RBAC_MATRIX: dict[str, set[str] | None] = {
     # ЕДИНСТВЕННЫЙ источник прав: им пользуются и API (RBACPermission), и
     # web (@permission_required), и меню (контекст rbac). Раньше web проверял
     # роли отдельным списком, и модели разошлись (.full-review A-H5).
-    "admin": _ADMIN_CORE | _CAMERA_CV | _IOT | _FARM_ECONOMY,
+    "admin": _ADMIN_CORE | _CAMERA_CV | _CV_ADMIN | _IOT | _FARM_ECONOMY,
     # Владелец хозяйства: все функции, кроме технической поддержки сервера
-    "owner": (_ADMIN_CORE - {"health:read", "outbox:read", "sync:write"}) | _CAMERA_CV | _IOT | _FARM_ECONOMY,
+    "owner": (_ADMIN_CORE - {"health:read", "outbox:read", "sync:write"})
+             | _CAMERA_CV | _CV_ADMIN | _IOT | _FARM_ECONOMY,
     "vet":     {
         "animal:read",
         "vet:read", "vet:write", "vet:correct",

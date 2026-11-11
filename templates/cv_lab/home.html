@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Лаборатория CV — АСТРА{% endblock %}
+
+{% block content %}
+{% include "_partials/page_header.html" with title="Лаборатория CV" subtitle="Оценка качества моделей, дообучение и live-телеметрия" icon="bi-flask" %}
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    {% include "_partials/stat_card.html" with icon="bi-cpu" tone="primary" label="CPU" value=snapshot.cpu.cpu_percent|stringformat:"s"|add:" %" %}
+  </div>
+  <div class="col-md-3">
+    {% include "_partials/stat_card.html" with icon="bi-memory" tone="info" label="RAM" value=snapshot.cpu.ram_percent|stringformat:"s"|add:" %" trend_text=snapshot.cpu.ram_used_mb|stringformat:"s"|add:" / "|add:snapshot.cpu.ram_total_mb|stringformat:"s"|add:" MB" %}
+  </div>
+  <div class="col-md-3">
+    {% if snapshot.gpu.available %}
+      {% include "_partials/stat_card.html" with icon="bi-gpu-card" tone="success" label="GPU" value=snapshot.gpu.devices.0.utilization_pct|stringformat:"s"|add:" %" trend_text=snapshot.gpu.devices.0.name %}
+    {% else %}
+      {% include "_partials/stat_card.html" with icon="bi-gpu-card" tone="warning" label="GPU" value="нет" trend_text=snapshot.gpu.reason %}
+    {% endif %}
+  </div>
+  <div class="col-md-3">
+    {% include "_partials/stat_card.html" with icon="bi-box-seam" tone="ochre" label="Модели в реестре" value=snapshot.model_versions.total trend_text="baseline: "|add:snapshot.model_versions.baseline_count|stringformat:"s" %}
+  </div>
+</div>
+
+{% if snapshot.environment.in_container %}
+<div class="alert alert-warning d-flex align-items-start gap-2" role="alert">
+  <i class="bi bi-box-seam fs-5"></i>
+  <div class="small">
+    <strong>Запущено в контейнере{% if snapshot.environment.is_wsl %} (WSL2){% endif %}.</strong>
+    {{ snapshot.environment.note }}
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-clock-history"></i> Последние сессии</span>
+        <a href="{% url 'cv_lab:session_list' %}" class="btn btn-sm btn-outline-secondary">Все →</a>
+      </div>
+      <div class="card-body p-0">
+        {% if recent_sessions %}
+          <table class="table table-hover m-0">
+            <thead><tr><th>Название</th><th>Тип</th><th>Статус</th><th>Создана</th></tr></thead>
+            <tbody>
+              {% for s in recent_sessions %}
+                <tr>
+                  <td><a href="{% url 'cv_lab:session_detail' s.id %}">{{ s.name }}</a></td>
+                  <td><span class="badge bg-secondary">{{ s.get_kind_display }}</span></td>
+                  <td>{{ s.get_status_display }}</td>
+                  <td>{{ s.created_at|date:"d.m.Y H:i" }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          {% include "_partials/empty_state.html" with icon="bi-flask" title="Пока нет сессий" text="Создайте первую сессию для оценки модели." %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-header"><i class="bi bi-cpu"></i> ML/CV-окружение</div>
+      <div class="card-body">
+        <div class="small">
+          <div class="mb-2">
+            <strong>Окружение:</strong>
+            {{ snapshot.environment.os }} {{ snapshot.environment.os_release }}
+            · {{ snapshot.environment.architecture }}
+            · Python {{ snapshot.environment.python_version }}
+            {% if snapshot.environment.in_container %}
+              <span class="badge bg-warning text-dark">в контейнере{% if snapshot.environment.is_wsl %} · WSL2{% endif %}</span>
+            {% else %}
+              <span class="badge bg-success">хост</span>
+            {% endif %}
+          </div>
+          <div><strong>PyTorch:</strong>
+            {% if snapshot.torch.installed %}
+              {{ snapshot.torch.version }} ({{ snapshot.torch.build }}){% if snapshot.torch.cuda_available %}, CUDA {{ snapshot.torch.cuda_build }} × {{ snapshot.torch.cuda_device_count }}{% else %}, CUDA недоступна{% endif %}, устройство: <code>{{ snapshot.torch.device_recommended }}</code>
+            {% else %}не установлен{% endif %}
+          </div>
+          {% if snapshot.torch.note %}<div class="text-warning">{{ snapshot.torch.note }}</div>{% endif %}
+          <div><strong>GPU:</strong>
+            {% if snapshot.gpu.available %}
+              {{ snapshot.gpu.devices.0.name }} ({{ snapshot.gpu.count }})
+            {% else %}
+              недоступен — {{ snapshot.gpu.reason }}
+            {% endif %}
+          </div>
+          <div><strong>ONNX Runtime:</strong>
+            {% if snapshot.onnxruntime.installed %}
+              {{ snapshot.onnxruntime.version }}, providers: {{ snapshot.onnxruntime.providers|join:", " }}
+            {% else %}не установлен{% endif %}
+          </div>
+          <hr>
+          {% for lib, ver in snapshot.libraries.items %}
+            <div class="d-flex justify-content-between">
+              <span class="text-muted">{{ lib }}</span>
+              <code class="small">{{ ver|default:"—" }}</code>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="card-footer d-flex justify-content-between align-items-center small text-muted">
+        <span><i class="bi bi-clock-history"></i> Обновлено: {{ snapshot.collected_at }}</span>
+        <a href="{% url 'cv_lab:home' %}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-arrow-clockwise"></i> Обновить
+        </a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><i class="bi bi-plus-lg"></i> Быстрый старт</div>
+      <div class="card-body">
+        <p class="small text-muted mb-3">
+          Создайте сессию выбранного типа. Внутри сессии будут датасеты, прогоны
+          и метрики (доступны со следующих этапов).
+        </p>
+        <div class="d-grid gap-2">
+          <a href="{% url 'cv_lab:session_list' %}?kind=offline_video" class="btn btn-outline-primary">
+            <i class="bi bi-film"></i> Офлайн-анализ видео
+          </a>
+          <a href="{% url 'cv_lab:session_list' %}?kind=live_camera" class="btn btn-outline-primary">
+            <i class="bi bi-broadcast"></i> Live с камеры
+          </a>
+          <a href="{% url 'cv_lab:session_list' %}?kind=training" class="btn btn-outline-primary">
+            <i class="bi bi-mortarboard"></i> Дообучение модели
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

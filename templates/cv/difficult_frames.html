@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Спорные кадры — CV{% endblock %}
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1 class="page-header__title">Журнал спорных кадров</h1>
+        <p class="page-header__subtitle">
+            Кадры, на которых модель сомневалась — отбираются автоматически по
+            низкой уверенности, перекрытию боксов и потере треков. Используйте
+            для разметки в CVAT/Label-Studio и дообучения модели.
+        </p>
+    </div>
+</div>
+
+<form method="get" class="d-flex gap-2 flex-wrap mb-3">
+    <select name="reason" class="form-select" style="max-width: 280px;">
+        <option value="">— все причины —</option>
+        {% for value, label in reasons %}
+            <option value="{{ value }}" {% if value == active_reason %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+    </select>
+    <div class="form-check align-self-center">
+        <input type="checkbox" name="unreviewed" id="onlyUnreviewed" value="1"
+               class="form-check-input" {% if only_unreviewed %}checked{% endif %}>
+        <label for="onlyUnreviewed" class="form-check-label">Только непроверенные</label>
+    </div>
+    <button type="submit" class="btn btn-outline-success btn-sm">Применить</button>
+</form>
+
+{% if frames %}
+<div class="row g-2">
+    {% for df in frames %}
+    <div class="col-6 col-sm-4 col-md-3 col-lg-2">
+        <div class="card h-100" data-id="{{ df.id }}">
+            {% if df.preview_image %}
+                <img src="{{ df.preview_image.url }}" class="card-img-top" alt="frame {{ df.frame_index }}">
+            {% else %}
+                <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 110px;">
+                    <small class="text-muted">нет превью</small>
+                </div>
+            {% endif %}
+            <div class="card-body p-2">
+                <small class="text-muted d-block">{{ df.get_reason_display }}</small>
+                <small>conf={{ df.confidence|default:"—"|floatformat:2 }} · frame={{ df.frame_index }}</small>
+                {% if df.uploaded_video %}
+                    <a href="{% url 'cv:video_processing' df.uploaded_video.id %}" class="d-block small">
+                        к видео →
+                    </a>
+                {% endif %}
+                <button class="btn btn-sm btn-outline-success mt-1 markBtn" {% if df.is_reviewed %}disabled{% endif %}>
+                    {% if df.is_reviewed %}<i class="bi bi-check-circle"></i> проверено{% else %}отметить{% endif %}
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+    <div class="empty-state">
+        <i class="bi bi-images" style="font-size: 2.5rem;"></i>
+        <p>Спорных кадров пока нет.</p>
+    </div>
+{% endif %}
+
+<script>
+(function () {
+    function csrfToken() {
+        const m = document.cookie.match(/csrftoken=([^;]+)/);
+        return m ? m[1] : '';
+    }
+    document.querySelectorAll('.markBtn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const card = btn.closest('[data-id]');
+            const id = card.dataset.id;
+            try {
+                const r = await fetch('/api/difficult-frames/' + id + '/mark-reviewed/', {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': csrfToken(), 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ notes: '' }),
+                });
+                if (r.ok) {
+                    btn.innerHTML = '<i class="bi bi-check-circle"></i> проверено';
+                    btn.disabled = true;
+                }
+            } catch (e) {}
+        });
+    });
+})();
+</script>
+{% endblock %}

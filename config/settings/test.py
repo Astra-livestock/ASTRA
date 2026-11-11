@@ -73,3 +73,6 @@ EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 # Файлы тестов — во временный каталог, а не в media/ проекта
 MEDIA_ROOT = Path(tempfile.gettempdir()) / "astra-test-media"
 MEDIA_ACCEL_REDIRECT = False
+
+# Служебные токены поддержки в тестах (apps/accounts/tests/tokens.py)
+SUPPORT_JWT_SIGNING_KEY = "test-support-signing-key-0123456789abcdef"

@@ -1,0 +1,15 @@
+# Все веса моделей — не в git. Скачивайте через scripts/download_models.py.
+*.onnx
+*.pt
+*.pth
+*.h5
+*.tflite
+*.bin
+*.engine
+*.trt
+*.pb
+*.safetensors
+
+# Manifest и .gitignore — в git.
+!manifest.json
+!.gitignore

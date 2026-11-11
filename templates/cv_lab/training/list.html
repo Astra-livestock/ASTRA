@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block title %}Дообучение моделей — Лаборатория CV{% endblock %}
+
+{% block content %}
+{% include "_partials/page_header.html" with title="Дообучение моделей" subtitle="YOLO fine-tuning на размеченных датасетах. MLflow-трекинг включён." icon="bi-mortarboard" %}
+
+<div class="card mb-3">
+  <div class="card-body">
+    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newJobModal">
+      <i class="bi bi-plus-lg"></i> Новая задача дообучения
+    </button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body p-0">
+    {% if jobs %}
+      <table class="table table-hover m-0">
+        <thead>
+          <tr>
+            <th>Базовая модель</th>
+            <th>Датасет</th>
+            <th>Эпох</th>
+            <th>Статус</th>
+            <th>Прогресс</th>
+            <th>Результат</th>
+            <th>Создана</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for j in jobs %}
+            <tr>
+              <td><a href="{% url 'cv_lab:training_detail' j.id %}">{{ j.base_model_version.name }} {{ j.base_model_version.version }}</a></td>
+              <td>{{ j.dataset.name }}</td>
+              <td>{{ j.params_json.epochs|default:"—" }}</td>
+              <td>
+                {% if j.status == 'completed' %}<span class="badge bg-success">{{ j.get_status_display }}</span>
+                {% elif j.status == 'running' %}<span class="badge bg-warning text-dark">{{ j.get_status_display }}</span>
+                {% elif j.status == 'failed' %}<span class="badge bg-danger">{{ j.get_status_display }}</span>
+                {% else %}<span class="badge bg-secondary">{{ j.get_status_display }}</span>{% endif %}
+              </td>
+              <td>{{ j.progress_pct }}%</td>
+              <td>{% if j.output_model_version %}{{ j.output_model_version.version }}{% else %}—{% endif %}</td>
+              <td>{{ j.created_at|date:"d.m.Y H:i" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      {% include "_partials/empty_state.html" with icon="bi-mortarboard" title="Задач дообучения нет" text="Создайте первую — выберите базовую модель и размеченный датасет." %}
+    {% endif %}
+  </div>
+</div>
+
+<!-- Модалка создания -->
+<div class="modal fade" id="newJobModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form id="createJobForm">
+        <div class="modal-header">
+          <h5 class="modal-title">Новая задача дообучения</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-2">
+            <label class="form-label">Сессия лаборатории</label>
+            <select name="lab_session" class="form-select" required>
+              {% for s in lab_sessions %}
+                <option value="{{ s.id }}">{{ s.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Датасет</label>
+            <select name="dataset" class="form-select" required>
+              {% for d in datasets %}
+                <option value="{{ d.id }}">{{ d.name }} ({{ d.num_items }} кадров, {{ d.num_annotations }} bbox)</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label">Базовая модель (UUID ModelVersion)</label>
+            <input type="text" name="base_model_version" class="form-control" required>
+            <div class="form-text">Найти UUID можно в /admin/cv/modelversion/. Моделей в реестре: {{ models_count }}.</div>
+          </div>
+          <div class="row g-2">
+            <div class="col-4">
+              <label class="form-label small">Эпох</label>
+              <input type="number" name="epochs" class="form-control form-control-sm" value="5" min="1" max="500">
+            </div>
+            <div class="col-4">
+              <label class="form-label small">Batch</label>
+              <input type="number" name="batch_size" class="form-control form-control-sm" value="8" min="1" max="64">
+            </div>
+            <div class="col-4">
+              <label class="form-label small">imgsz</label>
+              <input type="number" name="imgsz" class="form-control form-control-sm" value="320" min="160" max="1280" step="32">
+            </div>
+          </div>
+          <div class="form-check mt-2">
+            <input type="checkbox" name="augment" class="form-check-input" id="augChk" checked>
+            <label class="form-check-label small" for="augChk">Включить аугментации</label>
+          </div>
+          <div id="createJobError" class="alert alert-danger d-none mt-2"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+          <button type="submit" class="btn btn-primary">Создать и запустить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const form = document.getElementById('createJobForm');
+  if (!form) return;
+  const errBox = document.getElementById('createJobError');
+  function csrf(){
+    const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  form.addEventListener('submit', async function(ev){
+    ev.preventDefault();
+    errBox.classList.add('d-none');
+    const fd = new FormData(form);
+    const payload = {
+      lab_session: fd.get('lab_session'),
+      dataset: fd.get('dataset'),
+      base_model_version: fd.get('base_model_version'),
+      params_json: {
+        epochs: parseInt(fd.get('epochs')),
+        batch_size: parseInt(fd.get('batch_size')),
+        imgsz: parseInt(fd.get('imgsz')),
+        augment: fd.get('augment') === 'on',
+      },
+    };
+    try {
+      const resp = await fetch('/api/cv/lab/training-jobs/', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+        body: JSON.stringify(payload),
+      });
+      if (!resp.ok) {
+        errBox.textContent = 'Ошибка: ' + await resp.text();
+        errBox.classList.remove('d-none');
+        return;
+      }
+      const obj = await resp.json();
+      await fetch('/api/cv/lab/training-jobs/' + obj.id + '/start/', {
+        method: 'POST', credentials: 'same-origin', headers: {'X-CSRFToken': csrf()},
+      });
+      window.location = '/cv/lab/training/' + obj.id + '/';
+    } catch (e) {
+      errBox.textContent = 'Сетевая ошибка: ' + e.message;
+      errBox.classList.remove('d-none');
+    }
+  });
+})();
+</script>
+{% endblock %}

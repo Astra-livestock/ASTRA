@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}Multi-camera запись — АСТРА{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h4 class="mb-0"><i class="bi bi-camera-video"></i> Multi-camera запись</h4>
+</div>
+
+<div class="row">
+  <div class="col-lg-4">
+    <div class="card p-3">
+      <h6 class="mb-3">Настройка сессии</h6>
+
+      <div class="mb-2">
+        <label class="form-label small">Выберите камеры (Ctrl+click)</label>
+        <select class="form-select" id="cameraSelect" multiple size="8">
+          {% for cam in cameras %}
+          <option value="{{ cam.id }}" data-kind="{{ cam.kind }}">
+            {{ cam.name }} — {{ cam.get_kind_display }} [{{ cam.get_status_display }}]
+          </option>
+          {% empty %}
+          <option value="" disabled>Нет активных камер</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="row g-2 mb-2">
+        <div class="col-6">
+          <label class="form-label small">Тип записи</label>
+          <select class="form-select form-select-sm" id="recKind">
+            <option value="rgb_video">RGB видео</option>
+            <option value="depth_video">Depth последовательность</option>
+            <option value="rgb_plus_depth">RGB + Depth</option>
+          </select>
+        </div>
+        <div class="col-3">
+          <label class="form-label small">FPS</label>
+          <input type="number" class="form-control form-control-sm" id="recFps" value="15" min="1" max="60">
+        </div>
+        <div class="col-3">
+          <label class="form-label small">Сек</label>
+          <input type="number" class="form-control form-control-sm" id="recDuration" placeholder="∞" min="1">
+        </div>
+      </div>
+
+      <div class="mb-2">
+        <label class="form-label small">Синхронизация</label>
+        <select class="form-select form-select-sm" id="syncMode">
+          <option value="software">Программная (timestamps)</option>
+          <option value="hardware">Аппаратная (требует поддержки!)</option>
+          <option value="none">Без синхронизации</option>
+        </select>
+        <div class="form-text small">
+          <em>Hardware sync</em> работает только при наличии trigger-проводов между камерами.
+          По умолчанию — software (точность ±20-100 мс).
+        </div>
+      </div>
+
+      <div class="mb-2">
+        <label class="form-label small">Режим сессии</label>
+        <select class="form-select form-select-sm" id="mode">
+          <option value="manual">Ручная запись</option>
+          <option value="counting">Подсчёт прохода</option>
+          <option value="health">Оценка состояния</option>
+          <option value="reconstruction">Реконструкция 3D</option>
+          <option value="calibration">Калибровка</option>
+        </select>
+      </div>
+
+      <div class="mb-2">
+        <label class="form-label small">Вид животного</label>
+        <select class="form-select form-select-sm" id="speciesSelect">
+          <option value="">— не указан —</option>
+          {% for sp in species_list %}
+          <option value="{{ sp.id }}">{{ sp.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="mb-2">
+        <label class="form-label small">Локация</label>
+        <select class="form-select form-select-sm" id="locationSelect">
+          <option value="">— не указана —</option>
+          {% for loc in locations %}
+          <option value="{{ loc.id }}">{{ loc.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="mb-2">
+        <label class="form-label small">Название</label>
+        <input class="form-control form-control-sm" id="sessionName">
+      </div>
+      <div class="mb-3">
+        <label class="form-label small">Комментарий</label>
+        <textarea class="form-control form-control-sm" id="sessionComment" rows="2"></textarea>
+      </div>
+
+      <button id="btnStart" class="btn btn-danger w-100" onclick="startMulti()">
+        <i class="bi bi-record-circle"></i> Запустить все камеры
+      </button>
+      <button id="btnStop" class="btn btn-outline-secondary w-100 mt-2" onclick="stopMulti()" disabled>
+        <i class="bi bi-stop-circle"></i> Остановить все
+      </button>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="card p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="mb-0">Статус сессии</h6>
+        <span id="multiStatusBadge" class="badge bg-secondary">не начата</span>
+      </div>
+      <div id="multiInfo" class="small text-muted mb-2"></div>
+      <div id="progress" class="alert alert-info py-2 small" style="display:none"></div>
+      <div id="errors" class="alert alert-danger py-2 small" style="display:none"></div>
+
+      <h6 class="mt-2 mb-2">Камеры сессии</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle">
+          <thead><tr>
+            <th>Камера</th><th>Статус</th><th>Кадры</th><th>FPS</th><th>Offset</th><th>Ошибка</th>
+          </tr></thead>
+          <tbody id="devicesTable">
+            <tr><td colspan="6" class="text-center text-muted">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card p-3 mt-3">
+      <h6>Недавние multi-camera сессии</h6>
+      <div class="table-responsive">
+        <table class="table table-sm">
+          <thead><tr><th>Создана</th><th>Имя</th><th>Режим</th><th>Sync</th><th>Камер</th><th>Статус</th></tr></thead>
+          <tbody>
+          {% for s in recent_multi %}
+            <tr>
+              <td>{{ s.created_at|date:"d.m.Y H:i" }}</td>
+              <td>{{ s.name|default:"—" }}</td>
+              <td>{{ s.get_mode_display }}</td>
+              <td>{{ s.get_sync_mode_display }}</td>
+              <td>{{ s.devices.count }}</td>
+              <td>{{ s.get_status_display }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentMultiId = null;
+let multiEvtSource = null;
+
+function csrfToken(){ return document.cookie.split('; ').find(r=>r.startsWith('csrftoken='))?.split('=')[1] || ''; }
+function api(url, opts){
+  opts = opts || {};
+  opts.headers = Object.assign({'X-CSRFToken': csrfToken(), 'Content-Type':'application/json'}, opts.headers || {});
+  opts.credentials = 'same-origin';
+  return fetch(url, opts);
+}
+function showProgress(t){ const p=document.getElementById('progress'); p.style.display='block'; p.innerText=t; }
+function clearProgress(){ document.getElementById('progress').style.display='none'; }
+function showError(t){ const e=document.getElementById('errors'); e.style.display='block'; e.innerText=t; setTimeout(()=>e.style.display='none', 10000); }
+
+async function startMulti(){
+  const sel = document.getElementById('cameraSelect');
+  const cams = Array.from(sel.selectedOptions).map(o => o.value);
+  if (cams.length === 0){ showError('Выберите хотя бы одну камеру.'); return; }
+  showProgress('Запуск записи на ' + cams.length + ' камерах…');
+  const payload = {
+    cameras: cams,
+    kind: document.getElementById('recKind').value,
+    fps: parseInt(document.getElementById('recFps').value || '15', 10),
+    sync_mode: document.getElementById('syncMode').value,
+    mode: document.getElementById('mode').value,
+    species_id: document.getElementById('speciesSelect').value || null,
+    location_id: document.getElementById('locationSelect').value || null,
+    name: document.getElementById('sessionName').value || '',
+    comment: document.getElementById('sessionComment').value || '',
+  };
+  const dur = parseInt(document.getElementById('recDuration').value || '0', 10);
+  if (dur > 0) payload.duration_max_sec = dur;
+  const r = await api('/api/multi-camera-sessions/start/', {method:'POST', body: JSON.stringify(payload)});
+  clearProgress();
+  if (!r.ok){ const d = await r.json().catch(()=>({})); showError('Старт: '+JSON.stringify(d)); return; }
+  const m = await r.json();
+  currentMultiId = m.id;
+  document.getElementById('btnStart').disabled = true;
+  document.getElementById('btnStop').disabled = false;
+  renderMulti(m);
+  subscribeMulti(m.id);
+}
+async function stopMulti(){
+  if (!currentMultiId) return;
+  showProgress('Останавливаем все камеры…');
+  const r = await api('/api/multi-camera-sessions/'+currentMultiId+'/stop/', {method:'POST', body:'{}'});
+  clearProgress();
+  if (!r.ok){ const d = await r.json().catch(()=>({})); showError('Стоп: '+JSON.stringify(d)); return; }
+  const m = await r.json();
+  renderMulti(m);
+  if (multiEvtSource){ multiEvtSource.close(); multiEvtSource = null; }
+  document.getElementById('btnStart').disabled = false;
+  document.getElementById('btnStop').disabled = true;
+  currentMultiId = null;
+}
+function renderMulti(m){
+  const badge = document.getElementById('multiStatusBadge');
+  badge.innerText = m.status;
+  badge.className = 'badge ' + ({
+    'preparing':'bg-info', 'running':'bg-success', 'completed':'bg-primary',
+    'partial':'bg-warning text-dark', 'failed':'bg-danger', 'cancelled':'bg-secondary'
+  }[m.status] || 'bg-secondary');
+  document.getElementById('multiInfo').innerHTML =
+    `ID: <code>${m.id}</code> · режим: ${m.mode} · sync: ${m.sync_mode}` +
+    (m.error_message ? `<br><span class="text-danger">${m.error_message}</span>` : '');
+  const tbody = document.getElementById('devicesTable');
+  if (!m.devices || m.devices.length === 0){
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">—</td></tr>';
+    return;
+  }
+  tbody.innerHTML = m.devices.map(d => `
+    <tr>
+      <td>${d.camera_id ? d.camera_id.substring(0,8) : '—'} ${d.camera_kind ? '<small class="text-muted">'+d.camera_kind+'</small>' : ''}</td>
+      <td><span class="badge ${badgeForStatus(d.recording_status || d.link_status)}">${d.recording_status || d.link_status}</span></td>
+      <td>${d.frames_count || 0}</td>
+      <td>${(d.fps_actual || 0).toFixed(2)}</td>
+      <td>${d.start_offset_ms ? d.start_offset_ms.toFixed(0) + ' мс' : '—'}</td>
+      <td><small class="text-danger">${d.error_message || ''}</small></td>
+    </tr>`).join('');
+}
+function badgeForStatus(s){
+  return ({
+    'running':'bg-success', 'completed':'bg-primary', 'partial':'bg-warning text-dark',
+    'failed':'bg-danger', 'cancelled':'bg-secondary', 'pending':'bg-info'
+  }[s] || 'bg-secondary');
+}
+function subscribeMulti(id){
+  multiEvtSource = new EventSource('/api/multi-camera-sessions/'+id+'/stream/');
+  multiEvtSource.addEventListener('progress', e => renderMulti(JSON.parse(e.data)));
+  multiEvtSource.addEventListener('status_changed', e => renderMulti(JSON.parse(e.data)));
+  multiEvtSource.addEventListener('finished', e => {
+    renderMulti(JSON.parse(e.data));
+    multiEvtSource.close();
+    multiEvtSource = null;
+    document.getElementById('btnStart').disabled = false;
+    document.getElementById('btnStop').disabled = true;
+    currentMultiId = null;
+  });
+}
+</script>
+{% endblock %}

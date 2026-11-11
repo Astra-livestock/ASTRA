@@ -1,0 +1,20 @@
+# Образ обучения и дообучения моделей (Docker target "trainer", сервис
+# celery-trainer, профиль compose "training"). Ставится ПОВЕРХ requirements.lock.
+#
+# ЛИЦЕНЗИЯ: ultralytics распространяется под AGPL-3.0. Образ trainer —
+# внутренний инструмент хозяйства: не публикуйте его и сервис обучения в сеть
+# для третьих лиц без соблюдения AGPL (подробно — docs/CV.md). Основной образ
+# приложения ultralytics не содержит: дообученные модели экспортируются в ONNX
+# и выполняются через ONNX Runtime (MIT).
+#
+# PyTorch — сборка для CPU (без CUDA ~200 МБ вместо ~2 ГБ). Для GPU-сервера
+# замените индекс на https://download.pytorch.org/whl/cu126 и пересоберите lock.
+# Версия PyTorch ≥ 2.6: в 2.5.x torch.load уязвим (CVE-2025-32434).
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+torch==2.7.1+cpu
+torchvision==0.22.1+cpu
+ultralytics==8.3.253
+# Экспорт в ONNX (Ultralytics иначе пытается доустановить их из сети при экспорте)
+onnx==1.18.0
+onnxslim==0.1.99
