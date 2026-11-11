@@ -107,7 +107,8 @@ RBAC_MATRIX: dict[str, set[str] | None] = {
         "notification:read", "notification:write",
         "attachment:read", "attachment:write",
         "scan:read", "scan:write",
-        # зоотехник ведёт камеры, подсчёт, датасеты и обучение моделей, IoT, корма и рационы
+        # зоотехник ведёт камеры и подсчёт, датчики IoT, корма и рационы
+        # (лаборатория CV и обучение моделей — администратор и владелец)
         *_CAMERA_CV, *_IOT,
         "feed:read", "feed:write", "ration:read", "ration:write",
     },

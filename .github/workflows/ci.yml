@@ -108,7 +108,9 @@ jobs:
         run: |
           unpinned=$(docker compose -f docker-compose.yml --profile storage --profile iot --profile training config --images | grep -v '@sha256:' | grep -vE '^astra-(app|trainer)' || true)
           unpinned_dev=$(docker compose -f docker-compose.dev.yml config --images | grep -v '@sha256:' || true)
-          from_lines=$(grep -E '^FROM ' Dockerfile | grep -v '@sha256:' || true)
+          # FROM <этап сборки> (deps, app, …) — не внешний образ, закреплять нечего
+          stages=$(grep -oiE ' AS [A-Za-z0-9_-]+' Dockerfile | awk '{print $2}' | paste -sd'|')
+          from_lines=$(grep -E '^FROM ' Dockerfile | grep -v '@sha256:' | grep -vE "^FROM (${stages})( |$)" || true)
           if [ -n "$unpinned$unpinned_dev$from_lines" ]; then
             echo "Не закреплены по digest: $unpinned $unpinned_dev $from_lines"; exit 1
           fi

@@ -10,19 +10,13 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-try:
-    from hypothesis import given, settings
-    from hypothesis import strategies as st
-
-    HYPOTHESIS_AVAILABLE = True
-except ImportError:
-    HYPOTHESIS_AVAILABLE = False
-
 from apps.cv_lab.importers._common import normalize_bbox
 from apps.cv_lab.metrics.counting import aggregate_counting_metrics, evaluate_counting
 from apps.cv_lab.metrics.detection import _box_iou
 
-pytestmark = pytest.mark.skipif(not HYPOTHESIS_AVAILABLE, reason="hypothesis not installed")
+pytest.importorskip("hypothesis")  # нет пакета — модуль пропускается целиком
+from hypothesis import given, settings  # noqa: E402
+from hypothesis import strategies as st  # noqa: E402
 
 
 @given(
