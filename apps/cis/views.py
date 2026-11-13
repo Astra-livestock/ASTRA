@@ -65,15 +65,8 @@ class GovExportJobViewSet(viewsets.ModelViewSet):
         return GovExportJob.objects.filter(tenant=tenant)
 
     def perform_create(self, serializer):
-        tenant = self.request.user.tenant
-        instance = serializer.save(
-            tenant=tenant,
-            requested_by=self.request.user,
-            gov_system=serializer.validated_data.get("gov_system"),
-        )
-        # Если client пометил draft — оставляем как есть; если queued — запускаем сразу.
-        if instance.status == GovExportJob.Status.QUEUED:
-            run_export_job(instance)
+        # Задача создаётся черновиком (status только для чтения); файл готовит POST …/run/.
+        serializer.save(tenant=self.request.user.tenant, requested_by=self.request.user)
 
     @action(detail=True, methods=["post"])
     def run(self, request, pk=None):

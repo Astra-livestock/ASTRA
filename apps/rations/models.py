@@ -305,8 +305,3 @@ class FeedingRecord(TenantFKValidationMixin, models.Model):
 
     def __str__(self):
         return f"{self.housing_group} — {self.fed_at} ({self.head_count} гол.)"
-
-    @property
-    def variance(self) -> Decimal:
-        """Положительная — перерасход, отрицательная — экономия."""
-        return Decimal(self.actual_cost) - Decimal(self.expected_cost)

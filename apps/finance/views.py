@@ -21,10 +21,12 @@ class _TenantScopedMixin:
         return self.queryset.filter(tenant=self.request.user.tenant)
 
     def perform_create(self, serializer):
-        serializer.save(
-            tenant=self.request.user.tenant,
-            recorded_by=getattr(self.request, "user", None),
-        )
+        extra = {"tenant": self.request.user.tenant}
+        # автор записи есть только у проводок (затраты, выручка); раньше он передавался
+        # и в справочники — создание центра/статьи/партии падало с 500
+        if any(f.name == "recorded_by" for f in serializer.Meta.model._meta.fields):
+            extra["recorded_by"] = self.request.user
+        serializer.save(**extra)
 
 
 class CostCenterSerializer(serializers.ModelSerializer):

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from apps.licensing.models import TokenBlacklist
@@ -35,9 +35,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         jti = options["jti"]
-        token_type = options["type"]
-        if token_type not in ALLOWED_TYPES:
-            raise CommandError(f"--type должен быть одним из {sorted(ALLOWED_TYPES)}")
+        token_type = options["type"]  # допустимые значения проверяет argparse (choices)
 
         if TokenBlacklist.objects.filter(jti=jti).exists():
             self.stdout.write(self.style.WARNING(f"jti {jti} уже в blacklist."))

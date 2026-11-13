@@ -25,6 +25,9 @@ from apps.integration.models import OutboxEvent, SyncConflictLog, SyncLog
 from apps.notifications.models import Notification, NotificationRule
 from apps.veterinary.models import VetDrug, VeterinaryAction, VetSchedule
 
+from ._demo_economy import flush_models as economy_flush_models
+from ._demo_economy import seed_economy
+
 # ---------------------------------------------------------------------------
 # Константы
 # ---------------------------------------------------------------------------
@@ -96,6 +99,7 @@ class Command(BaseCommand):
         self._create_outbox_events()
         self._create_sync_logs()
         self._create_sync_conflicts(users)
+        seed_economy(self, users=users, groups=groups, animals=animals, today=TODAY)
 
         self.stdout.write(self.style.SUCCESS("\nТестовые данные успешно созданы!"))
 
@@ -1207,6 +1211,7 @@ class Command(BaseCommand):
 
         # Удаляем в правильном порядке (сначала зависимые)
         models_to_flush = [
+            *economy_flush_models(),
             (SyncConflictLog, "Конфликты синхронизации"),
             (SyncLog, "Логи синхронизации"),
             (OutboxEvent, "Outbox-события"),

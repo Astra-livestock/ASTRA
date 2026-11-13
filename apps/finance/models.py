@@ -35,7 +35,7 @@ from simple_history.models import HistoricalRecords
 from apps.core.mixins import TenantFKValidationMixin
 
 
-class CostCenter(models.Model):
+class CostCenter(TenantFKValidationMixin, models.Model):
     """Центр затрат: где зафиксирована затрата."""
 
     class CenterType(models.TextChoices):
@@ -153,7 +153,7 @@ class CostCategory(models.Model):
         return f"{self.code} — {self.name}"
 
 
-class ProductionBatch(models.Model):
+class ProductionBatch(TenantFKValidationMixin, models.Model):
     """
     Партия продукции — для группировки доходов/расходов.
     Например: «Откорм 2026-Q1», «Лактация Маши», «Когорта молодняка 2026».

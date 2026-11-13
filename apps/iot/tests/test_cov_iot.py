@@ -5,6 +5,7 @@ paho (настройка, подписка, переподключение, ос
 """
 import io
 import signal
+from datetime import timedelta
 from types import SimpleNamespace
 from unittest import mock
 
@@ -129,3 +130,41 @@ class TestModelsAdminApi:
         assert api.get("/api/iot/telemetry/", query).json()["count"] == 1
         resp = api.patch(f"/api/iot/devices/{device.pk}/", {"name": "Новое имя"}, format="json")
         assert resp.status_code == 200 and IoTDevice.objects.get(pk=device.pk).name == "Новое имя"
+
+
+@pytest.mark.django_db
+def test_telemetry_period_filters_and_no_tenant():
+    device = IoTDeviceFactory()
+    now = timezone.now()
+    TelemetryRecordFactory(device=device, tenant=device.tenant, measured_at=now)
+    api = APIClient()
+    api.force_authenticate(UserFactory(role="admin", tenant=device.tenant))
+    hour = timedelta(hours=1)
+    query = {"since": (now - hour).isoformat(), "until": (now + hour).isoformat()}
+    assert api.get("/api/iot/telemetry/", query).json()["count"] == 1
+    api.force_authenticate(UserFactory(role="admin", tenant=None))
+    assert api.get("/api/iot/telemetry/").json()["count"] == 0
+
+
+@pytest.mark.django_db
+class TestWebPages:
+    def client_for(self, tenant):
+        from django.test import Client
+
+        client = Client()
+        client.force_login(UserFactory(role="admin", tenant=tenant))
+        return client
+
+    def test_list_filters_and_no_tenant(self):
+        device = IoTDeviceFactory(name="Весы-7", status="active", last_seen_at=timezone.now() - timedelta(hours=3))
+        client = self.client_for(device.tenant)
+        resp = client.get("/iot/devices/", {"type": device.device_type, "status": "active", "q": "весы"})
+        assert list(resp.context["devices"]) == [device] and resp.context["silent_count"] == 1
+        assert self.client_for(None).get("/iot/devices/").context["silent_count"] == 0
+
+    @pytest.mark.parametrize(("age", "expected"), [(None, "unknown"), (timedelta(hours=2), "danger"),
+                                                    (timedelta(minutes=10), "warning"), (timedelta(0), "ok")])
+    def test_detail_freshness(self, age, expected):
+        device = IoTDeviceFactory(last_seen_at=None if age is None else timezone.now() - age)
+        resp = self.client_for(device.tenant).get(f"/iot/devices/{device.pk}/")
+        assert resp.context["freshness"] == expected

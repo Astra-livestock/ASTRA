@@ -109,24 +109,20 @@ def feed_group(req: FeedingRequest) -> FeedingRecord:
         tenant=req.assignment.tenant,
     )
 
-    # CostEntry для апликации в finance.
-    try:
-        from apps.finance.services import record_feed_cost
-        record_feed_cost(
-            tenant=req.assignment.tenant,
-            housing_group=req.assignment.housing_group,
-            amount=feeding.actual_cost,
-            currency=feeding.currency,
-            event_date=req.fed_at,
-            description=f"Кормление: {req.assignment.ration.name} ({head_count} гол.)",
-            source_type="feeding_record",
-            source_id=feeding.id,
-            user=req.user,
-            idempotency_key=uuid.uuid4(),
-        )
-    except ImportError:
-        # apps.finance ещё не подключено — допустимо в раннем dev'е.
-        pass
+    # Затрата на корм в финансовом учёте
+    from apps.finance.services import record_feed_cost
+    record_feed_cost(
+        tenant=req.assignment.tenant,
+        housing_group=req.assignment.housing_group,
+        amount=feeding.actual_cost,
+        currency=feeding.currency,
+        event_date=req.fed_at,
+        description=f"Кормление: {req.assignment.ration.name} ({head_count} гол.)",
+        source_type="feeding_record",
+        source_id=feeding.id,
+        user=req.user,
+        idempotency_key=uuid.uuid4(),
+    )
 
     return feeding
 

@@ -45,9 +45,7 @@ class Command(BaseCommand):
         if not 1 <= hours <= MAX_HOURS:
             raise CommandError(f"--hours должен быть в диапазоне 1..{MAX_HOURS}")
 
-        role = options["role"]
-        if role not in ALLOWED_ROLES:
-            raise CommandError(f"--role должен быть одним из {sorted(ALLOWED_ROLES)}")
+        role = options["role"]  # допустимые значения проверяет argparse (choices)
 
         try:
             tenant = Tenant.objects.get(pk=options["tenant"])

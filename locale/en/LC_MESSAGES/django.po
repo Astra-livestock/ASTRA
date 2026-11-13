@@ -4,6 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ASTRA\n"
 "Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-13 19:04+0000\n"
 "PO-Revision-Date: 2026-11-13 00:00+0000\n"
 "Last-Translator: ASTRA team\n"
 "Language-Team: English\n"
@@ -154,9 +155,11 @@ msgstr "Enabled species modules"
 
 #: apps/accounts/models.py
 msgid ""
-"Список модулей, включённых админом: [\"species_mrs\", \"species_cattle_dairy\"]"
+"Список модулей, включённых админом: [\"species_mrs\", "
+"\"species_cattle_dairy\"]"
 msgstr ""
-"List of modules enabled by the administrator: [\"species_mrs\", \"species_cattle_dairy\"]"
+"List of modules enabled by the administrator: [\"species_mrs\", "
+"\"species_cattle_dairy\"]"
 
 #: apps/accounts/models.py apps/core/models.py apps/feed/models.py
 #: apps/finance/models.py apps/rations/models.py apps/veterinary/models.py
@@ -198,7 +201,8 @@ msgstr "Kyrgyzstan"
 
 #: apps/accounts/models.py
 msgid ""
-"ISO 3166-1 alpha-2: валюта, государственная система учёта, формат идентификаторов."
+"ISO 3166-1 alpha-2: валюта, государственная система учёта, формат "
+"идентификаторов."
 msgstr ""
 "ISO 3166-1 alpha-2: currency, national registry system, identifier format."
 
@@ -352,14 +356,11 @@ msgstr "Too many failed login attempts. Try again in 15 minutes."
 msgid "Неверный email или пароль."
 msgstr "Invalid email or password."
 
-#: apps/accounts/serializers.py
-msgid "Учётная запись деактивирована."
-msgstr "The account is deactivated."
-
 #: apps/accounts/validators.py
 msgid "Этот пароль опубликован в документации проекта и известен всем."
 msgstr ""
-"This password is published in the project documentation and is known to everyone."
+"This password is published in the project documentation and is known to "
+"everyone."
 
 #: apps/accounts/validators.py
 msgid "Пароль не должен совпадать с примерами из документации проекта."
@@ -483,9 +484,11 @@ msgstr "The PDF module is not available on the server."
 
 #: apps/analytics/tasks.py
 msgid ""
-"Не удалось сформировать PDF. Повторите попытку позже; если ошибка повторяется — сообщите администратору (подробности в журнале)."
+"Не удалось сформировать PDF. Повторите попытку позже; если ошибка "
+"повторяется — сообщите администратору (подробности в журнале)."
 msgstr ""
-"Could not generate the PDF. Try again later; if the error persists, contact the administrator (details are in the log)."
+"Could not generate the PDF. Try again later; if the error persists, contact "
+"the administrator (details are in the log)."
 
 #: apps/analytics/tasks.py
 msgid "Сбор данных..."
@@ -551,9 +554,11 @@ msgstr "Camera {kind}/{serial} is busy."
 
 #: apps/cameras/adapters/opencv_webcam.py
 msgid ""
-"OpenCV (cv2) не установлен. Добавьте `opencv-python-headless` в requirements или установите вручную."
+"OpenCV (cv2) не установлен. Добавьте `opencv-python-headless` в requirements "
+"или установите вручную."
 msgstr ""
-"OpenCV (cv2) is not installed. Add `opencv-python-headless` to requirements or install it manually."
+"OpenCV (cv2) is not installed. Add `opencv-python-headless` to requirements "
+"or install it manually."
 
 #: apps/cameras/adapters/opencv_webcam.py
 msgid "OpenCV не смог открыть устройство {target!r} (backend={backend_name})."
@@ -574,9 +579,13 @@ msgstr "A USB camera has no depth sensor."
 
 #: apps/cameras/adapters/realsense.py
 msgid ""
-"pyrealsense2 не установлен. Запустите camera-agent контейнер с профилем `camera-agent` (Docker), либо установите pyrealsense2 локально (см. docs/CAMERAS.md)."
+"pyrealsense2 не установлен. Запустите camera-agent контейнер с профилем "
+"`camera-agent` (Docker), либо установите pyrealsense2 локально (см. docs/"
+"CAMERAS.md)."
 msgstr ""
-"pyrealsense2 is not installed. Run the camera-agent container with the `camera-agent` profile (Docker), or install pyrealsense2 locally (see docs/CAMERAS.md)."
+"pyrealsense2 is not installed. Run the camera-agent container with the "
+"`camera-agent` profile (Docker), or install pyrealsense2 locally (see docs/"
+"CAMERAS.md)."
 
 #: apps/cameras/adapters/realsense.py
 msgid "pyrealsense2 не доступен."
@@ -594,9 +603,11 @@ msgstr "config['url'] is required for an RTSP camera."
 
 #: apps/cameras/adapters/rtsp.py
 msgid ""
-"OpenCV (cv2) с FFMPEG-поддержкой не установлен. Добавьте `opencv-python-headless` в requirements."
+"OpenCV (cv2) с FFMPEG-поддержкой не установлен. Добавьте `opencv-python-"
+"headless` в requirements."
 msgstr ""
-"OpenCV (cv2) with FFMPEG support is not installed. Add `opencv-python-headless` to requirements."
+"OpenCV (cv2) with FFMPEG support is not installed. Add `opencv-python-"
+"headless` to requirements."
 
 #: apps/cameras/adapters/rtsp.py
 msgid "RTSP open: первый кадр не получен в течение timeout."
@@ -660,9 +671,11 @@ msgstr "VideoFileCameraAdapter is RGB only."
 
 #: apps/cameras/adapters/zed2i.py
 msgid ""
-"pyzed.sl не установлен. Установите ZED SDK от Stereolabs и Python wrapper (см. https://www.stereolabs.com/docs/installation, docs/CAMERAS.md)."
+"pyzed.sl не установлен. Установите ZED SDK от Stereolabs и Python wrapper "
+"(см. https://www.stereolabs.com/docs/installation, docs/CAMERAS.md)."
 msgstr ""
-"pyzed.sl is not installed. Install the Stereolabs ZED SDK and the Python wrapper (see https://www.stereolabs.com/docs/installation, docs/CAMERAS.md)."
+"pyzed.sl is not installed. Install the Stereolabs ZED SDK and the Python "
+"wrapper (see https://www.stereolabs.com/docs/installation, docs/CAMERAS.md)."
 
 #: apps/cameras/apps.py
 msgid "Камеры и съёмка"
@@ -749,9 +762,11 @@ msgstr "camera-agent ID"
 
 #: apps/cameras/models.py
 msgid ""
-"ID локального camera-agent, к которому физически подключена камера. Web-сервер не имеет прямого USB-доступа — команды идут через агента."
+"ID локального camera-agent, к которому физически подключена камера. Web-"
+"сервер не имеет прямого USB-доступа — команды идут через агента."
 msgstr ""
-"ID of the local camera-agent the camera is physically connected to. The web server has no direct USB access — commands go through the agent."
+"ID of the local camera-agent the camera is physically connected to. The web "
+"server has no direct USB access — commands go through the agent."
 
 #: apps/cameras/models.py apps/core/models.py apps/cv/models.py
 #: apps/feed/models.py apps/iot/models.py templates/cameras/multi.html
@@ -1219,7 +1234,8 @@ msgstr "Synchronization"
 msgid ""
 "HARDWARE — только если все камеры поддерживают и подключены к trigger-пину."
 msgstr ""
-"HARDWARE — only if all cameras support it and are connected to the trigger pin."
+"HARDWARE — only if all cameras support it and are connected to the trigger "
+"pin."
 
 #: apps/cameras/models.py apps/cv_lab/models.py
 #: templates/cameras/recording_detail.html
@@ -1372,10 +1388,10 @@ msgid "Смещение старта (мс)"
 msgstr "Start offset (ms)"
 
 #: apps/cameras/models.py
-msgid ""
-"Сколько мс прошло от глобального start_at до начала записи этой камеры."
+msgid "Сколько мс прошло от глобального start_at до начала записи этой камеры."
 msgstr ""
-"Milliseconds elapsed from the global start_at until this camera started recording."
+"Milliseconds elapsed from the global start_at until this camera started "
+"recording."
 
 #: apps/cameras/models.py
 msgid "Средний дрифт кадров (мс)"
@@ -1400,16 +1416,6 @@ msgstr "The CameraSession belongs to another farm."
 #: apps/cameras/recording_services.py
 msgid "MultiCameraSession принадлежит другому хозяйству."
 msgstr "The MultiCameraSession belongs to another farm."
-
-#: apps/cameras/recording_services.py apps/cameras/streaming.py
-#, python-brace-format
-msgid "SDK недоступен: {exc}"
-msgstr "SDK unavailable: {exc}"
-
-#: apps/cameras/recording_services.py
-#, python-brace-format
-msgid "Адаптер не поддерживает recording: {exc}"
-msgstr "The adapter does not support recording: {exc}"
 
 #: apps/cameras/recording_services.py
 msgid "Нужно хотя бы одно устройство в multi-camera сессии."
@@ -1479,13 +1485,20 @@ msgstr "The raw cloud is empty — nothing to reconstruct."
 
 #: apps/cameras/storage.py
 msgid ""
-"Recording в S3-backend требует промежуточной локальной папки. Настройте CAMERA_RECORDING_LOCAL_DIR или используйте FileSystemStorage."
+"Recording в S3-backend требует промежуточной локальной папки. Настройте "
+"CAMERA_RECORDING_LOCAL_DIR или используйте FileSystemStorage."
 msgstr ""
-"Recording to an S3 backend requires an intermediate local folder. Set CAMERA_RECORDING_LOCAL_DIR or use FileSystemStorage."
+"Recording to an S3 backend requires an intermediate local folder. Set "
+"CAMERA_RECORDING_LOCAL_DIR or use FileSystemStorage."
 
 #: apps/cameras/streaming.py
 msgid "Камера занята другой операцией"
 msgstr "The camera is busy with another operation"
+
+#: apps/cameras/streaming.py
+#, python-brace-format
+msgid "SDK недоступен: {exc}"
+msgstr "SDK unavailable: {exc}"
 
 #: apps/cameras/streaming.py
 #, python-brace-format
@@ -1532,9 +1545,13 @@ msgstr "Not linked to a farm."
 
 #: apps/cameras/web_views.py
 msgid ""
-"Файл demo-видео не найден. Сгенерируйте его командой `python scripts/generate_sample_video.py` (внутри web-контейнера: `docker compose exec web python scripts/generate_sample_video.py`)."
+"Файл demo-видео не найден. Сгенерируйте его командой `python scripts/"
+"generate_sample_video.py` (внутри web-контейнера: `docker compose exec web "
+"python scripts/generate_sample_video.py`)."
 msgstr ""
-"Demo video file not found. Generate it with `python scripts/generate_sample_video.py` (inside the web container: `docker compose exec web python scripts/generate_sample_video.py`)."
+"Demo video file not found. Generate it with `python scripts/"
+"generate_sample_video.py` (inside the web container: `docker compose exec "
+"web python scripts/generate_sample_video.py`)."
 
 #: apps/cameras/web_views.py
 msgid "создана"
@@ -1552,43 +1569,55 @@ msgstr "Demo camera \"{name}\" {action}. Go to \"Open stream\" for a preview."
 
 #: apps/cis/adapters/belarus.py
 msgid ""
-"УНП хозяйства не выгружается автоматически (ПДн). Оператор подставляет его при загрузке в АИС."
+"УНП хозяйства не выгружается автоматически (ПДн). Оператор подставляет его "
+"при загрузке в АИС."
 msgstr ""
-"The farm's UNP is not exported automatically (personal data). The operator enters it when uploading to the AIS."
+"The farm's UNP is not exported automatically (personal data). The operator "
+"enters it when uploading to the AIS."
 
 #: apps/cis/adapters/belarus.py
 msgid "Файл готов. Загрузите его в АИС-Прослеживаемость Минсельхозпрода РБ."
 msgstr ""
-"The file is ready. Upload it to the AIS Traceability system of the Ministry of Agriculture and Food of Belarus."
+"The file is ready. Upload it to the AIS Traceability system of the Ministry "
+"of Agriculture and Food of Belarus."
 
 #: apps/cis/adapters/generic.py
 msgid ""
-"Файл подготовлен. Реальный API для этой страны не подключён, загрузите выгрузку вручную в личный кабинет гос-системы."
+"Файл подготовлен. Реальный API для этой страны не подключён, загрузите "
+"выгрузку вручную в личный кабинет гос-системы."
 msgstr ""
-"The file is prepared. No real API is connected for this country; upload the export manually to the government system's account."
+"The file is prepared. No real API is connected for this country; upload the "
+"export manually to the government system's account."
 
 #: apps/cis/adapters/kazakhstan.py
 msgid ""
-"ИИН/БИН владельца не выгружается автоматически (ПДн). Оператор подставляет его при загрузке в личный кабинет ИСЖ."
+"ИИН/БИН владельца не выгружается автоматически (ПДн). Оператор подставляет "
+"его при загрузке в личный кабинет ИСЖ."
 msgstr ""
-"The owner's IIN/BIN is not exported automatically (personal data). The operator enters it when uploading to the ISZh account."
+"The owner's IIN/BIN is not exported automatically (personal data). The "
+"operator enters it when uploading to the ISZh account."
 
 #: apps/cis/adapters/kazakhstan.py
 msgid "Файл готов. Загрузите его в личный кабинет ИСЖ Минсельхоза РК."
 msgstr ""
-"The file is ready. Upload it to the ISZh account of the Ministry of Agriculture of Kazakhstan."
+"The file is ready. Upload it to the ISZh account of the Ministry of "
+"Agriculture of Kazakhstan."
 
 #: apps/cis/adapters/russia.py
 msgid ""
-"В РФ предпочтителен прямой Outbox-канал (apps.integration), файл-экспорт — резерв для офлайн-сценариев."
+"В РФ предпочтителен прямой Outbox-канал (apps.integration), файл-экспорт — "
+"резерв для офлайн-сценариев."
 msgstr ""
-"In Russia the direct Outbox channel (apps.integration) is preferred; the file export is a fallback for offline scenarios."
+"In Russia the direct Outbox channel (apps.integration) is preferred; the "
+"file export is a fallback for offline scenarios."
 
 #: apps/cis/adapters/russia.py
 msgid ""
-"Файл подготовлен. Для штатной отправки используйте Outbox ВетИС (apps.integration) — он работает автоматически."
+"Файл подготовлен. Для штатной отправки используйте Outbox ВетИС "
+"(apps.integration) — он работает автоматически."
 msgstr ""
-"The file is prepared. For regular submission use the VetIS Outbox (apps.integration) — it works automatically."
+"The file is prepared. For regular submission use the VetIS Outbox "
+"(apps.integration) — it works automatically."
 
 #: apps/cis/apps.py
 msgid "Локализация и интеграции СНГ"
@@ -1789,22 +1818,28 @@ msgstr "CIS export jobs"
 msgid "Неподдерживаемый формат: {file_format}"
 msgstr "Unsupported format: {file_format}"
 
+#: apps/cis/services.py
+#, python-brace-format
+msgid ""
+"Тип выгрузки «{job_type}» пока не поддерживается: доступны реестр животных и "
+"ветеринарные события."
+msgstr ""
+"Export type «{job_type}» is not supported yet: available are the animal "
+"registry and veterinary events."
+
 #: apps/cis/web_views.py
 #, python-brace-format
 msgid ""
-"Подготовлено {record_count} записей. Скачайте файл и подайте его в гос-систему страны."
+"Подготовлено {record_count} записей. Скачайте файл и подайте его в гос-"
+"систему страны."
 msgstr ""
-"{record_count} records prepared. Download the file and submit it to the country's government system."
+"{record_count} records prepared. Download the file and submit it to the "
+"country's government system."
 
 #: apps/cis/web_views.py
 #, python-brace-format
 msgid "Ошибка подготовки выгрузки: {error}"
 msgstr "Export preparation error: {error}"
-
-#: apps/cis/web_views.py
-#, python-brace-format
-msgid "Задание создано в статусе {get_status_display}."
-msgstr "Job created with status {get_status_display}."
 
 #: apps/cis/web_views.py
 msgid "Файл выгрузки ещё не готов."
@@ -1855,9 +1890,11 @@ msgstr "The Excel file is too large after decompression."
 
 #: apps/core/importers.py
 msgid ""
-"Не удалось открыть файл. Сохраните его в Excel как «Книга Excel (.xlsx)» и загрузите снова."
+"Не удалось открыть файл. Сохраните его в Excel как «Книга Excel (.xlsx)» и "
+"загрузите снова."
 msgstr ""
-"Could not open the file. Save it in Excel as \"Excel Workbook (.xlsx)\" and upload it again."
+"Could not open the file. Save it in Excel as \"Excel Workbook (.xlsx)\" and "
+"upload it again."
 
 #: apps/core/importers.py
 #, python-brace-format
@@ -1912,7 +1949,8 @@ msgstr "Duplicate inventory number or RFID"
 
 #: apps/core/importers.py
 msgid ""
-"Некорректные данные в строке (слишком длинное значение или недопустимый символ)"
+"Некорректные данные в строке (слишком длинное значение или недопустимый "
+"символ)"
 msgstr "Invalid data in the row (value too long or invalid character)"
 
 #: apps/core/mixins.py
@@ -2136,9 +2174,11 @@ msgstr "Attachments"
 
 #: apps/core/models.py
 msgid ""
-"Вложение должно быть привязано ровно к одной сущности (животному, вет. действию или взвешиванию)."
+"Вложение должно быть привязано ровно к одной сущности (животному, вет. "
+"действию или взвешиванию)."
 msgstr ""
-"An attachment must be linked to exactly one entity (animal, vet action or weighing)."
+"An attachment must be linked to exactly one entity (animal, vet action or "
+"weighing)."
 
 #: apps/core/models.py templates/core/animal_detail.html
 msgid "Ушная бирка"
@@ -2273,16 +2313,20 @@ msgstr "The module for this species is not enabled for the farm."
 
 #: apps/core/serializers.py
 msgid ""
-"Выбраковка оформляется событием выбраковки (POST /api/cullings/), а не сменой статуса."
+"Выбраковка оформляется событием выбраковки (POST /api/cullings/), а не "
+"сменой статуса."
 msgstr ""
-"Culling is recorded with a culling event (POST /api/cullings/), not by changing the status."
+"Culling is recorded with a culling event (POST /api/cullings/), not by "
+"changing the status."
 
 #: apps/core/serializers.py
 #, python-brace-format
 msgid ""
-"Чтобы вернуть животное, отмените событие выбраковки (POST /api/cullings/{id}/cancel/)."
+"Чтобы вернуть животное, отмените событие выбраковки (POST /api/cullings/{id}/"
+"cancel/)."
 msgstr ""
-"To restore the animal, cancel the culling event (POST /api/cullings/{id}/cancel/)."
+"To restore the animal, cancel the culling event (POST /api/cullings/{id}/"
+"cancel/)."
 
 #: apps/core/serializers.py
 msgid "Животное не может быть родителем самому себе."
@@ -2331,9 +2375,11 @@ msgstr "User not found."
 #: apps/core/tasks.py
 #, python-brace-format
 msgid ""
-"Импорт прерван из-за внутренней ошибки: {type}. Попробуйте ещё раз или обратитесь к администратору."
+"Импорт прерван из-за внутренней ошибки: {type}. Попробуйте ещё раз или "
+"обратитесь к администратору."
 msgstr ""
-"Import aborted due to an internal error: {type}. Try again or contact the administrator."
+"Import aborted due to an internal error: {type}. Try again or contact the "
+"administrator."
 
 #: apps/core/validators.py
 #, python-brace-format
@@ -2341,13 +2387,6 @@ msgid ""
 "Файл слишком большой ({size_1024_1024} МБ). Максимальный размер: {max_mb} МБ."
 msgstr ""
 "The file is too large ({size_1024_1024} MB). Maximum size: {max_mb} MB."
-
-#: apps/core/validators.py
-#, python-brace-format
-msgid ""
-"Тип файла «{content_type}» не разрешён. Допустимы изображения, PDF и офисные документы."
-msgstr ""
-"File type \"{content_type}\" is not allowed. Images, PDFs and office documents are allowed."
 
 #: apps/core/validators.py
 msgid "Текстовый файл содержит двоичные данные."
@@ -2657,9 +2696,11 @@ msgstr "Zone configuration"
 
 #: apps/cv/models.py
 msgid ""
-"Линия/полигон: {\"line\": [[x1,y1],[x2,y2]], \"frame_size\": [W,H]} или {\"polygon\": [...]}"
+"Линия/полигон: {\"line\": [[x1,y1],[x2,y2]], \"frame_size\": [W,H]} или "
+"{\"polygon\": [...]}"
 msgstr ""
-"Line/polygon: {\"line\": [[x1,y1],[x2,y2]], \"frame_size\": [W,H]} or {\"polygon\": [...]}"
+"Line/polygon: {\"line\": [[x1,y1],[x2,y2]], \"frame_size\": [W,H]} or "
+"{\"polygon\": [...]}"
 
 #: apps/cv/models.py templates/cv/counting_detail.html
 msgid "Сырое: вошло"
@@ -2871,7 +2912,8 @@ msgstr "Features"
 
 #: apps/cv/models.py
 msgid ""
-"Структурированные признаки: visible_ribs, hip_bones, coat_condition, posture, etc."
+"Структурированные признаки: visible_ribs, hip_bones, coat_condition, "
+"posture, etc."
 msgstr ""
 "Structured features: visible_ribs, hip_bones, coat_condition, posture, etc."
 
@@ -2906,7 +2948,8 @@ msgstr "Current"
 #: apps/cv/models.py
 msgid "False если оценка заменена manual_override → создан новый assessment."
 msgstr ""
-"False if the assessment was replaced by manual_override → a new assessment was created."
+"False if the assessment was replaced by manual_override → a new assessment "
+"was created."
 
 #: apps/cv/models.py
 msgid "Оценки состояния"
@@ -2915,9 +2958,11 @@ msgstr "Condition assessments"
 #: apps/cv/models.py
 #, python-brace-format
 msgid ""
-"Поле {f} в HealthAssessment иммутабельно. Создайте новый assessment с manual_override=True."
+"Поле {f} в HealthAssessment иммутабельно. Создайте новый assessment с "
+"manual_override=True."
 msgstr ""
-"Field {f} of HealthAssessment is immutable. Create a new assessment with manual_override=True."
+"Field {f} of HealthAssessment is immutable. Create a new assessment with "
+"manual_override=True."
 
 #: apps/cv/models.py
 msgid "Оценка должна быть от 1 до 5."
@@ -2998,9 +3043,11 @@ msgstr "Linked counting session"
 
 #: apps/cv/models.py
 msgid ""
-"Сводная статистика: count_in, count_out, frames_processed, fps_processed, avg_confidence."
+"Сводная статистика: count_in, count_out, frames_processed, fps_processed, "
+"avg_confidence."
 msgstr ""
-"Summary statistics: count_in, count_out, frames_processed, fps_processed, avg_confidence."
+"Summary statistics: count_in, count_out, frames_processed, fps_processed, "
+"avg_confidence."
 
 #: apps/cv/models.py
 msgid "Видео с overlay"
@@ -3025,10 +3072,6 @@ msgstr "Uploaded video"
 #: apps/cv/models.py
 msgid "Загруженные видео"
 msgstr "Uploaded videos"
-
-#: apps/cv/models.py
-msgid "Вид принадлежит другому хозяйству."
-msgstr "The species belongs to another farm."
 
 #: apps/cv/models.py
 msgid "Низкая уверенность"
@@ -3108,9 +3151,11 @@ msgstr "Feature code"
 
 #: apps/cv/models.py
 msgid ""
-"Напр. \"visible_ribs\", \"hip_bones\", \"coat_condition\", \"spine_visibility\"."
+"Напр. \"visible_ribs\", \"hip_bones\", \"coat_condition\", "
+"\"spine_visibility\"."
 msgstr ""
-"E.g. \"visible_ribs\", \"hip_bones\", \"coat_condition\", \"spine_visibility\"."
+"E.g. \"visible_ribs\", \"hip_bones\", \"coat_condition\", "
+"\"spine_visibility\"."
 
 #: apps/cv/models.py
 msgid "Признак (RU)"
@@ -3134,9 +3179,11 @@ msgstr "Assessment features"
 
 #: apps/cv/pipelines/health_scoring.py
 msgid ""
-"Backend для модели health-scoring не загружен. Проверьте ModelVersion.weights_path и framework."
+"Backend для модели health-scoring не загружен. Проверьте "
+"ModelVersion.weights_path и framework."
 msgstr ""
-"The health-scoring model backend is not loaded. Check ModelVersion.weights_path and framework."
+"The health-scoring model backend is not loaded. Check "
+"ModelVersion.weights_path and framework."
 
 #: apps/cv/services.py
 #, python-brace-format
@@ -3173,9 +3220,11 @@ msgstr "Foreign farm."
 
 #: apps/cv/services.py
 msgid ""
-"Не найдено ни одной CameraDevice для tenant. Создайте mock-камеру через UI/API перед обработкой видео."
+"Не найдено ни одной CameraDevice для tenant. Создайте mock-камеру через UI/"
+"API перед обработкой видео."
 msgstr ""
-"No CameraDevice found for the tenant. Create a mock camera via the UI/API before processing video."
+"No CameraDevice found for the tenant. Create a mock camera via the UI/API "
+"before processing video."
 
 #: apps/cv/video_processing.py
 msgid "OpenCV (cv2) недоступен — нельзя обработать видео."
@@ -3251,9 +3300,13 @@ msgstr "Invalid identifier."
 #: apps/cv/views.py
 #, python-brace-format
 msgid ""
-"Demo-видео '{demo_id}' не найдено на диске. Запустите `python scripts/download_demo_videos.py` или `python scripts/generate_sample_video.py --scenario ...`."
+"Demo-видео '{demo_id}' не найдено на диске. Запустите `python scripts/"
+"download_demo_videos.py` или `python scripts/generate_sample_video.py --"
+"scenario ...`."
 msgstr ""
-"Demo video '{demo_id}' not found on disk. Run `python scripts/download_demo_videos.py` or `python scripts/generate_sample_video.py --scenario ...`."
+"Demo video '{demo_id}' not found on disk. Run `python scripts/"
+"download_demo_videos.py` or `python scripts/generate_sample_video.py --"
+"scenario ...`."
 
 #: apps/cv/views.py
 #, python-brace-format
@@ -3692,9 +3745,13 @@ msgstr " (WSL2 virtual machine)"
 #: apps/cv_lab/services/system_info.py
 #, python-brace-format
 msgid ""
-"Показатели CPU/RAM/GPU относятся к контейнеру{suffix}, а не к физическому хосту. Чтобы увидеть железо хоста, запустите `manage.py cv_hardware_report` непосредственно на хосте."
+"Показатели CPU/RAM/GPU относятся к контейнеру{suffix}, а не к физическому "
+"хосту. Чтобы увидеть железо хоста, запустите `manage.py cv_hardware_report` "
+"непосредственно на хосте."
 msgstr ""
-"CPU/RAM/GPU figures refer to the container{suffix}, not the physical host. To see the host hardware, run `manage.py cv_hardware_report` directly on the host."
+"CPU/RAM/GPU figures refer to the container{suffix}, not the physical host. "
+"To see the host hardware, run `manage.py cv_hardware_report` directly on the "
+"host."
 
 #: apps/cv_lab/services/system_info.py
 msgid "Окружение WSL2: показатели могут отличаться от физического хоста."
@@ -3707,9 +3764,11 @@ msgstr "The NVIDIA library (pynvml/nvidia-ml-py) is not installed"
 #: apps/cv_lab/services/system_info.py
 #, python-brace-format
 msgid ""
-"NVML недоступен ({type}): нет NVIDIA-GPU/драйвера либо GPU не проброшен в контейнер"
+"NVML недоступен ({type}): нет NVIDIA-GPU/драйвера либо GPU не проброшен в "
+"контейнер"
 msgstr ""
-"NVML unavailable ({type}): no NVIDIA GPU/driver, or the GPU is not passed through to the container"
+"NVML unavailable ({type}): no NVIDIA GPU/driver, or the GPU is not passed "
+"through to the container"
 
 #: apps/cv_lab/services/system_info.py
 msgid "NVML инициализирован, но ни одного GPU не обнаружено"
@@ -3722,9 +3781,11 @@ msgstr "GPU query error: {type}"
 
 #: apps/cv_lab/services/system_info.py
 msgid ""
-"PyTorch установлен в CPU-сборке (+cpu): ускорение через CUDA недоступно даже при наличии GPU. Для GPU нужна CUDA-сборка torch."
+"PyTorch установлен в CPU-сборке (+cpu): ускорение через CUDA недоступно даже "
+"при наличии GPU. Для GPU нужна CUDA-сборка torch."
 msgstr ""
-"PyTorch is installed as a CPU build (+cpu): CUDA acceleration is unavailable even if a GPU is present. A CUDA build of torch is needed for the GPU."
+"PyTorch is installed as a CPU build (+cpu): CUDA acceleration is unavailable "
+"even if a GPU is present. A CUDA build of torch is needed for the GPU."
 
 #: apps/cv_lab/services/system_info.py
 msgid "сбор GPU-инфо не удался"
@@ -3732,9 +3793,11 @@ msgstr "collecting GPU info failed"
 
 #: apps/cv_lab/services/system_info.py
 msgid ""
-"GPU не виден внутри контейнера. Для доступа нужны NVIDIA Container Toolkit (GPU passthrough) и CUDA-сборка torch."
+"GPU не виден внутри контейнера. Для доступа нужны NVIDIA Container Toolkit "
+"(GPU passthrough) и CUDA-сборка torch."
 msgstr ""
-"The GPU is not visible inside the container. Access requires the NVIDIA Container Toolkit (GPU passthrough) and a CUDA build of torch."
+"The GPU is not visible inside the container. Access requires the NVIDIA "
+"Container Toolkit (GPU passthrough) and a CUDA build of torch."
 
 #: apps/cv_lab/training/yolo_trainer.py
 msgid "Датасет пустой — нечего обучать."
@@ -4127,9 +4190,11 @@ msgstr "Idempotency key"
 
 #: apps/feed/models.py
 msgid ""
-"Защита от двойной записи при повторной отправке. Уникален в рамках хозяйства (см. Meta.constraints)."
+"Защита от двойной записи при повторной отправке. Уникален в рамках хозяйства "
+"(см. Meta.constraints)."
 msgstr ""
-"Protects against double entry on resubmission. Unique within the farm (see Meta.constraints)."
+"Protects against double entry on resubmission. Unique within the farm (see "
+"Meta.constraints)."
 
 #: apps/feed/models.py
 msgid "Тип движения"
@@ -4231,13 +4296,11 @@ msgstr "Feed stocks"
 #: apps/feed/services.py
 #, python-brace-format
 msgid ""
-"Недостаточно остатка партии {batch} на складе {warehouse}: остаток {quantity}, требуется списать {quantity2}."
+"Недостаточно остатка партии {batch} на складе {warehouse}: остаток "
+"{quantity}, требуется списать {quantity2}."
 msgstr ""
-"Not enough of batch {batch} in warehouse {warehouse}: stock {quantity}, write-off requested {quantity2}."
-
-#: apps/feed/services.py
-msgid "Для перемещения корма не указан склад назначения."
-msgstr "No destination warehouse specified for the feed transfer."
+"Not enough of batch {batch} in warehouse {warehouse}: stock {quantity}, "
+"write-off requested {quantity2}."
 
 #: apps/feed/services.py
 msgid "Количество выдачи должно быть > 0."
@@ -4756,9 +4819,13 @@ msgstr "Integrations"
 
 #: apps/integration/dictionaries/service.py
 msgid ""
-"SoapDictionaryClient.fetch будет реализован после получения доступа к T2 (требует отладки реальных ответов Цербера). Сейчас в dev-режиме используйте VETIS_ENV=mock."
+"SoapDictionaryClient.fetch будет реализован после получения доступа к T2 "
+"(требует отладки реальных ответов Цербера). Сейчас в dev-режиме используйте "
+"VETIS_ENV=mock."
 msgstr ""
-"SoapDictionaryClient.fetch will be implemented after access to T2 is obtained (requires debugging real Cerberus responses). In dev mode, use VETIS_ENV=mock for now."
+"SoapDictionaryClient.fetch will be implemented after access to T2 is "
+"obtained (requires debugging real Cerberus responses). In dev mode, use "
+"VETIS_ENV=mock for now."
 
 #: apps/integration/forms.py apps/integration/web_views.py
 msgid "локальная версия"
@@ -4910,7 +4977,8 @@ msgstr "Next result poll"
 #: apps/integration/models.py
 msgid "Момент успешного submitApplicationRequest; от него считается TTL 3 дня"
 msgstr ""
-"Time of a successful submitApplicationRequest; the 3-day TTL is counted from it"
+"Time of a successful submitApplicationRequest; the 3-day TTL is counted from "
+"it"
 
 #: apps/integration/models.py
 msgid "Финально завершено"
@@ -5237,15 +5305,19 @@ msgstr "Ignored"
 #: apps/integration/operations/base.py
 #, python-brace-format
 msgid ""
-"OperationSpec({event_type}) не имеет builder. Реализуйте маппер в apps.integration.operations.<service>."
+"OperationSpec({event_type}) не имеет builder. Реализуйте маппер в "
+"apps.integration.operations.<service>."
 msgstr ""
-"OperationSpec({event_type}) has no builder. Implement a mapper in apps.integration.operations.<service>."
+"OperationSpec({event_type}) has no builder. Implement a mapper in "
+"apps.integration.operations.<service>."
 
 #: apps/integration/operations/base.py
 msgid ""
-"event_type={event_type!r} уже зарегистрирован ({operation_code} vs {operation_code2})"
+"event_type={event_type!r} уже зарегистрирован ({operation_code} vs "
+"{operation_code2})"
 msgstr ""
-"event_type={event_type!r} is already registered ({operation_code} vs {operation_code2})"
+"event_type={event_type!r} is already registered ({operation_code} vs "
+"{operation_code2})"
 
 #: apps/integration/operations/herriot.py
 msgid "Обязательное поле {tag!r} пусто"
@@ -5253,15 +5325,19 @@ msgstr "Required field {tag!r} is empty"
 
 #: apps/integration/operations/herriot.py
 msgid ""
-"Справочник {dict_name!r} не загружен. Выполните python manage.py refresh_vetis_dictionaries."
+"Справочник {dict_name!r} не загружен. Выполните python manage.py "
+"refresh_vetis_dictionaries."
 msgstr ""
-"Dictionary {dict_name!r} is not loaded. Run python manage.py refresh_vetis_dictionaries."
+"Dictionary {dict_name!r} is not loaded. Run python manage.py "
+"refresh_vetis_dictionaries."
 
 #: apps/integration/operations/herriot.py
 msgid ""
-"Код {code!r} не найден в активном справочнике {dict_name!r}. Обновите справочники: python manage.py refresh_vetis_dictionaries."
+"Код {code!r} не найден в активном справочнике {dict_name!r}. Обновите "
+"справочники: python manage.py refresh_vetis_dictionaries."
 msgstr ""
-"Code {code!r} not found in the active dictionary {dict_name!r}. Update the dictionaries: python manage.py refresh_vetis_dictionaries."
+"Code {code!r} not found in the active dictionary {dict_name!r}. Update the "
+"dictionaries: python manage.py refresh_vetis_dictionaries."
 
 #: apps/integration/services.py
 #, python-brace-format
@@ -5272,7 +5348,8 @@ msgstr "Status \"{get_status_display}\" does not require a retry."
 msgid ""
 "Коррекцию или отмену нужно внести в ВетИС вручную, затем закрыть событие."
 msgstr ""
-"The correction or cancellation must be entered in VetIS manually, then the event closed."
+"The correction or cancellation must be entered in VetIS manually, then the "
+"event closed."
 
 #: apps/integration/tasks.py
 msgid ""
@@ -5303,9 +5380,11 @@ msgstr "VetIS exchange problems"
 #: apps/integration/tasks.py
 #, python-brace-format
 msgid ""
-"Новые проблемные события ({len}): {summary}. Разбор и повторная отправка: раздел «Обмен с ВетИС» (/sync/outbox/)."
+"Новые проблемные события ({len}): {summary}. Разбор и повторная отправка: "
+"раздел «Обмен с ВетИС» (/sync/outbox/)."
 msgstr ""
-"New problem events ({len}): {summary}. Review and resend: the \"VetIS exchange\" section (/sync/outbox/)."
+"New problem events ({len}): {summary}. Review and resend: the \"VetIS "
+"exchange\" section (/sync/outbox/)."
 
 #: apps/integration/transport/envelope.py
 msgid "Ответ ВетИС не является XML: {exc}; начало ответа: {snippet!r}"
@@ -5322,9 +5401,11 @@ msgstr "receiveApplicationResultResponse does not contain applicationStatus"
 #: apps/integration/transport/factory.py
 #, python-brace-format
 msgid ""
-"VETIS_ENV={env}, но не заданы: {join}. Заполните .env или используйте VETIS_ENV=mock."
+"VETIS_ENV={env}, но не заданы: {join}. Заполните .env или используйте "
+"VETIS_ENV=mock."
 msgstr ""
-"VETIS_ENV={env}, but the following are not set: {join}. Fill in .env or use VETIS_ENV=mock."
+"VETIS_ENV={env}, but the following are not set: {join}. Fill in .env or use "
+"VETIS_ENV=mock."
 
 #: apps/integration/transport/mock_client.py
 msgid "заявки видны только этому процессу Celery"
@@ -5512,9 +5593,11 @@ msgstr "Idempotency ID"
 
 #: apps/iot/models.py
 msgid ""
-"UUID из MQTT v5 Properties.UserProperty 'message_id'. Дедупликация через UniqueConstraint(device, source_message_id)."
+"UUID из MQTT v5 Properties.UserProperty 'message_id'. Дедупликация через "
+"UniqueConstraint(device, source_message_id)."
 msgstr ""
-"UUID from MQTT v5 Properties.UserProperty 'message_id'. Deduplicated via UniqueConstraint(device, source_message_id)."
+"UUID from MQTT v5 Properties.UserProperty 'message_id'. Deduplicated via "
+"UniqueConstraint(device, source_message_id)."
 
 #: apps/iot/models.py
 msgid "Время измерения (с устройства)"
@@ -5522,9 +5605,11 @@ msgstr "Measurement time (from the device)"
 
 #: apps/iot/models.py
 msgid ""
-"Момент измерения по часам устройства. Может расходиться с received_at из-за NTP-дрифта или offline-буфера датчика."
+"Момент измерения по часам устройства. Может расходиться с received_at из-за "
+"NTP-дрифта или offline-буфера датчика."
 msgstr ""
-"Measurement time by the device clock. May differ from received_at due to NTP drift or the sensor's offline buffer."
+"Measurement time by the device clock. May differ from received_at due to NTP "
+"drift or the sensor's offline buffer."
 
 #: apps/iot/models.py
 msgid "Время приёма брокером"
@@ -5677,9 +5762,11 @@ msgstr "Backup error"
 #: apps/monitoring/tasks/backup.py
 #, python-brace-format
 msgid ""
-"Ночной бэкап базы данных не выполнен: {error}. Проверьте место на диске и журнал: docker compose logs celery-default."
+"Ночной бэкап базы данных не выполнен: {error}. Проверьте место на диске и "
+"журнал: docker compose logs celery-default."
 msgstr ""
-"The nightly database backup failed: {error}. Check disk space and the log: docker compose logs celery-default."
+"The nightly database backup failed: {error}. Check disk space and the log: "
+"docker compose logs celery-default."
 
 #: apps/monitoring/tasks/basebackup.py
 #, python-brace-format
@@ -5690,7 +5777,8 @@ msgstr "pg_basebackup exited with code {returncode}: {strip}"
 msgid ""
 "pg_basebackup не создал base.tar.gz или не удалось определить начальный WAL"
 msgstr ""
-"pg_basebackup did not create base.tar.gz or the starting WAL could not be determined"
+"pg_basebackup did not create base.tar.gz or the starting WAL could not be "
+"determined"
 
 #: apps/monitoring/tasks/health.py
 msgid "Проблема сервера АСТРА"
@@ -5975,9 +6063,11 @@ msgstr "Ration \"{name}\" assigned to group \"{name2}\"."
 #: apps/rations/web_views.py
 #, python-brace-format
 msgid ""
-"Выдача оформлена. Факт: {actual_cost} {currency}, план: {expected_cost} {currency}."
+"Выдача оформлена. Факт: {actual_cost} {currency}, план: {expected_cost} "
+"{currency}."
 msgstr ""
-"Issue recorded. Actual: {actual_cost} {currency}, planned: {expected_cost} {currency}."
+"Issue recorded. Actual: {actual_cost} {currency}, planned: {expected_cost} "
+"{currency}."
 
 #: apps/species_cattle_beef/apps.py
 msgid "Мясной КРС"
@@ -6572,7 +6662,8 @@ msgstr "Agro-industrial System for Precise Calculation and Analysis"
 msgid ""
 "Неверный email или пароль, либо аккаунт ещё не подтверждён администратором."
 msgstr ""
-"Invalid email or password, or the account has not yet been approved by an administrator."
+"Invalid email or password, or the account has not yet been approved by an "
+"administrator."
 
 #: templates/accounts/login.html
 msgid "Введите пароль"
@@ -6600,9 +6691,13 @@ msgstr "Done"
 
 #: templates/accounts/password_done.html
 msgid ""
-"Если вы запрашивали восстановление, проверьте почту: письмо со ссылкой придёт, если такой адрес зарегистрирован. Если меняли пароль — новый пароль уже действует."
+"Если вы запрашивали восстановление, проверьте почту: письмо со ссылкой "
+"придёт, если такой адрес зарегистрирован. Если меняли пароль — новый пароль "
+"уже действует."
 msgstr ""
-"If you requested a reset, check your email: a message with a link will arrive if this address is registered. If you changed your password, the new password is already in effect."
+"If you requested a reset, check your email: a message with a link will "
+"arrive if this address is registered. If you changed your password, the new "
+"password is already in effect."
 
 #: templates/accounts/password_done.html
 msgid "На главную"
@@ -6618,7 +6713,8 @@ msgstr "Password recovery"
 
 #: templates/accounts/password_form.html
 msgid ""
-"Ссылка недействительна или уже использована. Запросите восстановление ещё раз."
+"Ссылка недействительна или уже использована. Запросите восстановление ещё "
+"раз."
 msgstr "The link is invalid or has already been used. Request a reset again."
 
 #: templates/accounts/pending_users.html
@@ -6664,9 +6760,12 @@ msgstr "Registration request"
 
 #: templates/accounts/register.html
 msgid ""
-"Самостоятельная регистрация на этом сервере закрыта. Обратитесь к администратору вашего хозяйства — он создаст учётную запись в разделе «Пользователи»."
+"Самостоятельная регистрация на этом сервере закрыта. Обратитесь к "
+"администратору вашего хозяйства — он создаст учётную запись в разделе "
+"«Пользователи»."
 msgstr ""
-"Self-registration on this server is closed. Contact your farm administrator — they will create an account in the \"Users\" section."
+"Self-registration on this server is closed. Contact your farm administrator "
+"— they will create an account in the \"Users\" section."
 
 #: templates/accounts/register.html
 msgid "Иванов"
@@ -6698,9 +6797,11 @@ msgstr "Request sent"
 
 #: templates/accounts/register_pending.html
 msgid ""
-"Ваша заявка на регистрацию принята. Администратор рассмотрит её и назначит вам роль в системе. Вы получите доступ после подтверждения."
+"Ваша заявка на регистрацию принята. Администратор рассмотрит её и назначит "
+"вам роль в системе. Вы получите доступ после подтверждения."
 msgstr ""
-"Your registration request has been received. An administrator will review it and assign you a role in the system. You will get access after approval."
+"Your registration request has been received. An administrator will review it "
+"and assign you a role in the system. You will get access after approval."
 
 #: templates/accounts/register_pending.html
 msgid "Вернуться на страницу входа"
@@ -6871,9 +6972,11 @@ msgstr "— clean —"
 
 #: templates/analytics/farm_health.html
 msgid ""
-"Есть события в мёртвой очереди — требуется ручное вмешательство (см. логи Celery / админку)."
+"Есть события в мёртвой очереди — требуется ручное вмешательство (см. логи "
+"Celery / админку)."
 msgstr ""
-"There are events in the dead letter queue — manual intervention is required (see the Celery logs / admin site)."
+"There are events in the dead letter queue — manual intervention is required "
+"(see the Celery logs / admin site)."
 
 #: templates/analytics/pdf/animal_card.html
 #, python-format
@@ -7366,9 +7469,13 @@ msgstr "\"Create demo camera\""
 
 #: templates/cameras/list.html
 msgid ""
-"— система подключит локальный видеофайл как «виртуальную камеру». Для реального оборудования — «Поиск камер» (USB / RealSense / ZED) или «Добавить» (RTSP/IP вручную)."
+"— система подключит локальный видеофайл как «виртуальную камеру». Для "
+"реального оборудования — «Поиск камер» (USB / RealSense / ZED) или "
+"«Добавить» (RTSP/IP вручную)."
 msgstr ""
-"— the system will connect a local video file as a \"virtual camera\". For real hardware use \"Find cameras\" (USB / RealSense / ZED) or \"Add\" (RTSP/IP manually)."
+"— the system will connect a local video file as a \"virtual camera\". For "
+"real hardware use \"Find cameras\" (USB / RealSense / ZED) or \"Add\" (RTSP/"
+"IP manually)."
 
 #: templates/cameras/list.html
 msgid "Обнаруженные устройства"
@@ -7404,9 +7511,11 @@ msgstr "Searching…"
 
 #: templates/cameras/list.html
 msgid ""
-"Устройств не найдено. Mock-камера должна быть доступна по умолчанию. RealSense/ZED — нужно установить SDK на машине с web/camera-agent."
+"Устройств не найдено. Mock-камера должна быть доступна по умолчанию. "
+"RealSense/ZED — нужно установить SDK на машине с web/camera-agent."
 msgstr ""
-"No devices found. The mock camera should be available by default. RealSense/ZED require the SDK to be installed on the web/camera-agent machine."
+"No devices found. The mock camera should be available by default. RealSense/"
+"ZED require the SDK to be installed on the web/camera-agent machine."
 
 #: templates/cameras/list.html
 msgid "есть"
@@ -7446,9 +7555,11 @@ msgstr "MJPEG preview · close the window to stop"
 
 #: templates/cameras/list.html
 msgid ""
-"Не удалось получить поток. Проверьте, что камера в статусе ONLINE и видеофайл существует."
+"Не удалось получить поток. Проверьте, что камера в статусе ONLINE и "
+"видеофайл существует."
 msgstr ""
-"Could not get the stream. Check that the camera is ONLINE and the video file exists."
+"Could not get the stream. Check that the camera is ONLINE and the video file "
+"exists."
 
 #: templates/cameras/models.html
 msgid "Реестр моделей — АСТРА"
@@ -7464,9 +7575,11 @@ msgstr "— a heuristic model for the UI demo, not for production decisions."
 
 #: templates/cameras/models.html
 msgid ""
-"— требует обучения на размеченных данных конкретного хозяйства. Веса загружаются скриптом"
+"— требует обучения на размеченных данных конкретного хозяйства. Веса "
+"загружаются скриптом"
 msgstr ""
-"— requires training on annotated data from the specific farm. Weights are downloaded by the script"
+"— requires training on annotated data from the specific farm. Weights are "
+"downloaded by the script"
 
 #: templates/cameras/models.html
 msgid "; проверьте лицензии перед использованием."
@@ -7553,9 +7666,11 @@ msgstr "Hardware (support required!)"
 
 #: templates/cameras/multi.html
 msgid ""
-"работает только при наличии trigger-проводов между камерами. По умолчанию — software (точность ±20-100 мс)."
+"работает только при наличии trigger-проводов между камерами. По умолчанию — "
+"software (точность ±20-100 мс)."
 msgstr ""
-"works only with trigger wires between the cameras. Default is software (accuracy ±20-100 ms)."
+"works only with trigger wires between the cameras. Default is software "
+"(accuracy ±20-100 ms)."
 
 #: templates/cameras/multi.html
 msgid "Режим сессии"
@@ -7828,9 +7943,11 @@ msgstr "Time zone"
 #: templates/cis/dashboard.html
 #, python-format
 msgid ""
-"Для кода страны «%(country_code)s» нет справочника. Страна хозяйства задаётся в настройках хозяйства."
+"Для кода страны «%(country_code)s» нет справочника. Страна хозяйства "
+"задаётся в настройках хозяйства."
 msgstr ""
-"There is no reference profile for country code \"%(country_code)s\". The farm's country is set in the farm settings."
+"There is no reference profile for country code \"%(country_code)s\". The "
+"farm's country is set in the farm settings."
 
 #: templates/cis/dashboard.html
 msgid "Учётная запись не привязана к хозяйству."
@@ -8452,9 +8569,11 @@ msgstr "Missed"
 
 #: templates/cv/counting_detail.html
 msgid ""
-"Запустить алгоритм подсчёта на кадрах привязанной camera_session? Существующие события перезапишутся."
+"Запустить алгоритм подсчёта на кадрах привязанной camera_session? "
+"Существующие события перезапишутся."
 msgstr ""
-"Run the counting algorithm on the frames of the linked camera_session? Existing events will be overwritten."
+"Run the counting algorithm on the frames of the linked camera_session? "
+"Existing events will be overwritten."
 
 #: templates/cv/difficult_frames.html
 msgid "Спорные кадры — CV"
@@ -8466,9 +8585,13 @@ msgstr "Difficult frames log"
 
 #: templates/cv/difficult_frames.html
 msgid ""
-"Кадры, на которых модель сомневалась — отбираются автоматически по низкой уверенности, перекрытию боксов и потере треков. Используйте для разметки в CVAT/Label-Studio и дообучения модели."
+"Кадры, на которых модель сомневалась — отбираются автоматически по низкой "
+"уверенности, перекрытию боксов и потере треков. Используйте для разметки в "
+"CVAT/Label-Studio и дообучения модели."
 msgstr ""
-"Frames where the model was uncertain — selected automatically by low confidence, box overlap and lost tracks. Use them for annotation in CVAT/Label-Studio and model fine-tuning."
+"Frames where the model was uncertain — selected automatically by low "
+"confidence, box overlap and lost tracks. Use them for annotation in CVAT/"
+"Label-Studio and model fine-tuning."
 
 #: templates/cv/difficult_frames.html
 msgid "— все причины —"
@@ -8517,9 +8640,16 @@ msgstr "Important."
 
 #: templates/cv/health.html
 msgid ""
-"Это не медицинский диагноз. Шкала 1-5 описывает визуальную упитанность/кондицию (Body Condition Score). Для production-уровня требуется подключённая обученная модель и подтверждение экспертом-ветеринаром. Без обученной модели используется эвристический baseline; такие оценки помечены как"
+"Это не медицинский диагноз. Шкала 1-5 описывает визуальную упитанность/"
+"кондицию (Body Condition Score). Для production-уровня требуется "
+"подключённая обученная модель и подтверждение экспертом-ветеринаром. Без "
+"обученной модели используется эвристический baseline; такие оценки помечены "
+"как"
 msgstr ""
-"This is not a medical diagnosis. The 1-5 scale describes visual body condition (Body Condition Score). Production use requires a connected trained model and confirmation by a veterinary expert. Without a trained model a heuristic baseline is used; such scores are marked as"
+"This is not a medical diagnosis. The 1-5 scale describes visual body "
+"condition (Body Condition Score). Production use requires a connected "
+"trained model and confirmation by a veterinary expert. Without a trained "
+"model a heuristic baseline is used; such scores are marked as"
 
 #: templates/cv/health.html
 msgid "Запустить новую оценку"
@@ -8707,16 +8837,20 @@ msgstr "Upload a video to test the model"
 
 #: templates/cv/video_upload.html
 msgid ""
-"Загружайте записи камер, выбирайте модель, режим и зону подсчёта. Обработка идёт в фоне, прогресс обновляется автоматически."
+"Загружайте записи камер, выбирайте модель, режим и зону подсчёта. Обработка "
+"идёт в фоне, прогресс обновляется автоматически."
 msgstr ""
-"Upload camera recordings, choose a model, mode and counting zone. Processing runs in the background; progress updates automatically."
+"Upload camera recordings, choose a model, mode and counting zone. Processing "
+"runs in the background; progress updates automatically."
 
 #: templates/cv/video_upload.html
 #, python-format
 msgid ""
-"Демо-видео (%(demo_items_count_available)s из %(demo_items)s доступны на диске)"
+"Демо-видео (%(demo_items_count_available)s из %(demo_items)s доступны на "
+"диске)"
 msgstr ""
-"Demo videos (%(demo_items_count_available)s of %(demo_items)s available on disk)"
+"Demo videos (%(demo_items_count_available)s of %(demo_items)s available on "
+"disk)"
 
 #: templates/cv/video_upload.html
 msgid "Готовые сценарии для показа без загрузки своего файла."
@@ -8760,9 +8894,11 @@ msgstr "Supported"
 
 #: templates/cv/video_upload.html
 msgid ""
-". Если оставить пустым — события не будут засчитываться, но детектиции и спорные кадры всё равно сохранятся."
+". Если оставить пустым — события не будут засчитываться, но детектиции и "
+"спорные кадры всё равно сохранятся."
 msgstr ""
-". If left empty, no events will be counted, but detections and difficult frames will still be saved."
+". If left empty, no events will be counted, but detections and difficult "
+"frames will still be saved."
 
 #: templates/cv/video_upload.html
 msgid "Сгенерировать MP4 с overlay (медленнее)"
@@ -8858,15 +8994,21 @@ msgstr "Next (→)"
 
 #: templates/cv_lab/datasets/annotator.html
 msgid ""
-"У кадра нет загруженного изображения. Загрузите файл вручную или извлеките из видео."
+"У кадра нет загруженного изображения. Загрузите файл вручную или извлеките "
+"из видео."
 msgstr ""
-"The frame has no uploaded image. Upload a file manually or extract it from a video."
+"The frame has no uploaded image. Upload a file manually or extract it from a "
+"video."
 
 #: templates/cv_lab/datasets/annotator.html
 msgid ""
-"Мышь: левая кнопка — нарисовать bbox; клик по bbox — выделить; Delete — удалить выделенный; Колесо — zoom; Пробел+drag — pan; Ctrl+Z — отменить (only client-side)."
+"Мышь: левая кнопка — нарисовать bbox; клик по bbox — выделить; Delete — "
+"удалить выделенный; Колесо — zoom; Пробел+drag — pan; Ctrl+Z — отменить "
+"(only client-side)."
 msgstr ""
-"Mouse: left button — draw a bbox; click a bbox — select it; Delete — delete the selected one; Wheel — zoom; Space+drag — pan; Ctrl+Z — undo (client-side only)."
+"Mouse: left button — draw a bbox; click a bbox — select it; Delete — delete "
+"the selected one; Wheel — zoom; Space+drag — pan; Ctrl+Z — undo (client-side "
+"only)."
 
 #: templates/cv_lab/datasets/annotator.html
 msgid "Классы будут заданы автоматически. Текущий:"
@@ -8964,7 +9106,8 @@ msgstr "Datasets — CV Lab"
 
 #: templates/cv_lab/datasets/list.html
 msgid ""
-"Импортируйте COCO/YOLO/Pascal VOC или CSV-счётчики; либо разметьте кадры вручную"
+"Импортируйте COCO/YOLO/Pascal VOC или CSV-счётчики; либо разметьте кадры "
+"вручную"
 msgstr ""
 "Import COCO/YOLO/Pascal VOC or CSV counters, or annotate frames manually"
 
@@ -9065,9 +9208,11 @@ msgstr "Quick start"
 
 #: templates/cv_lab/home.html
 msgid ""
-"Создайте сессию выбранного типа. Внутри сессии будут датасеты, прогоны и метрики (доступны со следующих этапов)."
+"Создайте сессию выбранного типа. Внутри сессии будут датасеты, прогоны и "
+"метрики (доступны со следующих этапов)."
 msgstr ""
-"Create a session of the selected type. The session will hold datasets, runs and metrics."
+"Create a session of the selected type. The session will hold datasets, runs "
+"and metrics."
 
 #: templates/cv_lab/home.html
 msgid "Live с камеры"
@@ -9266,9 +9411,11 @@ msgstr "%(name)s (%(num_items)s frames, %(num_annotations)s bbox)"
 #: templates/cv_lab/runs/list.html
 #, python-format
 msgid ""
-"UUID можно найти в /admin/cv/modelversion/. Всего моделей в реестре: %(model_versions_count)s."
+"UUID можно найти в /admin/cv/modelversion/. Всего моделей в реестре: "
+"%(model_versions_count)s."
 msgstr ""
-"The UUID can be found at /admin/cv/modelversion/. Models in the registry: %(model_versions_count)s."
+"The UUID can be found at /admin/cv/modelversion/. Models in the registry: "
+"%(model_versions_count)s."
 
 #: templates/cv_lab/runs/list.html
 msgid "IoU для оценки (0..1)"
@@ -9412,9 +9559,11 @@ msgstr "Base model (ModelVersion UUID)"
 #: templates/cv_lab/training/list.html
 #, python-format
 msgid ""
-"Найти UUID можно в /admin/cv/modelversion/. Моделей в реестре: %(models_count)s."
+"Найти UUID можно в /admin/cv/modelversion/. Моделей в реестре: "
+"%(models_count)s."
 msgstr ""
-"The UUID can be found at /admin/cv/modelversion/. Models in the registry: %(models_count)s."
+"The UUID can be found at /admin/cv/modelversion/. Models in the registry: "
+"%(models_count)s."
 
 #: templates/cv_lab/training/list.html
 msgid "Включить аугментации"
@@ -9755,7 +9904,8 @@ msgstr "Feeding horizon"
 msgid ""
 "На сколько дней хватит запасов при текущем темпе расходования (за 30 дней)."
 msgstr ""
-"How many days the stock will last at the current consumption rate (over 30 days)."
+"How many days the stock will last at the current consumption rate (over 30 "
+"days)."
 
 #: templates/feed/horizon.html templates/feed/issue_form.html
 #: templates/feed/purchase_form.html
@@ -9780,9 +9930,11 @@ msgstr "OK"
 
 #: templates/feed/horizon.html
 msgid ""
-"Оформите хотя бы одну выдачу корма, чтобы рассчитать средний расход и горизонт."
+"Оформите хотя бы одну выдачу корма, чтобы рассчитать средний расход и "
+"горизонт."
 msgstr ""
-"Record at least one feed issue to calculate the average consumption and horizon."
+"Record at least one feed issue to calculate the average consumption and "
+"horizon."
 
 #: templates/feed/issue_form.html
 msgid "Выдача корма — АСТРА"
@@ -10380,9 +10532,11 @@ msgstr "auto"
 #: templates/integration/conflict_list.html
 #, python-format
 msgid ""
-"&middot; Разрешён: %(resolved_at)s (%(resolved_by)s, %(get_resolution_display)s)"
+"&middot; Разрешён: %(resolved_at)s (%(resolved_by)s, "
+"%(get_resolution_display)s)"
 msgstr ""
-"&middot; Resolved: %(resolved_at)s (%(resolved_by)s, %(get_resolution_display)s)"
+"&middot; Resolved: %(resolved_at)s (%(resolved_by)s, "
+"%(get_resolution_display)s)"
 
 #: templates/integration/conflict_list.html
 msgid "Локальная"
@@ -10431,7 +10585,8 @@ msgstr "disabled"
 #: templates/integration/outbox_list.html
 msgid "). События учёта копятся в очереди и уйдут после включения интеграции."
 msgstr ""
-"). Records events are queued and will be sent once the integration is enabled."
+"). Records events are queued and will be sent once the integration is "
+"enabled."
 
 #: templates/integration/outbox_list.html
 msgid "симулятора"
@@ -10439,7 +10594,8 @@ msgstr "simulator"
 
 #: templates/integration/outbox_list.html
 msgid ""
-"): события отправляются во встроенный симулятор, а не в государственную систему."
+"): события отправляются во встроенный симулятор, а не в государственную "
+"систему."
 msgstr ""
 "): events are sent to the built-in simulator, not to the government system."
 
@@ -10615,9 +10771,11 @@ msgstr "No IoT devices"
 
 #: templates/iot/device_list.html
 msgid ""
-"Устройства появятся здесь, когда они зарегистрируются через MQTT-провижининг или будут добавлены администратором через API."
+"Устройства появятся здесь, когда они зарегистрируются через MQTT-провижининг "
+"или будут добавлены администратором через API."
 msgstr ""
-"Devices will appear here when they register via MQTT provisioning or are added by an administrator via the API."
+"Devices will appear here when they register via MQTT provisioning or are "
+"added by an administrator via the API."
 
 #: templates/notifications/list.html
 msgid "Уведомления — АСТРА"
@@ -10809,9 +10967,11 @@ msgstr "What will happen:"
 
 #: templates/rations/feeding_form.html
 msgid ""
-"для каждой строки рациона будет вызван FIFO-выдача; затраты сохранятся в финансах. Если запасов не хватает — операция откатится."
+"для каждой строки рациона будет вызван FIFO-выдача; затраты сохранятся в "
+"финансах. Если запасов не хватает — операция откатится."
 msgstr ""
-"a FIFO issue will be performed for every ration line; costs will be saved in finance. If stocks are insufficient, the operation is rolled back."
+"a FIFO issue will be performed for every ration line; costs will be saved in "
+"finance. If stocks are insufficient, the operation is rolled back."
 
 #: templates/rations/feeding_form.html
 msgid "Дата кормления *"

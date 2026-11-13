@@ -228,3 +228,19 @@ class TestHealthView:
         with mock.patch.dict(sys.modules, {"boto3": None}):
             assert self.view()._check_minio()["status"] == "warning"
             assert "minio" in client.get("/api/health/").json()["checks"]
+
+
+class TestDeployWarnings:
+    def test_warnings_and_wal_archive_off(self, settings, monkeypatch):
+        settings.DEBUG = False
+        monkeypatch.setenv("DEMO_DATA", "true")
+        with mock.patch.object(checks, "insecure_defaults", return_value=["слабый пароль"]):
+            assert [w.id for w in checks.insecure_defaults_check(None)] == ["monitoring.W001"]
+        assert any(w.id.startswith("monitoring.W1") for w in checks.dev_settings_check(None))
+        cursor = mock.MagicMock()
+        cursor.__enter__.return_value = cursor
+        now = timezone.now()
+        cursor.fetchone.side_effect = [(5, 0, None, None), ("off",), (5, 1, now, now - timedelta(days=1)), ("on",)]
+        with mock.patch.object(health, "connection", SimpleNamespace(vendor="postgresql", cursor=lambda: cursor)):
+            assert health.check_wal_archiver() is None  # архивация выключена
+            assert health.check_wal_archiver() is None  # сбой был до последней успешной архивации

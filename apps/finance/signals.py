@@ -20,10 +20,8 @@ from django.dispatch import receiver
 def vet_action_to_cost(sender, instance, created, **kwargs):
     if not created or not instance.is_effective:
         return
-    try:
-        from apps.finance.services import record_vet_cost
-    except ImportError:
-        return
+    from apps.finance.services import record_vet_cost
+
     record_vet_cost(
         tenant=instance.tenant,
         animal=instance.animal,
@@ -44,10 +42,8 @@ def vet_action_to_cost(sender, instance, created, **kwargs):
 def culling_to_loss(sender, instance, created, **kwargs):
     if not created or not instance.is_effective:
         return
-    try:
-        from apps.finance.services import record_death_loss
-    except ImportError:
-        return
+    from apps.finance.services import record_death_loss
+
     record_death_loss(
         tenant=instance.tenant,
         animal=instance.animal,

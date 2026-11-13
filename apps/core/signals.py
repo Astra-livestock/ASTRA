@@ -48,7 +48,7 @@ def delete_animal_photo(sender, instance, **kwargs):
 
 @receiver(pre_save, sender=Animal)
 def delete_replaced_animal_photo(sender, instance, **kwargs):
-    if not instance.pk:
+    if instance._state.adding:  # pk (UUID) задан ещё до первой записи — новое животное узнаём так
         return
     old = Animal.objects.filter(pk=instance.pk).values_list("photo", flat=True).first()
     if old and old != (instance.photo.name if instance.photo else ""):

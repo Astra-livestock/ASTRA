@@ -106,9 +106,8 @@ class LoginSerializer(serializers.Serializer):
                 raise serializers.ValidationError(
                     gettext("Слишком много неудачных попыток входа. Повторите через 15 минут."),
                 )
+            # неактивных отсекает сам бэкенд (user_can_authenticate) — они получают то же «неверный email или пароль»
             raise serializers.ValidationError(gettext("Неверный email или пароль."))
-        if not user.is_active:
-            raise serializers.ValidationError(gettext("Учётная запись деактивирована."))
         attrs["user"] = user
         return attrs
 

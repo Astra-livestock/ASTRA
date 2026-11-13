@@ -36,7 +36,7 @@ def build_gt_from_corrections(
     skipped = 0
     for cs in qs:
         # qs отфильтрован по наличию корректировок — последняя есть всегда.
-        last_corr = CountingCorrection.objects.filter(session=cs).order_by("-created_at").first()
+        last_corr = CountingCorrection.objects.filter(session=cs).latest("created_at")
         gt_in = int(last_corr.after_count_in or 0)
         gt_out = int(last_corr.after_count_out or 0)
         # Если уже есть запись для этой сессии в этом датасете — обновим.

@@ -75,7 +75,8 @@ class FeedStockService:
         Парный transfer_in для transfer_out.
         Связываем через correlation_uuid.
         """
-        if not out_movement.destination_warehouse_id:
+        destination = out_movement.destination_warehouse
+        if destination is None:
             return
         correlation = out_movement.correlation_uuid or uuid.uuid4()
         if not out_movement.correlation_uuid:
@@ -83,13 +84,11 @@ class FeedStockService:
                 correlation_uuid=correlation
             )
 
-        if out_movement.destination_warehouse is None:
-            raise ValueError(gettext("Для перемещения корма не указан склад назначения."))
         in_movement = FeedStockMovement.objects.create(
             idempotency_key=uuid.uuid4(),
             movement_type=FeedStockMovement.MovementType.TRANSFER_IN,
             batch=out_movement.batch,
-            warehouse=out_movement.destination_warehouse,
+            warehouse=destination,
             destination_warehouse=None,
             correlation_uuid=correlation,
             quantity=out_movement.quantity,
@@ -222,9 +221,7 @@ def fifo_issue(request: IssueRequest) -> list[FeedStockMovement]:
     for balance in balances:
         if remaining <= 0:
             break
-        take = min(balance.quantity, remaining)
-        if take <= 0:
-            continue
+        take = min(balance.quantity, remaining)  # оба > 0: остаток отфильтрован, remaining проверен выше
         if balance.batch.is_quarantined:
             continue
         movement = FeedStockMovement(

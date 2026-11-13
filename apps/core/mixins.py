@@ -77,9 +77,8 @@ class TenantFilteredSerializerMixin:
             # валидаторы и clean() модели (в т.ч. согласованность хозяйства)
             instance.full_clean(validate_unique=False, validate_constraints=False)
         except DjangoValidationError as exc:
-            if hasattr(exc, "message_dict"):
-                raise drf_serializers.ValidationError(exc.message_dict) from exc
-            raise drf_serializers.ValidationError(exc.messages) from exc
+            # full_clean() всегда собирает ошибки в словарь (общие — под __all__)
+            raise drf_serializers.ValidationError(exc.message_dict) from exc
 
     # Связей «многие-ко-многим» в моделях нет, поэтому create/update без
     # обработки M2M (как в ModelSerializer, но с проверкой до записи).

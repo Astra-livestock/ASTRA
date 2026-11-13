@@ -11,6 +11,7 @@ from apps.events.models import WeighingRecord
 
 from ..models import Animal
 from ..services import after_event_created
+from .transfers import _is_uuid
 
 logger = structlog.get_logger(__name__)
 
@@ -58,12 +59,3 @@ def weighing_create(request):
         "today": timezone.localdate().isoformat(),
     })
 
-
-def _is_uuid(value) -> bool:
-    import uuid as _uuid
-
-    try:
-        _uuid.UUID(str(value))
-        return True
-    except (TypeError, ValueError):
-        return False

@@ -97,3 +97,58 @@ def test_profiles_migration_rollback():
     migration.remove_profiles(django_apps, None)
     assert not CountryProfile.objects.filter(code__in=["RU", "KZ", "BY", "UZ", "KG"]).exists()
 
+
+
+@pytest.mark.django_db
+def test_api_create_run_and_mark_submitted(herd, settings, tmp_path):
+    from rest_framework.test import APIClient
+
+    from apps.accounts.tests.factories import UserFactory
+
+    settings.MEDIA_ROOT = str(tmp_path)
+    api = APIClient()
+    api.force_authenticate(UserFactory(role="admin", tenant=herd))
+    created = api.post("/api/cis-export-jobs/", {"country_code": "RU", "gov_system": "vetis",
+                                                 "job_type": "animal_registry", "file_format": "csv"}, format="json")
+    assert created.status_code == 201 and created.json()["status"] == "draft"
+    job_id = created.json()["id"]
+    ran = api.post(f"/api/cis-export-jobs/{job_id}/run/")
+    assert ran.json()["status"] == "ready" and ran.json()["record_count"] == 1
+    marked = api.post(f"/api/cis-export-jobs/{job_id}/mark_submitted/", {"note": "подано"}, format="json")
+    assert marked.json()["status"] == "submitted" and marked.json()["operator_note"] == "подано"
+
+
+@pytest.mark.django_db
+class TestWebEdges:
+    def client_for(self, tenant):
+        from django.test import Client
+
+        from apps.accounts.tests.factories import UserFactory
+
+        client = Client()
+        client.force_login(UserFactory(role="admin", tenant=tenant))
+        return client
+
+    def test_without_tenant(self):
+        client = self.client_for(None)
+        assert client.get("/cis/").status_code == 200
+        assert client.post("/cis/exports/create/").url == "/cis/"
+        assert client.get("/cis/exports/").context["jobs"] == []
+
+    def test_get_redirects_and_failed_export(self, herd, settings, tmp_path):
+        settings.MEDIA_ROOT = str(tmp_path)
+        client = self.client_for(herd)
+        assert client.get("/cis/exports/create/").url == "/cis/"
+        resp = client.post("/cis/exports/create/", {"job_type": "full", "period_from": "bad", "period_to": TODAY},
+                           follow=True)
+        assert any("Ошибка" in str(m) for m in resp.context["messages"])
+        job = GovExportJob.objects.get(tenant=herd)
+        assert job.status == GovExportJob.Status.ERROR and job.period_from is None and job.period_to == TODAY
+        assert client.get(f"/cis/exports/{job.pk}/submitted/").url == "/cis/exports/"
+        assert client.get(f"/cis/exports/{job.pk}/download/").status_code == 404
+
+    def test_download_missing_file(self, herd, settings, tmp_path):
+        settings.MEDIA_ROOT = str(tmp_path)
+        job = GovExportJob.objects.create(tenant=herd, country_code="RU", gov_system="vetis",
+                                          job_type="animal_registry", file_path="cis/gone.csv")
+        assert self.client_for(herd).get(f"/cis/exports/{job.pk}/download/").status_code == 404

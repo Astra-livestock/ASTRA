@@ -5,7 +5,8 @@
 set -euo pipefail
 
 DJANGO_VERSION="$(grep -i '^django==' requirements.txt | cut -d= -f3)"
-IGNORE="-i venv/* -i .venv/* -i node_modules/* -i static/vendor/* -i staticfiles/* -i docs/* -i scripts/* -i locale/*"
+# маски в одинарных кавычках: их разворачивает makemessages, а не shell в контейнере
+IGNORE="-i 'venv/*' -i '.venv/*' -i 'node_modules/*' -i 'static/vendor/*' -i 'staticfiles/*' -i 'docs/*' -i 'scripts/*' -i 'locale/*'"
 OWNER="$(id -u):$(id -g)"
 
 MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd):/src" -w /src python:3.12-slim sh -c "

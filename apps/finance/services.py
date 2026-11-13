@@ -420,18 +420,6 @@ class FinancialDashboardService:
             "by_revenue_source": by_revenue_source,
         }
 
-    @staticmethod
-    def cost_breakdown_by_category(tenant, *, period_from: date, period_to: date) -> list[dict]:
-        return list(
-            CostEntry.objects.filter(
-                tenant=tenant, is_effective=True,
-                event_date__gte=period_from, event_date__lte=period_to,
-            )
-            .values("category__code", "category__name", "category__category_type")
-            .annotate(total=Sum("amount"))
-            .order_by("-total")
-        )
-
 
 # ---------------------------------------------------------------------------
 # DistributorService — равномерное распределение overhead-затраты.

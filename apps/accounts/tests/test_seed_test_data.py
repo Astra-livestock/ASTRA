@@ -82,3 +82,26 @@ class TestSeedTestData:
         cmd.tenant = Tenant.objects.get()
         cmd._create_outbox_events()
         assert OutboxEvent.objects.filter(tenant=cmd.tenant).exists()
+
+    def test_economy_sections_are_consistent(self, settings, tmp_path):
+        from apps.cis.models import GovExportJob
+        from apps.feed.models import FeedStockBalance
+        from apps.finance.models import CostEntry, RevenueEntry
+        from apps.iot.models import TelemetryRecord
+        from apps.rations.models import FeedingRecord
+
+        settings.DEBUG, settings.MEDIA_ROOT = True, str(tmp_path)
+        _seed()
+        tenant = Tenant.objects.get()
+        assert FeedingRecord.objects.filter(tenant=tenant).count() == 7
+        # корм выдан со склада, затраты на выдачи попали в финансы
+        assert FeedStockBalance.objects.filter(tenant=tenant, quantity__gt=0).count() >= 3
+        assert CostEntry.objects.filter(tenant=tenant, source_type="feeding_record").count() == 7
+        assert RevenueEntry.objects.filter(tenant=tenant).count() == 3
+        assert TelemetryRecord.objects.filter(tenant=tenant).count() == 96
+        assert GovExportJob.objects.get(tenant=tenant).status == GovExportJob.Status.READY
+        out = _seed()  # повтор ничего не дублирует
+        assert "пропуск" in out and FeedingRecord.objects.filter(tenant=tenant).count() == 7
+        _seed("--flush")  # корма, рационы, финансы пересоздаются; телеметрия неизменяема и остаётся
+        assert FeedingRecord.objects.filter(tenant=tenant).count() == 7
+        assert TelemetryRecord.objects.filter(tenant=tenant).count() == 96

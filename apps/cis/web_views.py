@@ -105,10 +105,8 @@ def export_create(request):
             request,
             gettext('Подготовлено {record_count} записей. Скачайте файл и подайте его в гос-систему страны.').format(record_count=job.record_count),
         )
-    elif job.status == GovExportJob.Status.ERROR:
+    else:  # run_export_job всегда завершает новую задачу как READY или ERROR
         messages.error(request, gettext('Ошибка подготовки выгрузки: {error}').format(error=job.error))
-    else:
-        messages.info(request, gettext('Задание создано в статусе {get_status_display}.').format(get_status_display=job.get_status_display()))
 
     return redirect("cis_export_list")
 

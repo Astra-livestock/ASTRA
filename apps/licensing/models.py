@@ -1,7 +1,6 @@
 import uuid
 
 from django.db import models
-from django.utils import timezone
 from django.utils.translation import gettext_lazy
 
 
@@ -48,14 +47,6 @@ class License(models.Model):
 
     def __str__(self):
         return f"License {self.tier} — {self.tenant.name}"
-
-    @property
-    def is_expired(self):
-        return timezone.now() > self.expires_at
-
-    @property
-    def is_valid(self):
-        return self.is_active and not self.is_expired
 
 
 class TokenBlacklist(models.Model):

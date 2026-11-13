@@ -528,20 +528,11 @@ class FeedStockMovement(TenantFKValidationMixin, models.Model):
             self.MovementType.RETURN_SUPPLIER,
         )
 
-    @property
-    def is_inflow(self) -> bool:
-        return self.movement_type in (
-            self.MovementType.PURCHASE,
-            self.MovementType.TRANSFER_IN,
-        )
-
     def signed_quantity(self) -> Decimal:
         """Знак-aware quantity: положительная для прихода, отрицательная для расхода."""
         if self.is_outflow:
             return -self.quantity
-        if self.movement_type == self.MovementType.ADJUST:
-            return self.quantity  # adjust может быть положительный или отрицательный по семантике
-        return self.quantity
+        return self.quantity  # приход, парный приход и корректировка (количество всегда > 0)
 
 
 class FeedStockBalance(models.Model):

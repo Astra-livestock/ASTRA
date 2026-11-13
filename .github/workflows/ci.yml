@@ -67,7 +67,7 @@ jobs:
       - name: Install dependencies (lock-файл с хэшами + инструменты)
         run: |
           pip install --require-hashes --no-deps -r requirements.lock
-          pip install pytest==8.3.4 pytest-django==4.9.0 factory-boy==3.3.1 ruff==0.8.6 pytest-cov==6.0.0 \
+          pip install pytest==8.3.4 pytest-django==4.9.0 factory-boy==3.3.1 ruff==0.8.6 pytest-cov==6.0.0 hypothesis==6.122.1 \
             mypy==1.13.0 django-stubs==5.1.1 djangorestframework-stubs==3.15.1
 
       - name: Lint (ruff)
@@ -88,7 +88,7 @@ jobs:
         run: python manage.py check --deploy --fail-level ERROR
 
       - name: Run tests (+ покрытие)
-        run: pytest -q --cov=apps --cov-report=term-missing:skip-covered --cov-fail-under=80
+        run: pytest -q --cov=apps --cov-report=term-missing:skip-covered --cov-fail-under=100
 
   # ---------------------------------------------------------------------------
   # Инфраструктура: compose, скрипты, Dockerfile, закрепление образов и пакетов
