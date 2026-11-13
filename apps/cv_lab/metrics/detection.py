@@ -1,8 +1,7 @@
 """Метрики детекции: Precision/Recall/F1, mAP, PR-curve, ROC, confusion matrix.
 
 Использует индустриальный стек:
-  - torchmetrics.detection.MeanAveragePrecision — COCO-style mAP@0.5 и mAP@[.5:.95]
-    (де-факто стандарт object detection).
+  - pycocotools COCOeval — эталонный mAP@0.5 и mAP@[.5:.95] (методика COCO).
   - sklearn.metrics — для PR-curve, ROC, average_precision.
   - supervision.detection.utils.box_iou_batch — vectorized IoU.
 
@@ -17,15 +16,6 @@ import numpy as np
 from django.utils.translation import gettext
 
 logger = logging.getLogger(__name__)
-
-
-def _to_tensor(arr):
-    """Конвертация numpy → torch.Tensor (импортируется лениво, чтобы не тянуть torch
-    при загрузке модуля; модуль может загружаться в worker без torch если кто-то
-    случайно подключит metrics.* без runner.* — оно деградирует.)"""
-    import torch
-
-    return torch.as_tensor(arr)
 
 
 def _bboxes_from_predictions(preds: list[dict]) -> np.ndarray:
@@ -61,84 +51,15 @@ def _labels_from_annotations(anns: list[dict]) -> np.ndarray:
     return np.array([int(a.get("class_id", 0)) for a in anns], dtype=np.int64)
 
 
-def compute_map_via_torchmetrics(
-    per_image_preds: list[dict],
-    per_image_gts: list[dict],
-) -> dict[str, Any]:
-    """Расчёт mAP через torchmetrics.MeanAveragePrecision.
-
-    per_image_preds: [{boxes: (N,4), scores: (N,), labels: (N,)}, ...]
-    per_image_gts:   [{boxes: (M,4), labels: (M,)}, ...]
-
-    Возвращает {map_50, map_50_95, map_per_class, mar_100}.
-    """
-    try:
-        import torch
-        from torchmetrics.detection import MeanAveragePrecision
-    except ImportError:
-        # Основной образ без PyTorch: тот же эталонный COCOeval напрямую
-        return compute_map_pycocotools(per_image_preds, per_image_gts)
-
-    metric = MeanAveragePrecision(
-        box_format="xyxy",
-        iou_type="bbox",
-        iou_thresholds=[round(0.5 + 0.05 * i, 2) for i in range(10)],
-        class_metrics=True,
-    )
-    preds = [
-        {
-            "boxes": torch.as_tensor(p["boxes"], dtype=torch.float32),
-            "scores": torch.as_tensor(p["scores"], dtype=torch.float32),
-            "labels": torch.as_tensor(p["labels"], dtype=torch.long),
-        }
-        for p in per_image_preds
-    ]
-    targets = [
-        {
-            "boxes": torch.as_tensor(g["boxes"], dtype=torch.float32),
-            "labels": torch.as_tensor(g["labels"], dtype=torch.long),
-        }
-        for g in per_image_gts
-    ]
-    metric.update(preds, targets)
-    out = metric.compute()
-
-    def _scalar(t):
-        v = t.item() if hasattr(t, "item") else float(t)
-        if np.isnan(v) or np.isinf(v):
-            return None
-        return float(v)
-
-    map_per_class = []
-    if "map_per_class" in out and out["map_per_class"] is not None:
-        per_cls_raw = out["map_per_class"].cpu().numpy().tolist()
-        # При class_metrics=True torchmetrics возвращает скаляр для одного класса
-        # и список для нескольких — нормализуем в список.
-        if isinstance(per_cls_raw, int | float):
-            per_cls_raw = [per_cls_raw]
-        for i, v in enumerate(per_cls_raw):
-            if v is not None and not np.isnan(v):
-                map_per_class.append({"class_id": i, "map": float(v)})
-
-    return {
-        "available": True,
-        "backend": "torchmetrics",
-        "map_50": _scalar(out.get("map_50", torch.tensor(float("nan")))),
-        "map_50_95": _scalar(out.get("map", torch.tensor(float("nan")))),
-        "map_75": _scalar(out.get("map_75", torch.tensor(float("nan")))),
-        "mar_100": _scalar(out.get("mar_100", torch.tensor(float("nan")))),
-        "map_per_class": map_per_class,
-    }
-
-
 def compute_map_pycocotools(per_image_preds: list[dict], per_image_gts: list[dict]) -> dict[str, Any]:
     """mAP (bbox) эталонным COCOeval из pycocotools — без PyTorch.
 
-    Эталонная реализация методики COCO. Нужна основному образу, где PyTorch
-    не установлен; формат входа и ключи результата — как у
-    compute_map_via_torchmetrics. (torchmetrics при сверке на случайных
-    наборах расходился с COCOeval до 0,05 по mAP@0.5 — эталоном считается
-    COCOeval.)
+    Единственный способ расчёта mAP в проекте: torchmetrics при сверке на
+    случайных наборах расходился с COCOeval до 0,05 по mAP@0.5, поэтому
+    результат не должен зависеть от того, установлен ли PyTorch.
+
+    per_image_preds: [{boxes: (N,4), scores: (N,), labels: (N,)}, ...]
+    per_image_gts:   [{boxes: (M,4), labels: (M,)}, ...]
     """
     try:
         from pycocotools.coco import COCO
@@ -260,12 +181,13 @@ def compute_roc_curve(pred_scores: np.ndarray, pred_matches: np.ndarray, n_gt: i
     y_true = np.concatenate([pred_matches.astype(int), np.ones(n_fn, dtype=int)])
     scores_extended = np.concatenate([pred_scores, np.zeros(n_fn, dtype=float)])
 
-    try:
-        fpr, tpr, thresholds = roc_curve(y_true, scores_extended)
-        auc = roc_auc_score(y_true, scores_extended)
-    except ValueError as exc:
-        return {"available": False, "reason": str(exc)}
+    if len(np.unique(y_true)) < 2:
+        # ROC не определён на одном классе: sklearn вернул бы AUC = NaN
+        # и пустую кривую — честнее сказать, что метрика недоступна.
+        return {"available": False, "reason": "only one class in y_true"}
 
+    fpr, tpr, thresholds = roc_curve(y_true, scores_extended)
+    auc = roc_auc_score(y_true, scores_extended)
     return {
         "available": True,
         "fpr": fpr.tolist(),
@@ -419,7 +341,7 @@ def compute_detection_metrics(
         matched["pred_labels"], matched["matches"], matched["target_labels"], n_classes
     )
 
-    # 2. mAP через torchmetrics: подготовим формат
+    # 2. mAP (COCOeval): подготовим формат
     image_ids = sorted(set(list(preds_per_image.keys()) + list(gts_per_image.keys())))
     per_img_preds = []
     per_img_gts = []
@@ -439,7 +361,7 @@ def compute_detection_metrics(
                 "labels": _labels_from_annotations(gts),
             }
         )
-    map_metrics = compute_map_via_torchmetrics(per_img_preds, per_img_gts)
+    map_metrics = compute_map_pycocotools(per_img_preds, per_img_gts)
 
     # 3. Итоговые скалярные метрики (на уровне выбранного IoU threshold)
     n_tp = int(matched["matches"].sum())

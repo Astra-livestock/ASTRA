@@ -11,10 +11,6 @@ from rest_framework.permissions import SAFE_METHODS, BasePermission
 from apps.accounts.permissions import user_has_permission
 
 
-def is_lab_admin(user) -> bool:
-    return bool(user and user.is_authenticated and user_has_permission(user, "cv_lab:write"))
-
-
 class LabAdminPermission(BasePermission):
     message = gettext_lazy("Раздел «Лаборатория CV» доступен администратору и владельцу хозяйства.")
 

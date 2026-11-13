@@ -55,13 +55,8 @@ def _safe_section(fn: Callable[[], dict[str, Any]], default: dict[str, Any]) -> 
 
 
 def _now_iso() -> str:
-    """Метка времени сбора snapshot (UTC ISO-8601). Не зависит жёстко от Django."""
-    try:
-        from django.utils import timezone
-
-        return timezone.now().isoformat()
-    except Exception:  # noqa: BLE001
-        return datetime.datetime.now(datetime.UTC).isoformat()
+    """Метка времени сбора snapshot (UTC ISO-8601)."""
+    return datetime.datetime.now(datetime.UTC).isoformat()
 
 
 def _safe_version(module_name: str) -> str | None:

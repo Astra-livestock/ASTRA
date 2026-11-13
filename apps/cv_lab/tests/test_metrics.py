@@ -1,6 +1,6 @@
 """Юнит-тесты detection/technical/behavioral метрик.
 
-Не зависят от моделей и БД — чистые numpy/torchmetrics/sklearn вычисления
+Не зависят от моделей и БД — чистые numpy/sklearn/pycocotools вычисления
 проверяются на известных случаях.
 """
 from __future__ import annotations

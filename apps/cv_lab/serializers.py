@@ -242,10 +242,8 @@ class LabRunSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
 
-    def get_model_version_label(self, obj) -> str | None:
-        if obj.model_version_id:
-            return f"{obj.model_version.name} {obj.model_version.version}"
-        return None
+    def get_model_version_label(self, obj) -> str:
+        return f"{obj.model_version.name} {obj.model_version.version}"
 
 
 class LabPredictionSerializer(serializers.ModelSerializer):
@@ -323,15 +321,11 @@ class LabLiveSessionSerializer(serializers.ModelSerializer):
             "created_at",
         ]
 
-    def get_camera_label(self, obj) -> str | None:
-        if obj.camera_id:
-            return f"{obj.camera.kind} {obj.camera.serial_number or obj.camera_id}"
-        return None
+    def get_camera_label(self, obj) -> str:
+        return f"{obj.camera.kind} {obj.camera.serial_number or obj.camera_id}"
 
-    def get_model_version_label(self, obj) -> str | None:
-        if obj.model_version_id:
-            return f"{obj.model_version.name} {obj.model_version.version}"
-        return None
+    def get_model_version_label(self, obj) -> str:
+        return f"{obj.model_version.name} {obj.model_version.version}"
 
 
 class LabTrainingJobSerializer(serializers.ModelSerializer):

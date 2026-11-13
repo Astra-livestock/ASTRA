@@ -1,8 +1,4 @@
-"""COCO JSON импортер.
-
-Использует pycocotools — официальную имплементацию COCO API. Это позволяет
-гарантировать идентичный парсинг с инструментами для оценки (cocoeval).
-"""
+"""COCO JSON импортер: images/annotations/categories → LabDataset."""
 from __future__ import annotations
 
 import json
@@ -22,12 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 def _load_coco_dict(path: Path) -> dict:
-    """Прочитать COCO JSON напрямую через json.load.
-
-    pycocotools.COCO открывает файл через свой загрузчик; используем его как
-    валидатор формата, но рабочие структуры берём из словаря — это удобнее
-    для bulk_create и нет ImportError на минимальном окружении.
-    """
+    """Прочитать COCO JSON и проверить обязательные ключи."""
     with path.open("r", encoding="utf-8") as f:
         data = json.load(f)
     if not isinstance(data, dict) or "images" not in data or "annotations" not in data:
@@ -53,16 +44,6 @@ def import_coco_json(
     """
     json_path = Path(json_path)
     data = _load_coco_dict(json_path)
-
-    # Опционально валидируем через pycocotools (если установлен) — даст
-    # понятную ошибку при ломаном JSON.
-    try:  # pragma: no cover — зависит от установленной библиотеки
-        from pycocotools.coco import COCO
-
-        coco = COCO(str(json_path))
-        _ = coco.getImgIds()
-    except Exception as exc:
-        logger.debug("pycocotools validation skipped/failed: %s", exc)
 
     images_root: Path | None = None
     cleanup_tmp: Path | None = None

@@ -71,10 +71,7 @@ def aggregate_counting_metrics(per_video: list[dict]) -> dict[str, Any]:
         """Заменить NaN/Inf на None — иначе JSONField падает с 'Token NaN invalid'.
         Postgres JSON не принимает NaN/Inf (это не валидный JSON по RFC 7159).
         """
-        try:
-            v = float(x)
-        except (TypeError, ValueError):
-            return None
+        v = float(x)
         if np.isnan(v) or np.isinf(v):
             return None
         return v

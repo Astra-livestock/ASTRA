@@ -6,6 +6,7 @@ from django.utils.decorators import method_decorator
 from django.views.generic import TemplateView, View
 
 from apps.accounts.decorators import permission_required
+from apps.cv.models import ModelVersion
 
 from .models import (
     LabDataset,
@@ -162,8 +163,6 @@ class TrainingListView(View):
         qs = LabTrainingJob.objects.filter(
             lab_session__tenant=tenant
         ).select_related("lab_session", "base_model_version", "dataset", "output_model_version").order_by("-created_at")
-        from apps.cv.models import ModelVersion
-
         ctx = {
             "jobs": qs[:200],
             "lab_sessions": LabSession.objects.filter(tenant=tenant).order_by("-created_at"),
@@ -210,7 +209,7 @@ class RunListView(View):
             "lab_sessions": LabSession.objects.filter(tenant=tenant).order_by("-created_at"),
             "filter_session": session_id or "",
             "datasets": LabDataset.objects.filter(lab_session__tenant=tenant).order_by("-created_at"),
-            "model_versions_count": tenant and __import__("apps.cv.models", fromlist=["ModelVersion"]).ModelVersion.objects.count(),
+            "model_versions_count": ModelVersion.objects.count() if tenant else 0,
         }
         return render(request, "cv_lab/runs/list.html", ctx)
 
@@ -245,10 +244,7 @@ class DatasetAnnotatorView(View):
 
         # Соседние кадры — для prev/next-навигации.
         all_ids = list(dataset.items.order_by("frame_index").values_list("id", flat=True))
-        try:
-            idx = all_ids.index(item.id)
-        except ValueError:
-            idx = 0
+        idx = all_ids.index(item.id)  # item заведомо из этого датасета
         prev_id = all_ids[idx - 1] if idx > 0 else None
         next_id = all_ids[idx + 1] if idx + 1 < len(all_ids) else None
 

@@ -1,6 +1,6 @@
 """Углублённые тесты корректности ML-метрик.
 
-Проверяют что наши обёртки вокруг torchmetrics/sklearn/pycocotools
+Проверяют что наши обёртки вокруг sklearn/pycocotools
 дают согласованные результаты на известных входах.
 """
 from __future__ import annotations
@@ -12,7 +12,7 @@ from apps.cv_lab.metrics.counting import aggregate_counting_metrics, evaluate_co
 from apps.cv_lab.metrics.detection import (
     _box_iou,
     compute_detection_metrics,
-    compute_map_via_torchmetrics,
+    compute_map_pycocotools,
 )
 
 
@@ -103,7 +103,7 @@ class TestConfusionMatrix:
         assert cm[-1][0] == 0
 
 
-class TestMapViaTorchmetrics:
+class TestMapCocoEval:
     def test_perfect_yields_map1(self):
         preds = [{
             "boxes": np.array([[0, 0, 10, 10]], dtype=np.float32),
@@ -114,9 +114,8 @@ class TestMapViaTorchmetrics:
             "boxes": np.array([[0, 0, 10, 10]], dtype=np.float32),
             "labels": np.array([0], dtype=np.int64),
         }]
-        out = compute_map_via_torchmetrics(preds, gts)
-        if out.get("available"):
-            assert out["map_50"] == pytest.approx(1.0, abs=1e-3) or out["map_50"] is None
+        out = compute_map_pycocotools(preds, gts)
+        assert out["map_50"] == pytest.approx(1.0, abs=1e-3)
 
 
 class TestIoUEdgeCases:

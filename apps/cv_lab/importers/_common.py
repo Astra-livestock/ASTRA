@@ -1,17 +1,11 @@
 """Общие хелперы импортеров (вытащены, чтобы не дублировать между coco/yolo/voc)."""
 from __future__ import annotations
 
-from collections.abc import Iterable
 from pathlib import Path
 
-from django.conf import settings
 from django.core.files import File
 
 from ..models import LabDataset, LabDatasetItem
-
-
-def _media_path(rel: str) -> Path:
-    return Path(settings.MEDIA_ROOT) / rel
 
 
 def normalize_bbox(
@@ -43,12 +37,10 @@ def normalize_bbox(
     }
 
 
-def attach_image_from_path(
-    item: LabDatasetItem, source: Path, *, copy: bool = True
-) -> None:
+def attach_image_from_path(item: LabDatasetItem, source: Path) -> None:
     """Прицепить файл-изображение к LabDatasetItem.
 
-    `copy=True` — копирует файл в media-папку датасета через Django FileField
+    Файл копируется в media-папку датасета через Django FileField
     (стандартный storage), что корректно работает и с локальным диском, и с S3.
     """
     if not source.exists():
@@ -57,25 +49,9 @@ def attach_image_from_path(
     with source.open("rb") as f:
         item.image.save(name, File(f), save=False)
     item.save(update_fields=["image"])
-    if not copy and source.is_file():
-        try:
-            source.unlink()
-        except OSError:
-            pass
 
 
 def bulk_recount(dataset: LabDataset) -> None:
     """Хелпер для финализации импорта: пересчитывает счётчики датасета."""
     dataset.recount()
 
-
-def chunked(it: Iterable, n: int):
-    """Разбить итерируемое на чанки длиной n (для bulk_create)."""
-    batch = []
-    for x in it:
-        batch.append(x)
-        if len(batch) >= n:
-            yield batch
-            batch = []
-    if batch:
-        yield batch

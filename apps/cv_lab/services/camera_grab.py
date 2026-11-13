@@ -1,4 +1,4 @@
-"""Тонкий хелпер для получения одного кадра с камеры.
+"""Открытие источника кадров камеры для live-сессий лаборатории.
 
 Использует cv2.VideoCapture напрямую — поддерживает USB-индексы, RTSP-URL и
 VIDEO_FILE-моки (через camera.config_json["video_file"]).
@@ -50,13 +50,3 @@ def open_capture(camera: CameraDevice):
     finally:
         cap.release()
 
-
-def grab_one_frame(camera: CameraDevice):
-    """Получить один RGB-кадр с камеры."""
-    import cv2
-
-    with open_capture(camera) as cap:
-        ok, frame_bgr = cap.read()
-        if not ok or frame_bgr is None:
-            return None
-        return cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2RGB)
