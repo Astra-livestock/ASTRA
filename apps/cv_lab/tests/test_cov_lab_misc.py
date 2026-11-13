@@ -223,6 +223,8 @@ class TestSystemInfo:
         assert system_info._safe_call(lambda: 1 / 0) is None
         with mock.patch("builtins.open", mock.mock_open(read_data="0::/kubepods/x")):
             assert system_info._read_proc_cgroup() == "0::/kubepods/x"
+        with mock.patch("builtins.open", side_effect=FileNotFoundError):  # Windows / без procfs
+            assert system_info._read_proc_cgroup() is None
         monkeypatch.setattr(system_info.os.path, "exists", lambda p: False)
         monkeypatch.setattr(system_info, "_read_proc_cgroup", lambda: None)
         monkeypatch.setenv("container", "podman")
