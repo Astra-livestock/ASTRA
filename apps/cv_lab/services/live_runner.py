@@ -185,6 +185,8 @@ def _run_inner(session: LabLiveSession) -> dict:
                         "mem_mb": mem,
                     },
                 )
+                # Кнопка «Стоп» в API меняет статус в БД — перечитываем его.
+                session.refresh_from_db(fields=["status"])
 
             if session.status == LabLiveSession.Status.STOPPED:
                 break
