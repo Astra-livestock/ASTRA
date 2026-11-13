@@ -249,10 +249,6 @@ def record_capture(
     return capture
 
 
-def _capture_rgb_from_camera(adapter: BaseCameraAdapter) -> Frame:
-    return adapter.capture_rgb()
-
-
 def capture_rgb_for_session(*, session: CameraSession, manager: CameraManager | None = None) -> Capture:
     manager = manager or CameraManager.instance()
     get_adapter_for(session.camera, manager=manager)
@@ -410,7 +406,12 @@ def reconstruct_point_cloud(
             tree = cKDTree(points)
             _, idx = tree.query(rec_points, k=1)
             rec_colors = colors[idx]
-        rec_points = _statistical_outlier_numpy(rec_points, statistical_nb, statistical_std_ratio)
+        # Одна маска для точек и цветов: иначе после удаления выбросов массивы
+        # разной длины, и запись PLY падает.
+        keep = _statistical_inlier_mask(rec_points, statistical_nb, statistical_std_ratio)
+        rec_points = rec_points[keep]
+        if rec_colors is not None:
+            rec_colors = rec_colors[keep]
 
     # Сериализуем как PLY ASCII.
     payload = storage.encode_ply_ascii(rec_points, colors=rec_colors)
@@ -470,20 +471,22 @@ def _voxel_downsample_numpy(points, voxel_size_m: float):
     return centers.astype(np.float32)
 
 
-def _statistical_outlier_numpy(points, nb_neighbors: int, std_ratio: float):
+def _statistical_inlier_mask(points, nb_neighbors: int, std_ratio: float):
+    """Маска точек, чьё среднее расстояние до соседей не выше mean + std_ratio·std."""
     import numpy as np
 
+    keep = np.ones(points.shape[0], dtype=bool)
     if points.shape[0] < nb_neighbors + 1:
-        return points
+        return keep
     try:
         from scipy.spatial import cKDTree
     except Exception:
-        return points
+        return keep
     tree = cKDTree(points)
-    dists, _ = tree.query(points, k=min(nb_neighbors + 1, points.shape[0]))
+    dists, _ = tree.query(points, k=nb_neighbors + 1)
     mean_d = dists[:, 1:].mean(axis=1)
     thresh = mean_d.mean() + std_ratio * mean_d.std()
-    return points[mean_d <= thresh].astype(np.float32)
+    return mean_d <= thresh
 
 
 __all__ = [
