@@ -182,9 +182,7 @@ class HeuristicDetector:
 
         detections: list[Detection] = []
         for lab in range(1, n + 1):
-            ys, xs = (labels == lab).nonzero()
-            if xs.size == 0:
-                continue
+            ys, xs = (labels == lab).nonzero()  # метка из label() всегда непуста
             area = xs.size
             if area / total_area < self.min_area_frac:
                 continue
@@ -220,7 +218,13 @@ class ModelBackedDetector:
 def get_detector(model_version=None):
     if model_version is None or model_version.is_baseline or not model_version.weights_path:
         return HeuristicDetector()
-    return ModelBackedDetector(model_version)
+    detector = ModelBackedDetector(model_version)
+    if detector.backend is None:
+        # Веса не загрузились (нет рантайма, файла или формат не тот): иначе
+        # подсчёт молча дал бы ноль — считаем эвристикой и пишем в лог.
+        logger.warning("Модель %s недоступна — подсчёт эвристическим детектором.", model_version.id)
+        return HeuristicDetector()
+    return detector
 
 
 # ---------------------------------------------------------------------------

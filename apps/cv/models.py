@@ -847,13 +847,6 @@ class UploadedVideo(models.Model):
     def __str__(self):
         return f"UploadedVideo {self.original_name or self.id} [{self.get_status_display()}]"
 
-    def clean(self):
-        super().clean()
-        if self.species_id and getattr(self.species, "tenant_id", None) is not None:
-            # Species у нас глобальные (tenant=None), но на всякий случай
-            if self.species.tenant_id != self.tenant_id:
-                raise ValidationError({"species": gettext("Вид принадлежит другому хозяйству.")})
-
     @property
     def is_terminal(self) -> bool:
         return self.status in {self.Status.COMPLETED, self.Status.FAILED, self.Status.CANCELLED}

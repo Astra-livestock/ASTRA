@@ -20,6 +20,7 @@ Health scoring pipeline — оценка состояния животного (
 from __future__ import annotations
 
 import dataclasses
+import logging
 from typing import Any
 
 from django.utils.translation import gettext
@@ -206,12 +207,11 @@ class ModelBackedScorer:
 def get_scorer(model_version=None, species_code: str = "unknown"):
     """Выбрать scorer: модель если есть, иначе baseline."""
     if model_version is not None and model_version.weights_path and not model_version.is_baseline:
-        try:
-            return ModelBackedScorer(model_version, species_code=species_code)
-        except Exception:
-            # Деградируем до baseline, но логируем.
-            import logging
-            logging.getLogger(__name__).warning(
-                "Health-scoring model unavailable, falling back to baseline.",
-            )
+        scorer = ModelBackedScorer(model_version, species_code=species_code)
+        if scorer.backend is not None:
+            return scorer
+        # Деградируем до baseline, но логируем.
+        logging.getLogger(__name__).warning(
+            "Health-scoring model %s unavailable, falling back to baseline.", model_version.id,
+        )
     return BaselineHeuristicScorer(species_code=species_code)
