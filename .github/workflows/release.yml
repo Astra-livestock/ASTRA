@@ -1,0 +1,81 @@
+name: Release
+
+# Выпуск по тегу vX.Y.Z: проверка версии, архив исходников, SBOM (CycloneDX)
+# зависимостей и образа, контрольные суммы, GitHub Release с описанием из
+# CHANGELOG.md. Порядок выпуска — CONTRIBUTING.md, «Выпуск версии».
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write  # создание GitHub Release
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+
+      - name: Версия в тег, настройках и CHANGELOG совпадает
+        run: |
+          version="${TAG#v}"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          grep -q "\"VERSION\": \"$version\"" config/settings/base.py \
+            || { echo "SPECTACULAR_SETTINGS VERSION != $version"; exit 1; }
+          grep -qE "^  version: $version$" docs/openapi.yaml \
+            || { echo "docs/openapi.yaml: info.version != $version"; exit 1; }
+          grep -q "^## \[$version\]" CHANGELOG.md \
+            || { echo "В CHANGELOG.md нет раздела [$version]"; exit 1; }
+
+      - name: Описание выпуска из CHANGELOG
+        run: |
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" {on=1; next}
+            on && /^## \[/ {exit}
+            on {print}
+          ' CHANGELOG.md > release-notes.md
+          test -s release-notes.md
+
+      - name: Архив исходников
+        run: |
+          mkdir -p dist
+          git archive --format=tar.gz --prefix="astra-$VERSION/" -o "dist/astra-$VERSION-src.tar.gz" "$TAG"
+
+      - name: SBOM зависимостей (CycloneDX)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: cyclonedx
+          output: dist/astra-${{ env.VERSION }}-sbom-dependencies.cdx.json
+
+      - name: Сборка образа приложения
+        run: docker build --target app -t "astra-app:$VERSION" .
+
+      - name: SBOM образа (CycloneDX)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          scan-type: image
+          image-ref: astra-app:${{ env.VERSION }}
+          format: cyclonedx
+          output: dist/astra-${{ env.VERSION }}-sbom-image.cdx.json
+
+      - name: Контрольные суммы
+        working-directory: dist
+        run: sha256sum ./* > SHA256SUMS.txt && cat SHA256SUMS.txt
+
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --notes-file release-notes.md
+          else
+            gh release create "$TAG" dist/* --title "АСТРА $VERSION" --notes-file release-notes.md --verify-tag
+          fi

@@ -1,0 +1,85 @@
+# Участие в разработке АСТРА
+
+## Окружение
+
+Как поднять PostgreSQL и Redis, виртуальное окружение и сервер разработки —
+[README, раздел 13](README.md#13-локальная-разработка). Кратко:
+
+```bash
+docker compose -f docker-compose.dev.yml up -d
+```
+
+```bash
+pip install -r requirements-dev.txt
+```
+
+```bash
+python manage.py migrate
+```
+
+```bash
+python manage.py seed_test_data
+```
+
+## Порядок работы
+
+1. Ветка от `main`: `feature/<кратко>`, `fix/<кратко>`.
+2. Небольшие коммиты; сообщение — по-русски, в повелительном или
+   описательном виде: что изменилось и зачем («Импорт COCO: пропуск кадров
+   без изображения»).
+3. Pull request в `main`; CI должен быть зелёным, ревью — хотя бы один
+   участник.
+
+## Что должно быть в каждом изменении
+
+| Что | Как проверить |
+|---|---|
+| Тесты на новое поведение и на исправленную ошибку | `pytest` |
+| Покрытие `apps/` — 100 % строк | `pytest --cov=apps --cov-fail-under=100` |
+| Стиль и типовые ошибки | `ruff check .` |
+| Типы | `mypy apps config` |
+| Миграции синхронны с моделями | `python manage.py makemigrations --check --dry-run` |
+| Схема API актуальна (если менялся API) | `python manage.py spectacular --file docs/openapi.yaml` |
+| Переводы (если менялся текст интерфейса) | `bash scripts/update-translations.sh`, затем перевод в `locale/en/LC_MESSAGES/*.po` |
+| Запись в `CHANGELOG.md`, раздел `[Unreleased]` | вручную |
+
+Строки, которые нельзя выполнить в тестовом окружении, исключаются из
+покрытия только с пояснением рядом (`# pragma: no cover — причина`). Для
+аппаратных SDK (RealSense, ZED, pynvml) и внешних сервисов используйте
+подменные модули через `sys.modules` — примеры в
+`apps/cameras/tests/test_cov_realsense.py` и
+`apps/cv_lab/tests/test_cov_runner_branches.py`.
+
+## Правила кода
+
+- **Изоляция хозяйств.** Любой запрос к данным ограничивается хозяйством
+  пользователя; чужой UUID — 404. Проверка — в queryset и в `save()` модели
+  (см. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
+- **Права.** Новые эндпоинты и страницы подключаются к матрице RBAC
+  (`apps/accounts/permissions.py`); тесты матрицы ролей обязательны.
+- **События учёта неизменяемы.** Исправление — коррекцией или отменой с
+  указанием причины, без UPDATE/DELETE.
+- **Время — с часовым поясом** (`django.utils.timezone`, правило ruff DTZ).
+- **Тексты интерфейса** — через `gettext` / `{% translate %}`; русский текст
+  вне тегов перевода не пройдёт `apps/core/tests/test_i18n.py`.
+- **Секреты** — только из переменных окружения или файлов `*_FILE`, не в коде
+  и не в репозитории. Абсолютные пути машины разработчика в репозиторий не
+  попадают.
+- **Зависимости** — точные версии в `requirements*.txt`, затем
+  `bash scripts/lock-requirements.sh`; образы Docker закрепляются по digest
+  (`bash scripts/update-image-pins.sh`).
+
+## Выпуск версии
+
+1. Перенести записи из `[Unreleased]` в новый раздел `## [X.Y.Z] — дата`
+   `CHANGELOG.md`, дописать «Действия при обновлении».
+2. Обновить версию в `config/settings/base.py` (`SPECTACULAR_SETTINGS["VERSION"]`)
+   и схему `docs/openapi.yaml`.
+3. Тег `vX.Y.Z` на коммите в `main`. Workflow
+   [`release.yml`](.github/workflows/release.yml) соберёт архив исходников,
+   SBOM (CycloneDX), контрольные суммы и опубликует GitHub Release с
+   описанием из `CHANGELOG.md`.
+
+## Уязвимости
+
+Не публикуйте их в issues — порядок в [SECURITY.md](SECURITY.md).

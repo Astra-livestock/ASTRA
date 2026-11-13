@@ -929,6 +929,7 @@ python manage.py makemigrations --check --dry-run
 
 ## 18. Документация
 
+- [docs/USER_GUIDE.md](docs/USER_GUIDE.md) — руководство пользователя: роли, повседневные операции, что делать при ошибках
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — архитектура «как построено»: компоненты, события и цепочки коррекций, роли и права, изоляция хозяйств, ВетИС, ключевые решения
 - [docs/CV.md](docs/CV.md) — камеры и компьютерное зрение: подсчёт, лаборатория, обучение и дообучение, лицензии
 - [mosquitto/README.md](mosquitto/README.md) — датчики IoT: брокер MQTT, подключение устройств, TLS
@@ -937,5 +938,7 @@ python manage.py makemigrations --check --dry-run
 - [docs/RUNBOOK.md](docs/RUNBOOK.md) — регламент эксплуатации: инциденты, PITR, обновление
 - [docs/openapi.yaml](docs/openapi.yaml) — схема REST API
 - [CHANGELOG.md](CHANGELOG.md) — изменения и действия при обновлении
+- [CONTRIBUTING.md](CONTRIBUTING.md) — участие в разработке: требования к изменениям, порядок выпуска версии
+- [SECURITY.md](SECURITY.md) — поддерживаемые версии и как сообщить об уязвимости
 - [docs/ARCHITECTURE_v4.5.md](docs/ARCHITECTURE_v4.5.md) — исходный проектный документ (целевая архитектура, план фаз)
 - [docs/REVIEW_REPORT_2026-11.md](docs/REVIEW_REPORT_2026-11.md) — отчёт первого аудита; полное ревью и статус находок — `.full-review/`
