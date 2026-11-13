@@ -89,11 +89,3 @@ class StateSystemAdapter(ABC):
         Для адаптеров с realtime_api=False это no-op + установка статуса
         READY (оператор скачивает файл и загружает вручную).
         """
-
-    # ---------------- Helpers ----------------
-    def supports(self, action: str) -> bool:
-        return getattr(self.capabilities, action, False)
-
-    def health(self) -> bool:
-        """Лёгкий healthcheck (например, ping API). Default = True для file-mode."""
-        return True

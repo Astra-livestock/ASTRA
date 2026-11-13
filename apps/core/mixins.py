@@ -49,13 +49,12 @@ class TenantFilteredSerializerMixin:
         for name, field in self.fields.items():
             if field.read_only:
                 continue
-            target = getattr(field, "child_relation", field)  # M2M → ManyRelatedField
-            queryset = getattr(target, "queryset", None)
+            queryset = getattr(field, "queryset", None)
             model = explicit.get(name) or (queryset.model if queryset is not None else None)
             if model is None or not _has_tenant_field(model):
                 continue
             base = model._default_manager.all() if queryset is None else queryset
-            target.queryset = base.filter(tenant_id=tenant_id) if tenant_id else base.none()
+            field.queryset = base.filter(tenant_id=tenant_id) if tenant_id else base.none()
 
     @staticmethod
     def _resolve_model(model_ref):
@@ -82,37 +81,19 @@ class TenantFilteredSerializerMixin:
                 raise drf_serializers.ValidationError(exc.message_dict) from exc
             raise drf_serializers.ValidationError(exc.messages) from exc
 
+    # Связей «многие-ко-многим» в моделях нет, поэтому create/update без
+    # обработки M2M (как в ModelSerializer, но с проверкой до записи).
     def create(self, validated_data):
-        from rest_framework.utils import model_meta
-
-        model_class = self.Meta.model
-        info = model_meta.get_field_info(model_class)
-        many_to_many = {
-            name: validated_data.pop(name)
-            for name, rel in info.relations.items()
-            if rel.to_many and name in validated_data
-        }
-        instance = model_class(**validated_data)
+        instance = self.Meta.model(**validated_data)
         self._validate_instance(instance)
         instance.save()
-        for name, value in many_to_many.items():
-            getattr(instance, name).set(value)
         return instance
 
     def update(self, instance, validated_data):
-        from rest_framework.utils import model_meta
-
-        info = model_meta.get_field_info(instance)
-        many_to_many = {}
         for attr, value in validated_data.items():
-            if attr in info.relations and info.relations[attr].to_many:
-                many_to_many[attr] = value
-            else:
-                setattr(instance, attr, value)
+            setattr(instance, attr, value)
         self._validate_instance(instance)
         instance.save()
-        for attr, value in many_to_many.items():
-            getattr(instance, attr).set(value)
         return instance
 
 

@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.utils.translation import gettext
 
 from apps.accounts.decorators import permission_required
-from apps.accounts.services import log_action
+from apps.accounts.services import get_client_ip, log_action
 from apps.cis.locale_helpers import get_country_settings
 from apps.core.models import Animal, HousingGroup
 from apps.finance.models import (
@@ -185,7 +185,7 @@ def cost_entry_create(request):
             log_action(
                 user=request.user, action="cost_entry_created",
                 object_type="CostEntry", object_id=entry.id,
-                ip_address=request.META.get("REMOTE_ADDR"),
+                ip_address=get_client_ip(request),
                 metadata={"amount": str(amount), "currency": currency,
                           "category": category.code},
             )
@@ -275,7 +275,7 @@ def revenue_entry_create(request):
             log_action(
                 user=request.user, action="revenue_entry_created",
                 object_type="RevenueEntry", object_id=entry.id,
-                ip_address=request.META.get("REMOTE_ADDR"),
+                ip_address=get_client_ip(request),
                 metadata={"source": source, "amount": str(amount), "currency": currency},
             )
             messages.success(request, gettext('Выручка {amount} {currency} зафиксирована.').format(amount=amount, currency=currency))
@@ -307,7 +307,7 @@ def cost_correction(request, pk):
         log_action(
             user=request.user, action="cost_entry_corrected",
             object_type="CostEntry", object_id=correction.id,
-            ip_address=request.META.get("REMOTE_ADDR"),
+            ip_address=get_client_ip(request),
             metadata={"original_id": str(entry.id), "new_amount": str(new_amount), "reason": reason},
         )
         messages.success(request, gettext("Корректирующая запись создана."))

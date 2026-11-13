@@ -13713,7 +13713,6 @@ components:
           title: Камера
         camera_label:
           type: string
-          nullable: true
           readOnly: true
         model_version:
           type: string
@@ -13721,7 +13720,6 @@ components:
           title: Модель
         model_version_label:
           type: string
-          nullable: true
           readOnly: true
         status:
           allOf:
@@ -13891,7 +13889,6 @@ components:
           title: Модель
         model_version_label:
           type: string
-          nullable: true
           readOnly: true
         inference_run:
           type: string

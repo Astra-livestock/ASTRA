@@ -10,9 +10,7 @@ TelemetryRecordViewSet — read-only список/детали; write идёт �
     - read/write_permission атрибуты для RBACPermission
     - has_object_permission через RBACPermission проверяет obj.tenant_id
 """
-from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import mixins, viewsets
-from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 
 from apps.accounts.permissions import RBACPermission, TenantPermission
@@ -55,23 +53,8 @@ class IoTDeviceViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         # tenant навязывается из request.user — клиент в payload не контролирует.
-        instance = serializer.save(tenant=self.request.user.tenant)
-        try:
-            instance.full_clean(validate_unique=False)
-        except DjangoValidationError as exc:
-            instance.delete()
-            raise ValidationError(
-                exc.message_dict if hasattr(exc, "message_dict") else exc.messages
-            ) from exc
-
-    def perform_update(self, serializer):
-        instance = serializer.save()
-        try:
-            instance.full_clean(validate_unique=False)
-        except DjangoValidationError as exc:
-            raise ValidationError(
-                exc.message_dict if hasattr(exc, "message_dict") else exc.messages
-            ) from exc
+        # Модель проверяется до записи в TenantFilteredSerializerMixin.create().
+        serializer.save(tenant=self.request.user.tenant)
 
 
 class TelemetryRecordViewSet(

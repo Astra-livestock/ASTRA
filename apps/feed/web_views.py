@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.utils.translation import gettext
 
 from apps.accounts.decorators import permission_required
-from apps.accounts.services import log_action
+from apps.accounts.services import get_client_ip, log_action
 from apps.feed.models import (
     FeedBatch,
     FeedItem,
@@ -166,7 +166,7 @@ def feed_purchase(request):
             log_action(
                 user=request.user, action="feed_purchase_recorded",
                 object_type="FeedStockMovement", object_id=movement.id,
-                ip_address=request.META.get("REMOTE_ADDR"),
+                ip_address=get_client_ip(request),
                 metadata={"batch": str(batch.id), "quantity": str(quantity)},
             )
             messages.success(
@@ -219,7 +219,7 @@ def feed_issue(request):
             log_action(
                 user=request.user, action="feed_issue_recorded",
                 object_type="FeedStockMovement", object_id=issues[0].id if issues else None,
-                ip_address=request.META.get("REMOTE_ADDR"),
+                ip_address=get_client_ip(request),
                 metadata={"item": str(feed_item.id), "quantity": str(quantity), "movements": len(issues)},
             )
             messages.success(

@@ -12,7 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext
 
 from apps.accounts.decorators import permission_required
-from apps.accounts.services import log_action
+from apps.accounts.services import get_client_ip, log_action
 from apps.cis.adapters import list_adapters
 from apps.cis.models import CountryProfile, GovExportJob
 from apps.cis.services import run_export_job
@@ -96,7 +96,7 @@ def export_create(request):
         action="cis_export_created",
         object_type="GovExportJob",
         object_id=job.id,
-        ip_address=request.META.get("REMOTE_ADDR"),
+        ip_address=get_client_ip(request),
         metadata={"country_code": country_code, "job_type": job_type, "status": job.status},
     )
 
@@ -139,7 +139,7 @@ def export_download(request, pk):
         action="cis_export_downloaded",
         object_type="GovExportJob",
         object_id=job.id,
-        ip_address=request.META.get("REMOTE_ADDR"),
+        ip_address=get_client_ip(request),
     )
     return FileResponse(
         open(abs_path, "rb"),
@@ -161,7 +161,7 @@ def export_mark_submitted(request, pk):
         action="cis_export_submitted",
         object_type="GovExportJob",
         object_id=job.id,
-        ip_address=request.META.get("REMOTE_ADDR"),
+        ip_address=get_client_ip(request),
         metadata={"note": note},
     )
     messages.success(request, gettext("Отмечено как поданное в гос-систему."))

@@ -18,19 +18,6 @@ ATTACHMENT_ALLOWED_EXTENSIONS = [
     "heic", "heif",
 ]
 
-# Whitelist MIME-типов (заголовок Content-Type / python-magic).
-ATTACHMENT_ALLOWED_MIME_PREFIXES = (
-    "image/",
-    "application/pdf",
-    "application/msword",
-    "application/vnd.openxmlformats-officedocument",
-    "application/vnd.oasis.opendocument",
-    "application/vnd.ms-excel",
-    "text/plain",
-    "text/csv",
-)
-
-
 @deconstructible
 class AttachmentSizeValidator:
     """Валидатор размера файла. Лимит из settings или дефолт."""
@@ -56,20 +43,6 @@ class AttachmentSizeValidator:
 
 
 validate_attachment_size = AttachmentSizeValidator()
-
-
-def validate_attachment_content_type(value):
-    """
-    Проверяет MIME-тип загруженного файла по whitelist.
-    Использует content_type из UploadedFile (заголовок multipart).
-    """
-    content_type = getattr(value, "content_type", None)
-    if not content_type:
-        return
-    if not any(content_type.startswith(prefix) for prefix in ATTACHMENT_ALLOWED_MIME_PREFIXES):
-        raise ValidationError(
-            gettext('Тип файла «{content_type}» не разрешён. Допустимы изображения, PDF и офисные документы.').format(content_type=content_type),
-        )
 
 
 # Сигнатуры (magic bytes) по расширению: заголовок Content-Type задаёт клиент,

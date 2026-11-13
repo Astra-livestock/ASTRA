@@ -192,12 +192,10 @@ class AnimalViewSet(viewsets.ModelViewSet):
         return self._paginated(attachments, AttachmentSerializer)
 
     def _paginated(self, queryset, serializer_class):
-        """Вложенные списки пагинируются так же, как основные (A-23)."""
+        """Вложенные списки пагинируются так же, как основные (A-23; пагинация включена глобально)."""
         page = self.paginate_queryset(queryset)
         context = self.get_serializer_context()
-        if page is not None:
-            return self.get_paginated_response(serializer_class(page, many=True, context=context).data)
-        return Response(serializer_class(queryset, many=True, context=context).data)
+        return self.get_paginated_response(serializer_class(page, many=True, context=context).data)
 
     @action(detail=False, methods=["get"], url_path="by-identifier")
     def by_identifier(self, request):

@@ -29,10 +29,6 @@ def _stringify(value) -> str:
     return str(value)
 
 
-def csv_safe(value):
-    return safe_cell(value) if isinstance(value, str) else value
-
-
 def csv_response(*, filename: str, headers: list[str], rows: Iterable[Iterable]) -> HttpResponse:
     buf = io.StringIO()
     buf.write("\ufeff")

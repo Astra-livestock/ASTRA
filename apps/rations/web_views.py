@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.utils.translation import gettext
 
 from apps.accounts.decorators import permission_required
-from apps.accounts.services import log_action
+from apps.accounts.services import get_client_ip, log_action
 from apps.core.models import HousingGroup, Species
 from apps.feed.models import FeedItem, FeedWarehouse
 from apps.rations.models import Ration, RationAssignment, RationLine
@@ -129,7 +129,7 @@ def ration_assign(request):
             log_action(
                 user=request.user, action="ration_assigned",
                 object_type="RationAssignment", object_id=assign.id,
-                ip_address=request.META.get("REMOTE_ADDR"),
+                ip_address=get_client_ip(request),
             )
             messages.success(request, gettext('Рацион «{name}» назначен группе «{name2}».').format(name=ration.name, name2=group.name))
             return redirect("ration_assign_list")
@@ -183,7 +183,7 @@ def feeding_create(request, assignment_pk):
             log_action(
                 user=request.user, action="feeding_recorded",
                 object_type="FeedingRecord", object_id=feeding.id,
-                ip_address=request.META.get("REMOTE_ADDR"),
+                ip_address=get_client_ip(request),
                 metadata={
                     "head_count": feeding.head_count,
                     "actual_cost": str(feeding.actual_cost),

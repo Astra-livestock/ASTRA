@@ -154,12 +154,11 @@ def run_export_job(job: GovExportJob) -> GovExportJob:
                 period_to=job.period_to or timezone.localdate(),
             )
         else:
-            # FULL/IDENTIFIERS/TRANSFERS/CULLINGS — пока не реализованы
-            # отдельными методами, выгружаем animal_registry как минимум.
-            payload = adapter.build_animal_registry(
-                tenant=job.tenant,
-                period_from=job.period_from,
-                period_to=job.period_to,
+            # FULL/IDENTIFIERS/TRANSFERS/CULLINGS адаптерами не реализованы:
+            # раньше вместо них молча выгружался реестр животных.
+            raise NotImplementedError(
+                gettext("Тип выгрузки «{job_type}» пока не поддерживается: доступны реестр животных и "
+                        "ветеринарные события.").format(job_type=job.get_job_type_display()),
             )
 
         rel_path = write_export_file(job=job, payload=payload)

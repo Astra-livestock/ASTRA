@@ -46,7 +46,7 @@
           <div class="col-md-6">
             <label class="form-label" for="job_type">{% translate "Что выгрузить" %}</label>
             <select class="form-select" id="job_type" name="job_type">
-              {# Реализованы реестр и ветсобытия; прочие типы модели пока выгружают реестр #}
+              {# Реализованы реестр и ветсобытия; прочие типы модели завершаются ошибкой «не поддерживается» #}
               <option value="animal_registry">{% translate "Реестр животных" %}</option>
               <option value="vet_events">{% translate "Ветеринарные события" %}</option>
             </select>

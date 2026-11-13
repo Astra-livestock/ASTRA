@@ -12,8 +12,7 @@ MQTT-консьюмер для телеметрии (Phase 3 §B архитек�
            идемпотентность даже при QoS 1 redelivery.
         e. Обновить device.last_seen_at (через queryset.update — без срабатывания
            save() и потенциальных сигналов).
-    4. Битые / unknown сообщения → DLQ (structlog event level=warning) +
-       Prometheus counter telemetry_ingest_failed_total.
+    4. Битые / unknown сообщения → DLQ (structlog event level=warning).
 
 Запуск:
     python manage.py run_mqtt_consumer
@@ -153,7 +152,6 @@ class MQTTConsumer:
         parsed_topic = parse_telemetry_topic(topic)
         if parsed_topic is None:
             logger.warning("mqtt_unknown_topic", topic=topic)
-            _record_metric_failure("unknown_topic")
             return
 
         # Decode JSON
@@ -161,7 +159,6 @@ class MQTTConsumer:
             payload_dict: dict[str, Any] = json.loads(raw_payload.decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
             logger.warning("mqtt_payload_not_json", topic=topic, err=str(exc))
-            _record_metric_failure("not_json")
             return
 
         # Validate payload
@@ -169,7 +166,6 @@ class MQTTConsumer:
             payload = TelemetryPayload(**payload_dict)
         except PydanticValidationError as exc:
             logger.warning("mqtt_payload_invalid", topic=topic, errors=exc.errors())
-            _record_metric_failure("invalid_payload")
             return
 
         # Resolve device by (tenant_uuid, external_id)
@@ -185,14 +181,12 @@ class MQTTConsumer:
                 tenant_uuid=parsed_topic.tenant_uuid,
                 external_id=parsed_topic.external_id,
             )
-            _record_metric_failure("unknown_device")
             return
         if device.status == IoTDevice.Status.DECOMMISSIONED:
             logger.info(
                 "mqtt_decommissioned_device_ignored",
                 device_id=str(device.id),
             )
-            _record_metric_failure("decommissioned")
             return
 
         # Idempotent INSERT: UniqueConstraint(device, source_message_id) ловит дубль.
@@ -224,10 +218,8 @@ class MQTTConsumer:
                 message_id=payload.message_id,
                 err=str(exc),
             )
-            _record_metric_duplicate()
             return
 
-        _record_metric_success()
         logger.info(
             "mqtt_telemetry_recorded",
             record_id=str(record.id),
@@ -235,41 +227,3 @@ class MQTTConsumer:
             tenant_id=str(device.tenant_id),
             metric=parsed_topic.metric,
         )
-
-
-# ---------------------------------------------------------------------------
-# Prometheus метрики (Phase 3 §F)
-# ---------------------------------------------------------------------------
-# Метрики регистрируются только при наличии prometheus_client; иначе тихо no-op
-# (например, в unit-тестах с EAGER=1 broker не нужен).
-
-try:
-    from prometheus_client import Counter
-
-    _ingest_total = Counter(
-        "telemetry_ingest_total",
-        "Number of successfully ingested telemetry messages",
-    )
-    _ingest_failed = Counter(
-        "telemetry_ingest_failed_total",
-        "Number of failed telemetry ingest attempts",
-        ["reason"],
-    )
-    _ingest_duplicate = Counter(
-        "telemetry_ingest_duplicate_total",
-        "Number of duplicate (idempotency-blocked) telemetry messages",
-    )
-
-    def _record_metric_success() -> None:
-        _ingest_total.inc()
-
-    def _record_metric_failure(reason: str) -> None:
-        _ingest_failed.labels(reason=reason).inc()
-
-    def _record_metric_duplicate() -> None:
-        _ingest_duplicate.inc()
-except ImportError:
-    def _record_metric_success() -> None: pass
-    def _record_metric_failure(reason: str) -> None: pass  # noqa: ARG001
-    def _record_metric_duplicate() -> None: pass
-

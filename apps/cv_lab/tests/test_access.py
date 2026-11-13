@@ -145,7 +145,7 @@ class TestWebAccess:
 
     def test_anonymous_redirected_to_login(self, client):
         r = client.get("/cv/lab/")
-        # role_required → redirect_to_login
+        # permission_required → redirect_to_login
         assert r.status_code in (302, 301)
 
     def test_session_detail_other_tenant_404(self, client):
