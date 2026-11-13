@@ -174,45 +174,49 @@ def _build_register_animal(payload: dict) -> str:
     return _root("RegisterAnimalRequest", inner)
 
 
-def _on_animal_registered(event, poll_result) -> None:
-    """
-    После COMPLETED для RegisterAnimal — сохранить GUID/UUID в VetisEntityRef.
+def _result_ids(poll_result) -> tuple[str, str] | None:
+    """GUID и UUID записи из ответа COMPLETED или None, если их нет.
 
-    Парсим simplified XML из MockVetisClient или реального ответа Хорриот:
+    Разбирается simplified XML MockVetisClient или ответ Хорриот:
         <animal><guid>...</guid><uuid>...</uuid></animal>
     """
-
-    from apps.integration.models import VetisEntityRef
-
     if not poll_result.result_data_xml:
-        return
+        return None
     try:
         node = safe_fromstring(poll_result.result_data_xml.encode("utf-8"))
     except Exception:
-        return
-
+        return None
     guid_nodes = node.xpath("//*[local-name()='guid']")
-    uuid_nodes = node.xpath("//*[local-name()='uuid']")
     if not guid_nodes or not guid_nodes[0].text:
-        return
-
-    entity_guid = guid_nodes[0].text.strip()
+        return None
+    uuid_nodes = node.xpath("//*[local-name()='uuid']")
     record_uuid = uuid_nodes[0].text.strip() if uuid_nodes and uuid_nodes[0].text else ""
+    return guid_nodes[0].text.strip(), record_uuid
 
-    animal_id = event.payload.get("animal_id") or str(event.entity_id or "")
-    if not animal_id:
+
+def _save_entity_ref(event, poll_result, *, entity_type: str, local_id: str, with_uuid: bool = False,
+                     **extra) -> None:
+    """Сохранить GUID (и при with_uuid — UUID записи) из ответа ВетИС в VetisEntityRef."""
+    from apps.integration.models import VetisEntityRef
+
+    ids = _result_ids(poll_result)
+    if ids is None or not local_id:
         return
-
+    defaults = {"entity_guid": ids[0], "tenant": event.tenant, **extra}
+    if with_uuid:
+        defaults["record_uuid"] = ids[1]
     VetisEntityRef.objects.update_or_create(
         service=VetisEntityRef.Service.HERRIOT,
-        local_entity_type="animal",
-        local_entity_id=animal_id,
-        defaults={
-            "entity_guid": entity_guid,
-            "record_uuid": record_uuid,
-            "tenant": event.tenant,
-        },
+        local_entity_type=entity_type,
+        local_entity_id=local_id,
+        defaults=defaults,
     )
+
+
+def _on_animal_registered(event, poll_result) -> None:
+    """После COMPLETED для RegisterAnimal/ModifyAnimalRegistration — GUID и UUID животного."""
+    _save_entity_ref(event, poll_result, entity_type="animal", with_uuid=True,
+                     local_id=event.payload.get("animal_id") or str(event.entity_id or ""))
 
 
 register_operation(OperationSpec(
@@ -262,32 +266,9 @@ def _build_register_identifier(payload: dict) -> str:
 
 
 def _on_identifier_registered(event, poll_result) -> None:
-
-    from apps.integration.models import VetisEntityRef
-
-    if not poll_result.result_data_xml:
-        return
-    try:
-        node = safe_fromstring(poll_result.result_data_xml.encode("utf-8"))
-    except Exception:
-        return
-    guid_nodes = node.xpath("//*[local-name()='guid']")
-    if not guid_nodes or not guid_nodes[0].text:
-        return
-
-    identifier_id = event.payload.get("identifier_id") or str(event.entity_id or "")
-    if not identifier_id:
-        return
-    VetisEntityRef.objects.update_or_create(
-        service=VetisEntityRef.Service.HERRIOT,
-        local_entity_type="identifier",
-        local_entity_id=identifier_id,
-        defaults={
-            "entity_guid": guid_nodes[0].text.strip(),
-            "tenant": event.tenant,
-            "external_number": event.payload.get("value", ""),
-        },
-    )
+    _save_entity_ref(event, poll_result, entity_type="identifier",
+                     local_id=event.payload.get("identifier_id") or str(event.entity_id or ""),
+                     external_number=event.payload.get("value", ""))
 
 
 register_operation(OperationSpec(
@@ -319,34 +300,8 @@ def _build_register_vet_event(payload: dict) -> str:
 
 
 def _on_vet_event_registered(event, poll_result) -> None:
-
-    from apps.integration.models import VetisEntityRef
-
-    if not poll_result.result_data_xml:
-        return
-    try:
-        node = safe_fromstring(poll_result.result_data_xml.encode("utf-8"))
-    except Exception:
-        return
-    guid_nodes = node.xpath("//*[local-name()='guid']")
-    if not guid_nodes or not guid_nodes[0].text:
-        return
-
-    vet_event_id = (
-        event.payload.get("event_id")  # ключ HerriotVetEventPayload
-        or str(event.entity_id or "")
-    )
-    if not vet_event_id:
-        return
-    VetisEntityRef.objects.update_or_create(
-        service=VetisEntityRef.Service.HERRIOT,
-        local_entity_type="vet_event",
-        local_entity_id=vet_event_id,
-        defaults={
-            "entity_guid": guid_nodes[0].text.strip(),
-            "tenant": event.tenant,
-        },
-    )
+    _save_entity_ref(event, poll_result, entity_type="vet_event",
+                     local_id=event.payload.get("event_id") or str(event.entity_id or ""))  # ключ HerriotVetEventPayload
 
 
 register_operation(OperationSpec(

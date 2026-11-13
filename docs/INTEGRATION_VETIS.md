@@ -133,6 +133,12 @@ VETIS_MOCK_SCENARIO=happy             # только для mock: happy|slow|rej
 
 ### 2.3. Чек-лист запуска на T2
 
+> **Ограничение выпуска.** SOAP-клиент справочников Цербера (`SoapDictionaryClient`)
+> — заглушка: формат ответов нужно отладить на T2. Пока он не реализован,
+> шаг 2 завершается ошибкой, а события, которым нужен GUID из справочника,
+> остаются в очереди с ошибкой «Справочник не загружен» и отправятся после
+> первой успешной загрузки.
+
 1. `docker compose exec web python manage.py check --deploy` — без предупреждений `integration.*`.
 2. `docker compose exec web python manage.py refresh_vetis_dictionaries`.
 3. Создать в интерфейсе тестовое животное и взвешивание. На странице

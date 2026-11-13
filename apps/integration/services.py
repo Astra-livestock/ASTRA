@@ -38,11 +38,8 @@ from .operations import get_operation
 from .transport import (
     PollResult,
     SubmitResult,
-    VetisAuthError,
     VetisError,
-    VetisTransportError,
     VetisTTLExpired,
-    VetisValidationError,
     get_vetis_client,
 )
 
@@ -276,29 +273,21 @@ class VetisOutboxProcessor:
 
     def _handle_submit_error(self, event: OutboxEvent, exc: VetisError):
         event.error = f"{type(exc).__name__}: {exc}"
-        if isinstance(exc, VetisAuthError | VetisValidationError):
+        if not exc.is_retryable:  # auth/XSD: повтор не поможет — нужен оператор
             event.mark_dead_letter(event.error)
             self._log_sync(event, "submit", status="rejected", error=str(exc))
             logger.warning(
                 "outbox_submit_non_retryable",
                 event_id=str(event.id), error=str(exc),
             )
-        elif isinstance(exc, VetisTransportError):
-            event.schedule_retry()
-            self._log_sync(event, "submit", status="error", error=str(exc))
-            logger.warning(
-                "outbox_submit_transport_retry",
-                event_id=str(event.id),
-                attempts=event.attempts, error=str(exc),
-            )
-        else:
-            event.schedule_retry()
-            self._log_sync(event, "submit", status="error", error=str(exc))
-            logger.warning(
-                "outbox_submit_fault_retry",
-                event_id=str(event.id),
-                attempts=event.attempts, error=str(exc),
-            )
+            return
+        event.schedule_retry()
+        self._log_sync(event, "submit", status="error", error=str(exc))
+        logger.warning(
+            "outbox_submit_retry",
+            event_id=str(event.id), error_type=type(exc).__name__,
+            attempts=event.attempts, error=str(exc),
+        )
 
     def _handle_poll_error(self, event: OutboxEvent, exc: VetisError):
         if isinstance(exc, VetisTTLExpired):

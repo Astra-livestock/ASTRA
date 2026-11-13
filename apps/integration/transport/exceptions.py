@@ -37,11 +37,7 @@ class VetisError(Exception):
 
 
 class VetisTransportError(VetisError):
-    """Сетевая ошибка / таймаут / 5xx — можно ретраить."""
-
-    @property
-    def is_retryable(self) -> bool:
-        return True
+    """Сетевая ошибка / таймаут / 5xx — можно ретраить (поведение базового класса)."""
 
 
 class VetisAuthError(VetisError):
@@ -72,12 +68,8 @@ class VetisFault(VetisError):
     """
     Generic SOAP Fault, не покрытый специализированными подклассами.
 
-    По умолчанию ретраим — для безопасности; в Sentry разберёмся.
+    По умолчанию ретраим — для безопасности (поведение базового класса).
     """
-
-    @property
-    def is_retryable(self) -> bool:
-        return True
 
 
 class VetisTTLExpired(VetisError):

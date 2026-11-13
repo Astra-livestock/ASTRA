@@ -239,7 +239,9 @@ def dead_letter_notify():
         return 0
 
     notified = 0
-    for tenant_id in fresh.values_list("tenant_id", flat=True).distinct():
+    # order_by() снимает сортировку модели (created_at): иначе DISTINCT идёт по
+    # паре (tenant_id, created_at) и администратор получает письмо на каждое событие.
+    for tenant_id in fresh.order_by().values_list("tenant_id", flat=True).distinct():
         per_tenant = fresh.filter(tenant_id=tenant_id)
         ids = list(per_tenant.values_list("id", flat=True))
         breakdown = {
