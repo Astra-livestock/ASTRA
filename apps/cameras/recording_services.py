@@ -35,8 +35,6 @@ from . import storage
 from .adapters import (
     CameraError,
     CameraManager,
-    NotSupportedError,
-    SdkUnavailableError,
 )
 from .models import (
     CameraDevice,
@@ -108,33 +106,24 @@ def start_recording_session(
 
     # Открываем адаптер и берём lock.
     manager = manager or CameraManager.instance()
-    try:
-        adapter = get_adapter_for(camera, manager=manager)
-    except SdkUnavailableError as exc:
-        rec.status = RecordingSession.Status.FAILED
-        rec.error_message = gettext('SDK недоступен: {exc}').format(exc=exc)
-        rec.save(update_fields=["status", "error_message"])
-        raise
+    # Ошибки SDK и адаптера (SdkUnavailableError, NotSupportedError) пробрасываются
+    # наверх: функция атомарна, поэтому запись RecordingSession откатывается вместе
+    # с ними — незапущенных «висящих» записей не остаётся.
+    adapter = get_adapter_for(camera, manager=manager)
 
     slot_lock = manager.get_lock(camera.kind, camera.serial_number)
 
-    try:
-        info = adapter.start_recording(
-            fps=int(fps),
-            params={
-                "storage_root": storage_root_abs,
-                "kind": kind,
-                "duration_max_sec": duration_max_sec,
-                "frames_max": frames_max,
-                "recording_id": str(rec.id),
-                "slot_lock": slot_lock,
-            },
-        )
-    except NotSupportedError as exc:
-        rec.status = RecordingSession.Status.FAILED
-        rec.error_message = gettext('Адаптер не поддерживает recording: {exc}').format(exc=exc)
-        rec.save(update_fields=["status", "error_message"])
-        raise
+    info = adapter.start_recording(
+        fps=int(fps),
+        params={
+            "storage_root": storage_root_abs,
+            "kind": kind,
+            "duration_max_sec": duration_max_sec,
+            "frames_max": frames_max,
+            "recording_id": str(rec.id),
+            "slot_lock": slot_lock,
+        },
+    )
 
     rec.status = RecordingSession.Status.RUNNING
     rec.started_at = dj_tz.now()
@@ -471,6 +460,7 @@ def stop_multi_camera_session(
     """
     if multi.status in {
         MultiCameraSession.Status.COMPLETED,
+        MultiCameraSession.Status.PARTIAL,
         MultiCameraSession.Status.CANCELLED,
         MultiCameraSession.Status.FAILED,
     }:
@@ -504,10 +494,10 @@ def stop_multi_camera_session(
 
     multi.finished_at = dj_tz.now()
     # Итоговый статус multi-session.
-    if statuses_seen == {RecordingSession.Status.COMPLETED} or statuses_seen == {"completed"}:
+    # Status — TextChoices: значения совпадают со строками "completed"/"partial".
+    if statuses_seen == {RecordingSession.Status.COMPLETED}:
         multi.status = MultiCameraSession.Status.COMPLETED
-    elif any(s in {RecordingSession.Status.PARTIAL, "partial", RecordingSession.Status.COMPLETED, "completed"}
-             for s in statuses_seen):
+    elif statuses_seen & {RecordingSession.Status.PARTIAL, RecordingSession.Status.COMPLETED}:
         multi.status = MultiCameraSession.Status.PARTIAL
     else:
         multi.status = MultiCameraSession.Status.FAILED

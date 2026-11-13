@@ -111,7 +111,7 @@ class TestXyz:
         xyz, cols = storage.decode_xyz(storage.encode_xyz(PTS))
         np.testing.assert_allclose(xyz, PTS)
         assert cols is None
-        assert storage.decode_xyz(b"\n").__getitem__(0).shape == (0, 3)
+        assert storage.decode_xyz(b"\n")[0].shape == (0, 3)
         with pytest.raises(ValueError):
             storage.encode_xyz(np.zeros((2, 2)))
         with pytest.raises(ValueError):
