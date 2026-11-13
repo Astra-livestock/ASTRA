@@ -73,8 +73,7 @@ def runtimes(ort=None, torch=None, weights=b"w"):
 
 class TestHelpers:
     def test_settings_default_fallback(self):
-        with mock.patch("django.conf.settings", new=property(lambda s: 1 / 0)), \
-                mock.patch.dict(sys.modules, {"django.conf": None}):
+        with mock.patch.dict(sys.modules, {"django.conf": None}):
             assert registry._settings_default("X", 7) == 7
 
     def test_try_import(self):
