@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
-{% block title %}Аналитика — АСТРА{% endblock %}
+{% block title %}{% translate "Аналитика — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0"><i class="bi bi-graph-up"></i> Аналитика</h4>
+  <h4 class="mb-0"><i class="bi bi-graph-up"></i> {% translate "Аналитика" %}</h4>
   <div class="d-flex gap-2">
-    <a href="{% url 'pdf_herd_report' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-file-pdf"></i> PDF-отчёт</a>
+    <a href="{% url 'pdf_herd_report' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-file-pdf"></i> {% translate "PDF-отчёт" %}</a>
   </div>
 </div>
 
@@ -14,13 +15,13 @@
 <div class="row g-3 mb-4">
   <div class="col-md-6">
     <div class="card p-3">
-      <h6 class="mb-3">Состав стада по видам</h6>
+      <h6 class="mb-3">{% translate "Состав стада по видам" %}</h6>
       <canvas id="speciesChart" height="250"></canvas>
     </div>
   </div>
   <div class="col-md-6">
     <div class="card p-3">
-      <h6 class="mb-3">Статусы животных</h6>
+      <h6 class="mb-3">{% translate "Статусы животных" %}</h6>
       <canvas id="statusChart" height="250"></canvas>
     </div>
   </div>
@@ -29,13 +30,13 @@
 <div class="row g-3 mb-4">
   <div class="col-md-8">
     <div class="card p-3">
-      <h6 class="mb-3">Средний вес по месяцам</h6>
+      <h6 class="mb-3">{% translate "Средний вес по месяцам" %}</h6>
       <canvas id="weightChart" height="250"></canvas>
     </div>
   </div>
   <div class="col-md-4">
     <div class="card p-3">
-      <h6 class="mb-3">События за 6 мес.</h6>
+      <h6 class="mb-3">{% translate "События за 6 мес." %}</h6>
       <div id="eventsSummary" class="text-center py-3">
         <div class="spinner-border spinner-border-sm text-muted" role="status"></div>
       </div>
@@ -46,7 +47,7 @@
 <div class="row g-3 mb-4">
   <div class="col-12">
     <div class="card p-3">
-      <h6 class="mb-3">Заполненность групп</h6>
+      <h6 class="mb-3">{% translate "Заполненность групп" %}</h6>
       <canvas id="groupChart" height="150"></canvas>
     </div>
   </div>
@@ -56,7 +57,7 @@
 {% block extra_js %}
 <script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
 <script>
-const STATUS_LABELS = {active:'Активен',quarantine:'Карантин',sick:'Болен',culled:'Выбракован',deceased:'Погиб',archived:'Архив'};
+const STATUS_LABELS = {active:'{{ _("Активен")|escapejs }}',quarantine:'{{ _("Карантин")|escapejs }}',sick:'{{ _("Болен")|escapejs }}',culled:'{{ _("Выбракован")|escapejs }}',deceased:'{{ _("Погиб")|escapejs }}',archived:'{{ _("Архив")|escapejs }}'};
 const COLORS = ['#2F6B3B','#B8843A','#5A9E6F','#D4A85C','#1B3A26','#8FBC8F','#C9956B','#3E8E53'];
 
 async function fetchJSON(url) {
@@ -93,7 +94,7 @@ fetch('/api/analytics/weights/?months=12', {credentials: 'same-origin'}).then(r=
   const values = data.monthly.map(m => m.avg_weight);
   new Chart(document.getElementById('weightChart'), {
     type: 'line',
-    data: {labels, datasets: [{label: 'Ср. вес (кг)', data: values, borderColor: '#2F6B3B', backgroundColor: 'rgba(47,107,59,.1)', tension: 0.3, fill: true}]},
+    data: {labels, datasets: [{label: '{{ _("Ср. вес (кг)")|escapejs }}', data: values, borderColor: '#2F6B3B', backgroundColor: 'rgba(47,107,59,.1)', tension: 0.3, fill: true}]},
     options: {scales: {y: {beginAtZero: false}}, plugins: {legend: {display: false}}}
   });
 }).catch(()=>{});
@@ -103,10 +104,10 @@ fetch('/api/analytics/events/?months=6', {credentials: 'same-origin'}).then(r=>r
   const s = data.summary;
   document.getElementById('eventsSummary').innerHTML =
     `<div class="row text-center">
-      <div class="col-6 mb-3"><div class="fs-3 fw-bold" style="color:#2F6B3B">${Number(s.weighings)||0}</div><small class="text-muted">Взвешиваний</small></div>
-      <div class="col-6 mb-3"><div class="fs-3 fw-bold" style="color:#B8843A">${Number(s.transfers)||0}</div><small class="text-muted">Перемещений</small></div>
-      <div class="col-6"><div class="fs-3 fw-bold" style="color:#5A9E6F">${Number(s.vet_actions)||0}</div><small class="text-muted">Вет. действий</small></div>
-      <div class="col-6"><div class="fs-3 fw-bold" style="color:#C0392B">${Number(s.cullings)||0}</div><small class="text-muted">Выбраковок</small></div>
+      <div class="col-6 mb-3"><div class="fs-3 fw-bold" style="color:#2F6B3B">${Number(s.weighings)||0}</div><small class="text-muted">{{ _("Взвешиваний")|escapejs }}</small></div>
+      <div class="col-6 mb-3"><div class="fs-3 fw-bold" style="color:#B8843A">${Number(s.transfers)||0}</div><small class="text-muted">{{ _("Перемещений")|escapejs }}</small></div>
+      <div class="col-6"><div class="fs-3 fw-bold" style="color:#5A9E6F">${Number(s.vet_actions)||0}</div><small class="text-muted">{{ _("Вет. действий")|escapejs }}</small></div>
+      <div class="col-6"><div class="fs-3 fw-bold" style="color:#C0392B">${Number(s.cullings)||0}</div><small class="text-muted">{{ _("Выбраковок")|escapejs }}</small></div>
     </div>`;
 }).catch(()=>{});
 
@@ -118,8 +119,8 @@ fetch('/api/analytics/groups/', {credentials: 'same-origin'}).then(r=>r.json()).
     data: {
       labels: groups.map(g => g.name),
       datasets: [
-        {label: 'Животных', data: groups.map(g => g.animal_count), backgroundColor: '#2F6B3B'},
-        {label: 'Вместимость', data: groups.map(g => g.capacity), backgroundColor: '#D5CEBC'},
+        {label: '{{ _("Животных")|escapejs }}', data: groups.map(g => g.animal_count), backgroundColor: '#2F6B3B'},
+        {label: '{{ _("Вместимость")|escapejs }}', data: groups.map(g => g.capacity), backgroundColor: '#D5CEBC'},
       ]
     },
     options: {scales: {y: {beginAtZero: true}}, plugins: {legend: {position: 'top'}}}

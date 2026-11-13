@@ -9,6 +9,7 @@
 import structlog
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError
+from django.utils.translation import gettext
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import exception_handler as drf_exception_handler
@@ -27,7 +28,7 @@ def api_exception_handler(exc, context):
     if isinstance(exc, IntegrityError):
         logger.warning("api_integrity_error", view=view_name, error=str(exc))
         return Response(
-            {"detail": "Запись с такими данными уже существует или нарушает ограничения базы."},
+            {"detail": gettext("Запись с такими данными уже существует или нарушает ограничения базы.")},
             status=status.HTTP_400_BAD_REQUEST,
         )
 

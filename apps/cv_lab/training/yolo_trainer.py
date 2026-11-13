@@ -24,6 +24,7 @@ from pathlib import Path
 
 from django.conf import settings
 from django.utils import timezone as dj_tz
+from django.utils.translation import gettext
 
 from apps.cv.models import ModelVersion
 
@@ -142,9 +143,9 @@ def _execute_inner(job: LabTrainingJob) -> dict:
     workdir = _job_workdir(job.id)
     export = export_dataset_to_yolo(job.dataset, workdir / "yolo")
     if export["n_images"] == 0:
-        raise ValueError("Датасет пустой — нечего обучать.")
+        raise ValueError(gettext("Датасет пустой — нечего обучать."))
     if export["n_labels"] == 0:
-        raise ValueError("В датасете нет размеченных объектов — нечего обучать.")
+        raise ValueError(gettext("В датасете нет размеченных объектов — нечего обучать."))
 
     params = job.params_json or {}
     epochs = int(params.get("epochs", 5))
@@ -173,7 +174,7 @@ def _execute_inner(job: LabTrainingJob) -> dict:
 
     best_pt = workdir / "run" / "weights" / "best.pt"
     if not best_pt.is_file():
-        raise RuntimeError("Обучение завершилось без файла весов best.pt.")
+        raise RuntimeError(gettext("Обучение завершилось без файла весов best.pt."))
     output_pt = workdir / "best.pt"
     shutil.copy(best_pt, output_pt)
 

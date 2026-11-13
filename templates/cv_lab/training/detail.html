@@ -1,15 +1,16 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
-{% block title %}Дообучение {{ job.base_model_version }} — Лаборатория CV{% endblock %}
+{% block title %}{% blocktranslate with base_model_version=job.base_model_version %}Дообучение {{ base_model_version }} — Лаборатория CV{% endblocktranslate %}{% endblock %}
 
 {% block content %}
-{% include "_partials/page_header.html" with title=job.base_model_version subtitle="Прогресс дообучения и метрики" icon="bi-mortarboard" %}
+{% include "_partials/page_header.html" with title=job.base_model_version subtitle=_("Прогресс дообучения и метрики") icon="bi-mortarboard" %}
 
 {% include "cv_lab/_partials/session_tabs.html" with session=session active="training" %}
 
 <div class="row g-3 mb-3">
-  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-hash" tone="primary" label="Эпоха" value=job.current_epoch %}</div>
+  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-hash" tone="primary" label=_("Эпоха") value=job.current_epoch %}</div>
   <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-graph-up" tone="success" label="Best mAP@0.5" value=job.best_metrics_json.map_50|default:"—"|floatformat:3 %}</div>
   <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-arrow-down-circle" tone="warning" label="Train loss" value=job.best_metrics_json.train_loss|default:"—"|floatformat:3 %}</div>
   <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-arrow-down-circle" tone="info" label="Val loss" value=job.best_metrics_json.val_loss|default:"—"|floatformat:3 %}</div>
@@ -17,7 +18,7 @@
 
 <div class="card mb-3">
   <div class="card-header d-flex justify-content-between align-items-center">
-    <span><i class="bi bi-info-circle"></i> Статус</span>
+    <span><i class="bi bi-info-circle"></i> {% translate "Статус" %}</span>
     <span>
       {% if job.status == 'completed' %}<span class="badge bg-success">{{ job.get_status_display }}</span>
       {% elif job.status == 'running' %}<span class="badge bg-warning text-dark">{{ job.get_status_display }}</span>
@@ -30,16 +31,16 @@
       <div class="progress-bar" role="progressbar" style="width: {{ job.progress_pct }}%"></div>
     </div>
     <div class="small text-muted">
-      {{ job.progress_pct }}% · эпоха {{ job.current_epoch }} / {{ job.params_json.epochs|default:"?" }}
+      {% blocktranslate with progress_pct=job.progress_pct current_epoch=job.current_epoch epochs=job.params_json.epochs|default:"?" %}{{ progress_pct }}% · эпоха {{ current_epoch }} / {{ epochs }}{% endblocktranslate %}
     </div>
     {% if job.error_message %}<div class="alert alert-danger mt-2 small mb-0">{{ job.error_message }}</div>{% endif %}
     <div class="mt-2 d-flex gap-2">
       {% if job.status == 'running' %}
-        <button type="button" class="btn btn-sm btn-outline-danger" id="cancelJobBtn">Отменить</button>
+        <button type="button" class="btn btn-sm btn-outline-danger" id="cancelJobBtn">{% translate "Отменить" %}</button>
       {% endif %}
       {% if job.output_model_version_id %}
-        <button type="button" class="btn btn-sm btn-success" id="promoteBtn">Отметить как проверенную</button>
-        <a href="{% url 'cv_lab:run_list' %}" class="btn btn-sm btn-outline-primary">Запустить оценку новой модели</a>
+        <button type="button" class="btn btn-sm btn-success" id="promoteBtn">{% translate "Отметить как проверенную" %}</button>
+        <a href="{% url 'cv_lab:run_list' %}" class="btn btn-sm btn-outline-primary">{% translate "Запустить оценку новой модели" %}</a>
       {% endif %}
     </div>
   </div>
@@ -48,13 +49,13 @@
 <div class="row g-3">
   <div class="col-lg-6">
     <div class="card">
-      <div class="card-header"><i class="bi bi-graph-up"></i> Loss по эпохам</div>
+      <div class="card-header"><i class="bi bi-graph-up"></i> {% translate "Loss по эпохам" %}</div>
       <div class="card-body"><div id="lossChart" style="height: 280px;"></div></div>
     </div>
   </div>
   <div class="col-lg-6">
     <div class="card">
-      <div class="card-header"><i class="bi bi-trophy"></i> mAP по эпохам</div>
+      <div class="card-header"><i class="bi bi-trophy"></i> {% translate "mAP по эпохам" %}</div>
       <div class="card-body"><div id="mapChart" style="height: 280px;"></div></div>
     </div>
   </div>
@@ -77,12 +78,12 @@
   Plotly.newPlot('lossChart', [
     {x: epochs, y: trainLoss, name: 'train', type: 'scatter', mode: 'lines+markers', line: {color: '#1976d2'}},
     {x: epochs, y: valLoss, name: 'val', type: 'scatter', mode: 'lines+markers', line: {color: '#fb8c00'}},
-  ], {xaxis: {title: 'Эпоха'}, yaxis: {title: 'Loss'}, margin: {l: 50, r: 20, t: 10, b: 40}}, {responsive: true});
+  ], {xaxis: {title: '{{ _("Эпоха")|escapejs }}'}, yaxis: {title: 'Loss'}, margin: {l: 50, r: 20, t: 10, b: 40}}, {responsive: true});
 
   Plotly.newPlot('mapChart', [
     {x: epochs, y: map50, name: 'mAP@0.5', type: 'scatter', mode: 'lines+markers', line: {color: '#43a047'}},
     {x: epochs, y: map5095, name: 'mAP@[.5:.95]', type: 'scatter', mode: 'lines+markers', line: {color: '#7b1fa2'}},
-  ], {xaxis: {title: 'Эпоха'}, yaxis: {title: 'mAP', range: [0, 1]}, margin: {l: 50, r: 20, t: 10, b: 40}}, {responsive: true});
+  ], {xaxis: {title: '{{ _("Эпоха")|escapejs }}'}, yaxis: {title: 'mAP', range: [0, 1]}, margin: {l: 50, r: 20, t: 10, b: 40}}, {responsive: true});
 
   function csrf(){
     const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);

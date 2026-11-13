@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from apps.accounts.decorators import permission_required
 from apps.accounts.services import log_action
@@ -104,8 +105,8 @@ def cost_entry_list(request):
 
         return csv_response(
             filename="cost_entries.csv",
-            headers=["Дата", "Категория", "Центр затрат", "Партия", "Цель",
-                     "Сумма", "Валюта", "Источник", "Документ", "Описание"],
+            headers=[gettext("Дата"), gettext("Категория"), gettext("Центр затрат"), gettext("Партия"), gettext("Цель"),
+                     gettext("Сумма"), gettext("Валюта"), gettext("Источник"), gettext("Документ"), gettext("Описание")],
             rows=([
                 e.event_date,
                 e.category.name if e.category else "",
@@ -131,7 +132,7 @@ def cost_entry_list(request):
 def cost_entry_create(request):
     tenant = request.user.tenant
     if not tenant:
-        messages.error(request, "Нет хозяйства.")
+        messages.error(request, gettext("Нет хозяйства."))
         return redirect("finance_dashboard")
     ensure_defaults(tenant)
     if request.method == "POST":
@@ -188,10 +189,10 @@ def cost_entry_create(request):
                 metadata={"amount": str(amount), "currency": currency,
                           "category": category.code},
             )
-            messages.success(request, f"Затрата {amount} {currency} зафиксирована.")
+            messages.success(request, gettext('Затрата {amount} {currency} зафиксирована.').format(amount=amount, currency=currency))
             return redirect("cost_entry_list")
         except (ValidationError, ValueError, InvalidOperation) as exc:
-            messages.error(request, f"Ошибка: {exc}")
+            messages.error(request, gettext('Ошибка: {exc}').format(exc=exc))
     return render(request, "finance/cost_entry_form.html", {
         "categories": CostCategory.objects.filter(tenant=tenant, is_active=True),
         "cost_centers": CostCenter.objects.filter(tenant=tenant, is_active=True),
@@ -223,8 +224,8 @@ def revenue_entry_list(request):
 
         return csv_response(
             filename="revenue_entries.csv",
-            headers=["Дата", "Источник", "Партия", "Цель",
-                     "Количество", "Ед.", "Сумма", "Валюта", "Документ", "Описание"],
+            headers=[gettext("Дата"), gettext("Источник"), gettext("Партия"), gettext("Цель"),
+                     gettext("Количество"), gettext("Ед."), gettext("Сумма"), gettext("Валюта"), gettext("Документ"), gettext("Описание")],
             rows=([
                 e.event_date,
                 e.get_source_display(),
@@ -249,7 +250,7 @@ def revenue_entry_list(request):
 def revenue_entry_create(request):
     tenant = request.user.tenant
     if not tenant:
-        messages.error(request, "Нет хозяйства.")
+        messages.error(request, gettext("Нет хозяйства."))
         return redirect("finance_dashboard")
     if request.method == "POST":
         try:
@@ -277,10 +278,10 @@ def revenue_entry_create(request):
                 ip_address=request.META.get("REMOTE_ADDR"),
                 metadata={"source": source, "amount": str(amount), "currency": currency},
             )
-            messages.success(request, f"Выручка {amount} {currency} зафиксирована.")
+            messages.success(request, gettext('Выручка {amount} {currency} зафиксирована.').format(amount=amount, currency=currency))
             return redirect("revenue_entry_list")
         except (ValidationError, ValueError, InvalidOperation) as exc:
-            messages.error(request, f"Ошибка: {exc}")
+            messages.error(request, gettext('Ошибка: {exc}').format(exc=exc))
     return render(request, "finance/revenue_form.html", {
         "sources": RevenueEntry.Source.choices,
         "today": timezone.localdate().isoformat(),
@@ -309,9 +310,9 @@ def cost_correction(request, pk):
             ip_address=request.META.get("REMOTE_ADDR"),
             metadata={"original_id": str(entry.id), "new_amount": str(new_amount), "reason": reason},
         )
-        messages.success(request, "Корректирующая запись создана.")
+        messages.success(request, gettext("Корректирующая запись создана."))
     except (ValidationError, ValueError, InvalidOperation) as exc:
-        messages.error(request, f"Ошибка: {exc}")
+        messages.error(request, gettext('Ошибка: {exc}').format(exc=exc))
     return redirect("cost_entry_list")
 
 
@@ -333,14 +334,14 @@ def batch_list(request):
 def batch_create(request):
     tenant = request.user.tenant
     if not tenant:
-        messages.error(request, "Нет хозяйства.")
+        messages.error(request, gettext("Нет хозяйства."))
         return redirect("finance_dashboard")
     if request.method == "POST":
         try:
             code = request.POST.get("code", "").strip()
             name = request.POST.get("name", "").strip()
             if not code or not name:
-                raise ValidationError("Код и название обязательны.")
+                raise ValidationError(gettext("Код и название обязательны."))
             batch_type = request.POST.get("batch_type", ProductionBatch.BatchType.OTHER)
             start_date = date.fromisoformat(
                 request.POST.get("start_date") or timezone.localdate().isoformat()
@@ -354,10 +355,10 @@ def batch_create(request):
                 end_date=end_date,
                 tenant=tenant,
             )
-            messages.success(request, f"Партия «{name}» создана.")
+            messages.success(request, gettext('Партия «{name}» создана.').format(name=name))
             return redirect("batch_list")
         except (ValidationError, ValueError) as exc:
-            messages.error(request, f"Ошибка: {exc}")
+            messages.error(request, gettext('Ошибка: {exc}').format(exc=exc))
     return render(request, "finance/batch_form.html", {
         "batch_types": ProductionBatch.BatchType.choices,
         "today": timezone.localdate().isoformat(),

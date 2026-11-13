@@ -12,6 +12,7 @@ import uuid
 
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext_lazy
 
 
 class CountryProfile(models.Model):
@@ -25,63 +26,63 @@ class CountryProfile(models.Model):
     """
 
     class GovSystem(models.TextChoices):
-        VETIS = "vetis", "ВетИС / Хорриот (РФ)"
-        ISJ_KZ = "isj_kz", "ИСЖ (Казахстан)"
-        AIS_BY = "ais_by", "АИС-Прослеживаемость (Беларусь)"
-        UZAGRO = "uzagro", "УзАгро (Узбекистан)"
-        AGROKG = "agrokg", "АгроКР (Кыргызстан)"
+        VETIS = "vetis", gettext_lazy("ВетИС / Хорриот (РФ)")
+        ISJ_KZ = "isj_kz", gettext_lazy("ИСЖ (Казахстан)")
+        AIS_BY = "ais_by", gettext_lazy("АИС-Прослеживаемость (Беларусь)")
+        UZAGRO = "uzagro", gettext_lazy("УзАгро (Узбекистан)")
+        AGROKG = "agrokg", gettext_lazy("АгроКР (Кыргызстан)")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     code = models.CharField(
-        "Код ISO-3166-1 alpha-2",
+        gettext_lazy("Код ISO-3166-1 alpha-2"),
         max_length=2,
         unique=True,
     )
-    name_ru = models.CharField("Название (рус.)", max_length=80)
-    currency_code = models.CharField("Валюта (ISO-4217)", max_length=3)
-    currency_symbol = models.CharField("Символ валюты", max_length=8, blank=True)
+    name_ru = models.CharField(gettext_lazy("Название (рус.)"), max_length=80)
+    currency_code = models.CharField(gettext_lazy("Валюта (ISO-4217)"), max_length=3)
+    currency_symbol = models.CharField(gettext_lazy("Символ валюты"), max_length=8, blank=True)
     currency_decimals = models.PositiveSmallIntegerField(
-        "Знаков после запятой", default=2,
+        gettext_lazy("Знаков после запятой"), default=2,
     )
     locale = models.CharField(
-        "Базовая локаль (BCP-47)",
+        gettext_lazy("Базовая локаль (BCP-47)"),
         max_length=10,
         default="ru-RU",
     )
-    weight_unit = models.CharField("Единица массы", max_length=10, default="kg")
-    distance_unit = models.CharField("Единица расстояния", max_length=10, default="km")
+    weight_unit = models.CharField(gettext_lazy("Единица массы"), max_length=10, default="kg")
+    distance_unit = models.CharField(gettext_lazy("Единица расстояния"), max_length=10, default="km")
     date_format = models.CharField(
-        "Формат даты",
+        gettext_lazy("Формат даты"),
         max_length=20,
         default="%d.%m.%Y",
     )
     gov_system = models.CharField(
-        "Гос-система учёта животных",
+        gettext_lazy("Гос-система учёта животных"),
         max_length=20,
         choices=GovSystem.choices,
     )
     gov_system_url = models.URLField(
-        "URL гос-системы (документация / личный кабинет)",
+        gettext_lazy("URL гос-системы (документация / личный кабинет)"),
         blank=True,
     )
     identifier_length = models.PositiveSmallIntegerField(
-        "Длина национального идентификатора животного",
+        gettext_lazy("Длина национального идентификатора животного"),
         default=14,
-        help_text="Например, 14 для УИН Хорриот РФ. 0 = не регламентировано.",
+        help_text=gettext_lazy("Например, 14 для УИН Хорриот РФ. 0 = не регламентировано."),
     )
     timezone = models.CharField(
-        "Часовой пояс (по умолчанию)",
+        gettext_lazy("Часовой пояс (по умолчанию)"),
         max_length=40,
         default="Europe/Moscow",
     )
-    is_active = models.BooleanField("Активна", default=True)
+    is_active = models.BooleanField(gettext_lazy("Активна"), default=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = "Профиль страны"
-        verbose_name_plural = "Профили стран СНГ"
+        verbose_name = gettext_lazy("Профиль страны")
+        verbose_name_plural = gettext_lazy("Профили стран СНГ")
         ordering = ["code"]
 
     def __str__(self):
@@ -99,12 +100,12 @@ class GovExportJob(models.Model):
     """
 
     class JobType(models.TextChoices):
-        ANIMAL_REGISTRY = "animal_registry", "Реестр животных"
-        VET_EVENTS = "vet_events", "Ветеринарные события"
-        IDENTIFIERS = "identifiers", "Средства маркирования"
-        TRANSFERS = "transfers", "Перемещения"
-        CULLINGS = "cullings", "Выбытия"
-        FULL = "full", "Полная выгрузка"
+        ANIMAL_REGISTRY = "animal_registry", gettext_lazy("Реестр животных")
+        VET_EVENTS = "vet_events", gettext_lazy("Ветеринарные события")
+        IDENTIFIERS = "identifiers", gettext_lazy("Средства маркирования")
+        TRANSFERS = "transfers", gettext_lazy("Перемещения")
+        CULLINGS = "cullings", gettext_lazy("Выбытия")
+        FULL = "full", gettext_lazy("Полная выгрузка")
 
     class Format(models.TextChoices):
         CSV = "csv", "CSV"
@@ -112,79 +113,79 @@ class GovExportJob(models.Model):
         XML = "xml", "XML"
 
     class Status(models.TextChoices):
-        DRAFT = "draft", "Черновик"
-        QUEUED = "queued", "В очереди"
-        IN_PROGRESS = "in_progress", "Готовится"
-        READY = "ready", "Готов к скачиванию"
-        SUBMITTED = "submitted", "Отправлен оператором"
-        ACCEPTED = "accepted", "Принят гос-системой"
-        REJECTED = "rejected", "Отклонён"
-        ERROR = "error", "Ошибка"
+        DRAFT = "draft", gettext_lazy("Черновик")
+        QUEUED = "queued", gettext_lazy("В очереди")
+        IN_PROGRESS = "in_progress", gettext_lazy("Готовится")
+        READY = "ready", gettext_lazy("Готов к скачиванию")
+        SUBMITTED = "submitted", gettext_lazy("Отправлен оператором")
+        ACCEPTED = "accepted", gettext_lazy("Принят гос-системой")
+        REJECTED = "rejected", gettext_lazy("Отклонён")
+        ERROR = "error", gettext_lazy("Ошибка")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    country_code = models.CharField("Код страны", max_length=2, db_index=True)
+    country_code = models.CharField(gettext_lazy("Код страны"), max_length=2, db_index=True)
     gov_system = models.CharField(
-        "Гос-система",
+        gettext_lazy("Гос-система"),
         max_length=20,
         choices=CountryProfile.GovSystem.choices,
     )
     job_type = models.CharField(
-        "Тип выгрузки",
+        gettext_lazy("Тип выгрузки"),
         max_length=30,
         choices=JobType.choices,
     )
     file_format = models.CharField(
-        "Формат файла",
+        gettext_lazy("Формат файла"),
         max_length=10,
         choices=Format.choices,
         default=Format.CSV,
     )
     status = models.CharField(
-        "Статус",
+        gettext_lazy("Статус"),
         max_length=20,
         choices=Status.choices,
         default=Status.DRAFT,
         db_index=True,
     )
-    period_from = models.DateField("Период с", null=True, blank=True)
-    period_to = models.DateField("Период по", null=True, blank=True)
+    period_from = models.DateField(gettext_lazy("Период с"), null=True, blank=True)
+    period_to = models.DateField(gettext_lazy("Период по"), null=True, blank=True)
     record_count = models.PositiveIntegerField(
-        "Подготовлено записей", default=0,
+        gettext_lazy("Подготовлено записей"), default=0,
     )
-    payload = models.JSONField("Данные выгрузки", default=dict, blank=True)
+    payload = models.JSONField(gettext_lazy("Данные выгрузки"), default=dict, blank=True)
     file_path = models.CharField(
-        "Путь к файлу (относительный)",
+        gettext_lazy("Путь к файлу (относительный)"),
         max_length=500,
         blank=True,
     )
     operator_note = models.TextField(
-        "Примечание оператора",
+        gettext_lazy("Примечание оператора"),
         blank=True,
-        help_text="Например, дата ручной отправки в личный кабинет, номер заявки.",
+        help_text=gettext_lazy("Например, дата ручной отправки в личный кабинет, номер заявки."),
     )
-    error = models.TextField("Ошибка", blank=True)
+    error = models.TextField(gettext_lazy("Ошибка"), blank=True)
 
     requested_by = models.ForeignKey(
         "accounts.User",
         on_delete=models.SET_NULL,
         null=True,
         related_name="cis_export_jobs",
-        verbose_name="Создал",
+        verbose_name=gettext_lazy("Создал"),
     )
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="cis_export_jobs",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
 
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
-    submitted_at = models.DateTimeField("Отправлено оператором", null=True, blank=True)
+    submitted_at = models.DateTimeField(gettext_lazy("Отправлено оператором"), null=True, blank=True)
 
     class Meta:
-        verbose_name = "Экспортное задание (СНГ)"
-        verbose_name_plural = "Экспортные задания СНГ"
+        verbose_name = gettext_lazy("Экспортное задание (СНГ)")
+        verbose_name_plural = gettext_lazy("Экспортные задания СНГ")
         ordering = ["-created_at"]
         indexes = [
             models.Index(fields=["tenant", "status"], name="cis_export_status_idx"),

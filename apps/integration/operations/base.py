@@ -15,6 +15,8 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from django.utils.translation import gettext
+
 PayloadBuilder = Callable[[dict], str]
 ResultHandler = Callable[["OutboxEventLike", "PollResultLike"], None]
 
@@ -39,8 +41,7 @@ class OperationSpec:
     def build_body(self, payload: dict) -> str:
         if self.builder is None:
             raise NotImplementedError(
-                f"OperationSpec({self.event_type}) не имеет builder. "
-                f"Реализуйте маппер в apps.integration.operations.<service>."
+                gettext('OperationSpec({event_type}) не имеет builder. Реализуйте маппер в apps.integration.operations.<service>.').format(event_type=self.event_type)
             )
         return self.builder(payload)
 
@@ -55,8 +56,7 @@ def register_operation(spec: OperationSpec) -> OperationSpec:
         if existing.operation_code == spec.operation_code:
             return existing  # идемпотентная регистрация — OK
         raise ValueError(
-            f"event_type={spec.event_type!r} уже зарегистрирован "
-            f"({existing.operation_code} vs {spec.operation_code})"
+            gettext('event_type={event_type!r} уже зарегистрирован ({operation_code} vs {operation_code2})').format(event_type=spec.event_type, operation_code=existing.operation_code, operation_code2=spec.operation_code)
         )
     _REGISTRY[spec.event_type] = spec
     return spec

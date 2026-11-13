@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Ветеринарные действия — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Ветеринарные действия — АСТРА" %}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -19,9 +20,9 @@
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0">Ветеринарные действия</h4>
+  <h4 class="mb-0">{% translate "Ветеринарные действия" %}</h4>
   {% if 'vet:write' in rbac %}
-  <a href="{% url 'vet_action_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Новое действие</a>
+  <a href="{% url 'vet_action_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> {% translate "Новое действие" %}</a>
   {% endif %}
 </div>
 
@@ -29,17 +30,17 @@
 <div class="card p-3 mb-3">
   <form method="get" class="row g-2 align-items-end">
     <div class="col-auto">
-      <label class="form-label form-label-sm">Тип</label>
+      <label class="form-label form-label-sm">{% translate "Тип" %}</label>
       <select name="action_type" class="form-select form-select-sm">
-        <option value="">Все</option>
+        <option value="">{% translate "Все" %}</option>
         {% for val, label in action_types %}
         <option value="{{ val }}" {% if request.GET.action_type == val %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
     </div>
     <div class="col-auto">
-      <button class="btn btn-sm btn-outline-primary">Фильтр</button>
-      <a href="{% url 'vet_action_list' %}" class="btn btn-sm btn-outline-secondary">Сброс</a>
+      <button class="btn btn-sm btn-outline-primary">{% translate "Фильтр" %}</button>
+      <a href="{% url 'vet_action_list' %}" class="btn btn-sm btn-outline-secondary">{% translate "Сброс" %}</a>
     </div>
   </form>
 </div>
@@ -49,12 +50,12 @@
     <table class="table table-hover mb-0">
       <thead>
         <tr>
-          <th>Дата</th>
-          <th>Животное</th>
-          <th>Тип</th>
-          <th>Препарат</th>
-          <th>Диагноз</th>
-          <th>Записал</th>
+          <th>{% translate "Дата" %}</th>
+          <th>{% translate "Животное" %}</th>
+          <th>{% translate "Тип" %}</th>
+          <th>{% translate "Препарат" %}</th>
+          <th>{% translate "Диагноз" %}</th>
+          <th>{% translate "Записал" %}</th>
         </tr>
       </thead>
       <tbody>
@@ -70,7 +71,7 @@
           <td>{{ a.recorded_by|default:"—" }}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="text-muted text-center py-4">Нет записей</td></tr>
+        <tr><td colspan="6" class="text-muted text-center py-4">{% translate "Нет записей" %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -84,13 +85,13 @@
       <a href="{% url 'vet_action_detail' a.pk %}" style="font-weight: 700; color: var(--clr-green-text);">{{ a.animal }}</a>
       <span class="badge bg-info text-dark">{{ a.get_action_type_display }}</span>
     </div>
-    <div class="row-detail"><span class="label">Дата</span><span>{{ a.event_date|date:"d.m.Y" }}</span></div>
-    <div class="row-detail"><span class="label">Препарат</span><span>{{ a.drug.name|default:"—" }}</span></div>
-    {% if a.diagnosis %}<div class="row-detail"><span class="label">Диагноз</span><span>{{ a.diagnosis|truncatewords:6 }}</span></div>{% endif %}
-    <div class="row-detail"><span class="label">Записал</span><span>{{ a.recorded_by|default:"—" }}</span></div>
+    <div class="row-detail"><span class="label">{% translate "Дата" %}</span><span>{{ a.event_date|date:"d.m.Y" }}</span></div>
+    <div class="row-detail"><span class="label">{% translate "Препарат" %}</span><span>{{ a.drug.name|default:"—" }}</span></div>
+    {% if a.diagnosis %}<div class="row-detail"><span class="label">{% translate "Диагноз" %}</span><span>{{ a.diagnosis|truncatewords:6 }}</span></div>{% endif %}
+    <div class="row-detail"><span class="label">{% translate "Записал" %}</span><span>{{ a.recorded_by|default:"—" }}</span></div>
   </div>
   {% empty %}
-  <div class="text-center text-muted py-4">Нет записей</div>
+  <div class="text-center text-muted py-4">{% translate "Нет записей" %}</div>
   {% endfor %}
 </div>
 

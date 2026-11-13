@@ -15,6 +15,7 @@ from __future__ import annotations
 import structlog
 from django.conf import settings
 from django.core.cache import cache
+from django.utils.translation import gettext
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.backends import TokenBackend
 from rest_framework_simplejwt.exceptions import AuthenticationFailed, InvalidToken, TokenBackendError
@@ -57,7 +58,7 @@ class BlacklistAwareJWTAuthentication(JWTAuthentication):
             validated = super().get_validated_token(raw_token)
             if validated.get("scope") == SUPPORT_SCOPE:
                 # служебная метка в токене, подписанном обычным ключом, — подделка
-                raise InvalidToken({"detail": "Служебный токен подписан не тем ключом.", "code": "bad_scope"})
+                raise InvalidToken({"detail": gettext("Служебный токен подписан не тем ключом."), "code": "bad_scope"})
             validated.support_verified = False
         except InvalidToken as normal_error:
             validated = self._validate_support_token(raw_token)
@@ -68,7 +69,7 @@ class BlacklistAwareJWTAuthentication(JWTAuthentication):
         jti = validated.get("jti")
         if jti and _is_jti_blacklisted(str(jti)):
             logger.warning("jwt_token_blacklisted", jti=str(jti))
-            raise InvalidToken({"detail": "Токен отозван.", "code": "token_revoked"})
+            raise InvalidToken({"detail": gettext("Токен отозван."), "code": "token_revoked"})
         return validated
 
     def _validate_support_token(self, raw_token):
@@ -90,7 +91,7 @@ class BlacklistAwareJWTAuthentication(JWTAuthentication):
         is_support = getattr(validated_token, "support_verified", False)
         if user.role in SERVICE_ROLES and not is_support:
             logger.warning("jwt_service_role_without_support_token", user_id=str(user.pk))
-            raise AuthenticationFailed("Служебной роли нужен служебный токен.", code="support_token_required")
+            raise AuthenticationFailed(gettext("Служебной роли нужен служебный токен."), code="support_token_required")
         if is_support and user.role not in SERVICE_ROLES:
-            raise AuthenticationFailed("Служебный токен выдан не служебной учётной записи.", code="bad_scope")
+            raise AuthenticationFailed(gettext("Служебный токен выдан не служебной учётной записи."), code="bad_scope")
         return user

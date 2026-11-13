@@ -15,6 +15,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import F, Sum
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from apps.feed.models import (
     FeedBatch,
@@ -53,9 +54,7 @@ class FeedStockService:
         new_quantity = balance.quantity + movement.signed_quantity()
         if movement.is_outflow and new_quantity < 0:
             raise ValidationError(
-                f"Недостаточно остатка партии {movement.batch} на складе "
-                f"{movement.warehouse}: остаток {balance.quantity}, "
-                f"требуется списать {movement.quantity}."
+                gettext('Недостаточно остатка партии {batch} на складе {warehouse}: остаток {quantity}, требуется списать {quantity2}.').format(batch=movement.batch, warehouse=movement.warehouse, quantity=balance.quantity, quantity2=movement.quantity)
             )
 
         balance.quantity = new_quantity
@@ -85,7 +84,7 @@ class FeedStockService:
             )
 
         if out_movement.destination_warehouse is None:
-            raise ValueError("Для перемещения корма не указан склад назначения.")
+            raise ValueError(gettext("Для перемещения корма не указан склад назначения."))
         in_movement = FeedStockMovement.objects.create(
             idempotency_key=uuid.uuid4(),
             movement_type=FeedStockMovement.MovementType.TRANSFER_IN,
@@ -203,7 +202,7 @@ def fifo_issue(request: IssueRequest) -> list[FeedStockMovement]:
     Возвращает список созданных issue-движений.
     """
     if request.quantity <= 0:
-        raise ValidationError("Количество выдачи должно быть > 0.")
+        raise ValidationError(gettext("Количество выдачи должно быть > 0."))
 
     balances = (
         FeedStockBalance.objects
@@ -254,8 +253,7 @@ def fifo_issue(request: IssueRequest) -> list[FeedStockMovement]:
 
     if remaining > 0:
         raise ValidationError(
-            f"Недостаточно корма {request.feed_item.name} на складе "
-            f"{request.warehouse.name}: не хватило {remaining}."
+            gettext('Недостаточно корма {name} на складе {name2}: не хватило {remaining}.').format(name=request.feed_item.name, name2=request.warehouse.name, remaining=remaining)
         )
 
     return movements

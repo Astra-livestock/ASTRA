@@ -1,4 +1,5 @@
 from django.contrib.auth import authenticate
+from django.utils.translation import gettext
 from rest_framework import serializers
 
 from .models import Tenant, User, UserActionLog
@@ -17,7 +18,7 @@ class TenantSerializer(serializers.ModelSerializer):
         known = {code for code, _ in AVAILABLE_MODULES}
         unknown = sorted(set(value or []) - known)
         if unknown:
-            raise serializers.ValidationError(f"Неизвестные модули: {', '.join(unknown)}")
+            raise serializers.ValidationError(gettext('Неизвестные модули: {join}').format(join=', '.join(unknown)))
         return list(dict.fromkeys(value))
 
 
@@ -31,7 +32,7 @@ ASSIGNABLE_ROLE_CHOICES = [(r, label) for r, label in User.Role.choices if r in 
 def _validate_assignable_role(value):
     if value not in ASSIGNABLE_ROLES:
         raise serializers.ValidationError(
-            "Роль недоступна для назначения через API."
+            gettext("Роль недоступна для назначения через API.")
         )
     return value
 
@@ -66,7 +67,7 @@ class UserCreateSerializer(serializers.ModelSerializer):
     def validate_email(self, value):
         value = value.strip().lower()
         if User.objects.filter(email=value).exists():
-            raise serializers.ValidationError("Пользователь с таким email уже существует.")
+            raise serializers.ValidationError(gettext("Пользователь с таким email уже существует."))
         return value
 
     def validate_role(self, value):
@@ -103,11 +104,11 @@ class LoginSerializer(serializers.Serializer):
         if not user:
             if getattr(request, "_login_locked", False):
                 raise serializers.ValidationError(
-                    "Слишком много неудачных попыток входа. Повторите через 15 минут.",
+                    gettext("Слишком много неудачных попыток входа. Повторите через 15 минут."),
                 )
-            raise serializers.ValidationError("Неверный email или пароль.")
+            raise serializers.ValidationError(gettext("Неверный email или пароль."))
         if not user.is_active:
-            raise serializers.ValidationError("Учётная запись деактивирована.")
+            raise serializers.ValidationError(gettext("Учётная запись деактивирована."))
         attrs["user"] = user
         return attrs
 

@@ -5,6 +5,7 @@ from typing import Any, ClassVar
 
 from django.core.exceptions import FieldDoesNotExist
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.utils.translation import gettext
 
 
 def _has_tenant_field(model) -> bool:
@@ -148,7 +149,7 @@ class TenantFKValidationMixin:
                 field.related_model._default_manager.filter(pk=fk_id).values_list("tenant_id", flat=True).first()
             )
             if fk_tenant is not None and fk_tenant != self.tenant_id:
-                errors[name] = f"Объект «{name}» принадлежит другому хозяйству."
+                errors[name] = gettext('Объект «{name}» принадлежит другому хозяйству.').format(name=name)
         return errors
 
     def clean(self):

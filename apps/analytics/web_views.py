@@ -14,6 +14,7 @@ from django.core.cache import cache
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from apps.accounts.decorators import permission_required
 
@@ -217,7 +218,7 @@ def pdf_animal_card(request, pk):
     tenant_id = str(request.user.tenant_id) if request.user.tenant_id else None
     if not tenant_id:
         return render(request, "analytics/pdf_pending.html", {
-            "error": "Пользователь не привязан к хозяйству.",
+            "error": gettext("Пользователь не привязан к хозяйству."),
         })
 
     # Обновление страницы не ставит новую задачу, пока прежняя актуальна (M-18)
@@ -226,12 +227,12 @@ def pdf_animal_card(request, pk):
     status = get_status(task_key) if task_key else None
     if status and status.get("status") in ("queued", "processing", "ready"):
         return render(request, "analytics/pdf_pending.html", {
-            "task_key": task_key, "title": "PDF-карточка животного",
+            "task_key": task_key, "title": gettext("PDF-карточка животного"),
             "back_url": request.META.get("HTTP_REFERER", "/animals/"),
         })
     task_key = f"animal_pdf_{uuid.uuid4().hex}"
     cache.set(reuse_key, task_key, 300)
-    _set_status(task_key, {"status": "queued", "message": "В очереди..."}, tenant_id)
+    _set_status(task_key, {"status": "queued", "message": gettext("В очереди...")}, tenant_id)
     try:
         generate_animal_card_pdf_task.delay(
             animal_id=str(pk),
@@ -241,11 +242,11 @@ def pdf_animal_card(request, pk):
     except Exception as exc:  # брокер недоступен (M8)
         logger.error("pdf_enqueue_failed", task_key=task_key, error=str(exc), exc_info=True)
         _set_status(task_key, {"status": "error",
-                               "error": "Фоновая обработка временно недоступна. Повторите позже."}, tenant_id)
+                               "error": gettext("Фоновая обработка временно недоступна. Повторите позже.")}, tenant_id)
 
     return render(request, "analytics/pdf_pending.html", {
         "task_key": task_key,
-        "title": "PDF-карточка животного",
+        "title": gettext("PDF-карточка животного"),
         "back_url": request.META.get("HTTP_REFERER", "/animals/"),
     })
 
@@ -256,13 +257,13 @@ def pdf_herd_report(request):
     tenant_id = str(request.user.tenant_id) if request.user.tenant_id else None
     if not tenant_id:
         return render(request, "analytics/pdf_pending.html", {
-            "error": "Пользователь не привязан к хозяйству.",
+            "error": gettext("Пользователь не привязан к хозяйству."),
         })
 
     species_code = request.GET.get("species") or None
 
     task_key = f"herd_pdf_{uuid.uuid4().hex}"
-    _set_status(task_key, {"status": "queued", "message": "В очереди..."}, tenant_id)
+    _set_status(task_key, {"status": "queued", "message": gettext("В очереди...")}, tenant_id)
     try:
         generate_herd_report_pdf_task.delay(
             tenant_id=tenant_id,
@@ -272,11 +273,11 @@ def pdf_herd_report(request):
     except Exception as exc:  # брокер недоступен (M8)
         logger.error("pdf_enqueue_failed", task_key=task_key, error=str(exc), exc_info=True)
         _set_status(task_key, {"status": "error",
-                               "error": "Фоновая обработка временно недоступна. Повторите позже."}, tenant_id)
+                               "error": gettext("Фоновая обработка временно недоступна. Повторите позже.")}, tenant_id)
 
     return render(request, "analytics/pdf_pending.html", {
         "task_key": task_key,
-        "title": "PDF-отчёт по стаду",
+        "title": gettext("PDF-отчёт по стаду"),
         "back_url": request.META.get("HTTP_REFERER", "/analytics/"),
     })
 
@@ -289,5 +290,5 @@ def pdf_status(request, task_key):
     # Статус и ссылка на PDF видны только своему хозяйству
     data = async_status.get_status_for(task_key, request.user)
     if data is None:
-        return JsonResponse({"status": "unknown", "message": "Задача не найдена или истекла."})
+        return JsonResponse({"status": "unknown", "message": gettext("Задача не найдена или истекла.")})
     return JsonResponse(data)

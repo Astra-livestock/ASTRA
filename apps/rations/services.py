@@ -22,6 +22,7 @@ from typing import Any
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils.translation import gettext
 
 from apps.feed.models import FeedWarehouse
 from apps.feed.services import IssueRequest, fifo_issue
@@ -58,17 +59,17 @@ def feed_group(req: FeedingRequest) -> FeedingRecord:
     транзакцию.
     """
     if req.assignment is None or not req.assignment.is_active:
-        raise ValidationError("Назначение рациона не активно.")
+        raise ValidationError(gettext("Назначение рациона не активно."))
     if req.days <= 0:
-        raise ValidationError("Количество дней должно быть > 0.")
+        raise ValidationError(gettext("Количество дней должно быть > 0."))
 
     head_count = req.head_count if req.head_count is not None else req.assignment.head_count()
     if head_count <= 0:
-        raise ValidationError("В группе нет животных, выдача невозможна.")
+        raise ValidationError(gettext("В группе нет животных, выдача невозможна."))
 
     lines = list(req.assignment.ration.lines.select_related("feed_item").all())
     if not lines:
-        raise ValidationError("Рацион пуст: нет строк (RationLine).")
+        raise ValidationError(gettext("Рацион пуст: нет строк (RationLine)."))
 
     movements_total = Decimal("0")
     expected_total = Decimal("0")

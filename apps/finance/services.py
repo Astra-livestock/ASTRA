@@ -16,6 +16,7 @@ from decimal import Decimal
 
 from django.db import transaction
 from django.db.models import Sum
+from django.utils.translation import gettext
 
 from apps.finance.models import (
     CostAllocation,
@@ -69,7 +70,7 @@ def _get_category(tenant, code: str) -> CostCategory:
         ensure_defaults(tenant)
         cat = CostCategory.objects.filter(tenant=tenant, code=code).first()
     if cat is None:
-        raise LookupError(f"Статья затрат {code!r} не создана для хозяйства.")
+        raise LookupError(gettext('Статья затрат {code!r} не создана для хозяйства.').format(code=code))
     return cat
 
 

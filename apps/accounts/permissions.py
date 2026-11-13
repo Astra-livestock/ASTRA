@@ -1,3 +1,4 @@
+from django.utils.translation import gettext, gettext_lazy
 from rest_framework.exceptions import APIException
 from rest_framework.permissions import SAFE_METHODS, BasePermission
 
@@ -8,7 +9,7 @@ class MaintenanceMode(APIException):
     """503 в режиме обслуживания хозяйства (тот же текст, что у web-middleware)."""
 
     status_code = 503
-    default_detail = "Система на техническом обслуживании. Запись временно недоступна."
+    default_detail = gettext_lazy("Система на техническом обслуживании. Запись временно недоступна.")
     default_code = "maintenance"
 
 
@@ -27,7 +28,7 @@ class TenantPermission(BasePermission):
         if request.user.tenant_id and (tenant is None or not tenant.is_active):
             from rest_framework.exceptions import PermissionDenied
 
-            raise PermissionDenied("Хозяйство отключено. Обратитесь к поставщику системы.")
+            raise PermissionDenied(gettext("Хозяйство отключено. Обратитесь к поставщику системы."))
 
         if tenant and tenant.maintenance_mode and request.method in ("POST", "PUT", "PATCH", "DELETE"):
             raise MaintenanceMode()

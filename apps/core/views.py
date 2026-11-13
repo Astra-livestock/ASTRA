@@ -1,3 +1,4 @@
+from django.utils.translation import gettext
 from rest_framework import filters, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
@@ -57,7 +58,7 @@ class BreedViewSet(viewsets.ModelViewSet):
         # Справочник пород общий для всех хозяйств: переименование/удаление
         # затронуло бы чужие хозяйства (.full-review S-M2) — только суперпользователь.
         if request.method in ("PUT", "PATCH", "DELETE") and not request.user.is_superuser:
-            self.permission_denied(request, message="Изменять общий справочник пород может только суперпользователь.")
+            self.permission_denied(request, message=gettext("Изменять общий справочник пород может только суперпользователь."))
 
     def get_queryset(self):
         qs = Breed.objects.select_related("species").order_by("species__name", "name")
@@ -219,13 +220,13 @@ class AnimalViewSet(viewsets.ModelViewSet):
         value = (request.query_params.get("value") or "").strip()
         if not value:
             return Response(
-                {"detail": "Параметр 'value' обязателен."},
+                {"detail": gettext("Параметр 'value' обязателен.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
         if not request.user.tenant_id:
             return Response(
-                {"detail": "Пользователь не привязан к хозяйству."},
+                {"detail": gettext("Пользователь не привязан к хозяйству.")},
                 status=status.HTTP_403_FORBIDDEN,
             )
 
@@ -238,7 +239,7 @@ class AnimalViewSet(viewsets.ModelViewSet):
         )
         if animal is None:
             return Response(
-                {"detail": "Животное с таким идентификатором не найдено."},
+                {"detail": gettext("Животное с таким идентификатором не найдено.")},
                 status=status.HTTP_404_NOT_FOUND,
             )
 

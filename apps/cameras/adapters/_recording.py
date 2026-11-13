@@ -37,6 +37,8 @@ import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 
+from django.utils.translation import gettext
+
 logger = logging.getLogger(__name__)
 
 
@@ -107,7 +109,7 @@ class _OpenCvMp4Writer(_BaseRgbWriter):
                 self._codec = fourcc_name
                 return
             writer.release()
-        raise RuntimeError(f"OpenCV VideoWriter не смог открыть {target_path}.")
+        raise RuntimeError(gettext('OpenCV VideoWriter не смог открыть {target_path}.').format(target_path=target_path))
 
     def write(self, rgb) -> None:
 

@@ -1,4 +1,5 @@
 from django.contrib import admin, messages
+from django.utils.translation import gettext
 
 from .models import OutboxEvent, ReconciliationConflict, SyncConflictLog, SyncLog
 
@@ -23,7 +24,7 @@ class OutboxEventAdmin(admin.ModelAdmin):
             except OutboxRetryError as exc:
                 skipped.append(f"{event.event_type}: {exc}")
         if done:
-            self.message_user(request, f"Повторено: {done}.", messages.SUCCESS)
+            self.message_user(request, gettext('Повторено: {done}.').format(done=done), messages.SUCCESS)
         for line in skipped[:10]:
             self.message_user(request, line, messages.WARNING)
 

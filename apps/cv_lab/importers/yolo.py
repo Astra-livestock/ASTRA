@@ -13,6 +13,7 @@ import zipfile
 from pathlib import Path
 
 from django.db import transaction
+from django.utils.translation import gettext
 
 from ..models import LabAnnotation, LabDataset, LabDatasetItem
 from ._common import attach_image_from_path, bulk_recount, normalize_bbox
@@ -100,7 +101,7 @@ def import_yolo_zip(*, dataset: LabDataset, zip_path: Path | str) -> dict:
         # Найдём labels/ директорию (она может быть на верхнем уровне или внутри train/val).
         labels_dirs = list(tmp.rglob("labels"))
         if not labels_dirs:
-            raise ValueError("YOLO zip: не найдена папка labels/")
+            raise ValueError(gettext("YOLO zip: не найдена папка labels/"))
         # Images root — обычно labels/../images
         with transaction.atomic():
             dataset.classes_json = classes_json

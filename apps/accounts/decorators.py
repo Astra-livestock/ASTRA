@@ -4,6 +4,7 @@
 from functools import wraps
 
 from django.http import HttpResponseForbidden
+from django.utils.translation import gettext
 
 
 def role_required(*roles):
@@ -21,7 +22,7 @@ def role_required(*roles):
                 from django.contrib.auth.views import redirect_to_login
                 return redirect_to_login(request.get_full_path())
             if request.user.role not in roles and request.user.role != "temp_admin":
-                return HttpResponseForbidden("Недостаточно прав для данной операции.")
+                return HttpResponseForbidden(gettext("Недостаточно прав для данной операции."))
             return view_func(request, *args, **kwargs)
         return wrapper
     return decorator
@@ -45,7 +46,7 @@ def permission_required(permission: str):
                 from django.contrib.auth.views import redirect_to_login
                 return redirect_to_login(request.get_full_path())
             if not user_has_permission(request.user, permission):
-                return HttpResponseForbidden("Недостаточно прав для данной операции.")
+                return HttpResponseForbidden(gettext("Недостаточно прав для данной операции."))
             return view_func(request, *args, **kwargs)
         wrapper.required_permission = permission
         return wrapper
@@ -72,5 +73,5 @@ class RbacViewMixin:
         safe = request.method in ("GET", "HEAD", "OPTIONS")
         perm = self.read_permission if safe else (self.write_permission or self.read_permission)
         if not perm or not user_has_permission(request.user, perm):
-            return HttpResponseForbidden("Недостаточно прав для этой операции.")
+            return HttpResponseForbidden(gettext("Недостаточно прав для этой операции."))
         return super().dispatch(request, *args, **kwargs)

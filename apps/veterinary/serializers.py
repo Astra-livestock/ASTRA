@@ -1,3 +1,4 @@
+from django.utils.translation import gettext
 from rest_framework import serializers
 
 from apps.core.mixins import TenantFilteredSerializerMixin
@@ -22,7 +23,7 @@ class VetDrugSerializer(serializers.ModelSerializer):
         if self.instance:
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():
-            raise serializers.ValidationError("Препарат с таким названием уже существует.")
+            raise serializers.ValidationError(gettext("Препарат с таким названием уже существует."))
         return value
 
 
@@ -74,9 +75,9 @@ class VetScheduleSerializer(TenantFilteredSerializerMixin, serializers.ModelSeri
         action = attrs.get("completed_action", getattr(self.instance, "completed_action", None))
         if status == VetSchedule.Status.COMPLETED and action is None:
             raise serializers.ValidationError(
-                {"completed_action": "Выполненный план должен ссылаться на ветеринарное действие."},
+                {"completed_action": gettext("Выполненный план должен ссылаться на ветеринарное действие.")},
             )
         if not (attrs.get("animal") or attrs.get("housing_group")
                 or getattr(self.instance, "animal_id", None) or getattr(self.instance, "housing_group_id", None)):
-            raise serializers.ValidationError("Укажите животное или группу.")
+            raise serializers.ValidationError(gettext("Укажите животное или группу."))
         return attrs

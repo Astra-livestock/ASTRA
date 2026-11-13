@@ -31,6 +31,7 @@ import structlog
 from django.conf import settings
 from django.db import DatabaseError, transaction
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from .models import OutboxEvent, SyncLog
 from .operations import get_operation
@@ -407,12 +408,12 @@ def retry_outbox_event(event: OutboxEvent) -> str:
     Возвращает краткое описание выполненного действия.
     """
     if event.status not in RETRYABLE_STATUSES:
-        raise OutboxRetryError(f"Статус «{event.get_status_display()}» не требует повтора.")
+        raise OutboxRetryError(gettext('Статус «{get_status_display}» не требует повтора.').format(get_status_display=event.get_status_display()))
 
     if event.status == OutboxEvent.EventStatus.MANUAL:
         if not (event.result_payload or {}).get("on_complete_failed"):
             raise OutboxRetryError(
-                "Коррекцию или отмену нужно внести в ВетИС вручную, затем закрыть событие.",
+                gettext("Коррекцию или отмену нужно внести в ВетИС вручную, затем закрыть событие."),
             )
         spec = get_operation(event.event_type)
         result = PollResult(

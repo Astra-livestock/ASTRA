@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.utils.translation import gettext_lazy
 
 from .models import Tenant, User, UserActionLog
 
@@ -20,9 +21,9 @@ class UserAdmin(BaseUserAdmin):
     ordering = ["email"]
     fieldsets = (
         (None, {"fields": ("email", "password")}),
-        ("Персональные данные", {"fields": ("first_name", "last_name")}),
-        ("Доступ", {"fields": ("role", "tenant", "is_active", "is_staff", "is_superuser")}),
-        ("Даты", {"fields": ("last_login", "date_joined")}),
+        (gettext_lazy("Персональные данные"), {"fields": ("first_name", "last_name")}),
+        (gettext_lazy("Доступ"), {"fields": ("role", "tenant", "is_active", "is_staff", "is_superuser")}),
+        (gettext_lazy("Даты"), {"fields": ("last_login", "date_joined")}),
     )
     add_fieldsets = (
         (None, {

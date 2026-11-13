@@ -22,6 +22,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Any
 
+from django.utils.translation import gettext
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
@@ -41,7 +42,7 @@ class TelemetryPayload(BaseModel):
     @classmethod
     def measured_at_must_be_aware(cls, v: datetime) -> datetime:
         if v.tzinfo is None:
-            raise ValueError("measured_at должен быть timezone-aware (UTC)")
+            raise ValueError(gettext("measured_at должен быть timezone-aware (UTC)"))
         return v
 
     @model_validator(mode="after")
@@ -49,5 +50,5 @@ class TelemetryPayload(BaseModel):
         has_num = self.value_numeric is not None
         has_txt = bool(self.value_text)
         if not has_num and not has_txt:
-            raise ValueError("Должно быть заполнено value_numeric или value_text")
+            raise ValueError(gettext("Должно быть заполнено value_numeric или value_text"))
         return self

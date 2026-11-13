@@ -1,3 +1,4 @@
+{% load i18n %}
 {# Прогресс фонового импорта (Excel и СЕЛЭКС): опрос /import/status/<task_key>/ #}
   <div id="import-result" style="display:none;"></div>
 
@@ -5,7 +6,7 @@
     <div class="alert alert-info">
       <div class="d-flex align-items-center">
         <div class="spinner-border spinner-border-sm me-2" role="status"></div>
-        <span id="progress-text">Обработка...</span>
+        <span id="progress-text">{% translate "Обработка..." %}</span>
       </div>
     </div>
   </div>
@@ -35,14 +36,14 @@ document.addEventListener("DOMContentLoaded", function() {
           let errHtml = "";
           if (data.errors && data.errors.length) {
             errHtml = "<ul class='mt-2 mb-0'>" +
-              data.errors.map(e => `<li>Строка ${escapeHtml(e.row)}: ${escapeHtml(e.error)}</li>`).join("") +
+              data.errors.map(e => `<li>{{ _("Строка")|escapejs }} ${escapeHtml(e.row)}: ${escapeHtml(e.error)}</li>`).join("") +
               "</ul>";
           }
           const level = ["success", "warning", "danger"].includes(data.status) ? data.status : "secondary";
           resultEl.innerHTML = `<div class="alert alert-${level}"><strong>${escapeHtml(data.message)}</strong>${errHtml}</div>`;
           resultEl.style.display = "block";
         } else {
-          progressText.textContent = data.message || "Обработка...";
+          progressText.textContent = data.message || "{{ _("Обработка...")|escapejs }}";
           setTimeout(poll, 2000);
         }
       })

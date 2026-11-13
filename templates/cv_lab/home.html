@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
-{% block title %}Лаборатория CV — АСТРА{% endblock %}
+{% block title %}{% translate "Лаборатория CV — АСТРА" %}{% endblock %}
 
 {% block content %}
-{% include "_partials/page_header.html" with title="Лаборатория CV" subtitle="Оценка качества моделей, дообучение и live-телеметрия" icon="bi-flask" %}
+{% include "_partials/page_header.html" with title=_("Лаборатория CV") subtitle=_("Оценка качества моделей, дообучение и live-телеметрия") icon="bi-flask" %}
 
 <div class="row g-3 mb-4">
   <div class="col-md-3">
@@ -17,11 +18,11 @@
     {% if snapshot.gpu.available %}
       {% include "_partials/stat_card.html" with icon="bi-gpu-card" tone="success" label="GPU" value=snapshot.gpu.devices.0.utilization_pct|stringformat:"s"|add:" %" trend_text=snapshot.gpu.devices.0.name %}
     {% else %}
-      {% include "_partials/stat_card.html" with icon="bi-gpu-card" tone="warning" label="GPU" value="нет" trend_text=snapshot.gpu.reason %}
+      {% include "_partials/stat_card.html" with icon="bi-gpu-card" tone="warning" label="GPU" value=_("нет") trend_text=snapshot.gpu.reason %}
     {% endif %}
   </div>
   <div class="col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-box-seam" tone="ochre" label="Модели в реестре" value=snapshot.model_versions.total trend_text="baseline: "|add:snapshot.model_versions.baseline_count|stringformat:"s" %}
+    {% include "_partials/stat_card.html" with icon="bi-box-seam" tone="ochre" label=_("Модели в реестре") value=snapshot.model_versions.total trend_text="baseline: "|add:snapshot.model_versions.baseline_count|stringformat:"s" %}
   </div>
 </div>
 
@@ -29,7 +30,7 @@
 <div class="alert alert-warning d-flex align-items-start gap-2" role="alert">
   <i class="bi bi-box-seam fs-5"></i>
   <div class="small">
-    <strong>Запущено в контейнере{% if snapshot.environment.is_wsl %} (WSL2){% endif %}.</strong>
+    <strong>{% translate "Запущено в контейнере" %}{% if snapshot.environment.is_wsl %} (WSL2){% endif %}.</strong>
     {{ snapshot.environment.note }}
   </div>
 </div>
@@ -39,13 +40,13 @@
   <div class="col-lg-7">
     <div class="card">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-clock-history"></i> Последние сессии</span>
-        <a href="{% url 'cv_lab:session_list' %}" class="btn btn-sm btn-outline-secondary">Все →</a>
+        <span><i class="bi bi-clock-history"></i> {% translate "Последние сессии" %}</span>
+        <a href="{% url 'cv_lab:session_list' %}" class="btn btn-sm btn-outline-secondary">{% translate "Все →" %}</a>
       </div>
       <div class="card-body p-0">
         {% if recent_sessions %}
           <table class="table table-hover m-0">
-            <thead><tr><th>Название</th><th>Тип</th><th>Статус</th><th>Создана</th></tr></thead>
+            <thead><tr><th>{% translate "Название" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Статус" %}</th><th>{% translate "Создана" %}</th></tr></thead>
             <tbody>
               {% for s in recent_sessions %}
                 <tr>
@@ -58,7 +59,7 @@
             </tbody>
           </table>
         {% else %}
-          {% include "_partials/empty_state.html" with icon="bi-flask" title="Пока нет сессий" text="Создайте первую сессию для оценки модели." %}
+          {% include "_partials/empty_state.html" with icon="bi-flask" title=_("Пока нет сессий") text=_("Создайте первую сессию для оценки модели.") %}
         {% endif %}
       </div>
     </div>
@@ -66,37 +67,37 @@
 
   <div class="col-lg-5">
     <div class="card mb-3">
-      <div class="card-header"><i class="bi bi-cpu"></i> ML/CV-окружение</div>
+      <div class="card-header"><i class="bi bi-cpu"></i> {% translate "ML/CV-окружение" %}</div>
       <div class="card-body">
         <div class="small">
           <div class="mb-2">
-            <strong>Окружение:</strong>
+            <strong>{% translate "Окружение:" %}</strong>
             {{ snapshot.environment.os }} {{ snapshot.environment.os_release }}
             · {{ snapshot.environment.architecture }}
             · Python {{ snapshot.environment.python_version }}
             {% if snapshot.environment.in_container %}
-              <span class="badge bg-warning text-dark">в контейнере{% if snapshot.environment.is_wsl %} · WSL2{% endif %}</span>
+              <span class="badge bg-warning text-dark">{% translate "в контейнере" %}{% if snapshot.environment.is_wsl %} · WSL2{% endif %}</span>
             {% else %}
-              <span class="badge bg-success">хост</span>
+              <span class="badge bg-success">{% translate "хост" %}</span>
             {% endif %}
           </div>
           <div><strong>PyTorch:</strong>
             {% if snapshot.torch.installed %}
-              {{ snapshot.torch.version }} ({{ snapshot.torch.build }}){% if snapshot.torch.cuda_available %}, CUDA {{ snapshot.torch.cuda_build }} × {{ snapshot.torch.cuda_device_count }}{% else %}, CUDA недоступна{% endif %}, устройство: <code>{{ snapshot.torch.device_recommended }}</code>
-            {% else %}не установлен{% endif %}
+              {{ snapshot.torch.version }} ({{ snapshot.torch.build }}){% if snapshot.torch.cuda_available %}, CUDA {{ snapshot.torch.cuda_build }} × {{ snapshot.torch.cuda_device_count }}{% else %}{% translate ", CUDA недоступна" %}{% endif %}{% translate ", устройство:" %} <code>{{ snapshot.torch.device_recommended }}</code>
+            {% else %}{% translate "не установлен" %}{% endif %}
           </div>
           {% if snapshot.torch.note %}<div class="text-warning">{{ snapshot.torch.note }}</div>{% endif %}
           <div><strong>GPU:</strong>
             {% if snapshot.gpu.available %}
               {{ snapshot.gpu.devices.0.name }} ({{ snapshot.gpu.count }})
             {% else %}
-              недоступен — {{ snapshot.gpu.reason }}
+              {% blocktranslate with reason=snapshot.gpu.reason %}недоступен — {{ reason }}{% endblocktranslate %}
             {% endif %}
           </div>
           <div><strong>ONNX Runtime:</strong>
             {% if snapshot.onnxruntime.installed %}
               {{ snapshot.onnxruntime.version }}, providers: {{ snapshot.onnxruntime.providers|join:", " }}
-            {% else %}не установлен{% endif %}
+            {% else %}{% translate "не установлен" %}{% endif %}
           </div>
           <hr>
           {% for lib, ver in snapshot.libraries.items %}
@@ -108,29 +109,29 @@
         </div>
       </div>
       <div class="card-footer d-flex justify-content-between align-items-center small text-muted">
-        <span><i class="bi bi-clock-history"></i> Обновлено: {{ snapshot.collected_at }}</span>
+        <span><i class="bi bi-clock-history"></i> {% blocktranslate with collected_at=snapshot.collected_at %}Обновлено: {{ collected_at }}{% endblocktranslate %}</span>
         <a href="{% url 'cv_lab:home' %}" class="btn btn-sm btn-outline-secondary">
-          <i class="bi bi-arrow-clockwise"></i> Обновить
+          <i class="bi bi-arrow-clockwise"></i> {% translate "Обновить" %}
         </a>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-header"><i class="bi bi-plus-lg"></i> Быстрый старт</div>
+      <div class="card-header"><i class="bi bi-plus-lg"></i> {% translate "Быстрый старт" %}</div>
       <div class="card-body">
         <p class="small text-muted mb-3">
-          Создайте сессию выбранного типа. Внутри сессии будут датасеты, прогоны
-          и метрики (доступны со следующих этапов).
+          {% blocktranslate trimmed %}Создайте сессию выбранного типа. Внутри сессии будут датасеты, прогоны
+          и метрики (доступны со следующих этапов).{% endblocktranslate %}
         </p>
         <div class="d-grid gap-2">
           <a href="{% url 'cv_lab:session_list' %}?kind=offline_video" class="btn btn-outline-primary">
-            <i class="bi bi-film"></i> Офлайн-анализ видео
+            <i class="bi bi-film"></i> {% translate "Офлайн-анализ видео" %}
           </a>
           <a href="{% url 'cv_lab:session_list' %}?kind=live_camera" class="btn btn-outline-primary">
-            <i class="bi bi-broadcast"></i> Live с камеры
+            <i class="bi bi-broadcast"></i> {% translate "Live с камеры" %}
           </a>
           <a href="{% url 'cv_lab:session_list' %}?kind=training" class="btn btn-outline-primary">
-            <i class="bi bi-mortarboard"></i> Дообучение модели
+            <i class="bi bi-mortarboard"></i> {% translate "Дообучение модели" %}
           </a>
         </div>
       </div>

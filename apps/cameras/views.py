@@ -9,6 +9,7 @@ API endpoints for apps.cameras.
 from __future__ import annotations
 
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
@@ -259,7 +260,7 @@ class PointCloudViewSet(viewsets.ReadOnlyModelViewSet):
         raw_cloud = self.get_object()
         if raw_cloud.kind != PointCloud.Kind.RAW:
             return Response(
-                {"detail": "Реконструкция доступна только для raw-облака."},
+                {"detail": gettext("Реконструкция доступна только для raw-облака.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         ser = ReconstructPointCloudSerializer(data=request.data)
@@ -354,7 +355,7 @@ class MultiCameraSessionViewSet(viewsets.ReadOnlyModelViewSet):
         missing = set(ser.validated_data["cameras"]) - {c.id for c in cameras}
         if missing:
             return Response(
-                {"detail": f"Камеры не найдены или неактивны: {sorted(str(x) for x in missing)}"},
+                {"detail": gettext('Камеры не найдены или неактивны: {sorted}').format(sorted=sorted(str(x) for x in missing))},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -420,7 +421,7 @@ def _attach_recording_actions():
         camera_id = ser.validated_data.get("camera_id")
         if camera_id and camera_id != camera.id:
             return Response(
-                {"detail": "camera_id не совпадает с камерой сессии."},
+                {"detail": gettext("camera_id не совпадает с камерой сессии.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         try:

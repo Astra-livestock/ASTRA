@@ -1,8 +1,9 @@
 from django.apps import AppConfig
+from django.utils.translation import gettext_lazy
 
 
 class CisConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "apps.cis"
     label = "cis"
-    verbose_name = "Локализация и интеграции СНГ"
+    verbose_name = gettext_lazy("Локализация и интеграции СНГ")

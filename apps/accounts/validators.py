@@ -1,5 +1,6 @@
 """Валидаторы паролей проекта."""
 from django.core.exceptions import ValidationError
+from django.utils.translation import gettext
 
 # Пароли, которые встречаются в коде, документации и шаблонах проекта
 KNOWN_DEFAULT_PASSWORDS = frozenset({
@@ -14,9 +15,9 @@ class KnownDefaultPasswordValidator:
     def validate(self, password, user=None):
         if password.strip().lower() in KNOWN_DEFAULT_PASSWORDS:
             raise ValidationError(
-                "Этот пароль опубликован в документации проекта и известен всем.",
+                gettext("Этот пароль опубликован в документации проекта и известен всем."),
                 code="password_known_default",
             )
 
     def get_help_text(self):
-        return "Пароль не должен совпадать с примерами из документации проекта."
+        return gettext("Пароль не должен совпадать с примерами из документации проекта.")

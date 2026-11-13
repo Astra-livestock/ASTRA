@@ -20,6 +20,7 @@ import time
 
 from django.db import transaction
 from django.utils import timezone as dj_tz
+from django.utils.translation import gettext
 
 from .models import (
     CountingCorrection,
@@ -78,7 +79,7 @@ def run_counting_on_session(
         - counting_session.status → AWAITING_REVIEW.
     """
     if counting_session.status not in {CountingSession.Status.DRAFT, CountingSession.Status.RUNNING}:
-        raise ValueError(f"Сессия в статусе {counting_session.status} — запуск запрещён.")
+        raise ValueError(gettext('Сессия в статусе {status} — запуск запрещён.').format(status=counting_session.status))
 
     line = None
     cfg = counting_session.zone_config or {}
@@ -97,7 +98,7 @@ def run_counting_on_session(
         from apps.cameras.models import Capture
 
         if counting_session.camera_session is None:
-            raise ValueError("Нет привязанной camera_session — нечего обрабатывать.")
+            raise ValueError(gettext("Нет привязанной camera_session — нечего обрабатывать."))
         frame_captures = list(
             Capture.objects.filter(
                 session=counting_session.camera_session,
@@ -183,9 +184,9 @@ def apply_counting_correction(
     Сохраняется CountingCorrection как audit trail.
     """
     if counting_session.tenant_id != user.tenant_id:
-        raise PermissionError("Корректировка чужого хозяйства запрещена.")
+        raise PermissionError(gettext("Корректировка чужого хозяйства запрещена."))
     if after_in < 0 or after_out < 0:
-        raise ValueError("Количество не может быть отрицательным.")
+        raise ValueError(gettext("Количество не может быть отрицательным."))
 
     before_in = counting_session.effective_count_in
     before_out = counting_session.effective_count_out
@@ -229,9 +230,9 @@ def score_health_from_capture(
 ) -> HealthAssessment:
     """Получить оценку 1..5 для одного снимка/облака."""
     if capture is not None and capture.tenant_id != tenant.id:
-        raise PermissionError("Чужой capture.")
+        raise PermissionError(gettext("Чужой capture."))
     if animal is not None and animal.tenant_id != tenant.id:
-        raise PermissionError("Чужое животное.")
+        raise PermissionError(gettext("Чужое животное."))
 
     rgb = _load_rgb_from_capture(capture) if capture else None
     depth = None
@@ -306,9 +307,9 @@ def override_health_assessment(
 ) -> HealthAssessment:
     """Создать ручную корректировку существующей оценки. Иммутабельно."""
     if not 1 <= new_score <= 5:
-        raise ValueError("score должен быть 1..5.")
+        raise ValueError(gettext("score должен быть 1..5."))
     if reviewer.tenant_id != parent.tenant_id:
-        raise PermissionError("Чужое хозяйство.")
+        raise PermissionError(gettext("Чужое хозяйство."))
 
     override = HealthAssessment.objects.create(
         tenant=parent.tenant,
@@ -460,8 +461,8 @@ def process_uploaded_video(
             )
             if camera is None:
                 raise RuntimeError(
-                    "Не найдено ни одной CameraDevice для tenant. "
-                    "Создайте mock-камеру через UI/API перед обработкой видео.",
+                    gettext("Не найдено ни одной CameraDevice для tenant. "
+                    "Создайте mock-камеру через UI/API перед обработкой видео."),
                 )
             cs = CountingSession.objects.create(
                 tenant=uv.tenant,

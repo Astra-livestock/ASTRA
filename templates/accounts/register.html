@@ -1,10 +1,10 @@
-{% load static %}
+{% load static i18n %}
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="{{ LANGUAGE_CODE|default:'ru' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Регистрация — АСТРА</title>
+  <title>{% translate "Регистрация — АСТРА" %}</title>
   <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
   <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
   <style>
@@ -65,14 +65,21 @@
     @media (max-width: 576px) {
       .register-card { margin: 1rem; padding: 1.5rem; }
     }
+    .lang-switch { display: flex; justify-content: flex-end; gap: .25rem; margin: 0 0 .75rem; }
+    .lang-switch-btn {
+      border: 1px solid #2F6B3B; background: transparent; color: #2F6B3B;
+      border-radius: .35rem; padding: .1rem .5rem; font-size: .75rem; font-weight: 600; cursor: pointer;
+    }
+    .lang-switch-btn.active { background: #2F6B3B; color: #fff; }
   </style>
 </head>
 <body>
   <div class="register-card">
+    {% include "_partials/language_switcher.html" %}
     <div class="register-brand">
       <i class="bi bi-flower3"></i>
-      <h1>АСТРА</h1>
-      <p>Заявка на регистрацию</p>
+      <h1>{% translate "АСТРА" %}</h1>
+      <p>{% translate "Заявка на регистрацию" %}</p>
     </div>
 
     {% if messages %}
@@ -83,25 +90,25 @@
 
     {% if registration_closed %}
     <div class="alert alert-info">
-      Самостоятельная регистрация на этом сервере закрыта. Обратитесь к администратору
-      вашего хозяйства — он создаст учётную запись в разделе «Пользователи».
+      {% blocktranslate trimmed %}Самостоятельная регистрация на этом сервере закрыта. Обратитесь к администратору
+      вашего хозяйства — он создаст учётную запись в разделе «Пользователи».{% endblocktranslate %}
     </div>
     {% else %}
     <form method="post" novalidate>
       {% csrf_token %}
       <div class="mb-3">
-        <label for="id_last_name" class="form-label">Фамилия</label>
+        <label for="id_last_name" class="form-label">{% translate "Фамилия" %}</label>
         <div class="input-group">
           <span class="input-group-text"><i class="bi bi-person"></i></span>
-          <input type="text" name="last_name" id="id_last_name" class="form-control {% if form.last_name.errors %}is-invalid{% endif %}" value="{{ form.last_name.value|default:'' }}" placeholder="Иванов" required>
+          <input type="text" name="last_name" id="id_last_name" class="form-control {% if form.last_name.errors %}is-invalid{% endif %}" value="{{ form.last_name.value|default:'' }}" placeholder="{% translate "Иванов" %}" required>
         </div>
         {% for err in form.last_name.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
       </div>
       <div class="mb-3">
-        <label for="id_first_name" class="form-label">Имя</label>
+        <label for="id_first_name" class="form-label">{% translate "Имя" %}</label>
         <div class="input-group">
           <span class="input-group-text"><i class="bi bi-person"></i></span>
-          <input type="text" name="first_name" id="id_first_name" class="form-control {% if form.first_name.errors %}is-invalid{% endif %}" value="{{ form.first_name.value|default:'' }}" placeholder="Пётр" required>
+          <input type="text" name="first_name" id="id_first_name" class="form-control {% if form.first_name.errors %}is-invalid{% endif %}" value="{{ form.first_name.value|default:'' }}" placeholder="{% translate "Пётр" %}" required>
         </div>
         {% for err in form.first_name.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
       </div>
@@ -114,31 +121,31 @@
         {% for err in form.email.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
       </div>
       <div class="mb-3">
-        <label for="id_password1" class="form-label">Пароль</label>
+        <label for="id_password1" class="form-label">{% translate "Пароль" %}</label>
         <div class="input-group">
           <span class="input-group-text"><i class="bi bi-lock"></i></span>
-          <input type="password" name="password1" id="id_password1" class="form-control {% if form.password1.errors %}is-invalid{% endif %}" placeholder="Минимум 10 символов" required>
+          <input type="password" name="password1" id="id_password1" class="form-control {% if form.password1.errors %}is-invalid{% endif %}" placeholder="{% translate "Минимум 10 символов" %}" required>
         </div>
         {% for err in form.password1.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
       </div>
       <div class="mb-3">
-        <label for="id_password2" class="form-label">Повторите пароль</label>
+        <label for="id_password2" class="form-label">{% translate "Повторите пароль" %}</label>
         <div class="input-group">
           <span class="input-group-text"><i class="bi bi-lock-fill"></i></span>
-          <input type="password" name="password2" id="id_password2" class="form-control {% if form.password2.errors %}is-invalid{% endif %}" placeholder="Повторите пароль" required>
+          <input type="password" name="password2" id="id_password2" class="form-control {% if form.password2.errors %}is-invalid{% endif %}" placeholder="{% translate "Повторите пароль" %}" required>
         </div>
         {% for err in form.password2.errors %}<div class="field-error">{{ err }}</div>{% endfor %}
       </div>
 
       <button type="submit" class="btn btn-primary w-100 mt-2">
-        <i class="bi bi-person-plus"></i> Отправить заявку
+        <i class="bi bi-person-plus"></i> {% translate "Отправить заявку" %}
       </button>
     </form>
     {% endif %}
 
     <div class="text-center mt-3">
       <a href="{% url 'web_login' %}" style="color: #2F6B3B;">
-        <i class="bi bi-arrow-left"></i> Уже есть аккаунт? Войти
+        <i class="bi bi-arrow-left"></i> {% translate "Уже есть аккаунт? Войти" %}
       </a>
     </div>
   </div>

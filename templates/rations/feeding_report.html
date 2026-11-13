@@ -1,33 +1,34 @@
 {% extends "base.html" %}
-{% block title %}Отчёт по кормлению — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Отчёт по кормлению — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
-  <div><h1 class="page-header__title"><i class="bi bi-file-bar-graph"></i> Отчёт план/факт по кормлению</h1>
-    <div class="page-header__subtitle">Разница между плановой и фактической стоимостью кормления.</div>
+  <div><h1 class="page-header__title"><i class="bi bi-file-bar-graph"></i> {% translate "Отчёт план/факт по кормлению" %}</h1>
+    <div class="page-header__subtitle">{% translate "Разница между плановой и фактической стоимостью кормления." %}</div>
   </div>
 </div>
 
 <form method="get" class="card mb-3">
   <div class="card-body">
     <div class="row g-2 align-items-end">
-      <div class="col-md-4"><label class="form-label">С</label><input type="date" name="from" class="form-control" value="{{ period_from|date:'Y-m-d' }}"></div>
-      <div class="col-md-4"><label class="form-label">По</label><input type="date" name="to" class="form-control" value="{{ period_to|date:'Y-m-d' }}"></div>
-      <div class="col-md-4"><button class="btn btn-primary w-100"><i class="bi bi-funnel"></i> Применить</button></div>
+      <div class="col-md-4"><label class="form-label">{% translate "С" %}</label><input type="date" name="from" class="form-control" value="{{ period_from|date:'Y-m-d' }}"></div>
+      <div class="col-md-4"><label class="form-label">{% translate "По" %}</label><input type="date" name="to" class="form-control" value="{{ period_to|date:'Y-m-d' }}"></div>
+      <div class="col-md-4"><button class="btn btn-primary w-100"><i class="bi bi-funnel"></i> {% translate "Применить" %}</button></div>
     </div>
   </div>
 </form>
 
 {% if summary.feedings_count %}
 <div class="row g-3 mb-3">
-  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-basket3" tone="primary" label="Кормлений" value=summary.feedings_count %}</div>
-  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-clipboard-data" tone="info" label="План" value=summary.expected_total|floatformat:2 %}</div>
-  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-cash-stack" tone="ochre" label="Факт" value=summary.actual_total|floatformat:2 %}</div>
+  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-basket3" tone="primary" label=_("Кормлений") value=summary.feedings_count %}</div>
+  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-clipboard-data" tone="info" label=_("План") value=summary.expected_total|floatformat:2 %}</div>
+  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-cash-stack" tone="ochre" label=_("Факт") value=summary.actual_total|floatformat:2 %}</div>
   <div class="col-md-3">
     {% if summary.variance > 0 %}
-      {% include "_partials/stat_card.html" with icon="bi-arrow-up-right" tone="danger" label="Расхождение (перерасход)" value=summary.variance|floatformat:2 %}
+      {% include "_partials/stat_card.html" with icon="bi-arrow-up-right" tone="danger" label=_("Расхождение (перерасход)") value=summary.variance|floatformat:2 %}
     {% else %}
-      {% include "_partials/stat_card.html" with icon="bi-arrow-down-right" tone="success" label="Расхождение (экономия)" value=summary.variance|floatformat:2 %}
+      {% include "_partials/stat_card.html" with icon="bi-arrow-down-right" tone="success" label=_("Расхождение (экономия)") value=summary.variance|floatformat:2 %}
     {% endif %}
   </div>
 </div>
@@ -35,10 +36,10 @@
 
 {% if by_group %}
 <div class="card">
-  <div class="card-header"><i class="bi bi-collection icon-primary"></i> Сравнение по группам</div>
+  <div class="card-header"><i class="bi bi-collection icon-primary"></i> {% translate "Сравнение по группам" %}</div>
   <div class="table-responsive">
     <table class="table table-striped mb-0">
-      <thead><tr><th>Группа</th><th class="text-end">Кормлений</th><th class="text-end">План</th><th class="text-end">Факт</th><th class="text-end">Расхождение</th></tr></thead>
+      <thead><tr><th>{% translate "Группа" %}</th><th class="text-end">{% translate "Кормлений" %}</th><th class="text-end">{% translate "План" %}</th><th class="text-end">{% translate "Факт" %}</th><th class="text-end">{% translate "Расхождение" %}</th></tr></thead>
       <tbody>
         {% for row in by_group %}
         <tr>
@@ -54,6 +55,6 @@
   </div>
 </div>
 {% else %}
-{% include "_partials/empty_state.html" with icon="bi-file-bar-graph" title="Нет данных" text="Записи кормления появятся после первой выдачи рациона." cta_url="/rations/assignments/" cta_text="К назначениям" %}
+{% include "_partials/empty_state.html" with icon="bi-file-bar-graph" title=_("Нет данных") text=_("Записи кормления появятся после первой выдачи рациона.") cta_url="/rations/assignments/" cta_text=_("К назначениям") %}
 {% endif %}
 {% endblock %}

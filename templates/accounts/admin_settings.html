@@ -1,21 +1,22 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}Настройки хозяйства — АСТРА{% endblock %}
+{% block title %}{% translate "Настройки хозяйства — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
-  <h4><i class="bi bi-gear"></i> Настройки хозяйства</h4>
+  <h4><i class="bi bi-gear"></i> {% translate "Настройки хозяйства" %}</h4>
 </div>
 
 <div class="row g-4">
   <div class="col-lg-6">
     <div class="card">
       <div class="card-body">
-        <h6 class="card-title mb-3"><i class="bi bi-building"></i> Общие</h6>
+        <h6 class="card-title mb-3"><i class="bi bi-building"></i> {% translate "Общие" %}</h6>
         <form method="post">
           {% csrf_token %}
           <div class="mb-3">
-            <label class="form-label">Название хозяйства</label>
+            <label class="form-label">{% translate "Название хозяйства" %}</label>
             <input type="text" name="name" class="form-control" value="{{ tenant.name }}" required>
           </div>
           <div class="mb-3">
@@ -23,12 +24,12 @@
               <input class="form-check-input" type="checkbox" name="maintenance_mode" id="maintenance_mode"
                      {% if tenant.maintenance_mode %}checked{% endif %}>
               <label class="form-check-label" for="maintenance_mode">
-                Режим обслуживания <small class="text-muted">(блокирует запись данных)</small>
+                {% translate "Режим обслуживания" %} <small class="text-muted">{% translate "(блокирует запись данных)" %}</small>
               </label>
             </div>
           </div>
           <button type="submit" class="btn btn-primary">
-            <i class="bi bi-check-lg"></i> Сохранить
+            <i class="bi bi-check-lg"></i> {% translate "Сохранить" %}
           </button>
         </form>
       </div>
@@ -38,7 +39,7 @@
   <div class="col-lg-6">
     <div class="card">
       <div class="card-body">
-        <h6 class="card-title mb-3"><i class="bi bi-puzzle"></i> Видовые модули</h6>
+        <h6 class="card-title mb-3"><i class="bi bi-puzzle"></i> {% translate "Видовые модули" %}</h6>
         <form method="post" action="{% url 'admin_settings' %}?section=modules">
           {% csrf_token %}
           <input type="hidden" name="section" value="modules">
@@ -50,7 +51,7 @@
           </div>
           {% endfor %}
           <button type="submit" class="btn btn-primary mt-2">
-            <i class="bi bi-check-lg"></i> Сохранить модули
+            <i class="bi bi-check-lg"></i> {% translate "Сохранить модули" %}
           </button>
         </form>
       </div>
@@ -62,12 +63,12 @@
   <div class="col-lg-6">
     <div class="card">
       <div class="card-body">
-        <h6 class="card-title mb-3"><i class="bi bi-info-circle"></i> Информация</h6>
+        <h6 class="card-title mb-3"><i class="bi bi-info-circle"></i> {% translate "Информация" %}</h6>
         <table class="table table-sm mb-0">
-          <tr><td class="text-muted">ID хозяйства</td><td><code>{{ tenant.id }}</code></td></tr>
-          <tr><td class="text-muted">Создано</td><td>{{ tenant.created_at|date:"d.m.Y H:i" }}</td></tr>
-          <tr><td class="text-muted">Пользователей</td><td>{{ user_count }}</td></tr>
-          <tr><td class="text-muted">Статус</td><td>{% if tenant.is_active %}<span class="badge bg-success">Активно</span>{% else %}<span class="badge bg-danger">Неактивно</span>{% endif %}</td></tr>
+          <tr><td class="text-muted">{% translate "ID хозяйства" %}</td><td><code>{{ tenant.id }}</code></td></tr>
+          <tr><td class="text-muted">{% translate "Создано" %}</td><td>{{ tenant.created_at|date:"d.m.Y H:i" }}</td></tr>
+          <tr><td class="text-muted">{% translate "Пользователей" %}</td><td>{{ user_count }}</td></tr>
+          <tr><td class="text-muted">{% translate "Статус" %}</td><td>{% if tenant.is_active %}<span class="badge bg-success">{% translate "Активно" %}</span>{% else %}<span class="badge bg-danger">{% translate "Неактивно" %}</span>{% endif %}</td></tr>
         </table>
       </div>
     </div>

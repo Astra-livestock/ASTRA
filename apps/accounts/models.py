@@ -3,6 +3,7 @@ import uuid
 from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext_lazy
 
 from .managers import UserManager
 
@@ -11,44 +12,44 @@ class Tenant(models.Model):
     """Хозяйство. Один сервер = один tenant (Фазы 0-5)."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    name = models.CharField("Название хозяйства", max_length=255)
+    name = models.CharField(gettext_lazy("Название хозяйства"), max_length=255)
     species_modules = models.JSONField(
-        "Включённые видовые модули",
+        gettext_lazy("Включённые видовые модули"),
         default=list,
-        help_text='Список модулей, включённых админом: ["species_mrs", "species_cattle_dairy"]',
+        help_text=gettext_lazy('Список модулей, включённых админом: ["species_mrs", "species_cattle_dairy"]'),
     )
-    is_active = models.BooleanField("Активен", default=True)
+    is_active = models.BooleanField(gettext_lazy("Активен"), default=True)
     maintenance_mode = models.BooleanField(
-        "Режим обслуживания",
+        gettext_lazy("Режим обслуживания"),
         default=False,
-        help_text="При True все write-запросы возвращают 503",
+        help_text=gettext_lazy("При True все write-запросы возвращают 503"),
     )
     # --- Страновой профиль: валюта, выгрузки в гос-системы СНГ, форматы (модули finance и cis) ---
     country_code = models.CharField(
-        "Код страны",
+        gettext_lazy("Код страны"),
         max_length=2,
         choices=[
-            ("RU", "Россия"),
-            ("KZ", "Казахстан"),
-            ("BY", "Беларусь"),
-            ("UZ", "Узбекистан"),
-            ("KG", "Кыргызстан"),
+            ("RU", gettext_lazy("Россия")),
+            ("KZ", gettext_lazy("Казахстан")),
+            ("BY", gettext_lazy("Беларусь")),
+            ("UZ", gettext_lazy("Узбекистан")),
+            ("KG", gettext_lazy("Кыргызстан")),
         ],
         default="RU",
-        help_text="ISO 3166-1 alpha-2: валюта, государственная система учёта, формат идентификаторов.",
+        help_text=gettext_lazy("ISO 3166-1 alpha-2: валюта, государственная система учёта, формат идентификаторов."),
     )
-    default_currency = models.CharField("Валюта", max_length=3, default="RUB",
+    default_currency = models.CharField(gettext_lazy("Валюта"), max_length=3, default="RUB",
                                         help_text="ISO 4217 (RUB, KZT, BYN, UZS, KGS).")
-    locale = models.CharField("Локаль интерфейса", max_length=10, default="ru-RU",
-                              help_text="BCP 47, например ru-RU, ru-KZ, kk-KZ, be-BY.")
-    weight_unit = models.CharField("Единица массы", max_length=10,
-                                   choices=[("kg", "Килограммы"), ("lb", "Фунты")], default="kg")
+    locale = models.CharField(gettext_lazy("Локаль интерфейса"), max_length=10, default="ru-RU",
+                              help_text=gettext_lazy("BCP 47, например ru-RU, ru-KZ, kk-KZ, be-BY."))
+    weight_unit = models.CharField(gettext_lazy("Единица массы"), max_length=10,
+                                   choices=[("kg", gettext_lazy("Килограммы")), ("lb", gettext_lazy("Фунты"))], default="kg")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = "Хозяйство"
-        verbose_name_plural = "Хозяйства"
+        verbose_name = gettext_lazy("Хозяйство")
+        verbose_name_plural = gettext_lazy("Хозяйства")
 
     def __str__(self):
         return self.name
@@ -58,32 +59,32 @@ class User(AbstractBaseUser, PermissionsMixin):
     """Пользователь с UUID PK и 6 ролями (§5.1)."""
 
     class Role(models.TextChoices):
-        ADMIN = "admin", "Администратор"
-        OWNER = "owner", "Владелец"
-        VET = "vet", "Ветеринар"
-        ZOOTECH = "zootech", "Зоотехник"
-        ACCOUNTANT = "accountant", "Бухгалтер"
-        VIEWER = "viewer", "Наблюдатель"
-        SUPPORT = "support", "Поддержка"
-        TEMP_ADMIN = "temp_admin", "Временный администратор"
+        ADMIN = "admin", gettext_lazy("Администратор")
+        OWNER = "owner", gettext_lazy("Владелец")
+        VET = "vet", gettext_lazy("Ветеринар")
+        ZOOTECH = "zootech", gettext_lazy("Зоотехник")
+        ACCOUNTANT = "accountant", gettext_lazy("Бухгалтер")
+        VIEWER = "viewer", gettext_lazy("Наблюдатель")
+        SUPPORT = "support", gettext_lazy("Поддержка")
+        TEMP_ADMIN = "temp_admin", gettext_lazy("Временный администратор")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     email = models.EmailField("Email", unique=True)
-    first_name = models.CharField("Имя", max_length=150, blank=True)
-    last_name = models.CharField("Фамилия", max_length=150, blank=True)
-    role = models.CharField("Роль", max_length=20, choices=Role.choices, default=Role.VIEWER)
+    first_name = models.CharField(gettext_lazy("Имя"), max_length=150, blank=True)
+    last_name = models.CharField(gettext_lazy("Фамилия"), max_length=150, blank=True)
+    role = models.CharField(gettext_lazy("Роль"), max_length=20, choices=Role.choices, default=Role.VIEWER)
     tenant = models.ForeignKey(
         Tenant,
         on_delete=models.PROTECT,
         related_name="users",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
         null=True,
         blank=True,
     )
-    is_active = models.BooleanField("Активен", default=True)
-    is_staff = models.BooleanField("Доступ к админке", default=False)
-    last_login = models.DateTimeField("Последний вход", null=True, blank=True)
-    date_joined = models.DateTimeField("Дата регистрации", default=timezone.now)
+    is_active = models.BooleanField(gettext_lazy("Активен"), default=True)
+    is_staff = models.BooleanField(gettext_lazy("Доступ к админке"), default=False)
+    last_login = models.DateTimeField(gettext_lazy("Последний вход"), null=True, blank=True)
+    date_joined = models.DateTimeField(gettext_lazy("Дата регистрации"), default=timezone.now)
 
     objects = UserManager()
 
@@ -91,8 +92,8 @@ class User(AbstractBaseUser, PermissionsMixin):
     REQUIRED_FIELDS = []
 
     class Meta:
-        verbose_name = "Пользователь"
-        verbose_name_plural = "Пользователи"
+        verbose_name = gettext_lazy("Пользователь")
+        verbose_name_plural = gettext_lazy("Пользователи")
         ordering = ["email"]
 
     def __str__(self):
@@ -112,28 +113,28 @@ class UserActionLog(models.Model):
         on_delete=models.SET_NULL,
         null=True,
         related_name="action_logs",
-        verbose_name="Пользователь",
+        verbose_name=gettext_lazy("Пользователь"),
     )
-    action = models.CharField("Действие", max_length=255)
-    object_type = models.CharField("Тип объекта", max_length=100, blank=True)
-    object_id = models.UUIDField("ID объекта", null=True, blank=True)
-    ip_address = models.GenericIPAddressField("IP-адрес", null=True, blank=True)
+    action = models.CharField(gettext_lazy("Действие"), max_length=255)
+    object_type = models.CharField(gettext_lazy("Тип объекта"), max_length=100, blank=True)
+    object_id = models.UUIDField(gettext_lazy("ID объекта"), null=True, blank=True)
+    ip_address = models.GenericIPAddressField(gettext_lazy("IP-адрес"), null=True, blank=True)
     user_agent = models.TextField("User-Agent", blank=True)
-    is_support = models.BooleanField("Действие от support", default=False)
-    metadata = models.JSONField("Доп. данные", default=dict, blank=True)
+    is_support = models.BooleanField(gettext_lazy("Действие от support"), default=False)
+    metadata = models.JSONField(gettext_lazy("Доп. данные"), default=dict, blank=True)
     tenant = models.ForeignKey(
         Tenant,
         on_delete=models.PROTECT,
         related_name="action_logs",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
         null=True,
         blank=True,
     )
-    timestamp = models.DateTimeField("Время", auto_now_add=True, db_index=True)
+    timestamp = models.DateTimeField(gettext_lazy("Время"), auto_now_add=True, db_index=True)
 
     class Meta:
-        verbose_name = "Лог действий"
-        verbose_name_plural = "Логи действий"
+        verbose_name = gettext_lazy("Лог действий")
+        verbose_name_plural = gettext_lazy("Логи действий")
         ordering = ["-timestamp"]
         # Immutable: no update/delete permissions by convention,
         # enforced at service layer

@@ -1,41 +1,42 @@
 {% extends "base.html" %}
-{% block title %}Финансы — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Финансы — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
-    <h1 class="page-header__title"><i class="bi bi-wallet2"></i> Финансы</h1>
-    <div class="page-header__subtitle">Управленческий учёт: затраты, выручка, маржинальность.</div>
+    <h1 class="page-header__title"><i class="bi bi-wallet2"></i> {% translate "Финансы" %}</h1>
+    <div class="page-header__subtitle">{% translate "Управленческий учёт: затраты, выручка, маржинальность." %}</div>
   </div>
   <div class="page-header__actions">
-    <a href="{% url 'cost_entry_create' %}" class="btn btn-primary"><i class="bi bi-coin"></i> Затрата</a>
-    <a href="{% url 'revenue_entry_create' %}" class="btn btn-secondary"><i class="bi bi-graph-up-arrow"></i> Выручка</a>
+    <a href="{% url 'cost_entry_create' %}" class="btn btn-primary"><i class="bi bi-coin"></i> {% translate "Затрата" %}</a>
+    <a href="{% url 'revenue_entry_create' %}" class="btn btn-secondary"><i class="bi bi-graph-up-arrow"></i> {% translate "Выручка" %}</a>
   </div>
 </div>
 
 <div class="row g-3 mb-4">
   <div class="col-sm-6 col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-coin" tone="danger" label="Затраты за 30 дней" value=total_cost_30|default:"0"|floatformat:2 %}
+    {% include "_partials/stat_card.html" with icon="bi-coin" tone="danger" label=_("Затраты за 30 дней") value=total_cost_30|default:"0"|floatformat:2 %}
   </div>
   <div class="col-sm-6 col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-graph-up-arrow" tone="success" label="Выручка за 30 дней" value=total_revenue_30|default:"0"|floatformat:2 %}
+    {% include "_partials/stat_card.html" with icon="bi-graph-up-arrow" tone="success" label=_("Выручка за 30 дней") value=total_revenue_30|default:"0"|floatformat:2 %}
   </div>
   <div class="col-sm-6 col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-cash-stack" tone="ochre" label="Маржа" value=margin_30|default:"0"|floatformat:2 %}
+    {% include "_partials/stat_card.html" with icon="bi-cash-stack" tone="ochre" label=_("Маржа") value=margin_30|default:"0"|floatformat:2 %}
   </div>
   <div class="col-sm-6 col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-diagram-3" tone="info" label="Активных партий" value=active_batches|default:0 %}
+    {% include "_partials/stat_card.html" with icon="bi-diagram-3" tone="info" label=_("Активных партий") value=active_batches|default:0 %}
   </div>
 </div>
 
 <div class="row g-3">
   <div class="col-lg-6">
     <div class="card h-100">
-      <div class="card-header"><i class="bi bi-coin icon-danger"></i> Последние затраты</div>
+      <div class="card-header"><i class="bi bi-coin icon-danger"></i> {% translate "Последние затраты" %}</div>
       {% if recent_costs %}
       <div class="table-responsive">
         <table class="table table-striped mb-0">
-          <thead><tr><th>Дата</th><th>Категория</th><th class="text-end">Сумма</th></tr></thead>
+          <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Категория" %}</th><th class="text-end">{% translate "Сумма" %}</th></tr></thead>
           <tbody>
             {% for c in recent_costs %}
             <tr>
@@ -48,17 +49,17 @@
         </table>
       </div>
       {% else %}
-      <div class="card-body">{% include "_partials/empty_state.html" with icon="bi-coin" title="Нет затрат" text="Первая запись появится здесь." cta_url="/finance/costs/create/" cta_text="Добавить затрату" %}</div>
+      <div class="card-body">{% include "_partials/empty_state.html" with icon="bi-coin" title=_("Нет затрат") text=_("Первая запись появится здесь.") cta_url="/finance/costs/create/" cta_text=_("Добавить затрату") %}</div>
       {% endif %}
     </div>
   </div>
   <div class="col-lg-6">
     <div class="card h-100">
-      <div class="card-header"><i class="bi bi-graph-up-arrow icon-success"></i> Последняя выручка</div>
+      <div class="card-header"><i class="bi bi-graph-up-arrow icon-success"></i> {% translate "Последняя выручка" %}</div>
       {% if recent_revenue %}
       <div class="table-responsive">
         <table class="table table-striped mb-0">
-          <thead><tr><th>Дата</th><th>Источник</th><th class="text-end">Сумма</th></tr></thead>
+          <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Источник" %}</th><th class="text-end">{% translate "Сумма" %}</th></tr></thead>
           <tbody>
             {% for r in recent_revenue %}
             <tr>
@@ -71,19 +72,19 @@
         </table>
       </div>
       {% else %}
-      <div class="card-body">{% include "_partials/empty_state.html" with icon="bi-graph-up-arrow" title="Нет выручки" text="Зарегистрируйте первую выручку." cta_url="/finance/revenue/create/" cta_text="Добавить выручку" %}</div>
+      <div class="card-body">{% include "_partials/empty_state.html" with icon="bi-graph-up-arrow" title=_("Нет выручки") text=_("Зарегистрируйте первую выручку.") cta_url="/finance/revenue/create/" cta_text=_("Добавить выручку") %}</div>
       {% endif %}
     </div>
   </div>
 </div>
 
 <div class="page-section mt-4">
-  <div class="page-section__title">Быстрые ссылки</div>
+  <div class="page-section__title">{% translate "Быстрые ссылки" %}</div>
   <div class="row g-2">
-    <div class="col-md-3"><a href="{% url 'cost_entry_list' %}" class="card text-decoration-none p-3 h-100"><i class="bi bi-coin icon-danger"></i> Все затраты</a></div>
-    <div class="col-md-3"><a href="{% url 'revenue_entry_list' %}" class="card text-decoration-none p-3 h-100"><i class="bi bi-graph-up-arrow icon-success"></i> Вся выручка</a></div>
-    <div class="col-md-3"><a href="{% url 'batch_list' %}" class="card text-decoration-none p-3 h-100"><i class="bi bi-diagram-3 icon-info"></i> Партии продукции</a></div>
-    <div class="col-md-3"><a href="{% url 'cost_calculator' %}" class="card text-decoration-none p-3 h-100"><i class="bi bi-calculator icon-ochre"></i> Калькулятор</a></div>
+    <div class="col-md-3"><a href="{% url 'cost_entry_list' %}" class="card text-decoration-none p-3 h-100"><i class="bi bi-coin icon-danger"></i> {% translate "Все затраты" %}</a></div>
+    <div class="col-md-3"><a href="{% url 'revenue_entry_list' %}" class="card text-decoration-none p-3 h-100"><i class="bi bi-graph-up-arrow icon-success"></i> {% translate "Вся выручка" %}</a></div>
+    <div class="col-md-3"><a href="{% url 'batch_list' %}" class="card text-decoration-none p-3 h-100"><i class="bi bi-diagram-3 icon-info"></i> {% translate "Партии продукции" %}</a></div>
+    <div class="col-md-3"><a href="{% url 'cost_calculator' %}" class="card text-decoration-none p-3 h-100"><i class="bi bi-calculator icon-ochre"></i> {% translate "Калькулятор" %}</a></div>
   </div>
 </div>
 {% endblock %}

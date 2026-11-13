@@ -1,8 +1,9 @@
+{% load i18n %}
 <!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <title>Отчёт по стаду — {{ tenant.name }}</title>
+  <title>{% blocktranslate with name=tenant.name %}Отчёт по стаду — {{ name }}{% endblocktranslate %}</title>
   <style>
     body { font-family: 'DejaVu Sans', sans-serif; font-size: 12px; color: #333; margin: 20mm; }
     h1 { font-size: 18px; color: #1a2332; border-bottom: 2px solid #4eadea; padding-bottom: 5px; }
@@ -18,29 +19,29 @@
   </style>
 </head>
 <body>
-  <h1>Отчёт по стаду: {{ tenant.name }}</h1>
-  <p style="color: #666; font-size: 11px;">Дата формирования: {{ generated_at|date:"d.m.Y H:i" }}</p>
+  <h1>{% blocktranslate with name=tenant.name %}Отчёт по стаду: {{ name }}{% endblocktranslate %}</h1>
+  <p style="color: #666; font-size: 11px;">{% blocktranslate with generated_at=generated_at|date:"d.m.Y H:i" %}Дата формирования: {{ generated_at }}{% endblocktranslate %}</p>
 
   <div class="stats-row">
     <div class="stat-box">
       <div class="number">{{ stats.total }}</div>
-      <div class="label">Всего голов</div>
+      <div class="label">{% translate "Всего голов" %}</div>
     </div>
     <div class="stat-box">
       <div class="number">{{ stats.active }}</div>
-      <div class="label">Активных</div>
+      <div class="label">{% translate "Активных" %}</div>
     </div>
     <div class="stat-box">
-      <div class="number">{% if stats.avg_weight %}{{ stats.avg_weight|floatformat:1 }} кг{% else %}—{% endif %}</div>
-      <div class="label">Ср. вес</div>
+      <div class="number">{% if stats.avg_weight %}{% blocktranslate with avg_weight=stats.avg_weight|floatformat:1 %}{{ avg_weight }} кг{% endblocktranslate %}{% else %}—{% endif %}</div>
+      <div class="label">{% translate "Ср. вес" %}</div>
     </div>
   </div>
 
   {% if by_species %}
-  <h2>По видам</h2>
+  <h2>{% translate "По видам" %}</h2>
   <table>
     <thead>
-      <tr><th>Вид</th><th>Количество</th><th>Ср. вес, кг</th></tr>
+      <tr><th>{% translate "Вид" %}</th><th>{% translate "Количество" %}</th><th>{% translate "Ср. вес, кг" %}</th></tr>
     </thead>
     <tbody>
     {% for row in by_species %}
@@ -55,7 +56,7 @@
   {% endif %}
 
   <div class="footer">
-    АСТРА — сгенерировано автоматически
+    {% translate "АСТРА — сгенерировано автоматически" %}
   </div>
 </body>
 </html>

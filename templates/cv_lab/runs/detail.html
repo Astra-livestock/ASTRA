@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
-{% block title %}Прогон {{ run.model_version }} — Лаборатория CV{% endblock %}
+{% block title %}{% blocktranslate with model_version=run.model_version %}Прогон {{ model_version }} — Лаборатория CV{% endblocktranslate %}{% endblock %}
 
 {% block content %}
-{% include "_partials/page_header.html" with title=run.model_version subtitle="Метрики качества и производительности модели" icon="bi-play-circle" %}
+{% include "_partials/page_header.html" with title=run.model_version subtitle=_("Метрики качества и производительности модели") icon="bi-play-circle" %}
 
 {% include "cv_lab/_partials/session_tabs.html" with session=session active="runs" %}
 
@@ -31,7 +32,7 @@
     {% include "_partials/stat_card.html" with icon="bi-speedometer" tone="primary" label="FPS p50" value=run.summary_json.fps_p50|default:"—"|floatformat:1 %}
   </div>
   <div class="col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-clock" tone="warning" label="Latency p95, мс" value=run.summary_json.latency_p95_ms|default:"—"|floatformat:1 %}
+    {% include "_partials/stat_card.html" with icon="bi-clock" tone="warning" label=_("Latency p95, мс") value=run.summary_json.latency_p95_ms|default:"—"|floatformat:1 %}
   </div>
   <div class="col-md-3">
     {% include "_partials/stat_card.html" with icon="bi-percent" tone="success" label="Avg confidence" value=run.summary_json.confidence_avg|default:"—"|floatformat:3 %}
@@ -40,7 +41,7 @@
 
 <div class="card mb-3">
   <div class="card-header d-flex justify-content-between align-items-center">
-    <span><i class="bi bi-info-circle"></i> Статус прогона</span>
+    <span><i class="bi bi-info-circle"></i> {% translate "Статус прогона" %}</span>
     <span>
       {% if run.status == 'completed' %}<span class="badge bg-success">{{ run.get_status_display }}</span>
       {% elif run.status == 'running' %}<span class="badge bg-warning text-dark">{{ run.get_status_display }}</span>
@@ -53,17 +54,17 @@
       <div class="progress-bar" role="progressbar" id="runProgressBar" style="width: {{ run.progress_pct }}%"></div>
     </div>
     <div class="small text-muted" id="runProgressText">
-      {{ run.progress_pct }}% · {{ run.summary_json.n_frames|default:0 }} кадров · {{ run.summary_json.n_predictions|default:0 }} предсказаний
+      {% blocktranslate with progress_pct=run.progress_pct n_frames=run.summary_json.n_frames|default:0 n_predictions=run.summary_json.n_predictions|default:0 %}{{ progress_pct }}% · {{ n_frames }} кадров · {{ n_predictions }} предсказаний{% endblocktranslate %}
     </div>
     {% if run.error_message %}
       <div class="alert alert-danger mt-2 small mb-0">{{ run.error_message }}</div>
     {% endif %}
     <div class="mt-2">
       {% if run.status == 'pending' %}
-        <button type="button" class="btn btn-sm btn-primary" id="startRunBtn">Запустить</button>
+        <button type="button" class="btn btn-sm btn-primary" id="startRunBtn">{% translate "Запустить" %}</button>
       {% endif %}
       {% if run.status == 'running' %}
-        <button type="button" class="btn btn-sm btn-outline-danger" id="cancelRunBtn">Отменить</button>
+        <button type="button" class="btn btn-sm btn-outline-danger" id="cancelRunBtn">{% translate "Отменить" %}</button>
       {% endif %}
     </div>
   </div>
@@ -72,25 +73,25 @@
 <div class="row g-3">
   <div class="col-lg-6">
     <div class="card">
-      <div class="card-header"><i class="bi bi-graph-up"></i> Precision-Recall кривая</div>
+      <div class="card-header"><i class="bi bi-graph-up"></i> {% translate "Precision-Recall кривая" %}</div>
       <div class="card-body"><div id="prChart" style="height: 320px;"></div></div>
     </div>
   </div>
   <div class="col-lg-6">
     <div class="card">
-      <div class="card-header"><i class="bi bi-graph-up"></i> ROC кривая</div>
+      <div class="card-header"><i class="bi bi-graph-up"></i> {% translate "ROC кривая" %}</div>
       <div class="card-body"><div id="rocChart" style="height: 320px;"></div></div>
     </div>
   </div>
   <div class="col-lg-6">
     <div class="card">
-      <div class="card-header"><i class="bi bi-bar-chart"></i> Распределение confidence</div>
+      <div class="card-header"><i class="bi bi-bar-chart"></i> {% translate "Распределение confidence" %}</div>
       <div class="card-body"><div id="confChart" style="height: 280px;"></div></div>
     </div>
   </div>
   <div class="col-lg-6">
     <div class="card">
-      <div class="card-header"><i class="bi bi-activity"></i> Latency по кадрам</div>
+      <div class="card-header"><i class="bi bi-activity"></i> {% translate "Latency по кадрам" %}</div>
       <div class="card-body"><div id="latencyChart" style="height: 280px;"></div></div>
     </div>
   </div>
@@ -102,7 +103,7 @@
   </div>
   <div class="col-lg-6">
     <div class="card">
-      <div class="card-header"><i class="bi bi-tags"></i> Распределение классов</div>
+      <div class="card-header"><i class="bi bi-tags"></i> {% translate "Распределение классов" %}</div>
       <div class="card-body"><div id="classChart" style="height: 320px;"></div></div>
     </div>
   </div>
@@ -135,7 +136,7 @@
       margin: {l: 50, r: 20, t: 10, b: 40},
     }, {responsive: true});
   } else {
-    document.getElementById('prChart').innerHTML = '<div class="text-muted small p-3">Нет ground truth — PR-кривая недоступна.</div>';
+    document.getElementById('prChart').innerHTML = '<div class="text-muted small p-3">{{ _("Нет ground truth — PR-кривая недоступна.")|escapejs }}</div>';
   }
 
   // 2. ROC
@@ -155,7 +156,7 @@
       margin: {l: 50, r: 20, t: 10, b: 40},
     }, {responsive: true});
   } else {
-    document.getElementById('rocChart').innerHTML = '<div class="text-muted small p-3">Нет ground truth — ROC недоступна.</div>';
+    document.getElementById('rocChart').innerHTML = '<div class="text-muted small p-3">{{ _("Нет ground truth — ROC недоступна.")|escapejs }}</div>';
   }
 
   // 3. Confidence histogram
@@ -167,11 +168,11 @@
       marker: {color: '#fb8c00'},
     }], {
       xaxis: {title: 'Confidence', range: [0, 1]},
-      yaxis: {title: '# детекций'},
+      yaxis: {title: '{{ _("# детекций")|escapejs }}'},
       margin: {l: 50, r: 20, t: 10, b: 40},
     }, {responsive: true});
   } else {
-    document.getElementById('confChart').innerHTML = '<div class="text-muted small p-3">Нет данных confidence.</div>';
+    document.getElementById('confChart').innerHTML = '<div class="text-muted small p-3">{{ _("Нет данных confidence.")|escapejs }}</div>';
   }
 
   // 4. Latency timeline
@@ -181,12 +182,12 @@
       type: 'scatter', mode: 'lines',
       line: {color: '#7b1fa2', width: 1},
     }], {
-      xaxis: {title: '# кадра'},
-      yaxis: {title: 'Latency, мс'},
+      xaxis: {title: '{{ _("# кадра")|escapejs }}'},
+      yaxis: {title: '{{ _("Latency, мс")|escapejs }}'},
       margin: {l: 50, r: 20, t: 10, b: 40},
     }, {responsive: true});
   } else {
-    document.getElementById('latencyChart').innerHTML = '<div class="text-muted small p-3">Нет данных latency.</div>';
+    document.getElementById('latencyChart').innerHTML = '<div class="text-muted small p-3">{{ _("Нет данных latency.")|escapejs }}</div>';
   }
 
   // 5. Confusion matrix
@@ -208,7 +209,7 @@
       margin: {l: 80, r: 20, t: 10, b: 60},
     }, {responsive: true});
   } else {
-    document.getElementById('cmChart').innerHTML = '<div class="text-muted small p-3">Нет ground truth — confusion matrix недоступна.</div>';
+    document.getElementById('cmChart').innerHTML = '<div class="text-muted small p-3">{{ _("Нет ground truth — confusion matrix недоступна.")|escapejs }}</div>';
   }
 
   // 6. Class distribution
@@ -218,12 +219,12 @@
     Plotly.newPlot('classChart', [{
       x: labels, y: values, type: 'bar', marker: {color: '#0288d1'},
     }], {
-      xaxis: {title: 'Класс'},
-      yaxis: {title: '# предсказаний'},
+      xaxis: {title: '{{ _("Класс")|escapejs }}'},
+      yaxis: {title: '{{ _("# предсказаний")|escapejs }}'},
       margin: {l: 50, r: 20, t: 10, b: 60},
     }, {responsive: true});
   } else {
-    document.getElementById('classChart').innerHTML = '<div class="text-muted small p-3">Нет данных по классам.</div>';
+    document.getElementById('classChart').innerHTML = '<div class="text-muted small p-3">{{ _("Нет данных по классам.")|escapejs }}</div>';
   }
 
   // Polling прогресса, если run в running

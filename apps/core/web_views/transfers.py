@@ -4,6 +4,7 @@ import structlog
 from django.contrib import messages
 from django.shortcuts import redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from apps.accounts.decorators import permission_required
 from apps.events.models import TransferRecord
@@ -45,7 +46,7 @@ def transfer_create(request):
                 t.from_group = t.animal.current_group
             t.save()
             after_event_created(t, request)
-            messages.success(request, f"Перемещение записано: {t.animal} → {t.to_group}")
+            messages.success(request, gettext('Перемещение записано: {animal} → {to_group}').format(animal=t.animal, to_group=t.to_group))
             return redirect("transfer_list")
     else:
         from apps.events.forms import TransferForm

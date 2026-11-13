@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Ветпрепараты — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Ветпрепараты — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0">Ветеринарные препараты</h4>
+  <h4 class="mb-0">{% translate "Ветеринарные препараты" %}</h4>
   {% if 'vet:write' in rbac %}
-  <a href="{% url 'drug_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Добавить препарат</a>
+  <a href="{% url 'drug_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> {% translate "Добавить препарат" %}</a>
   {% endif %}
 </div>
 
@@ -14,12 +15,12 @@
     <table class="table table-hover mb-0">
       <thead>
         <tr>
-          <th>Название</th>
-          <th>Действующее вещество</th>
-          <th>Производитель</th>
-          <th>Ожидание (мясо)</th>
-          <th>Ожидание (молоко)</th>
-          <th>Статус</th>
+          <th>{% translate "Название" %}</th>
+          <th>{% translate "Действующее вещество" %}</th>
+          <th>{% translate "Производитель" %}</th>
+          <th>{% translate "Ожидание (мясо)" %}</th>
+          <th>{% translate "Ожидание (молоко)" %}</th>
+          <th>{% translate "Статус" %}</th>
         </tr>
       </thead>
       <tbody>
@@ -28,16 +29,16 @@
           <td class="fw-bold">{{ d.name }}</td>
           <td>{{ d.active_ingredient|default:"—" }}</td>
           <td>{{ d.manufacturer|default:"—" }}</td>
-          <td>{{ d.withdrawal_period_meat_days }} дн.</td>
-          <td>{{ d.withdrawal_period_milk_days }} дн.</td>
+          <td>{% blocktranslate with withdrawal_period_meat_days=d.withdrawal_period_meat_days %}{{ withdrawal_period_meat_days }} дн.{% endblocktranslate %}</td>
+          <td>{% blocktranslate with withdrawal_period_milk_days=d.withdrawal_period_milk_days %}{{ withdrawal_period_milk_days }} дн.{% endblocktranslate %}</td>
           <td>
-            {% if d.is_active %}<span class="badge bg-success">Активен</span>
-            {% else %}<span class="badge bg-secondary">Неактивен</span>{% endif %}
+            {% if d.is_active %}<span class="badge bg-success">{% translate "Активен" %}</span>
+            {% else %}<span class="badge bg-secondary">{% translate "Неактивен" %}</span>{% endif %}
           </td>
         </tr>
         {% empty %}
         {% if 'vet:write' in rbac %}
-        <tr><td colspan="6" class="text-muted text-center py-4">Нет препаратов. <a href="{% url 'drug_create' %}">Добавьте первый</a>.</td></tr>
+        <tr><td colspan="6" class="text-muted text-center py-4">{% translate "Нет препаратов." %} <a href="{% url 'drug_create' %}">{% translate "Добавьте первый" %}</a>.</td></tr>
         {% endif %}
         {% endfor %}
       </tbody>

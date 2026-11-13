@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from datetime import date
 
+from django.utils.translation import gettext
+
 from apps.cis.adapters.base import (
     AdapterCapability,
     ExportPayload,
@@ -75,8 +77,8 @@ class BelarusAdapter(StateSystemAdapter):
                 "format": "csv",
                 "delimiter": ";",
                 "encoding": "utf-8-sig",
-                "note": "УНП хозяйства не выгружается автоматически (ПДн). "
-                        "Оператор подставляет его при загрузке в АИС.",
+                "note": gettext("УНП хозяйства не выгружается автоматически (ПДн). "
+                        "Оператор подставляет его при загрузке в АИС."),
             },
         )
 
@@ -125,5 +127,5 @@ class BelarusAdapter(StateSystemAdapter):
         return SubmitOutcome(
             accepted=True,
             reference_id="by-manual",
-            message="Файл готов. Загрузите его в АИС-Прослеживаемость Минсельхозпрода РБ.",
+            message=gettext("Файл готов. Загрузите его в АИС-Прослеживаемость Минсельхозпрода РБ."),
         )

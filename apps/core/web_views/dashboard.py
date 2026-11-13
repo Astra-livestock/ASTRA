@@ -6,6 +6,7 @@ from django.db.models import Count
 from django.http import HttpResponseForbidden
 from django.shortcuts import redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from apps.events.models import TransferRecord, WeighingRecord
 
@@ -26,7 +27,7 @@ def dashboard(request):
     if not user_has_permission(request.user, "animal:read"):
         if user_has_permission(request.user, "sync:read"):
             return redirect("outbox_list")
-        return HttpResponseForbidden("Недостаточно прав для данной операции.")
+        return HttpResponseForbidden(gettext("Недостаточно прав для данной операции."))
     tenant = request.user.tenant
     if not tenant:
         return render(request, "dashboard.html", {"stats": {}, "tenant": None})

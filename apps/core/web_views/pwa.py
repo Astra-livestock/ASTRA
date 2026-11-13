@@ -3,6 +3,7 @@
 import structlog
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.utils.translation import gettext
 
 from apps.accounts.decorators import permission_required
 
@@ -35,19 +36,19 @@ def pwa_lookup(request):
     tenant = request.user.tenant
     if not tenant:
         return JsonResponse(
-            {"detail": "Пользователь не привязан к хозяйству."},
+            {"detail": gettext("Пользователь не привязан к хозяйству.")},
             status=403,
         )
 
     value = (request.GET.get("value") or "").strip()
     if not value:
-        return JsonResponse({"detail": "Параметр 'value' обязателен."}, status=400)
+        return JsonResponse({"detail": gettext("Параметр 'value' обязателен.")}, status=400)
 
     from ..services import find_animal_by_identifier, identifier_summary
 
     animal, identifier = find_animal_by_identifier(tenant, value, identifier_type=request.GET.get("type"))
     if animal is None:
-        return JsonResponse({"detail": "Животное с таким идентификатором не найдено."}, status=404)
+        return JsonResponse({"detail": gettext("Животное с таким идентификатором не найдено.")}, status=404)
     return JsonResponse({
         "found": True,
         "animal": {

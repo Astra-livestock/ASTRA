@@ -1,25 +1,26 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
-{% block title %}{{ dataset.name }} — Датасет{% endblock %}
+{% block title %}{% blocktranslate with name=dataset.name %}{{ name }} — Датасет{% endblocktranslate %}{% endblock %}
 
 {% block content %}
-{% include "_partials/page_header.html" with title=dataset.name subtitle="Кадры и разметка" icon="bi-collection" %}
+{% include "_partials/page_header.html" with title=dataset.name subtitle=_("Кадры и разметка") icon="bi-collection" %}
 
 {% include "cv_lab/_partials/session_tabs.html" with session=session active="datasets" %}
 
 <div class="row g-3 mb-3">
   <div class="col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-image" tone="primary" label="Кадров" value=dataset.num_items %}
+    {% include "_partials/stat_card.html" with icon="bi-image" tone="primary" label=_("Кадров") value=dataset.num_items %}
   </div>
   <div class="col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-bounding-box" tone="ochre" label="Разметок (bbox)" value=dataset.num_annotations %}
+    {% include "_partials/stat_card.html" with icon="bi-bounding-box" tone="ochre" label=_("Разметок (bbox)") value=dataset.num_annotations %}
   </div>
   <div class="col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-tags" tone="info" label="Классов" value=dataset.num_classes %}
+    {% include "_partials/stat_card.html" with icon="bi-tags" tone="info" label=_("Классов") value=dataset.num_classes %}
   </div>
   <div class="col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-database" tone="success" label="Источник" value=dataset.get_source_kind_display %}
+    {% include "_partials/stat_card.html" with icon="bi-database" tone="success" label=_("Источник") value=dataset.get_source_kind_display %}
   </div>
 </div>
 
@@ -27,27 +28,27 @@
   <div class="col-lg-7">
     <div class="card">
       <div class="card-header">
-        <i class="bi bi-cloud-upload"></i> Импорт разметки
+        <i class="bi bi-cloud-upload"></i> {% translate "Импорт разметки" %}
       </div>
       <div class="card-body">
         <form id="importForm" enctype="multipart/form-data">
           <div class="row g-2 align-items-end">
             <div class="col-md-4">
-              <label class="form-label small">Формат</label>
+              <label class="form-label small">{% translate "Формат" %}</label>
               <select name="kind" class="form-select form-select-sm" required>
                 <option value="coco">COCO JSON</option>
                 <option value="yolo">YOLO zip</option>
                 <option value="voc">Pascal VOC zip</option>
-                <option value="csv">CSV (счётчики)</option>
+                <option value="csv">{% translate "CSV (счётчики)" %}</option>
               </select>
             </div>
             <div class="col-md-5">
-              <label class="form-label small">Файл</label>
+              <label class="form-label small">{% translate "Файл" %}</label>
               <input type="file" name="file" class="form-control form-control-sm" required>
             </div>
             <div class="col-md-3">
               <button type="submit" class="btn btn-primary btn-sm w-100">
-                <i class="bi bi-upload"></i> Импорт
+                <i class="bi bi-upload"></i> {% translate "Импорт" %}
               </button>
             </div>
           </div>
@@ -56,7 +57,7 @@
           <div class="progress" style="height: 4px;">
             <div class="progress-bar" role="progressbar" style="width: 0%" id="importBar"></div>
           </div>
-          <div id="importStage" class="text-muted mt-1">Запуск…</div>
+          <div id="importStage" class="text-muted mt-1">{% translate "Запуск…" %}</div>
         </div>
       </div>
     </div>
@@ -65,27 +66,27 @@
   <div class="col-lg-5">
     <div class="card">
       <div class="card-header">
-        <i class="bi bi-film"></i> Извлечь кадры из видео
+        <i class="bi bi-film"></i> {% translate "Извлечь кадры из видео" %}
       </div>
       <div class="card-body">
         <form id="extractForm">
           <div class="mb-2">
             <label class="form-label small">ID UploadedVideo</label>
-            <input type="text" name="uploaded_video_id" class="form-control form-control-sm" placeholder="UUID видео" required>
-            <div class="form-text">ID можно скопировать со страницы «Загрузка видео» (apps.cv).</div>
+            <input type="text" name="uploaded_video_id" class="form-control form-control-sm" placeholder="{% translate "UUID видео" %}" required>
+            <div class="form-text">{% translate "ID можно скопировать со страницы «Загрузка видео» (apps.cv)." %}</div>
           </div>
           <div class="row g-2">
             <div class="col-6">
-              <label class="form-label small">Кадр каждые N</label>
+              <label class="form-label small">{% translate "Кадр каждые N" %}</label>
               <input type="number" name="every_n_frames" class="form-control form-control-sm" value="30" min="1" max="1000">
             </div>
             <div class="col-6">
-              <label class="form-label small">Макс. кадров</label>
+              <label class="form-label small">{% translate "Макс. кадров" %}</label>
               <input type="number" name="max_frames" class="form-control form-control-sm" value="200" min="1" max="10000">
             </div>
           </div>
           <button type="submit" class="btn btn-primary btn-sm w-100 mt-2">
-            <i class="bi bi-scissors"></i> Извлечь
+            <i class="bi bi-scissors"></i> {% translate "Извлечь" %}
           </button>
         </form>
       </div>
@@ -95,8 +96,8 @@
 
 <div class="card">
   <div class="card-header d-flex justify-content-between align-items-center">
-    <span><i class="bi bi-images"></i> Кадры ({{ items_total }})</span>
-    {% if items_total > 200 %}<small class="text-muted">показаны первые 200</small>{% endif %}
+    <span><i class="bi bi-images"></i> {% blocktranslate with items_total=items_total %}Кадры ({{ items_total }}){% endblocktranslate %}</span>
+    {% if items_total > 200 %}<small class="text-muted">{% translate "показаны первые 200" %}</small>{% endif %}
   </div>
   <div class="card-body">
     {% if items %}
@@ -122,7 +123,7 @@
         {% endfor %}
       </div>
     {% else %}
-      {% include "_partials/empty_state.html" with icon="bi-images" title="Кадров нет" text="Импортируйте разметку или извлеките кадры из видео." %}
+      {% include "_partials/empty_state.html" with icon="bi-images" title=_("Кадров нет") text=_("Импортируйте разметку или извлеките кадры из видео.") %}
     {% endif %}
   </div>
 </div>
@@ -145,7 +146,7 @@
     const fd = new FormData(importForm);
     progressBox.classList.remove('d-none');
     bar.style.width = '5%';
-    stage.textContent = 'Загрузка файла…';
+    stage.textContent = '{{ _("Загрузка файла…")|escapejs }}';
     const resp = await fetch('/api/cv/lab/datasets/' + datasetId + '/import/', {
       method: 'POST',
       credentials: 'same-origin',
@@ -153,7 +154,7 @@
       body: fd,
     });
     if (!resp.ok) {
-      stage.textContent = 'Ошибка: ' + await resp.text();
+      stage.textContent = '{{ _("Ошибка:")|escapejs }} ' + await resp.text();
       return;
     }
     pollProgress();
@@ -171,7 +172,7 @@
     };
     progressBox.classList.remove('d-none');
     bar.style.width = '5%';
-    stage.textContent = 'Запуск извлечения…';
+    stage.textContent = '{{ _("Запуск извлечения…")|escapejs }}';
     const resp = await fetch('/api/cv/lab/datasets/' + datasetId + '/extract-from-video/', {
       method: 'POST',
       credentials: 'same-origin',
@@ -179,7 +180,7 @@
       body: JSON.stringify(payload),
     });
     if (!resp.ok) {
-      stage.textContent = 'Ошибка: ' + await resp.text();
+      stage.textContent = '{{ _("Ошибка:")|escapejs }} ' + await resp.text();
       return;
     }
     pollProgress();

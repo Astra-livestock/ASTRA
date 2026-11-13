@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Группы — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Группы — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0">Группы содержания</h4>
+  <h4 class="mb-0">{% translate "Группы содержания" %}</h4>
   {% if 'animal:write' in rbac %}
-  <a href="{% url 'group_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Добавить</a>
+  <a href="{% url 'group_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> {% translate "Добавить" %}</a>
   {% endif %}
 </div>
 
@@ -13,7 +14,7 @@
   <div class="table-responsive">
     <table class="table table-hover mb-0">
       <thead>
-        <tr><th>Название</th><th>Локация</th><th>Вид</th><th>Вместимость</th><th>Животных</th><th></th></tr>
+        <tr><th>{% translate "Название" %}</th><th>{% translate "Локация" %}</th><th>{% translate "Вид" %}</th><th>{% translate "Вместимость" %}</th><th>{% translate "Животных" %}</th><th></th></tr>
       </thead>
       <tbody>
         {% for g in groups %}
@@ -23,11 +24,11 @@
           <td>{{ g.species.name }}</td>
           <td>{{ g.capacity|default:"—" }}</td>
           <td>{{ g.animal_count }}</td>
-          <td><a href="{% url 'animal_list' %}?group={{ g.pk }}" class="btn btn-sm btn-outline-secondary">Посмотреть</a></td>
+          <td><a href="{% url 'animal_list' %}?group={{ g.pk }}" class="btn btn-sm btn-outline-secondary">{% translate "Посмотреть" %}</a></td>
         </tr>
         {% empty %}
         {% if 'animal:write' in rbac %}
-        <tr><td colspan="6" class="text-center text-muted py-4">Нет групп. <a href="{% url 'group_create' %}">Создайте первую</a>.</td></tr>
+        <tr><td colspan="6" class="text-center text-muted py-4">{% translate "Нет групп." %} <a href="{% url 'group_create' %}">{% translate "Создайте первую" %}</a>.</td></tr>
         {% endif %}
         {% endfor %}
       </tbody>

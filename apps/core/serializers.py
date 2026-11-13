@@ -1,3 +1,4 @@
+from django.utils.translation import gettext
 from rest_framework import serializers
 
 from .mixins import TenantFilteredSerializerMixin
@@ -34,7 +35,7 @@ class BreedSerializer(serializers.ModelSerializer):
         if self.instance is not None:
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():
-            raise serializers.ValidationError({"name": "Такая порода уже есть."})
+            raise serializers.ValidationError({"name": gettext("Такая порода уже есть.")})
         attrs["name"] = name
         return attrs
 
@@ -100,12 +101,12 @@ class AnimalWriteValidationMixin:
 
     def validate_inventory_number(self, value):
         if self._others().filter(inventory_number=value).exists():
-            raise serializers.ValidationError("Животное с таким инвентарным номером уже есть в хозяйстве.")
+            raise serializers.ValidationError(gettext("Животное с таким инвентарным номером уже есть в хозяйстве."))
         return value
 
     def validate_rfid_tag(self, value):
         if value and self._others().filter(rfid_tag=value).exists():
-            raise serializers.ValidationError("Животное с такой RFID-меткой уже есть в хозяйстве.")
+            raise serializers.ValidationError(gettext("Животное с такой RFID-меткой уже есть в хозяйстве."))
         return value
 
     def validate_species(self, value):
@@ -114,18 +115,18 @@ class AnimalWriteValidationMixin:
         tenant = self._tenant()
         codes = allowed_species_codes(tenant) if tenant else None
         if codes is not None and value.code not in codes:
-            raise serializers.ValidationError("Модуль этого вида не подключён для хозяйства.")
+            raise serializers.ValidationError(gettext("Модуль этого вида не подключён для хозяйства."))
         return value
 
     def validate_status(self, value):
         current = getattr(self.instance, "status", None)
         if value == Animal.Status.CULLED and current != Animal.Status.CULLED:
             raise serializers.ValidationError(
-                "Выбраковка оформляется событием выбраковки (POST /api/cullings/), а не сменой статуса.",
+                gettext("Выбраковка оформляется событием выбраковки (POST /api/cullings/), а не сменой статуса."),
             )
         if current == Animal.Status.CULLED and value != Animal.Status.CULLED:
             raise serializers.ValidationError(
-                "Чтобы вернуть животное, отмените событие выбраковки (POST /api/cullings/{id}/cancel/).",
+                gettext("Чтобы вернуть животное, отмените событие выбраковки (POST /api/cullings/{id}/cancel/)."),
             )
         return value
 
@@ -134,7 +135,7 @@ class AnimalWriteValidationMixin:
         for parent in ("mother", "father"):
             obj = attrs.get(parent)
             if obj is not None and self.instance is not None and obj.pk == self.instance.pk:
-                raise serializers.ValidationError({parent: "Животное не может быть родителем самому себе."})
+                raise serializers.ValidationError({parent: gettext("Животное не может быть родителем самому себе.")})
         return attrs
 
 
@@ -221,7 +222,7 @@ class AnimalIdentifierSerializer(TenantFilteredSerializerMixin, serializers.Mode
         if self.instance is not None:
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():
-            raise serializers.ValidationError({"value": "Такой идентификатор уже зарегистрирован в хозяйстве."})
+            raise serializers.ValidationError({"value": gettext("Такой идентификатор уже зарегистрирован в хозяйстве.")})
         return attrs
 
 

@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-{% block title %}{% if is_edit %}Редактировать породу{% else %}Новая порода{% endif %} — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% if is_edit %}{% translate "Редактировать породу" %}{% else %}{% translate "Новая порода" %}{% endif %} {% translate "— АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
   <div>
-    <a href="{% url 'breed_list' %}" class="text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> Породы</a>
-    <h4 class="mb-0 mt-1">{% if is_edit %}Редактировать{% else %}Новая порода{% endif %}</h4>
+    <a href="{% url 'breed_list' %}" class="text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> {% translate "Породы" %}</a>
+    <h4 class="mb-0 mt-1">{% if is_edit %}{% translate "Редактировать" %}{% else %}{% translate "Новая порода" %}{% endif %}</h4>
   </div>
 </div>
 
@@ -18,7 +19,7 @@
     </div>
     {% endif %}
     <div class="mb-3">
-      <label class="form-label">Вид *</label>
+      <label class="form-label">{% translate "Вид *" %}</label>
       <select name="species" class="form-select" required>
         <option value="">—</option>
         {% for s in species_list %}
@@ -27,12 +28,12 @@
       </select>
     </div>
     <div class="mb-3">
-      <label class="form-label">Название породы *</label>
+      <label class="form-label">{% translate "Название породы *" %}</label>
       <input type="text" name="name" class="form-control" value="{{ form.name.value|default:'' }}" required>
     </div>
     <div class="d-flex gap-2">
-      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Сохранить</button>
-      <a href="{% url 'breed_list' %}" class="btn btn-outline-secondary">Отмена</a>
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> {% translate "Сохранить" %}</button>
+      <a href="{% url 'breed_list' %}" class="btn btn-outline-secondary">{% translate "Отмена" %}</a>
     </div>
   </form>
 </div>

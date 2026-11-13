@@ -1,15 +1,16 @@
 {% extends "base.html" %}
-{% block title %}{% if supplier %}Редактирование поставщика{% else %}Новый поставщик{% endif %} — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% if supplier %}{% translate "Редактирование поставщика" %}{% else %}{% translate "Новый поставщик" %}{% endif %} {% translate "— АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
     <h1 class="page-header__title"><i class="bi bi-shop"></i>
-      {% if supplier %}Редактирование «{{ supplier.name }}»{% else %}Новый поставщик{% endif %}
+      {% if supplier %}{% blocktranslate with name=supplier.name %}Редактирование «{{ name }}»{% endblocktranslate %}{% else %}{% translate "Новый поставщик" %}{% endif %}
     </h1>
   </div>
   <div class="page-header__actions">
-    <a href="{% url 'feed_supplier_list' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> К списку</a>
+    <a href="{% url 'feed_supplier_list' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> {% translate "К списку" %}</a>
   </div>
 </div>
 
@@ -18,14 +19,14 @@
   <div class="card-body">
 
     <div class="form-section">
-      <div class="form-section__title">Основное</div>
+      <div class="form-section__title">{% translate "Основное" %}</div>
       <div class="row g-3">
         <div class="col-md-8">
-          <label class="form-label">Название *</label>
+          <label class="form-label">{% translate "Название *" %}</label>
           <input type="text" name="name" class="form-control" required value="{{ supplier.name|default:'' }}">
         </div>
         <div class="col-md-4">
-          <label class="form-label">Тип</label>
+          <label class="form-label">{% translate "Тип" %}</label>
           <select name="supplier_type" class="form-select">
             {% for code,label in supplier_types %}
               <option value="{{ code }}" {% if supplier and supplier.supplier_type == code %}selected{% endif %}>{{ label }}</option>
@@ -33,11 +34,11 @@
           </select>
         </div>
         <div class="col-md-4">
-          <label class="form-label">ИНН/БИН/УНП</label>
+          <label class="form-label">{% translate "ИНН/БИН/УНП" %}</label>
           <input type="text" name="inn" class="form-control" value="{{ supplier.inn|default:'' }}">
         </div>
         <div class="col-md-4">
-          <label class="form-label">Статус</label>
+          <label class="form-label">{% translate "Статус" %}</label>
           <select name="status" class="form-select">
             {% for code,label in supplier_statuses %}
               <option value="{{ code }}" {% if supplier and supplier.status == code %}selected{% endif %}>{{ label }}</option>
@@ -45,21 +46,21 @@
           </select>
         </div>
         <div class="col-md-4">
-          <label class="form-label">Рейтинг (0–5)</label>
+          <label class="form-label">{% translate "Рейтинг (0–5)" %}</label>
           <input type="number" name="rating" class="form-control" min="0" max="5" value="{{ supplier.rating|default:0 }}">
         </div>
       </div>
     </div>
 
     <div class="form-section">
-      <div class="form-section__title">Контактная информация</div>
+      <div class="form-section__title">{% translate "Контактная информация" %}</div>
       <div class="row g-3">
         <div class="col-md-6">
-          <label class="form-label">Контактное лицо</label>
+          <label class="form-label">{% translate "Контактное лицо" %}</label>
           <input type="text" name="contact_person" class="form-control" value="{{ supplier.contact_person|default:'' }}">
         </div>
         <div class="col-md-6">
-          <label class="form-label">Телефон</label>
+          <label class="form-label">{% translate "Телефон" %}</label>
           <input type="tel" name="phone" class="form-control" value="{{ supplier.phone|default:'' }}">
         </div>
         <div class="col-md-6">
@@ -67,34 +68,34 @@
           <input type="email" name="email" class="form-control" value="{{ supplier.email|default:'' }}">
         </div>
         <div class="col-md-6">
-          <label class="form-label">Сайт</label>
+          <label class="form-label">{% translate "Сайт" %}</label>
           <input type="url" name="website" class="form-control" value="{{ supplier.website|default:'' }}" placeholder="https://...">
         </div>
         <div class="col-12">
-          <label class="form-label">Адрес</label>
+          <label class="form-label">{% translate "Адрес" %}</label>
           <input type="text" name="address" class="form-control" value="{{ supplier.address|default:'' }}">
         </div>
       </div>
     </div>
 
     <div class="form-section">
-      <div class="form-section__title">Продукция и заметки</div>
+      <div class="form-section__title">{% translate "Продукция и заметки" %}</div>
       <div class="row g-3">
         <div class="col-12">
-          <label class="form-label">Виды поставляемой продукции</label>
-          <input type="text" name="product_types" class="form-control" value="{{ supplier.product_types|default:'' }}" placeholder="Зерно, сено, премиксы (через запятую)">
-          <div class="form-text">Свободный текст. Используется только для фильтрации.</div>
+          <label class="form-label">{% translate "Виды поставляемой продукции" %}</label>
+          <input type="text" name="product_types" class="form-control" value="{{ supplier.product_types|default:'' }}" placeholder="{% translate "Зерно, сено, премиксы (через запятую)" %}">
+          <div class="form-text">{% translate "Свободный текст. Используется только для фильтрации." %}</div>
         </div>
         <div class="col-12">
-          <label class="form-label">Примечание</label>
+          <label class="form-label">{% translate "Примечание" %}</label>
           <textarea name="note" rows="3" class="form-control">{{ supplier.note|default:'' }}</textarea>
         </div>
       </div>
     </div>
 
     <div class="d-flex justify-content-end gap-2">
-      <a href="{% url 'feed_supplier_list' %}" class="btn btn-secondary">Отмена</a>
-      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Сохранить</button>
+      <a href="{% url 'feed_supplier_list' %}" class="btn btn-secondary">{% translate "Отмена" %}</a>
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> {% translate "Сохранить" %}</button>
     </div>
   </div>
 </form>

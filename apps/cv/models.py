@@ -22,6 +22,7 @@ import uuid
 
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils.translation import gettext, gettext_lazy
 from simple_history.models import HistoricalRecords
 
 
@@ -34,18 +35,18 @@ class ModelVersion(models.Model):
     """
 
     class Task(models.TextChoices):
-        DETECTION = "detection", "Детекция"
-        SEGMENTATION = "segmentation", "Сегментация"
+        DETECTION = "detection", gettext_lazy("Детекция")
+        SEGMENTATION = "segmentation", gettext_lazy("Сегментация")
         TRACKING = "tracking", "Tracking"
-        HEALTH_SCORING = "health_scoring", "Оценка состояния (BCS 1-5)"
-        POINT_CLOUD_RECONSTRUCTION = "point_cloud_reconstruction", "Реконструкция облака точек"
-        COUNTING = "counting", "Подсчёт"
+        HEALTH_SCORING = "health_scoring", gettext_lazy("Оценка состояния (BCS 1-5)")
+        POINT_CLOUD_RECONSTRUCTION = "point_cloud_reconstruction", gettext_lazy("Реконструкция облака точек")
+        COUNTING = "counting", gettext_lazy("Подсчёт")
 
     class Status(models.TextChoices):
-        DRAFT = "draft", "Черновик"
-        VALIDATED = "validated", "Прошла валидацию"
-        PRODUCTION = "production", "В продакшене"
-        DEPRECATED = "deprecated", "Устарела"
+        DRAFT = "draft", gettext_lazy("Черновик")
+        VALIDATED = "validated", gettext_lazy("Прошла валидацию")
+        PRODUCTION = "production", gettext_lazy("В продакшене")
+        DEPRECATED = "deprecated", gettext_lazy("Устарела")
 
     class Device(models.TextChoices):
         CPU = "cpu", "CPU"
@@ -54,52 +55,52 @@ class ModelVersion(models.Model):
         OPENVINO = "openvino", "OpenVINO"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    name = models.CharField("Название", max_length=200)
-    task = models.CharField("Задача", max_length=40, choices=Task.choices)
+    name = models.CharField(gettext_lazy("Название"), max_length=200)
+    task = models.CharField(gettext_lazy("Задача"), max_length=40, choices=Task.choices)
     version = models.CharField(
-        "Версия",
+        gettext_lazy("Версия"),
         max_length=50,
-        help_text='SemVer: "1.2.0" или коммит "abc1234".',
+        help_text=gettext_lazy('SemVer: "1.2.0" или коммит "abc1234".'),
     )
     framework = models.CharField(
-        "Фреймворк",
+        gettext_lazy("Фреймворк"),
         max_length=50,
         blank=True,
-        help_text='Напр. "pytorch", "onnx", "tensorrt", "open3d", "heuristic".',
+        help_text=gettext_lazy('Напр. "pytorch", "onnx", "tensorrt", "open3d", "heuristic".'),
     )
     weights_path = models.CharField(
-        "Путь к весам",
+        gettext_lazy("Путь к весам"),
         max_length=1024,
         blank=True,
-        help_text="Относительно MEDIA_ROOT/S3_BUCKET. Пусто → встроенный baseline.",
+        help_text=gettext_lazy("Относительно MEDIA_ROOT/S3_BUCKET. Пусто → встроенный baseline."),
     )
-    device = models.CharField("Устройство", max_length=20, choices=Device.choices, default=Device.CPU)
+    device = models.CharField(gettext_lazy("Устройство"), max_length=20, choices=Device.choices, default=Device.CPU)
     config_json = models.JSONField(
-        "Конфигурация",
+        gettext_lazy("Конфигурация"),
         default=dict,
         blank=True,
-        help_text="Гиперпараметры, NMS thresholds, классы, и т.д.",
+        help_text=gettext_lazy("Гиперпараметры, NMS thresholds, классы, и т.д."),
     )
     metrics_json = models.JSONField(
-        "Метрики (реально измеренные)",
+        gettext_lazy("Метрики (реально измеренные)"),
         default=dict,
         blank=True,
-        help_text="mAP, F1, MAE — только если измерены на валидационном наборе.",
+        help_text=gettext_lazy("mAP, F1, MAE — только если измерены на валидационном наборе."),
     )
-    dataset_version = models.CharField("Версия датасета", max_length=100, blank=True)
-    status = models.CharField("Статус", max_length=20, choices=Status.choices, default=Status.DRAFT)
+    dataset_version = models.CharField(gettext_lazy("Версия датасета"), max_length=100, blank=True)
+    status = models.CharField(gettext_lazy("Статус"), max_length=20, choices=Status.choices, default=Status.DRAFT)
     is_baseline = models.BooleanField(
-        "Эвристический baseline",
+        gettext_lazy("Эвристический baseline"),
         default=False,
-        help_text="True → не обученная модель, а правило. Не выдавать за production.",
+        help_text=gettext_lazy("True → не обученная модель, а правило. Не выдавать за production."),
     )
-    notes = models.TextField("Заметки", blank=True)
+    notes = models.TextField(gettext_lazy("Заметки"), blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = "Версия модели"
-        verbose_name_plural = "Версии моделей"
+        verbose_name = gettext_lazy("Версия модели")
+        verbose_name_plural = gettext_lazy("Версии моделей")
         ordering = ["task", "name", "-created_at"]
         constraints = [
             models.UniqueConstraint(fields=["name", "version"], name="modelversion_unique_name_version"),
@@ -120,23 +121,23 @@ class InferenceRun(models.Model):
     """
 
     class Status(models.TextChoices):
-        PENDING = "pending", "В очереди"
-        RUNNING = "running", "Выполняется"
-        SUCCESS = "success", "Успех"
-        FAILED = "failed", "Ошибка"
+        PENDING = "pending", gettext_lazy("В очереди")
+        RUNNING = "running", gettext_lazy("Выполняется")
+        SUCCESS = "success", gettext_lazy("Успех")
+        FAILED = "failed", gettext_lazy("Ошибка")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="inference_runs",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     model_version = models.ForeignKey(
         ModelVersion,
         on_delete=models.PROTECT,
         related_name="runs",
-        verbose_name="Версия модели",
+        verbose_name=gettext_lazy("Версия модели"),
     )
 
     # Входные данные (опциональные FK)
@@ -146,7 +147,7 @@ class InferenceRun(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="inference_runs",
-        verbose_name="Сессия съёмки",
+        verbose_name=gettext_lazy("Сессия съёмки"),
     )
     source_capture = models.ForeignKey(
         "cameras.Capture",
@@ -154,7 +155,7 @@ class InferenceRun(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="inference_runs",
-        verbose_name="Входной снимок",
+        verbose_name=gettext_lazy("Входной снимок"),
     )
     source_point_cloud = models.ForeignKey(
         "cameras.PointCloud",
@@ -162,29 +163,29 @@ class InferenceRun(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="inference_runs",
-        verbose_name="Входное облако точек",
+        verbose_name=gettext_lazy("Входное облако точек"),
     )
 
-    status = models.CharField("Статус", max_length=20, choices=Status.choices, default=Status.PENDING)
-    started_at = models.DateTimeField("Старт", null=True, blank=True)
-    finished_at = models.DateTimeField("Финиш", null=True, blank=True)
-    duration_ms = models.PositiveIntegerField("Длительность (мс)", null=True, blank=True)
-    device = models.CharField("Устройство", max_length=20, blank=True)
-    input_params = models.JSONField("Параметры входа", default=dict, blank=True)
-    result_json = models.JSONField("Результат", default=dict, blank=True)
-    error_message = models.TextField("Сообщение об ошибке", blank=True)
+    status = models.CharField(gettext_lazy("Статус"), max_length=20, choices=Status.choices, default=Status.PENDING)
+    started_at = models.DateTimeField(gettext_lazy("Старт"), null=True, blank=True)
+    finished_at = models.DateTimeField(gettext_lazy("Финиш"), null=True, blank=True)
+    duration_ms = models.PositiveIntegerField(gettext_lazy("Длительность (мс)"), null=True, blank=True)
+    device = models.CharField(gettext_lazy("Устройство"), max_length=20, blank=True)
+    input_params = models.JSONField(gettext_lazy("Параметры входа"), default=dict, blank=True)
+    result_json = models.JSONField(gettext_lazy("Результат"), default=dict, blank=True)
+    error_message = models.TextField(gettext_lazy("Сообщение об ошибке"), blank=True)
     initiated_by = models.ForeignKey(
         "accounts.User",
         null=True,
         on_delete=models.SET_NULL,
         related_name="inference_runs",
-        verbose_name="Инициатор",
+        verbose_name=gettext_lazy("Инициатор"),
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Запуск инференса"
-        verbose_name_plural = "Запуски инференса"
+        verbose_name = gettext_lazy("Запуск инференса")
+        verbose_name_plural = gettext_lazy("Запуски инференса")
         ordering = ["-created_at"]
         indexes = [
             models.Index(fields=["tenant", "model_version", "-created_at"], name="ir_tenant_mv_idx"),
@@ -207,30 +208,30 @@ class CountingSession(models.Model):
     """
 
     class Direction(models.TextChoices):
-        INTO_PEN = "into_pen", "В загон"
-        OUT_OF_PEN = "out_of_pen", "Из загона"
-        BOTH = "both", "Двухсторонний счёт"
-        UNKNOWN = "unknown", "Неизвестно"
+        INTO_PEN = "into_pen", gettext_lazy("В загон")
+        OUT_OF_PEN = "out_of_pen", gettext_lazy("Из загона")
+        BOTH = "both", gettext_lazy("Двухсторонний счёт")
+        UNKNOWN = "unknown", gettext_lazy("Неизвестно")
 
     class Status(models.TextChoices):
-        DRAFT = "draft", "Черновик"
-        RUNNING = "running", "Идёт подсчёт"
-        AWAITING_REVIEW = "awaiting_review", "Ожидает проверки"
-        COMPLETED = "completed", "Завершена"
-        CANCELLED = "cancelled", "Отменена"
+        DRAFT = "draft", gettext_lazy("Черновик")
+        RUNNING = "running", gettext_lazy("Идёт подсчёт")
+        AWAITING_REVIEW = "awaiting_review", gettext_lazy("Ожидает проверки")
+        COMPLETED = "completed", gettext_lazy("Завершена")
+        CANCELLED = "cancelled", gettext_lazy("Отменена")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="counting_sessions",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     camera = models.ForeignKey(
         "cameras.CameraDevice",
         on_delete=models.PROTECT,
         related_name="counting_sessions",
-        verbose_name="Камера",
+        verbose_name=gettext_lazy("Камера"),
     )
     camera_session = models.OneToOneField(
         "cameras.CameraSession",
@@ -238,13 +239,13 @@ class CountingSession(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="counting_session",
-        verbose_name="Сессия съёмки",
+        verbose_name=gettext_lazy("Сессия съёмки"),
     )
     species = models.ForeignKey(
         "core.Species",
         on_delete=models.PROTECT,
         related_name="counting_sessions",
-        verbose_name="Вид",
+        verbose_name=gettext_lazy("Вид"),
     )
     location = models.ForeignKey(
         "core.Location",
@@ -252,7 +253,7 @@ class CountingSession(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="counting_sessions",
-        verbose_name="Локация",
+        verbose_name=gettext_lazy("Локация"),
     )
     target_group = models.ForeignKey(
         "core.HousingGroup",
@@ -260,38 +261,38 @@ class CountingSession(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="counting_sessions_as_target",
-        verbose_name="Целевая группа",
+        verbose_name=gettext_lazy("Целевая группа"),
     )
 
     direction = models.CharField(
-        "Направление",
+        gettext_lazy("Направление"),
         max_length=20,
         choices=Direction.choices,
         default=Direction.INTO_PEN,
     )
-    status = models.CharField("Статус", max_length=20, choices=Status.choices, default=Status.DRAFT)
+    status = models.CharField(gettext_lazy("Статус"), max_length=20, choices=Status.choices, default=Status.DRAFT)
 
     zone_config = models.JSONField(
-        "Конфигурация зоны",
+        gettext_lazy("Конфигурация зоны"),
         default=dict,
         blank=True,
-        help_text='Линия/полигон: {"line": [[x1,y1],[x2,y2]], "frame_size": [W,H]} или {"polygon": [...]}',
+        help_text=gettext_lazy('Линия/полигон: {"line": [[x1,y1],[x2,y2]], "frame_size": [W,H]} или {"polygon": [...]}'),
     )
 
-    raw_count_in = models.IntegerField("Сырое: вошло", default=0)
-    raw_count_out = models.IntegerField("Сырое: вышло", default=0)
-    corrected_count_in = models.IntegerField("После корректировки: вошло", null=True, blank=True)
-    corrected_count_out = models.IntegerField("После корректировки: вышло", null=True, blank=True)
-    confidence = models.FloatField("Уверенность алгоритма", null=True, blank=True)
+    raw_count_in = models.IntegerField(gettext_lazy("Сырое: вошло"), default=0)
+    raw_count_out = models.IntegerField(gettext_lazy("Сырое: вышло"), default=0)
+    corrected_count_in = models.IntegerField(gettext_lazy("После корректировки: вошло"), null=True, blank=True)
+    corrected_count_out = models.IntegerField(gettext_lazy("После корректировки: вышло"), null=True, blank=True)
+    confidence = models.FloatField(gettext_lazy("Уверенность алгоритма"), null=True, blank=True)
 
-    started_at = models.DateTimeField("Старт", null=True, blank=True)
-    finished_at = models.DateTimeField("Финиш", null=True, blank=True)
+    started_at = models.DateTimeField(gettext_lazy("Старт"), null=True, blank=True)
+    finished_at = models.DateTimeField(gettext_lazy("Финиш"), null=True, blank=True)
     operator = models.ForeignKey(
         "accounts.User",
         null=True,
         on_delete=models.SET_NULL,
         related_name="counting_sessions",
-        verbose_name="Оператор",
+        verbose_name=gettext_lazy("Оператор"),
     )
     reviewer = models.ForeignKey(
         "accounts.User",
@@ -299,7 +300,7 @@ class CountingSession(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="reviewed_counting_sessions",
-        verbose_name="Проверил",
+        verbose_name=gettext_lazy("Проверил"),
     )
 
     model_version = models.ForeignKey(
@@ -308,18 +309,18 @@ class CountingSession(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="counting_sessions",
-        verbose_name="Версия модели",
+        verbose_name=gettext_lazy("Версия модели"),
     )
 
-    notes = models.TextField("Примечания", blank=True)
+    notes = models.TextField(gettext_lazy("Примечания"), blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     history = HistoricalRecords()
 
     class Meta:
-        verbose_name = "Сессия подсчёта"
-        verbose_name_plural = "Сессии подсчёта"
+        verbose_name = gettext_lazy("Сессия подсчёта")
+        verbose_name_plural = gettext_lazy("Сессии подсчёта")
         ordering = ["-created_at"]
         indexes = [
             models.Index(fields=["tenant", "status", "-created_at"], name="cs_tenant_status_idx"),
@@ -336,7 +337,7 @@ class CountingSession(models.Model):
             if obj is None:
                 continue
             if getattr(obj, "tenant_id", None) != self.tenant_id:
-                raise ValidationError({field_name: f"{field_name} принадлежит другому хозяйству."})
+                raise ValidationError({field_name: gettext('{field_name} принадлежит другому хозяйству.').format(field_name=field_name)})
 
     @property
     def effective_count_in(self) -> int:
@@ -362,26 +363,26 @@ class CountingEvent(models.Model):
     """
 
     class Direction(models.TextChoices):
-        IN = "in", "Вошло"
-        OUT = "out", "Вышло"
-        REJECTED = "rejected", "Отклонено (низкая уверенность)"
+        IN = "in", gettext_lazy("Вошло")
+        OUT = "out", gettext_lazy("Вышло")
+        REJECTED = "rejected", gettext_lazy("Отклонено (низкая уверенность)")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="counting_events",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     session = models.ForeignKey(
         CountingSession,
         on_delete=models.PROTECT,
         related_name="events",
-        verbose_name="Сессия",
+        verbose_name=gettext_lazy("Сессия"),
     )
-    direction = models.CharField("Направление", max_length=20, choices=Direction.choices)
-    track_id = models.CharField("ID трека", max_length=50, blank=True)
-    confidence = models.FloatField("Уверенность", default=0.0)
+    direction = models.CharField(gettext_lazy("Направление"), max_length=20, choices=Direction.choices)
+    track_id = models.CharField(gettext_lazy("ID трека"), max_length=50, blank=True)
+    confidence = models.FloatField(gettext_lazy("Уверенность"), default=0.0)
     bbox_json = models.JSONField("Bounding box", default=dict, blank=True)
     frame_capture = models.ForeignKey(
         "cameras.Capture",
@@ -389,19 +390,19 @@ class CountingEvent(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="counting_events",
-        verbose_name="Кадр",
+        verbose_name=gettext_lazy("Кадр"),
     )
-    occurred_at = models.DateTimeField("Время события", db_index=True)
+    occurred_at = models.DateTimeField(gettext_lazy("Время события"), db_index=True)
     is_corrected_out = models.BooleanField(
-        "Исключено корректировкой",
+        gettext_lazy("Исключено корректировкой"),
         default=False,
-        help_text="True → событие не учитывается в corrected_count.",
+        help_text=gettext_lazy("True → событие не учитывается в corrected_count."),
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Событие подсчёта"
-        verbose_name_plural = "События подсчёта"
+        verbose_name = gettext_lazy("Событие подсчёта")
+        verbose_name_plural = gettext_lazy("События подсчёта")
         ordering = ["occurred_at"]
         indexes = [
             models.Index(fields=["session", "direction"], name="ce_session_dir_idx"),
@@ -422,7 +423,7 @@ class CountingEvent(models.Model):
                     for f in ("direction", "track_id", "confidence", "occurred_at"):
                         if getattr(original, f) != getattr(self, f):
                             raise ValueError(
-                                f"Поле {f} в CountingEvent иммутабельно.",
+                                gettext('Поле {f} в CountingEvent иммутабельно.').format(f=f),
                             )
         super().save(*args, **kwargs)
 
@@ -437,25 +438,25 @@ class CountingCorrection(models.Model):
     """
 
     class Reason(models.TextChoices):
-        FALSE_POSITIVE = "false_positive", "Ложное срабатывание"
-        MISSED = "missed", "Пропуск (модель не заметила)"
-        DOUBLE_COUNT = "double_count", "Двойной учёт"
-        OCCLUSION = "occlusion", "Перекрытие"
-        WRONG_DIRECTION = "wrong_direction", "Неверное направление"
-        OTHER = "other", "Другое"
+        FALSE_POSITIVE = "false_positive", gettext_lazy("Ложное срабатывание")
+        MISSED = "missed", gettext_lazy("Пропуск (модель не заметила)")
+        DOUBLE_COUNT = "double_count", gettext_lazy("Двойной учёт")
+        OCCLUSION = "occlusion", gettext_lazy("Перекрытие")
+        WRONG_DIRECTION = "wrong_direction", gettext_lazy("Неверное направление")
+        OTHER = "other", gettext_lazy("Другое")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="counting_corrections",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     session = models.ForeignKey(
         CountingSession,
         on_delete=models.PROTECT,
         related_name="corrections",
-        verbose_name="Сессия",
+        verbose_name=gettext_lazy("Сессия"),
     )
     target_event = models.ForeignKey(
         CountingEvent,
@@ -463,27 +464,27 @@ class CountingCorrection(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="corrections",
-        verbose_name="Целевое событие",
+        verbose_name=gettext_lazy("Целевое событие"),
     )
 
-    before_count_in = models.IntegerField("Было: вошло")
-    before_count_out = models.IntegerField("Было: вышло")
-    after_count_in = models.IntegerField("Стало: вошло")
-    after_count_out = models.IntegerField("Стало: вышло")
+    before_count_in = models.IntegerField(gettext_lazy("Было: вошло"))
+    before_count_out = models.IntegerField(gettext_lazy("Было: вышло"))
+    after_count_in = models.IntegerField(gettext_lazy("Стало: вошло"))
+    after_count_out = models.IntegerField(gettext_lazy("Стало: вышло"))
 
-    reason = models.CharField("Причина", max_length=30, choices=Reason.choices)
-    note = models.TextField("Комментарий", blank=True)
+    reason = models.CharField(gettext_lazy("Причина"), max_length=30, choices=Reason.choices)
+    note = models.TextField(gettext_lazy("Комментарий"), blank=True)
     corrected_by = models.ForeignKey(
         "accounts.User",
         on_delete=models.PROTECT,
         related_name="counting_corrections",
-        verbose_name="Кто скорректировал",
+        verbose_name=gettext_lazy("Кто скорректировал"),
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Корректировка подсчёта"
-        verbose_name_plural = "Корректировки подсчёта"
+        verbose_name = gettext_lazy("Корректировка подсчёта")
+        verbose_name_plural = gettext_lazy("Корректировки подсчёта")
         ordering = ["-created_at"]
 
     def __str__(self):
@@ -492,11 +493,11 @@ class CountingCorrection(models.Model):
     def save(self, *args, **kwargs):
         # Иммутабельно: разрешён только INSERT (когда объект новый).
         if not self._state.adding:
-            raise ValueError("CountingCorrection иммутабельна (audit trail).")
+            raise ValueError(gettext("CountingCorrection иммутабельна (audit trail)."))
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        raise ValueError("Удаление CountingCorrection запрещено (audit trail).")
+        raise ValueError(gettext("Удаление CountingCorrection запрещено (audit trail)."))
 
 
 # ---------------------------------------------------------------------------
@@ -521,23 +522,23 @@ class HealthAssessment(models.Model):
     """
 
     class Source(models.TextChoices):
-        MODEL = "model", "Модель"
-        BASELINE_HEURISTIC = "baseline_heuristic", "Эвристический baseline"
-        MANUAL = "manual", "Ручная оценка"
-        MANUAL_OVERRIDE = "manual_override", "Ручная корректировка"
+        MODEL = "model", gettext_lazy("Модель")
+        BASELINE_HEURISTIC = "baseline_heuristic", gettext_lazy("Эвристический baseline")
+        MANUAL = "manual", gettext_lazy("Ручная оценка")
+        MANUAL_OVERRIDE = "manual_override", gettext_lazy("Ручная корректировка")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="health_assessments",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     species = models.ForeignKey(
         "core.Species",
         on_delete=models.PROTECT,
         related_name="health_assessments",
-        verbose_name="Вид",
+        verbose_name=gettext_lazy("Вид"),
     )
     animal = models.ForeignKey(
         "core.Animal",
@@ -545,13 +546,13 @@ class HealthAssessment(models.Model):
         blank=True,
         on_delete=models.PROTECT,
         related_name="health_assessments",
-        verbose_name="Животное",
+        verbose_name=gettext_lazy("Животное"),
     )
     unknown_animal_ref = models.CharField(
-        "Ссылка на неизвестное животное",
+        gettext_lazy("Ссылка на неизвестное животное"),
         max_length=100,
         blank=True,
-        help_text="Если animal=NULL, идентификатор (track_id, серийник снимка) для связи.",
+        help_text=gettext_lazy("Если animal=NULL, идентификатор (track_id, серийник снимка) для связи."),
     )
 
     source_capture = models.ForeignKey(
@@ -560,7 +561,7 @@ class HealthAssessment(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="health_assessments",
-        verbose_name="Исходный снимок",
+        verbose_name=gettext_lazy("Исходный снимок"),
     )
     source_point_cloud = models.ForeignKey(
         "cameras.PointCloud",
@@ -568,7 +569,7 @@ class HealthAssessment(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="health_assessments",
-        verbose_name="Исходное облако точек",
+        verbose_name=gettext_lazy("Исходное облако точек"),
     )
     session = models.ForeignKey(
         "cameras.CameraSession",
@@ -576,7 +577,7 @@ class HealthAssessment(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="health_assessments",
-        verbose_name="Сессия",
+        verbose_name=gettext_lazy("Сессия"),
     )
     inference_run = models.ForeignKey(
         InferenceRun,
@@ -584,43 +585,43 @@ class HealthAssessment(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="health_assessments",
-        verbose_name="Запуск инференса",
+        verbose_name=gettext_lazy("Запуск инференса"),
     )
 
     score = models.PositiveSmallIntegerField(
-        "Оценка (1-5)",
-        help_text="1 — крайне худое, 5 — ожирение. Видо-специфично.",
+        gettext_lazy("Оценка (1-5)"),
+        help_text=gettext_lazy("1 — крайне худое, 5 — ожирение. Видо-специфично."),
     )
-    confidence = models.FloatField("Уверенность (0..1)", null=True, blank=True)
+    confidence = models.FloatField(gettext_lazy("Уверенность (0..1)"), null=True, blank=True)
     explanation = models.TextField(
-        "Объяснение",
-        help_text="Человекочитаемое обоснование оценки на русском языке.",
+        gettext_lazy("Объяснение"),
+        help_text=gettext_lazy("Человекочитаемое обоснование оценки на русском языке."),
     )
     evidence_json = models.JSONField(
-        "Признаки",
+        gettext_lazy("Признаки"),
         default=dict,
         blank=True,
-        help_text="Структурированные признаки: visible_ribs, hip_bones, coat_condition, posture, etc.",
+        help_text=gettext_lazy("Структурированные признаки: visible_ribs, hip_bones, coat_condition, posture, etc."),
     )
 
-    source = models.CharField("Источник", max_length=30, choices=Source.choices, default=Source.MODEL)
+    source = models.CharField(gettext_lazy("Источник"), max_length=30, choices=Source.choices, default=Source.MODEL)
     model_version = models.ForeignKey(
         ModelVersion,
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
         related_name="health_assessments",
-        verbose_name="Версия модели",
+        verbose_name=gettext_lazy("Версия модели"),
     )
 
-    manual_override = models.BooleanField("Ручная корректировка", default=False)
+    manual_override = models.BooleanField(gettext_lazy("Ручная корректировка"), default=False)
     parent_assessment = models.ForeignKey(
         "self",
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
         related_name="overrides",
-        verbose_name="Корректирует",
+        verbose_name=gettext_lazy("Корректирует"),
     )
 
     reviewer = models.ForeignKey(
@@ -628,24 +629,24 @@ class HealthAssessment(models.Model):
         null=True,
         on_delete=models.SET_NULL,
         related_name="health_assessments_reviewed",
-        verbose_name="Эксперт",
+        verbose_name=gettext_lazy("Эксперт"),
     )
-    reviewer_comment = models.TextField("Комментарий эксперта", blank=True)
-    assessed_at = models.DateTimeField("Время оценки", db_index=True)
+    reviewer_comment = models.TextField(gettext_lazy("Комментарий эксперта"), blank=True)
+    assessed_at = models.DateTimeField(gettext_lazy("Время оценки"), db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     is_effective = models.BooleanField(
-        "Актуальная",
+        gettext_lazy("Актуальная"),
         default=True,
         db_index=True,
-        help_text="False если оценка заменена manual_override → создан новый assessment.",
+        help_text=gettext_lazy("False если оценка заменена manual_override → создан новый assessment."),
     )
 
     history = HistoricalRecords()
 
     class Meta:
-        verbose_name = "Оценка состояния"
-        verbose_name_plural = "Оценки состояния"
+        verbose_name = gettext_lazy("Оценка состояния")
+        verbose_name_plural = gettext_lazy("Оценки состояния")
         ordering = ["-assessed_at"]
         constraints = [
             models.CheckConstraint(
@@ -674,30 +675,29 @@ class HealthAssessment(models.Model):
                     for f in ("score", "explanation", "evidence_json", "source", "animal_id"):
                         if getattr(original, f) != getattr(self, f):
                             raise ValueError(
-                                f"Поле {f} в HealthAssessment иммутабельно. "
-                                "Создайте новый assessment с manual_override=True.",
+                                gettext('Поле {f} в HealthAssessment иммутабельно. Создайте новый assessment с manual_override=True.').format(f=f),
                             )
         super().save(*args, **kwargs)
 
     def clean(self):
         super().clean()
         if not 1 <= self.score <= 5:
-            raise ValidationError({"score": "Оценка должна быть от 1 до 5."})
+            raise ValidationError({"score": gettext("Оценка должна быть от 1 до 5.")})
         if not self.animal and not self.unknown_animal_ref:
             raise ValidationError(
-                "Должно быть указано животное или unknown_animal_ref.",
+                gettext("Должно быть указано животное или unknown_animal_ref."),
             )
         if self.confidence is not None and not 0.0 <= self.confidence <= 1.0:
-            raise ValidationError({"confidence": "Уверенность должна быть в диапазоне [0..1]."})
+            raise ValidationError({"confidence": gettext("Уверенность должна быть в диапазоне [0..1].")})
         for field_name in ("animal", "source_capture", "source_point_cloud", "session"):
             obj = getattr(self, field_name, None)
             if obj is None:
                 continue
             if getattr(obj, "tenant_id", None) != self.tenant_id:
-                raise ValidationError({field_name: f"{field_name} принадлежит другому хозяйству."})
+                raise ValidationError({field_name: gettext('{field_name} принадлежит другому хозяйству.').format(field_name=field_name)})
 
     def delete(self, *args, **kwargs):
-        raise ValueError("Удаление HealthAssessment запрещено.")
+        raise ValueError(gettext("Удаление HealthAssessment запрещено."))
 
 
 # ---------------------------------------------------------------------------
@@ -725,46 +725,46 @@ class UploadedVideo(models.Model):
     """
 
     class Status(models.TextChoices):
-        PENDING = "pending", "Ожидает обработки"
-        EXTRACTING = "extracting", "Извлекаются кадры"
-        INFERRING = "inferring", "Идёт инференс"
-        COMPLETED = "completed", "Завершено"
-        FAILED = "failed", "Ошибка"
-        CANCELLED = "cancelled", "Отменено"
+        PENDING = "pending", gettext_lazy("Ожидает обработки")
+        EXTRACTING = "extracting", gettext_lazy("Извлекаются кадры")
+        INFERRING = "inferring", gettext_lazy("Идёт инференс")
+        COMPLETED = "completed", gettext_lazy("Завершено")
+        FAILED = "failed", gettext_lazy("Ошибка")
+        CANCELLED = "cancelled", gettext_lazy("Отменено")
 
     class Mode(models.TextChoices):
-        FAST = "fast", "Быстрый (skip = N)"
-        ACCURATE = "accurate", "Точный (каждый кадр)"
-        FRAME_BY_FRAME = "frame_by_frame", "Покадровый (с превью)"
+        FAST = "fast", gettext_lazy("Быстрый (skip = N)")
+        ACCURATE = "accurate", gettext_lazy("Точный (каждый кадр)")
+        FRAME_BY_FRAME = "frame_by_frame", gettext_lazy("Покадровый (с превью)")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="uploaded_videos",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     uploaded_by = models.ForeignKey(
         "accounts.User",
         null=True,
         on_delete=models.SET_NULL,
         related_name="uploaded_videos",
-        verbose_name="Загрузил",
+        verbose_name=gettext_lazy("Загрузил"),
     )
 
     file = models.FileField(
-        "Файл видео",
+        gettext_lazy("Файл видео"),
         upload_to=_uploaded_video_path,
         max_length=512,
     )
-    original_name = models.CharField("Оригинальное имя", max_length=255, blank=True)
-    size_bytes = models.BigIntegerField("Размер (байт)", default=0)
+    original_name = models.CharField(gettext_lazy("Оригинальное имя"), max_length=255, blank=True)
+    size_bytes = models.BigIntegerField(gettext_lazy("Размер (байт)"), default=0)
     sha256 = models.CharField("SHA-256", max_length=64, blank=True, db_index=True)
     mime_type = models.CharField("MIME", max_length=100, blank=True)
-    duration_sec = models.FloatField("Длительность (сек)", null=True, blank=True)
-    fps = models.FloatField("FPS оригинала", null=True, blank=True)
-    width = models.IntegerField("Ширина", null=True, blank=True)
-    height = models.IntegerField("Высота", null=True, blank=True)
+    duration_sec = models.FloatField(gettext_lazy("Длительность (сек)"), null=True, blank=True)
+    fps = models.FloatField(gettext_lazy("FPS оригинала"), null=True, blank=True)
+    width = models.IntegerField(gettext_lazy("Ширина"), null=True, blank=True)
+    height = models.IntegerField(gettext_lazy("Высота"), null=True, blank=True)
 
     species = models.ForeignKey(
         "core.Species",
@@ -772,7 +772,7 @@ class UploadedVideo(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="uploaded_videos",
-        verbose_name="Вид",
+        verbose_name=gettext_lazy("Вид"),
     )
     model_version = models.ForeignKey(
         ModelVersion,
@@ -780,32 +780,32 @@ class UploadedVideo(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="uploaded_videos",
-        verbose_name="Модель",
+        verbose_name=gettext_lazy("Модель"),
     )
-    mode = models.CharField("Режим", max_length=20, choices=Mode.choices, default=Mode.FAST)
+    mode = models.CharField(gettext_lazy("Режим"), max_length=20, choices=Mode.choices, default=Mode.FAST)
     frame_skip = models.PositiveSmallIntegerField(
-        "Шаг между кадрами",
+        gettext_lazy("Шаг между кадрами"),
         default=3,
-        help_text="1 = обрабатывать каждый кадр; 3 = каждый третий и т.д.",
+        help_text=gettext_lazy("1 = обрабатывать каждый кадр; 3 = каждый третий и т.д."),
     )
     zone_config = models.JSONField(
-        "Конфигурация зоны",
+        gettext_lazy("Конфигурация зоны"),
         default=dict,
         blank=True,
         help_text='{"line": [[x1,y1],[x2,y2]]} | {"polygon": [...]} | {"gate": {...}}',
     )
     direction = models.CharField(
-        "Направление",
+        gettext_lazy("Направление"),
         max_length=20,
         choices=CountingSession.Direction.choices,
         default=CountingSession.Direction.INTO_PEN,
     )
 
-    status = models.CharField("Статус", max_length=20, choices=Status.choices, default=Status.PENDING)
-    progress_pct = models.PositiveSmallIntegerField("Прогресс, %", default=0)
-    started_at = models.DateTimeField("Старт", null=True, blank=True)
-    finished_at = models.DateTimeField("Финиш", null=True, blank=True)
-    error_message = models.TextField("Сообщение об ошибке", blank=True)
+    status = models.CharField(gettext_lazy("Статус"), max_length=20, choices=Status.choices, default=Status.PENDING)
+    progress_pct = models.PositiveSmallIntegerField(gettext_lazy("Прогресс, %"), default=0)
+    started_at = models.DateTimeField(gettext_lazy("Старт"), null=True, blank=True)
+    finished_at = models.DateTimeField(gettext_lazy("Финиш"), null=True, blank=True)
+    error_message = models.TextField(gettext_lazy("Сообщение об ошибке"), blank=True)
 
     counting_session = models.OneToOneField(
         CountingSession,
@@ -813,22 +813,22 @@ class UploadedVideo(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="uploaded_video",
-        verbose_name="Связанная сессия подсчёта",
+        verbose_name=gettext_lazy("Связанная сессия подсчёта"),
     )
     result_json = models.JSONField(
-        "Результат",
+        gettext_lazy("Результат"),
         default=dict,
         blank=True,
-        help_text="Сводная статистика: count_in, count_out, frames_processed, fps_processed, avg_confidence.",
+        help_text=gettext_lazy("Сводная статистика: count_in, count_out, frames_processed, fps_processed, avg_confidence."),
     )
     overlay_video_path = models.CharField(
-        "Видео с overlay",
+        gettext_lazy("Видео с overlay"),
         max_length=1024,
         blank=True,
-        help_text="Относительно MEDIA_ROOT. Пусто если overlay не запрашивался.",
+        help_text=gettext_lazy("Относительно MEDIA_ROOT. Пусто если overlay не запрашивался."),
     )
-    report_pdf_path = models.CharField("Отчёт PDF", max_length=1024, blank=True)
-    report_csv_path = models.CharField("Отчёт CSV", max_length=1024, blank=True)
+    report_pdf_path = models.CharField(gettext_lazy("Отчёт PDF"), max_length=1024, blank=True)
+    report_csv_path = models.CharField(gettext_lazy("Отчёт CSV"), max_length=1024, blank=True)
 
     celery_task_id = models.CharField("Celery task ID", max_length=64, blank=True)
 
@@ -836,8 +836,8 @@ class UploadedVideo(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = "Загруженное видео"
-        verbose_name_plural = "Загруженные видео"
+        verbose_name = gettext_lazy("Загруженное видео")
+        verbose_name_plural = gettext_lazy("Загруженные видео")
         ordering = ["-created_at"]
         indexes = [
             models.Index(fields=["tenant", "status", "-created_at"], name="uv_tenant_status_idx"),
@@ -852,7 +852,7 @@ class UploadedVideo(models.Model):
         if self.species_id and getattr(self.species, "tenant_id", None) is not None:
             # Species у нас глобальные (tenant=None), но на всякий случай
             if self.species.tenant_id != self.tenant_id:
-                raise ValidationError({"species": "Вид принадлежит другому хозяйству."})
+                raise ValidationError({"species": gettext("Вид принадлежит другому хозяйству.")})
 
     @property
     def is_terminal(self) -> bool:
@@ -880,20 +880,20 @@ class DifficultFrame(models.Model):
     """
 
     class Reason(models.TextChoices):
-        LOW_CONFIDENCE = "low_confidence", "Низкая уверенность"
-        ALL_LOW_CONFIDENCE = "all_low_confidence", "Все детектиции отброшены порогом"
-        ID_SWITCH = "id_switch", "Подозрение на переключение трека"
-        BBOX_OVERLAP = "bbox_overlap", "Сильное перекрытие боксов"
-        OPERATOR_MARK = "operator_mark", "Отмечено оператором вручную"
-        EMPTY_DETECTION = "empty_detection", "Пустой кадр (детекций нет)"
-        OTHER = "other", "Другое"
+        LOW_CONFIDENCE = "low_confidence", gettext_lazy("Низкая уверенность")
+        ALL_LOW_CONFIDENCE = "all_low_confidence", gettext_lazy("Все детектиции отброшены порогом")
+        ID_SWITCH = "id_switch", gettext_lazy("Подозрение на переключение трека")
+        BBOX_OVERLAP = "bbox_overlap", gettext_lazy("Сильное перекрытие боксов")
+        OPERATOR_MARK = "operator_mark", gettext_lazy("Отмечено оператором вручную")
+        EMPTY_DETECTION = "empty_detection", gettext_lazy("Пустой кадр (детекций нет)")
+        OTHER = "other", gettext_lazy("Другое")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="difficult_frames",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     uploaded_video = models.ForeignKey(
         "UploadedVideo",
@@ -901,7 +901,7 @@ class DifficultFrame(models.Model):
         blank=True,
         on_delete=models.CASCADE,
         related_name="difficult_frames",
-        verbose_name="Видео",
+        verbose_name=gettext_lazy("Видео"),
     )
     counting_session = models.ForeignKey(
         CountingSession,
@@ -909,7 +909,7 @@ class DifficultFrame(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="difficult_frames",
-        verbose_name="Сессия подсчёта",
+        verbose_name=gettext_lazy("Сессия подсчёта"),
     )
     source_capture = models.ForeignKey(
         "cameras.Capture",
@@ -925,46 +925,46 @@ class DifficultFrame(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="difficult_frames",
-        verbose_name="Модель, давшая результат",
+        verbose_name=gettext_lazy("Модель, давшая результат"),
     )
 
-    frame_index = models.IntegerField("Индекс кадра", default=0)
-    timestamp_sec = models.FloatField("Секунда в видео", null=True, blank=True)
-    reason = models.CharField("Причина", max_length=30, choices=Reason.choices)
-    confidence = models.FloatField("Макс. уверенность", null=True, blank=True)
+    frame_index = models.IntegerField(gettext_lazy("Индекс кадра"), default=0)
+    timestamp_sec = models.FloatField(gettext_lazy("Секунда в видео"), null=True, blank=True)
+    reason = models.CharField(gettext_lazy("Причина"), max_length=30, choices=Reason.choices)
+    confidence = models.FloatField(gettext_lazy("Макс. уверенность"), null=True, blank=True)
     detections_json = models.JSONField(
-        "Детектиции",
+        gettext_lazy("Детектиции"),
         default=list,
         blank=True,
         help_text="[{bbox, score, class_id, class_name}, ...]",
     )
-    notes = models.TextField("Заметки", blank=True)
+    notes = models.TextField(gettext_lazy("Заметки"), blank=True)
 
     preview_image = models.ImageField(
-        "Превью",
+        gettext_lazy("Превью"),
         upload_to=_difficult_frame_path,
         null=True,
         blank=True,
         max_length=512,
-        help_text="JPEG/PNG исходного кадра, опционально с overlay.",
+        help_text=gettext_lazy("JPEG/PNG исходного кадра, опционально с overlay."),
     )
 
-    is_reviewed = models.BooleanField("Проверено", default=False)
+    is_reviewed = models.BooleanField(gettext_lazy("Проверено"), default=False)
     reviewed_by = models.ForeignKey(
         "accounts.User",
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
         related_name="reviewed_difficult_frames",
-        verbose_name="Проверил",
+        verbose_name=gettext_lazy("Проверил"),
     )
-    reviewed_at = models.DateTimeField("Время проверки", null=True, blank=True)
+    reviewed_at = models.DateTimeField(gettext_lazy("Время проверки"), null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Спорный кадр"
-        verbose_name_plural = "Спорные кадры"
+        verbose_name = gettext_lazy("Спорный кадр")
+        verbose_name_plural = gettext_lazy("Спорные кадры")
         ordering = ["-created_at"]
         indexes = [
             models.Index(fields=["tenant", "is_reviewed", "-created_at"], name="df_tenant_reviewed_idx"),
@@ -989,21 +989,21 @@ class HealthAssessmentEvidence(models.Model):
         HealthAssessment,
         on_delete=models.CASCADE,
         related_name="evidence_items",
-        verbose_name="Оценка",
+        verbose_name=gettext_lazy("Оценка"),
     )
     feature_code = models.CharField(
-        "Код признака",
+        gettext_lazy("Код признака"),
         max_length=50,
-        help_text='Напр. "visible_ribs", "hip_bones", "coat_condition", "spine_visibility".',
+        help_text=gettext_lazy('Напр. "visible_ribs", "hip_bones", "coat_condition", "spine_visibility".'),
     )
-    feature_label = models.CharField("Признак (RU)", max_length=200)
-    value_text = models.CharField("Значение", max_length=200, blank=True)
-    value_numeric = models.FloatField("Число", null=True, blank=True)
-    weight = models.FloatField("Вклад в оценку", null=True, blank=True)
+    feature_label = models.CharField(gettext_lazy("Признак (RU)"), max_length=200)
+    value_text = models.CharField(gettext_lazy("Значение"), max_length=200, blank=True)
+    value_numeric = models.FloatField(gettext_lazy("Число"), null=True, blank=True)
+    weight = models.FloatField(gettext_lazy("Вклад в оценку"), null=True, blank=True)
 
     class Meta:
-        verbose_name = "Признак оценки"
-        verbose_name_plural = "Признаки оценки"
+        verbose_name = gettext_lazy("Признак оценки")
+        verbose_name_plural = gettext_lazy("Признаки оценки")
         ordering = ["assessment", "feature_code"]
 
     def __str__(self):

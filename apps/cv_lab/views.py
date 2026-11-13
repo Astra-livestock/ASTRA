@@ -8,6 +8,7 @@ from pathlib import Path
 
 from django.utils import timezone as dj_tz
 from django.utils.decorators import method_decorator
+from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
@@ -176,7 +177,7 @@ class LabDatasetViewSet(viewsets.ModelViewSet):
         if lab_session.tenant_id != getattr(tenant, "id", None):
             from rest_framework.exceptions import PermissionDenied
 
-            raise PermissionDenied("LabSession принадлежит другому tenant.")
+            raise PermissionDenied(gettext("LabSession принадлежит другому tenant."))
         obj = serializer.save(created_by=self.request.user)
         record_audit(
             lab_session=lab_session,
@@ -201,7 +202,7 @@ class LabDatasetViewSet(viewsets.ModelViewSet):
                 pk=params["uploaded_video_id"], tenant=dataset.lab_session.tenant
             )
         except UploadedVideo.DoesNotExist:
-            return Response({"detail": "Видео не найдено."}, status=404)
+            return Response({"detail": gettext("Видео не найдено.")}, status=404)
 
         task = lab_extract_frames_task.delay(
             str(dataset.id),
@@ -330,7 +331,7 @@ class LabAnnotationViewSet(viewsets.ModelViewSet):
         if item.dataset.lab_session.tenant_id != getattr(tenant, "id", None):
             from rest_framework.exceptions import PermissionDenied
 
-            raise PermissionDenied("LabDatasetItem принадлежит другому tenant.")
+            raise PermissionDenied(gettext("LabDatasetItem принадлежит другому tenant."))
         serializer.save(author=self.request.user, source=LabAnnotation.Source.MANUAL)
         # Lazy recount: достаточно увеличить счётчик у датасета без полного перебора.
         ds = item.dataset
@@ -379,7 +380,7 @@ class LabRunViewSet(viewsets.ModelViewSet):
         if lab_session.tenant_id != getattr(tenant, "id", None):
             from rest_framework.exceptions import PermissionDenied
 
-            raise PermissionDenied("LabSession принадлежит другому tenant.")
+            raise PermissionDenied(gettext("LabSession принадлежит другому tenant."))
         obj = serializer.save()
         record_audit(
             lab_session=lab_session,
@@ -392,7 +393,7 @@ class LabRunViewSet(viewsets.ModelViewSet):
     def start(self, request, pk=None):
         run = self.get_object()
         if run.status in (LabRun.Status.RUNNING, LabRun.Status.COMPLETED):
-            return Response({"detail": f"Run уже в статусе {run.status}."}, status=400)
+            return Response({"detail": gettext('Run уже в статусе {status}.').format(status=run.status)}, status=400)
         task = execute_lab_run_task.delay(str(run.id))
         run.celery_task_id = task.id
         run.status = LabRun.Status.RUNNING
@@ -410,7 +411,7 @@ class LabRunViewSet(viewsets.ModelViewSet):
     def cancel(self, request, pk=None):
         run = self.get_object()
         if run.status not in (LabRun.Status.PENDING, LabRun.Status.RUNNING):
-            return Response({"detail": "Нельзя отменить — некорректный статус."}, status=400)
+            return Response({"detail": gettext("Нельзя отменить — некорректный статус.")}, status=400)
         run.status = LabRun.Status.CANCELLED
         run.finished_at = dj_tz.now() if hasattr(dj_tz, "now") else None
         run.save(update_fields=["status", "finished_at", "updated_at"])
@@ -503,7 +504,7 @@ class LabLiveSessionViewSet(viewsets.ModelViewSet):
         if lab_session.tenant_id != getattr(tenant, "id", None):
             from rest_framework.exceptions import PermissionDenied
 
-            raise PermissionDenied("LabSession принадлежит другому tenant.")
+            raise PermissionDenied(gettext("LabSession принадлежит другому tenant."))
         obj = serializer.save()
         record_audit(
             lab_session=lab_session,
@@ -516,7 +517,7 @@ class LabLiveSessionViewSet(viewsets.ModelViewSet):
     def start(self, request, pk=None):
         sess = self.get_object()
         if sess.status == LabLiveSession.Status.RUNNING:
-            return Response({"detail": "Уже идёт"}, status=400)
+            return Response({"detail": gettext("Уже идёт")}, status=400)
         task = run_live_session_task.delay(str(sess.id))
         sess.celery_task_id = task.id
         sess.save(update_fields=["celery_task_id"])
@@ -558,7 +559,7 @@ class LabTrainingJobViewSet(viewsets.ModelViewSet):
         if lab_session.tenant_id != getattr(tenant, "id", None):
             from rest_framework.exceptions import PermissionDenied
 
-            raise PermissionDenied("LabSession принадлежит другому tenant.")
+            raise PermissionDenied(gettext("LabSession принадлежит другому tenant."))
         obj = serializer.save()
         record_audit(
             lab_session=lab_session,
@@ -571,7 +572,7 @@ class LabTrainingJobViewSet(viewsets.ModelViewSet):
     def start(self, request, pk=None):
         job = self.get_object()
         if job.status == LabTrainingJob.Status.RUNNING:
-            return Response({"detail": "Уже идёт"}, status=400)
+            return Response({"detail": gettext("Уже идёт")}, status=400)
         task = train_lab_model_task.delay(str(job.id))
         job.celery_task_id = task.id
         job.status = LabTrainingJob.Status.RUNNING
@@ -591,11 +592,11 @@ class LabTrainingJobViewSet(viewsets.ModelViewSet):
         """Изменить статус output ModelVersion с draft на validated/production."""
         job = self.get_object()
         if not job.output_model_version_id:
-            return Response({"detail": "Нет output ModelVersion"}, status=400)
+            return Response({"detail": gettext("Нет output ModelVersion")}, status=400)
         new_status = request.data.get("status", "validated")
         allowed = {ModelVersion.Status.VALIDATED, ModelVersion.Status.PRODUCTION, ModelVersion.Status.DEPRECATED}
         if new_status not in allowed:
-            return Response({"status": [f"Допустимо: {', '.join(sorted(allowed))}."]}, status=400)
+            return Response({"status": [gettext('Допустимо: {join}.').format(join=', '.join(sorted(allowed)))]}, status=400)
         mv = job.output_model_version
         mv.status = new_status
         mv.save(update_fields=["status", "updated_at"])

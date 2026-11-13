@@ -1,31 +1,32 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
-{% block title %}Разметка кадра #{{ item.frame_index }} — {{ dataset.name }}{% endblock %}
+{% block title %}{% blocktranslate with frame_index=item.frame_index name=dataset.name %}Разметка кадра #{{ frame_index }} — {{ name }}{% endblocktranslate %}{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'cv_lab/annotator/annotator.css' %}">
 {% endblock %}
 
 {% block content %}
-{% include "_partials/page_header.html" with title=dataset.name subtitle="Konva-аннотатор: рисуйте bbox мышью, переключайте классы клавишами 1–9" icon="bi-bounding-box" %}
+{% include "_partials/page_header.html" with title=dataset.name subtitle=_("Konva-аннотатор: рисуйте bbox мышью, переключайте классы клавишами 1–9") icon="bi-bounding-box" %}
 
 <div class="d-flex justify-content-between align-items-center mb-2">
   <div>
     <a href="{% url 'cv_lab:dataset_detail' dataset.id %}" class="btn btn-sm btn-outline-secondary">
-      <i class="bi bi-arrow-left"></i> К датасету
+      <i class="bi bi-arrow-left"></i> {% translate "К датасету" %}
     </a>
-    <span class="ms-2 text-muted">Кадр {{ item_index }} из {{ items_total }} (frame_index={{ item.frame_index }})</span>
+    <span class="ms-2 text-muted">{% blocktranslate with item_index=item_index items_total=items_total frame_index=item.frame_index %}Кадр {{ item_index }} из {{ items_total }} (frame_index={{ frame_index }}){% endblocktranslate %}</span>
   </div>
   <div>
     {% if prev_id %}
       <a href="{% url 'cv_lab:dataset_annotator' dataset.id prev_id %}" class="btn btn-sm btn-outline-primary">
-        <i class="bi bi-arrow-left-short"></i> Предыдущий (←)
+        <i class="bi bi-arrow-left-short"></i> {% translate "Предыдущий (←)" %}
       </a>
     {% endif %}
     {% if next_id %}
       <a href="{% url 'cv_lab:dataset_annotator' dataset.id next_id %}" class="btn btn-sm btn-outline-primary">
-        Следующий (→) <i class="bi bi-arrow-right-short"></i>
+        {% translate "Следующий (→)" %} <i class="bi bi-arrow-right-short"></i>
       </a>
     {% endif %}
   </div>
@@ -40,21 +41,21 @@
             <div id="konvaContainer" data-image-url="{{ item.image.url }}" data-width="{{ item.width }}" data-height="{{ item.height }}" data-item-id="{{ item.id }}"></div>
           {% else %}
             <div class="alert alert-warning m-3">
-              У кадра нет загруженного изображения. Загрузите файл вручную или извлеките из видео.
+              {% translate "У кадра нет загруженного изображения. Загрузите файл вручную или извлеките из видео." %}
             </div>
           {% endif %}
         </div>
       </div>
       <div class="card-footer small text-muted">
-        Мышь: левая кнопка — нарисовать bbox; клик по bbox — выделить; Delete — удалить выделенный;
-        Колесо — zoom; Пробел+drag — pan; Ctrl+Z — отменить (only client-side).
+        {% blocktranslate trimmed %}Мышь: левая кнопка — нарисовать bbox; клик по bbox — выделить; Delete — удалить выделенный;
+        Колесо — zoom; Пробел+drag — pan; Ctrl+Z — отменить (only client-side).{% endblocktranslate %}
       </div>
     </div>
   </div>
 
   <div class="col-lg-3">
     <div class="card mb-3">
-      <div class="card-header"><i class="bi bi-tags"></i> Классы</div>
+      <div class="card-header"><i class="bi bi-tags"></i> {% translate "Классы" %}</div>
       <ul class="list-group list-group-flush" id="classList">
         {% for c in classes_json %}
           <li class="list-group-item d-flex justify-content-between align-items-center class-row" data-class-id="{{ c.id }}" data-class-name="{{ c.name }}">
@@ -62,14 +63,14 @@
             <i class="bi bi-check2 text-success class-active-icon d-none"></i>
           </li>
         {% empty %}
-          <li class="list-group-item text-muted small">Классы будут заданы автоматически. Текущий: <code>sheep</code></li>
+          <li class="list-group-item text-muted small">{% translate "Классы будут заданы автоматически. Текущий:" %} <code>sheep</code></li>
         {% endfor %}
       </ul>
     </div>
 
     <div class="card">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-list-ol"></i> bbox на кадре</span>
+        <span><i class="bi bi-list-ol"></i> {% translate "bbox на кадре" %}</span>
         <span class="badge bg-secondary" id="bboxCount">{{ annotations.count }}</span>
       </div>
       <ul class="list-group list-group-flush" id="bboxList">
@@ -102,6 +103,7 @@
 {% endblock %}
 
 {% block extra_js %}
+<script src="{% url 'javascript-catalog' %}"></script>
 <script src="{% static 'vendor/konva.min.js' %}"></script>
 <script src="{% static 'cv_lab/annotator/annotator.js' %}"></script>
 {% endblock %}

@@ -1,4 +1,5 @@
 from django.apps import AppConfig
+from django.utils.translation import gettext_lazy
 
 
 class CamerasConfig(AppConfig):
@@ -11,4 +12,4 @@ class CamerasConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "apps.cameras"
     label = "cameras"
-    verbose_name = "Камеры и съёмка"
+    verbose_name = gettext_lazy("Камеры и съёмка")

@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from datetime import date
 
+from django.utils.translation import gettext
+
 from apps.cis.adapters.base import (
     AdapterCapability,
     ExportPayload,
@@ -82,8 +84,8 @@ class KazakhstanAdapter(StateSystemAdapter):
                 "format": "csv",
                 "delimiter": ";",
                 "encoding": "utf-8-sig",
-                "note": "ИИН/БИН владельца не выгружается автоматически (ПДн). "
-                        "Оператор подставляет его при загрузке в личный кабинет ИСЖ.",
+                "note": gettext("ИИН/БИН владельца не выгружается автоматически (ПДн). "
+                        "Оператор подставляет его при загрузке в личный кабинет ИСЖ."),
             },
         )
 
@@ -137,5 +139,5 @@ class KazakhstanAdapter(StateSystemAdapter):
         return SubmitOutcome(
             accepted=True,
             reference_id="kz-manual",
-            message="Файл готов. Загрузите его в личный кабинет ИСЖ Минсельхоза РК.",
+            message=gettext("Файл готов. Загрузите его в личный кабинет ИСЖ Минсельхоза РК."),
         )

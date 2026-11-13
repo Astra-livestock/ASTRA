@@ -1,17 +1,18 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}Прогоны моделей — Лаборатория CV{% endblock %}
+{% block title %}{% translate "Прогоны моделей — Лаборатория CV" %}{% endblock %}
 
 {% block content %}
-{% include "_partials/page_header.html" with title="Прогоны моделей" subtitle="Каждый прогон вычисляет метрики на выбранном датасете" icon="bi-play-circle" %}
+{% include "_partials/page_header.html" with title=_("Прогоны моделей") subtitle=_("Каждый прогон вычисляет метрики на выбранном датасете") icon="bi-play-circle" %}
 
 <div class="card mb-3">
   <div class="card-body">
     <form method="get" class="row g-2 align-items-end">
       <div class="col-md-4">
-        <label class="form-label small">Сессия</label>
+        <label class="form-label small">{% translate "Сессия" %}</label>
         <select name="session" class="form-select form-select-sm" onchange="this.form.submit()">
-          <option value="">Все сессии</option>
+          <option value="">{% translate "Все сессии" %}</option>
           {% for s in lab_sessions %}
             <option value="{{ s.id }}" {% if filter_session == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>
           {% endfor %}
@@ -19,7 +20,7 @@
       </div>
       <div class="col-md-4">
         <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newRunModal">
-          <i class="bi bi-plus-lg"></i> Новый прогон
+          <i class="bi bi-plus-lg"></i> {% translate "Новый прогон" %}
         </button>
       </div>
     </form>
@@ -32,14 +33,14 @@
       <table class="table table-hover m-0">
         <thead>
           <tr>
-            <th>Модель</th>
-            <th>Датасет</th>
-            <th>Статус</th>
-            <th>Прогресс</th>
+            <th>{% translate "Модель" %}</th>
+            <th>{% translate "Датасет" %}</th>
+            <th>{% translate "Статус" %}</th>
+            <th>{% translate "Прогресс" %}</th>
             <th>mAP@0.5</th>
             <th>P / R / F1</th>
             <th>FPS p50</th>
-            <th>Создан</th>
+            <th>{% translate "Создан" %}</th>
           </tr>
         </thead>
         <tbody>
@@ -67,7 +68,7 @@
         </tbody>
       </table>
     {% else %}
-      {% include "_partials/empty_state.html" with icon="bi-play-circle" title="Прогонов пока нет" text="Создайте первый прогон — выберите модель и датасет." %}
+      {% include "_partials/empty_state.html" with icon="bi-play-circle" title=_("Прогонов пока нет") text=_("Создайте первый прогон — выберите модель и датасет.") %}
     {% endif %}
   </div>
 </div>
@@ -78,12 +79,12 @@
     <div class="modal-content">
       <form id="createRunForm">
         <div class="modal-header">
-          <h5 class="modal-title">Новый прогон</h5>
+          <h5 class="modal-title">{% translate "Новый прогон" %}</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
           <div class="mb-3">
-            <label class="form-label">Сессия лаборатории</label>
+            <label class="form-label">{% translate "Сессия лаборатории" %}</label>
             <select name="lab_session" class="form-select" required>
               {% for s in lab_sessions %}
                 <option value="{{ s.id }}" {% if filter_session == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>
@@ -91,27 +92,27 @@
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">Датасет</label>
+            <label class="form-label">{% translate "Датасет" %}</label>
             <select name="dataset" class="form-select" required>
               {% for d in datasets %}
-                <option value="{{ d.id }}">{{ d.name }} ({{ d.num_items }} кадров, {{ d.num_annotations }} bbox)</option>
+                <option value="{{ d.id }}">{% blocktranslate with name=d.name num_items=d.num_items num_annotations=d.num_annotations %}{{ name }} ({{ num_items }} кадров, {{ num_annotations }} bbox){% endblocktranslate %}</option>
               {% endfor %}
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">ID модели (ModelVersion UUID)</label>
+            <label class="form-label">{% translate "ID модели (ModelVersion UUID)" %}</label>
             <input type="text" name="model_version" class="form-control" required>
-            <div class="form-text">UUID можно найти в /admin/cv/modelversion/. Всего моделей в реестре: {{ model_versions_count|default:0 }}.</div>
+            <div class="form-text">{% blocktranslate with model_versions_count=model_versions_count|default:0 %}UUID можно найти в /admin/cv/modelversion/. Всего моделей в реестре: {{ model_versions_count }}.{% endblocktranslate %}</div>
           </div>
           <div class="mb-3">
-            <label class="form-label">IoU для оценки (0..1)</label>
+            <label class="form-label">{% translate "IoU для оценки (0..1)" %}</label>
             <input type="number" step="0.05" name="iou_for_eval" class="form-control" value="0.5" min="0" max="1">
           </div>
           <div id="createRunError" class="alert alert-danger d-none"></div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
-          <button type="submit" class="btn btn-primary">Создать</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{% translate "Отмена" %}</button>
+          <button type="submit" class="btn btn-primary">{% translate "Создать" %}</button>
         </div>
       </form>
     </div>
@@ -146,7 +147,7 @@
         body: JSON.stringify(payload),
       });
       if (!resp.ok) {
-        errBox.textContent = 'Ошибка: ' + await resp.text();
+        errBox.textContent = '{{ _("Ошибка:")|escapejs }} ' + await resp.text();
         errBox.classList.remove('d-none');
         return;
       }
@@ -159,7 +160,7 @@
       });
       window.location = '/cv/lab/runs/' + obj.id + '/';
     } catch (e) {
-      errBox.textContent = 'Сетевая ошибка: ' + e.message;
+      errBox.textContent = '{{ _("Сетевая ошибка:")|escapejs }} ' + e.message;
       errBox.classList.remove('d-none');
     }
   });

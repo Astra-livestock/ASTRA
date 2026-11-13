@@ -1,4 +1,5 @@
 from django import forms
+from django.utils.translation import gettext, gettext_lazy
 
 from .models import Animal, Breed, HousingGroup, Location
 
@@ -65,13 +66,13 @@ class AnimalForm(TenantScopedFormMixin, forms.ModelForm):
     def clean_inventory_number(self):
         value = self.cleaned_data["inventory_number"]
         if self.tenant and self._others_in_tenant().filter(inventory_number=value).exists():
-            raise forms.ValidationError("Животное с таким инвентарным номером уже есть в хозяйстве.")
+            raise forms.ValidationError(gettext("Животное с таким инвентарным номером уже есть в хозяйстве."))
         return value
 
     def clean_rfid_tag(self):
         value = self.cleaned_data.get("rfid_tag", "")
         if value and self.tenant and self._others_in_tenant().filter(rfid_tag=value).exists():
-            raise forms.ValidationError("Животное с такой RFID-меткой уже есть в хозяйстве.")
+            raise forms.ValidationError(gettext("Животное с такой RFID-меткой уже есть в хозяйстве."))
         return value
 
 
@@ -101,7 +102,7 @@ class AnimalIdentifierForm(forms.ModelForm):
     """Добавление идентификатора с карточки животного (F-M6): дата и обязательные
     поля проверяются формой, правило «один основной» — в AnimalIdentifier.save()."""
 
-    applied_at = forms.DateField(label="Дата установки", required=False)
+    applied_at = forms.DateField(label=gettext_lazy("Дата установки"), required=False)
 
     class Meta:
         from .models import AnimalIdentifier

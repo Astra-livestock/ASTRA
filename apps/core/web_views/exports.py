@@ -3,6 +3,7 @@
 import structlog
 from django.http import HttpResponse
 from django.shortcuts import render
+from django.utils.translation import gettext
 
 from apps.accounts.decorators import permission_required
 
@@ -27,7 +28,7 @@ def export_animals_file(request):
     """Экспорт в CSV или XLSX."""
     tenant = request.user.tenant
     if not tenant:
-        return HttpResponse("Нет хозяйства", status=400)
+        return HttpResponse(gettext("Нет хозяйства"), status=400)
 
     fmt = request.GET.get("format", "xlsx")
     qs = Animal.objects.filter(tenant=tenant).select_related("species", "breed", "current_group")
@@ -56,7 +57,7 @@ def export_seleks(request):
     """Экспорт в формат СЕЛЭКС (CSV, Windows-1251, ';')."""
     tenant = request.user.tenant
     if not tenant:
-        return HttpResponse("Нет хозяйства", status=400)
+        return HttpResponse(gettext("Нет хозяйства"), status=400)
 
     qs = Animal.objects.filter(tenant=tenant).select_related(
         "species", "breed", "current_group", "mother", "father",

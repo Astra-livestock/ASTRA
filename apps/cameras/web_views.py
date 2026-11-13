@@ -13,6 +13,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.http import FileResponse, Http404, HttpResponseForbidden
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext, gettext_lazy
 from django.views import View
 
 from apps.accounts.decorators import RbacViewMixin
@@ -33,7 +34,7 @@ logger = logging.getLogger(__name__)
 
 # Имя дефолтной demo-камеры. Серийник — фиксированный, чтобы повторный клик
 # «Создать demo-камеру» не плодил дубли.
-DEMO_CAMERA_NAME = "Demo камера (видеофайл)"
+DEMO_CAMERA_NAME = gettext_lazy("Demo камера (видеофайл)")
 DEMO_CAMERA_SERIAL = "demo-video-file-001"
 DEMO_CAMERA_FILE_REL = "cv_demo/sample.mp4"
 
@@ -64,9 +65,9 @@ def _user_tenant(request):
 def _check_tenant_or_403(request, obj):
     tenant = _user_tenant(request)
     if not tenant:
-        return HttpResponseForbidden("Tenant не определён.")
+        return HttpResponseForbidden(gettext("Tenant не определён."))
     if obj.tenant_id != tenant.id:
-        return HttpResponseForbidden("Доступ запрещён.")
+        return HttpResponseForbidden(gettext("Доступ запрещён."))
     return None
 
 
@@ -104,14 +105,14 @@ class EnsureDemoCameraView(_PageAccess, View):
     def post(self, request):
         tenant = _user_tenant(request)
         if tenant is None:
-            return HttpResponseForbidden("Нет привязки к хозяйству.")
+            return HttpResponseForbidden(gettext("Нет привязки к хозяйству."))
         demo_rel = _resolve_demo_video_path()
         if not demo_rel:
             messages.error(
                 request,
-                "Файл demo-видео не найден. Сгенерируйте его командой "
+                gettext("Файл demo-видео не найден. Сгенерируйте его командой "
                 "`python scripts/generate_sample_video.py` (внутри web-контейнера: "
-                "`docker compose exec web python scripts/generate_sample_video.py`).",
+                "`docker compose exec web python scripts/generate_sample_video.py`)."),
             )
             return redirect("cameras:list")
         cam, created = CameraDevice.objects.get_or_create(
@@ -157,10 +158,10 @@ class EnsureDemoCameraView(_PageAccess, View):
             cam.config_json = cfg
             if updated:
                 cam.save(update_fields=["kind", "status", "config_json", "updated_at"])
-        action = "создана" if created else "обновлена"
+        action = gettext("создана") if created else gettext("обновлена")
         messages.success(
             request,
-            f"Demo-камера «{cam.name}» {action}. Перейдите на «Открыть поток» для preview.",
+            gettext('Demo-камера «{name}» {action}. Перейдите на «Открыть поток» для preview.').format(name=cam.name, action=action),
         )
         return redirect("cameras:list")
 

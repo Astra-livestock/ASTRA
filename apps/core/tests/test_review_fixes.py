@@ -559,9 +559,10 @@ def test_prod_settings_reject_placeholder_secret_key():
     from django.conf import settings
 
     env = {**os.environ, "SECRET_KEY": "change-me-to-random-50-char-string", "ALLOWED_HOSTS": "localhost",
-           "SECRET_KEY_FILE": "/nonexistent"}
+           "SECRET_KEY_FILE": "/nonexistent", "PYTHONIOENCODING": "utf-8"}
     result = subprocess.run([sys.executable, "-c", "import config.settings.prod"], env=env,
-                            capture_output=True, text=True, cwd=settings.BASE_DIR, timeout=60)
+                            capture_output=True, text=True, encoding="utf-8", errors="replace",
+                            cwd=settings.BASE_DIR, timeout=60)
     assert result.returncode != 0
     assert "ImproperlyConfigured" in result.stderr
 

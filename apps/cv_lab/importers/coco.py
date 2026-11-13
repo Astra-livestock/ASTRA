@@ -13,6 +13,7 @@ import zipfile
 from pathlib import Path
 
 from django.db import transaction
+from django.utils.translation import gettext
 
 from ..models import LabAnnotation, LabDataset, LabDatasetItem
 from ._common import attach_image_from_path, bulk_recount, normalize_bbox
@@ -30,7 +31,7 @@ def _load_coco_dict(path: Path) -> dict:
     with path.open("r", encoding="utf-8") as f:
         data = json.load(f)
     if not isinstance(data, dict) or "images" not in data or "annotations" not in data:
-        raise ValueError("COCO JSON: ожидаются ключи `images` и `annotations`.")
+        raise ValueError(gettext("COCO JSON: ожидаются ключи `images` и `annotations`."))
     return data
 
 

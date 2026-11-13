@@ -58,6 +58,7 @@ from pathlib import Path, PurePosixPath
 
 from django.conf import settings
 from django.core.files.storage import default_storage
+from django.utils.translation import gettext
 
 # Множество допустимых символов в идентификаторе пути.
 _SAFE_PATH_RE = re.compile(r"^[A-Za-z0-9_\-./]+$")
@@ -688,8 +689,8 @@ def absolute_path_for_recorder(recording_prefix_path: str) -> str:
     storage_class = type(default_storage).__name__
     if "S3" in storage_class or "GoogleCloud" in storage_class:
         raise RuntimeError(
-            "Recording в S3-backend требует промежуточной локальной папки. "
-            "Настройте CAMERA_RECORDING_LOCAL_DIR или используйте FileSystemStorage."
+            gettext("Recording в S3-backend требует промежуточной локальной папки. "
+            "Настройте CAMERA_RECORDING_LOCAL_DIR или используйте FileSystemStorage.")
         )
     p = resolve_absolute(recording_prefix_path)
     p.mkdir(parents=True, exist_ok=True)

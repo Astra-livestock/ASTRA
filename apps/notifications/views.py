@@ -1,3 +1,4 @@
+from django.utils.translation import gettext
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
@@ -50,7 +51,7 @@ class NotificationViewSet(
         # PUT не разрешён — только PATCH с whitelist-полями.
         from rest_framework import status
         return Response(
-            {"detail": "Используйте PATCH с полем is_read."},
+            {"detail": gettext("Используйте PATCH с полем is_read.")},
             status=status.HTTP_405_METHOD_NOT_ALLOWED,
         )
 

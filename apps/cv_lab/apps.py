@@ -1,4 +1,5 @@
 from django.apps import AppConfig
+from django.utils.translation import gettext_lazy
 
 
 class CvLabConfig(AppConfig):
@@ -7,4 +8,4 @@ class CvLabConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "apps.cv_lab"
     label = "cv_lab"
-    verbose_name = "Лаборатория CV"
+    verbose_name = gettext_lazy("Лаборатория CV")

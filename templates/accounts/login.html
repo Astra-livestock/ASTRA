@@ -1,10 +1,10 @@
-{% load static %}
+{% load static i18n %}
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="{{ LANGUAGE_CODE|default:'ru' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Вход — АСТРА</title>
+  <title>{% translate "Вход — АСТРА" %}</title>
   <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
   <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
   <style>
@@ -57,25 +57,32 @@
       background: #A0722F;
       border-color: #A0722F;
     }
+    .lang-switch { display: flex; justify-content: flex-end; gap: .25rem; margin: 0 0 .75rem; }
+    .lang-switch-btn {
+      border: 1px solid #2F6B3B; background: transparent; color: #2F6B3B;
+      border-radius: .35rem; padding: .1rem .5rem; font-size: .75rem; font-weight: 600; cursor: pointer;
+    }
+    .lang-switch-btn.active { background: #2F6B3B; color: #fff; }
   </style>
 </head>
 <body>
   <div class="login-card">
+    {% include "_partials/language_switcher.html" %}
     <div class="login-brand">
       <i class="bi bi-flower3"></i>
-      <h1>АСТРА</h1>
-      <p>Агропромышленная Система Точного Расчёта и Анализа</p>
+      <h1>{% translate "АСТРА" %}</h1>
+      <p>{% translate "Агропромышленная Система Точного Расчёта и Анализа" %}</p>
     </div>
 
     {% if login_locked %}
     <div class="alert alert-warning">
       <i class="bi bi-shield-lock"></i>
-      Слишком много неудачных попыток входа. Повторите через 15 минут.
+      {% translate "Слишком много неудачных попыток входа. Повторите через 15 минут." %}
     </div>
     {% elif form.errors %}
     <div class="alert alert-danger">
       <i class="bi bi-exclamation-triangle"></i>
-      Неверный email или пароль, либо аккаунт ещё не подтверждён администратором.
+      {% translate "Неверный email или пароль, либо аккаунт ещё не подтверждён администратором." %}
     </div>
     {% endif %}
 
@@ -95,23 +102,23 @@
         </div>
       </div>
       <div class="mb-3">
-        <label for="password" class="form-label">Пароль</label>
+        <label for="password" class="form-label">{% translate "Пароль" %}</label>
         <div class="input-group">
           <span class="input-group-text"><i class="bi bi-lock"></i></span>
-          <input type="password" name="password" id="password" class="form-control" placeholder="Введите пароль" required>
+          <input type="password" name="password" id="password" class="form-control" placeholder="{% translate "Введите пароль" %}" required>
         </div>
       </div>
       <input type="hidden" name="next" value="{{ next }}">
       <button type="submit" class="btn btn-primary w-100 mt-2">
-        <i class="bi bi-box-arrow-in-right"></i> Войти
+        <i class="bi bi-box-arrow-in-right"></i> {% translate "Войти" %}
       </button>
     </form>
     <div class="text-center mt-3">
       <a href="{% url 'web_register' %}" style="color: #2F6B3B;">
-        <i class="bi bi-person-plus"></i> Нет аккаунта? Подать заявку
+        <i class="bi bi-person-plus"></i> {% translate "Нет аккаунта? Подать заявку" %}
       </a>
       <div class="mt-2">
-        <a href="{% url 'password_reset' %}" class="text-muted small">Забыли пароль?</a>
+        <a href="{% url 'password_reset' %}" class="text-muted small">{% translate "Забыли пароль?" %}</a>
       </div>
     </div>
   </div>

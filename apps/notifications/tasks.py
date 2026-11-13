@@ -9,6 +9,7 @@ import structlog
 from celery import shared_task
 from django.conf import settings
 from django.core.mail import send_mail
+from django.utils.translation import gettext
 
 logger = structlog.get_logger(__name__)
 
@@ -41,7 +42,7 @@ def send_email_task(self, notification_id: str):
 
     try:
         send_mail(
-            subject=f"[МРС-Учёт] {notification.title}",
+            subject=gettext('[АСТРА] {title}').format(title=notification.title),
             message=notification.message,
             from_email=settings.DEFAULT_FROM_EMAIL,
             recipient_list=[notification.user.email],
@@ -86,17 +87,17 @@ def send_overdue_vet_reminders():
         if len(tenant_counts[tid]["items"]) < 5:
             target = schedule.animal or schedule.housing_group or "—"
             tenant_counts[tid]["items"].append(
-                f"  • {schedule.get_action_type_display()} — {target} (план: {schedule.scheduled_date})"
+                gettext('  • {get_action_type_display} — {target} (план: {scheduled_date})').format(get_action_type_display=schedule.get_action_type_display(), target=target, scheduled_date=schedule.scheduled_date)
             )
 
     for data in tenant_counts.values():
         items_text = "\n".join(data["items"])
-        extra = f"\n  ... и ещё {data['count'] - 5}" if data["count"] > 5 else ""
+        extra = gettext('\n  ... и ещё {data}').format(data=data['count'] - 5) if data["count"] > 5 else ""
         notify_by_event(
             tenant=data["tenant"],
             event_type="vet_overdue",
-            title=f"Просрочено вет. процедур: {data['count']}",
-            message=f"Следующие процедуры просрочены:\n{items_text}{extra}\n\nПроверьте раздел ветеринарии.",
+            title=gettext('Просрочено вет. процедур: {data}').format(data=data['count']),
+            message=gettext('Следующие процедуры просрочены:\n{items_text}{extra}\n\nПроверьте раздел ветеринарии.').format(items_text=items_text, extra=extra),
         )
 
     if tenant_counts:

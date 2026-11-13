@@ -1,13 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Уведомления — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Уведомления — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0"><i class="bi bi-bell"></i> Уведомления {% if unread_count %}<span class="badge bg-danger">{{ unread_count }}</span>{% endif %}</h4>
+  <h4 class="mb-0"><i class="bi bi-bell"></i> {% translate "Уведомления" %} {% if unread_count %}<span class="badge bg-danger">{{ unread_count }}</span>{% endif %}</h4>
   {% if unread_count %}
   <form method="post" action="{% url 'notification_mark_all_read' %}" class="d-inline">
     {% csrf_token %}
-    <button type="submit" class="btn btn-outline-secondary btn-sm">Прочитать все</button>
+    <button type="submit" class="btn btn-outline-secondary btn-sm">{% translate "Прочитать все" %}</button>
   </form>
   {% endif %}
 </div>
@@ -25,13 +26,13 @@
     <div class="flex-grow-1">
       <div class="d-flex justify-content-between">
         <strong {% if not n.is_read %}class="text-dark"{% else %}class="text-muted"{% endif %}>{{ n.title }}</strong>
-        <small class="text-muted">{{ n.created_at|timesince }} назад</small>
+        <small class="text-muted">{% blocktranslate with created_at=n.created_at|timesince %}{{ created_at }} назад{% endblocktranslate %}</small>
       </div>
       <p class="mb-1 text-muted small">{{ n.message }}</p>
       {% if not n.is_read %}
       <form method="post" action="{% url 'notification_mark_read' n.pk %}" class="d-inline">
         {% csrf_token %}
-        <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-2">Прочитано</button>
+        <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-2">{% translate "Прочитано" %}</button>
       </form>
       {% endif %}
     </div>
@@ -39,7 +40,7 @@
   {% empty %}
   <div class="p-4 text-center text-muted">
     <i class="bi bi-bell-slash fs-1 d-block mb-2"></i>
-    Нет уведомлений
+    {% translate "Нет уведомлений" %}
   </div>
   {% endfor %}
 </div>

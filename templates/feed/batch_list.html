@@ -1,21 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Партии кормов — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Партии кормов — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
-    <h1 class="page-header__title"><i class="bi bi-box-seam"></i> Партии кормов</h1>
-    <div class="page-header__subtitle">Конкретные поступления — дата выпуска, срок годности, цена.</div>
+    <h1 class="page-header__title"><i class="bi bi-box-seam"></i> {% translate "Партии кормов" %}</h1>
+    <div class="page-header__subtitle">{% translate "Конкретные поступления — дата выпуска, срок годности, цена." %}</div>
   </div>
   <div class="page-header__actions">
-    <a href="{% url 'feed_purchase' %}" class="btn btn-primary"><i class="bi bi-box-arrow-in-down"></i> Оформить приход</a>
+    <a href="{% url 'feed_purchase' %}" class="btn btn-primary"><i class="bi bi-box-arrow-in-down"></i> {% translate "Оформить приход" %}</a>
   </div>
 </div>
 
 {% if batches %}
 <div class="table-responsive">
   <table class="table table-striped">
-    <thead><tr><th>Корм</th><th>Партия</th><th>Поставщик</th><th>Произведено</th><th>Срок годности</th><th class="text-end">Кол-во</th><th class="text-end">Цена</th><th>Статус</th></tr></thead>
+    <thead><tr><th>{% translate "Корм" %}</th><th>{% translate "Партия" %}</th><th>{% translate "Поставщик" %}</th><th>{% translate "Произведено" %}</th><th>{% translate "Срок годности" %}</th><th class="text-end">{% translate "Кол-во" %}</th><th class="text-end">{% translate "Цена" %}</th><th>{% translate "Статус" %}</th></tr></thead>
     <tbody>
       {% for b in batches %}
       <tr>
@@ -25,18 +26,18 @@
         <td>{{ b.manufactured_at|date:"d.m.Y"|default:"—" }}</td>
         <td>
           {% if b.expires_at %}{{ b.expires_at|date:"d.m.Y" }}
-            {% if b.is_quarantined %}<span class="badge bg-warning ms-1">карантин</span>{% endif %}
+            {% if b.is_quarantined %}<span class="badge bg-warning ms-1">{% translate "карантин" %}</span>{% endif %}
           {% else %}—{% endif %}
         </td>
         <td class="text-end">{{ b.initial_quantity }} {{ b.feed_item.unit }}</td>
         <td class="text-end text-mono">{{ b.unit_cost|floatformat:2 }} {{ b.currency }}</td>
-        <td>{% if b.is_quarantined %}<span class="badge bg-warning">На карантине</span>{% else %}<span class="badge bg-success">Активна</span>{% endif %}</td>
+        <td>{% if b.is_quarantined %}<span class="badge bg-warning">{% translate "На карантине" %}</span>{% else %}<span class="badge bg-success">{% translate "Активна" %}</span>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
 {% else %}
-{% include "_partials/empty_state.html" with icon="bi-box-seam" title="Нет партий" text="Партия создаётся автоматически при оформлении прихода." cta_url="/feed/purchase/" cta_text="Оформить приход" %}
+{% include "_partials/empty_state.html" with icon="bi-box-seam" title=_("Нет партий") text=_("Партия создаётся автоматически при оформлении прихода.") cta_url="/feed/purchase/" cta_text=_("Оформить приход") %}
 {% endif %}
 {% endblock %}

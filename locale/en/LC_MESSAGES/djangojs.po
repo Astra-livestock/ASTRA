@@ -1,0 +1,26 @@
+# English translation of the ASTRA user interface.
+# This file is distributed under the same license as the ASTRA package.
+msgid ""
+msgstr ""
+"Project-Id-Version: ASTRA\n"
+"Report-Msgid-Bugs-To: \n"
+"PO-Revision-Date: 2026-11-13 00:00+0000\n"
+"Last-Translator: ASTRA team\n"
+"Language-Team: English\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: static/cv_lab/annotator/annotator.js
+msgid "Не удалось загрузить кадр."
+msgstr "Could not load the frame."
+
+#: static/cv_lab/annotator/annotator.js
+msgid "Ошибка создания bbox:"
+msgstr "Error creating the bbox:"
+
+#: static/cv_lab/annotator/annotator.js
+msgid "Ошибка удаления:"
+msgstr "Error deleting:"

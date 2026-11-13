@@ -1,24 +1,25 @@
 {% extends "base.html" %}
-{% block title %}Реестр моделей — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Реестр моделей — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0"><i class="bi bi-cpu"></i> Реестр ML-моделей</h4>
+  <h4 class="mb-0"><i class="bi bi-cpu"></i> {% translate "Реестр ML-моделей" %}</h4>
 </div>
 
 <div class="alert alert-info py-2 small">
-  <strong>baseline</strong> — heuristic-модель для UI-демо, не для production-решений.
-  <strong>training-required</strong> — требует обучения на размеченных данных конкретного хозяйства.
-  Веса загружаются скриптом <code>scripts/download_models.py</code>; проверьте лицензии перед использованием.
+  <strong>baseline</strong> {% translate "— heuristic-модель для UI-демо, не для production-решений." %}
+  <strong>training-required</strong> {% blocktranslate trimmed %}— требует обучения на размеченных данных конкретного хозяйства.
+  Веса загружаются скриптом{% endblocktranslate %} <code>scripts/download_models.py</code>{% translate "; проверьте лицензии перед использованием." %}
 </div>
 
 <div class="card p-3 mb-3">
-  <h6>Активные модели в БД (apps.cv.ModelVersion)</h6>
+  <h6>{% translate "Активные модели в БД (apps.cv.ModelVersion)" %}</h6>
   <div class="table-responsive">
     <table class="table table-sm align-middle">
       <thead><tr>
-        <th>Имя</th><th>Версия</th><th>Задача</th><th>Framework</th>
-        <th>Статус</th><th>Baseline</th><th>Лицензия</th><th>Файл</th>
+        <th>{% translate "Имя" %}</th><th>{% translate "Версия" %}</th><th>{% translate "Задача" %}</th><th>Framework</th>
+        <th>{% translate "Статус" %}</th><th>Baseline</th><th>{% translate "Лицензия" %}</th><th>{% translate "Файл" %}</th>
       </tr></thead>
       <tbody>
         {% for m in db_models %}
@@ -34,8 +35,8 @@
         </tr>
         {% empty %}
         <tr><td colspan="8" class="text-center text-muted">
-          Моделей нет. Запустите <code>python scripts/download_models.py --register</code>
-          либо используйте только baseline-эвристики из apps.cv.pipelines.
+          {% translate "Моделей нет. Запустите" %} <code>python scripts/download_models.py --register</code>
+          {% translate "либо используйте только baseline-эвристики из apps.cv.pipelines." %}
         </td></tr>
         {% endfor %}
       </tbody>
@@ -44,26 +45,26 @@
 </div>
 
 <div class="card p-3">
-  <h6>Manifest скачиваемых моделей (models/manifest.json)</h6>
+  <h6>{% translate "Manifest скачиваемых моделей (models/manifest.json)" %}</h6>
   <p class="small text-muted">
-    Полный manifest читается через <code>scripts/download_models.py --list</code>.
-    Чтобы скачать выбранные модели:
+    {% translate "Полный manifest читается через" %} <code>scripts/download_models.py --list</code>{% blocktranslate trimmed %}.
+    Чтобы скачать выбранные модели:{% endblocktranslate %}
   </p>
-  <pre class="bg-light p-2 small"><code># default: только Apache-2.0
+  <pre class="bg-light p-2 small"><code># {% translate "default: только Apache-2.0" %}
 python scripts/download_models.py
 
-# включить AGPL-3.0 (Ultralytics YOLOv8) — нельзя в проприетарных SaaS
+# {% translate "включить AGPL-3.0 (Ultralytics YOLOv8) — нельзя в проприетарных SaaS" %}
 python scripts/download_models.py --include-agpl
 
-# скачать конкретную:
+# {% translate "скачать конкретную:" %}
 python scripts/download_models.py --key ssd_mobilenet_v1_coco
 
-# зарегистрировать в БД после скачивания:
+# {% translate "зарегистрировать в БД после скачивания:" %}
 python scripts/download_models.py --register</code></pre>
 
   {% if manifest %}
   <table class="table table-sm">
-    <thead><tr><th>Key</th><th>Имя</th><th>Задача</th><th>Лицензия</th><th>Статус</th><th>Размер</th></tr></thead>
+    <thead><tr><th>Key</th><th>{% translate "Имя" %}</th><th>{% translate "Задача" %}</th><th>{% translate "Лицензия" %}</th><th>{% translate "Статус" %}</th><th>{% translate "Размер" %}</th></tr></thead>
     <tbody>
     {% for m in manifest.models %}
       <tr>

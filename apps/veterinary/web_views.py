@@ -4,6 +4,7 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from apps.accounts.decorators import permission_required
 from apps.accounts.services import get_client_ip, log_action
@@ -57,7 +58,7 @@ def vet_action_create(request):
                 object_type="VeterinaryAction", object_id=action.id,
                 ip_address=get_client_ip(request),
             )
-            messages.success(request, f"Ветеринарное действие записано: {action}")
+            messages.success(request, gettext('Ветеринарное действие записано: {action}').format(action=action))
             return redirect("vet_action_list")
     else:
         form = VeterinaryActionForm(tenant=tenant)
@@ -132,12 +133,12 @@ def drug_create(request):
         if form.is_valid() and VetDrug.objects.filter(
             tenant=tenant, name=form.cleaned_data["name"],
         ).exists():
-            form.add_error("name", "Препарат с таким названием уже существует.")
+            form.add_error("name", gettext("Препарат с таким названием уже существует."))
         if form.is_valid():
             drug = form.save(commit=False)
             drug.tenant = tenant
             drug.save()
-            messages.success(request, f"Препарат «{drug.name}» добавлен.")
+            messages.success(request, gettext('Препарат «{name}» добавлен.').format(name=drug.name))
             return redirect("drug_list")
     else:
         form = VetDrugForm()
@@ -175,7 +176,7 @@ def schedule_create(request):
             sched.tenant = tenant
             sched.created_by = request.user
             sched.save()
-            messages.success(request, f"Плановое мероприятие создано: {sched}")
+            messages.success(request, gettext('Плановое мероприятие создано: {sched}').format(sched=sched))
             return redirect("schedule_list")
     else:
         form = VetScheduleForm(tenant=tenant)

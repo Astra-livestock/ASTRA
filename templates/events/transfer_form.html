@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Новое перемещение — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Новое перемещение — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
   <div>
-    <a href="{% url 'transfer_list' %}" class="text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> Перемещения</a>
-    <h4 class="mb-0 mt-1">Новое перемещение</h4>
+    <a href="{% url 'transfer_list' %}" class="text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> {% translate "Перемещения" %}</a>
+    <h4 class="mb-0 mt-1">{% translate "Новое перемещение" %}</h4>
   </div>
 </div>
 
@@ -19,14 +20,14 @@
     {% endif %}
     <div class="row g-3">
       <div class="col-12">
-        {% include "core/_animal_picker.html" with label="Животное" required=True selected_animal_obj=selected_animal_obj %}
+        {% include "core/_animal_picker.html" with label=_("Животное") required=True selected_animal_obj=selected_animal_obj %}
       </div>
       <div class="col-md-6">
-        <label class="form-label">Дата *</label>
+        <label class="form-label">{% translate "Дата *" %}</label>
         <input type="date" name="event_date" class="form-control" value="{{ today }}" required>
       </div>
       <div class="col-md-6">
-        <label class="form-label">В группу *</label>
+        <label class="form-label">{% translate "В группу *" %}</label>
         <select name="to_group" class="form-select" required>
           <option value="">—</option>
           {% for g in groups %}
@@ -35,13 +36,13 @@
         </select>
       </div>
       <div class="col-12">
-        <label class="form-label">Комментарий</label>
+        <label class="form-label">{% translate "Комментарий" %}</label>
         <textarea name="comment" class="form-control" rows="2"></textarea>
       </div>
     </div>
     <div class="mt-4 d-flex gap-2">
-      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Переместить</button>
-      <a href="{% url 'transfer_list' %}" class="btn btn-outline-secondary">Отмена</a>
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> {% translate "Переместить" %}</button>
+      <a href="{% url 'transfer_list' %}" class="btn btn-outline-secondary">{% translate "Отмена" %}</a>
     </div>
   </form>
 </div>

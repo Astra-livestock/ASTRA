@@ -5,6 +5,7 @@ PDF-экспорт через WeasyPrint (Фаза 2).
 
 import structlog
 from django.template.loader import render_to_string
+from django.utils.translation import gettext
 
 logger = structlog.get_logger(__name__)
 
@@ -16,7 +17,7 @@ def render_pdf(template_name: str, context: dict) -> bytes:
     except ImportError:
         logger.error("weasyprint_not_installed", exc_info=True)
         raise ImportError(
-            "WeasyPrint не установлен. Установите: pip install weasyprint"
+            gettext("WeasyPrint не установлен. Установите: pip install weasyprint")
         ) from None
 
     html_string = render_to_string(template_name, context)

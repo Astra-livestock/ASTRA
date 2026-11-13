@@ -24,6 +24,7 @@ from django.conf import settings
 from django.core.cache import cache
 from django.db import connection
 from django.utils import timezone
+from django.utils.translation import gettext
 
 logger = structlog.get_logger(__name__)
 
@@ -181,7 +182,7 @@ def system_health_check():
             continue  # уже уведомляли в последние сутки
         for admin in User.objects.filter(role="admin", is_active=True).select_related("tenant"):
             create_notification(
-                user=admin, title="Проблема сервера АСТРА", message=text,
+                user=admin, title=gettext("Проблема сервера АСТРА"), message=text,
                 notification_type="system", tenant=admin.tenant,
             )
     all_checks = {"disk_backups", "disk_media", "backup_age", "base_backup_age", "wal", "heartbeat",

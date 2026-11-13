@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy
 from simple_history.models import HistoricalRecords
 
 from apps.core.models import BaseEvent
@@ -7,17 +8,17 @@ from apps.core.models import BaseEvent
 class FeedingRecord(BaseEvent):
     """Запись кормления (§4.4). Immutable."""
 
-    feed_type = models.CharField("Тип корма", max_length=100)
-    amount_kg = models.DecimalField("Количество (кг)", max_digits=8, decimal_places=2)
+    feed_type = models.CharField(gettext_lazy("Тип корма"), max_length=100)
+    amount_kg = models.DecimalField(gettext_lazy("Количество (кг)"), max_digits=8, decimal_places=2)
     cost = models.DecimalField(
-        "Стоимость (руб.)", max_digits=10, decimal_places=2, null=True, blank=True,
+        gettext_lazy("Стоимость (руб.)"), max_digits=10, decimal_places=2, null=True, blank=True,
     )
 
     history = HistoricalRecords()
 
     class Meta(BaseEvent.Meta):
-        verbose_name = "Кормление"
-        verbose_name_plural = "Кормления"
+        verbose_name = gettext_lazy("Кормление")
+        verbose_name_plural = gettext_lazy("Кормления")
 
     def __str__(self):
         return f"{self.animal} — {self.feed_type} {self.amount_kg} кг ({self.event_date})"
@@ -33,26 +34,26 @@ class CarcassEvaluation(models.Model):
         "core.Animal",
         on_delete=models.PROTECT,
         related_name="carcass_evaluations",
-        verbose_name="Животное",
+        verbose_name=gettext_lazy("Животное"),
     )
-    evaluation_date = models.DateField("Дата оценки")
-    carcass_weight = models.DecimalField("Масса туши (кг)", max_digits=8, decimal_places=2)
+    evaluation_date = models.DateField(gettext_lazy("Дата оценки"))
+    carcass_weight = models.DecimalField(gettext_lazy("Масса туши (кг)"), max_digits=8, decimal_places=2)
     dressing_pct = models.DecimalField(
-        "Убойный выход (%)", max_digits=5, decimal_places=2, null=True, blank=True,
+        gettext_lazy("Убойный выход (%)"), max_digits=5, decimal_places=2, null=True, blank=True,
     )
-    conformation = models.CharField("Конформация", max_length=10, blank=True)
-    fat_grade = models.CharField("Класс жирности", max_length=10, blank=True)
+    conformation = models.CharField(gettext_lazy("Конформация"), max_length=10, blank=True)
+    fat_grade = models.CharField(gettext_lazy("Класс жирности"), max_length=10, blank=True)
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="carcass_evaluations",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Оценка туши"
-        verbose_name_plural = "Оценки туш"
+        verbose_name = gettext_lazy("Оценка туши")
+        verbose_name_plural = gettext_lazy("Оценки туш")
         ordering = ["-evaluation_date"]
 
     def __str__(self):

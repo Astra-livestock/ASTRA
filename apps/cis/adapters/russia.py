@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from datetime import date
 
+from django.utils.translation import gettext
+
 from apps.cis.adapters.base import (
     AdapterCapability,
     ExportPayload,
@@ -64,8 +66,8 @@ class RussiaAdapter(StateSystemAdapter):
                 "tenant_id": str(tenant.id),
                 "period_from": period_from.isoformat() if period_from else "",
                 "period_to": period_to.isoformat() if period_to else "",
-                "note": "В РФ предпочтителен прямой Outbox-канал (apps.integration), "
-                        "файл-экспорт — резерв для офлайн-сценариев.",
+                "note": gettext("В РФ предпочтителен прямой Outbox-канал (apps.integration), "
+                        "файл-экспорт — резерв для офлайн-сценариев."),
             },
         )
 
@@ -112,6 +114,6 @@ class RussiaAdapter(StateSystemAdapter):
         return SubmitOutcome(
             accepted=True,
             reference_id="rus-file-export",
-            message="Файл подготовлен. Для штатной отправки используйте Outbox ВетИС "
-                    "(apps.integration) — он работает автоматически.",
+            message=gettext("Файл подготовлен. Для штатной отправки используйте Outbox ВетИС "
+                    "(apps.integration) — он работает автоматически."),
         )

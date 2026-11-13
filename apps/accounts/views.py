@@ -1,5 +1,6 @@
 from datetime import UTC
 
+from django.utils.translation import gettext
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import generics, status, viewsets
@@ -80,13 +81,13 @@ class LogoutView(APIView):
 
         refresh_token = request.data.get("refresh")
         if not refresh_token:
-            return Response({"detail": "Refresh token обязателен."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": gettext("Refresh token обязателен.")}, status=status.HTTP_400_BAD_REQUEST)
         try:
             refresh = RefreshToken(refresh_token)
         except TokenError as exc:
-            return Response({"detail": f"Refresh-токен недействителен: {exc}"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": gettext('Refresh-токен недействителен: {exc}').format(exc=exc)}, status=status.HTTP_400_BAD_REQUEST)
         if str(refresh.get("user_id")) != str(request.user.pk):
-            return Response({"detail": "Refresh-токен принадлежит другому пользователю."},
+            return Response({"detail": gettext("Refresh-токен принадлежит другому пользователю.")},
                             status=status.HTTP_400_BAD_REQUEST)
         refresh.blacklist()
 
@@ -152,7 +153,7 @@ class UserViewSet(viewsets.ModelViewSet):
             from rest_framework.exceptions import ValidationError
 
             # как и в web-панели: администратор не может отключить сам себя (M-14)
-            raise ValidationError({"detail": "Нельзя деактивировать собственную учётную запись."})
+            raise ValidationError({"detail": gettext("Нельзя деактивировать собственную учётную запись.")})
         log_action(
             user=self.request.user,
             action="user_deleted",

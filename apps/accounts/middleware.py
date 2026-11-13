@@ -1,5 +1,6 @@
 import structlog
 from django.http import JsonResponse
+from django.utils.translation import gettext
 
 from .models import Tenant
 
@@ -43,11 +44,11 @@ class TenantMiddleware:
                 from django.contrib.auth import logout
 
                 logout(request)
-                return self._reply(request, 403, "Хозяйство отключено. Обратитесь к поставщику системы.")
+                return self._reply(request, 403, gettext("Хозяйство отключено. Обратитесь к поставщику системы."))
             request.tenant = tenant
 
             if tenant.maintenance_mode and request.method in ("POST", "PUT", "PATCH", "DELETE"):
-                return self._reply(request, 503, "Система на техническом обслуживании. Запись временно недоступна.")
+                return self._reply(request, 503, gettext("Система на техническом обслуживании. Запись временно недоступна."))
 
         return self.get_response(request)
 

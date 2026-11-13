@@ -10,6 +10,7 @@ import uuid
 
 from django.conf import settings
 from django.db import models
+from django.utils.translation import gettext_lazy
 
 
 class LabSession(models.Model):
@@ -20,29 +21,29 @@ class LabSession(models.Model):
     """
 
     class Kind(models.TextChoices):
-        OFFLINE_VIDEO = "offline_video", "Офлайн-анализ видео"
-        LIVE_CAMERA = "live_camera", "Live-камера"
-        TRAINING = "training", "Дообучение модели"
+        OFFLINE_VIDEO = "offline_video", gettext_lazy("Офлайн-анализ видео")
+        LIVE_CAMERA = "live_camera", gettext_lazy("Live-камера")
+        TRAINING = "training", gettext_lazy("Дообучение модели")
 
     class Status(models.TextChoices):
-        DRAFT = "draft", "Черновик"
-        ACTIVE = "active", "Активна"
-        ARCHIVED = "archived", "Архив"
+        DRAFT = "draft", gettext_lazy("Черновик")
+        ACTIVE = "active", gettext_lazy("Активна")
+        ARCHIVED = "archived", gettext_lazy("Архив")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="lab_sessions",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
-    name = models.CharField("Название", max_length=200)
-    description = models.TextField("Описание", blank=True)
+    name = models.CharField(gettext_lazy("Название"), max_length=200)
+    description = models.TextField(gettext_lazy("Описание"), blank=True)
     kind = models.CharField(
-        "Тип сессии", max_length=20, choices=Kind.choices, default=Kind.OFFLINE_VIDEO
+        gettext_lazy("Тип сессии"), max_length=20, choices=Kind.choices, default=Kind.OFFLINE_VIDEO
     )
     status = models.CharField(
-        "Статус", max_length=20, choices=Status.choices, default=Status.DRAFT
+        gettext_lazy("Статус"), max_length=20, choices=Status.choices, default=Status.DRAFT
     )
     default_model_version = models.ForeignKey(
         "cv.ModelVersion",
@@ -50,7 +51,7 @@ class LabSession(models.Model):
         null=True,
         blank=True,
         related_name="lab_sessions",
-        verbose_name="Модель по умолчанию",
+        verbose_name=gettext_lazy("Модель по умолчанию"),
     )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -58,14 +59,14 @@ class LabSession(models.Model):
         null=True,
         blank=True,
         related_name="lab_sessions_created",
-        verbose_name="Создатель",
+        verbose_name=gettext_lazy("Создатель"),
     )
-    created_at = models.DateTimeField("Создана", auto_now_add=True)
-    updated_at = models.DateTimeField("Обновлена", auto_now=True)
+    created_at = models.DateTimeField(gettext_lazy("Создана"), auto_now_add=True)
+    updated_at = models.DateTimeField(gettext_lazy("Обновлена"), auto_now=True)
 
     class Meta:
-        verbose_name = "Сессия лаборатории CV"
-        verbose_name_plural = "Сессии лаборатории CV"
+        verbose_name = gettext_lazy("Сессия лаборатории CV")
+        verbose_name_plural = gettext_lazy("Сессии лаборатории CV")
         ordering = ["-created_at"]
         indexes = [
             models.Index(fields=["tenant", "-created_at"], name="lab_session_tenant_idx"),
@@ -93,7 +94,7 @@ class LabAuditLog(models.Model):
         null=True,
         blank=True,
         related_name="audit_logs",
-        verbose_name="Сессия",
+        verbose_name=gettext_lazy("Сессия"),
     )
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -101,15 +102,15 @@ class LabAuditLog(models.Model):
         null=True,
         blank=True,
         related_name="lab_audit_logs",
-        verbose_name="Пользователь",
+        verbose_name=gettext_lazy("Пользователь"),
     )
-    action = models.CharField("Действие", max_length=100)
-    payload_json = models.JSONField("Полезная нагрузка", default=dict, blank=True)
-    created_at = models.DateTimeField("Время", auto_now_add=True, db_index=True)
+    action = models.CharField(gettext_lazy("Действие"), max_length=100)
+    payload_json = models.JSONField(gettext_lazy("Полезная нагрузка"), default=dict, blank=True)
+    created_at = models.DateTimeField(gettext_lazy("Время"), auto_now_add=True, db_index=True)
 
     class Meta:
-        verbose_name = "Запись аудита лаборатории"
-        verbose_name_plural = "Аудит лаборатории CV"
+        verbose_name = gettext_lazy("Запись аудита лаборатории")
+        verbose_name_plural = gettext_lazy("Аудит лаборатории CV")
         ordering = ["-created_at"]
 
     def __str__(self):
@@ -145,49 +146,49 @@ class LabDataset(models.Model):
     """
 
     class Kind(models.TextChoices):
-        BBOX_DETECTION = "bbox_detection", "Детекция (bbox)"
-        COUNTING_GT = "counting_gt", "GT счётчиков"
-        MIXED = "mixed", "Смешанный"
+        BBOX_DETECTION = "bbox_detection", gettext_lazy("Детекция (bbox)")
+        COUNTING_GT = "counting_gt", gettext_lazy("GT счётчиков")
+        MIXED = "mixed", gettext_lazy("Смешанный")
 
     class SourceKind(models.TextChoices):
         COCO_JSON = "coco_json", "COCO JSON"
         YOLO_ZIP = "yolo_zip", "YOLO zip"
         PASCAL_VOC = "pascal_voc", "Pascal VOC"
         CSV_COUNTS = "csv_counts", "CSV counts"
-        FROM_UPLOADED_VIDEO = "from_uploaded_video", "Извлечён из видео"
-        MANUAL_ANNOTATOR = "manual_annotator", "Ручная разметка"
+        FROM_UPLOADED_VIDEO = "from_uploaded_video", gettext_lazy("Извлечён из видео")
+        MANUAL_ANNOTATOR = "manual_annotator", gettext_lazy("Ручная разметка")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     lab_session = models.ForeignKey(
         LabSession,
         on_delete=models.CASCADE,
         related_name="datasets",
-        verbose_name="Сессия",
+        verbose_name=gettext_lazy("Сессия"),
     )
-    name = models.CharField("Название", max_length=200)
+    name = models.CharField(gettext_lazy("Название"), max_length=200)
     kind = models.CharField(
-        "Тип", max_length=20, choices=Kind.choices, default=Kind.BBOX_DETECTION
+        gettext_lazy("Тип"), max_length=20, choices=Kind.choices, default=Kind.BBOX_DETECTION
     )
     source_kind = models.CharField(
-        "Источник", max_length=30, choices=SourceKind.choices, default=SourceKind.MANUAL_ANNOTATOR
+        gettext_lazy("Источник"), max_length=30, choices=SourceKind.choices, default=SourceKind.MANUAL_ANNOTATOR
     )
     source_file = models.FileField(
-        "Файл источника",
+        gettext_lazy("Файл источника"),
         upload_to=_dataset_upload_path,
         max_length=512,
         null=True,
         blank=True,
     )
     classes_json = models.JSONField(
-        "Классы",
+        gettext_lazy("Классы"),
         default=list,
         blank=True,
-        help_text='Список вида [{"id": 0, "name": "sheep"}, ...]',
+        help_text=gettext_lazy('Список вида [{"id": 0, "name": "sheep"}, ...]'),
     )
-    num_classes = models.PositiveIntegerField("Число классов", default=0)
-    num_items = models.PositiveIntegerField("Число кадров", default=0)
-    num_annotations = models.PositiveIntegerField("Число bbox-разметок", default=0)
-    description = models.TextField("Описание", blank=True)
+    num_classes = models.PositiveIntegerField(gettext_lazy("Число классов"), default=0)
+    num_items = models.PositiveIntegerField(gettext_lazy("Число кадров"), default=0)
+    num_annotations = models.PositiveIntegerField(gettext_lazy("Число bbox-разметок"), default=0)
+    description = models.TextField(gettext_lazy("Описание"), blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
@@ -195,12 +196,12 @@ class LabDataset(models.Model):
         blank=True,
         related_name="lab_datasets_created",
     )
-    created_at = models.DateTimeField("Создан", auto_now_add=True)
-    updated_at = models.DateTimeField("Обновлён", auto_now=True)
+    created_at = models.DateTimeField(gettext_lazy("Создан"), auto_now_add=True)
+    updated_at = models.DateTimeField(gettext_lazy("Обновлён"), auto_now=True)
 
     class Meta:
-        verbose_name = "Датасет лаборатории"
-        verbose_name_plural = "Датасеты лаборатории"
+        verbose_name = gettext_lazy("Датасет лаборатории")
+        verbose_name_plural = gettext_lazy("Датасеты лаборатории")
         ordering = ["-created_at"]
         indexes = [
             models.Index(
@@ -239,17 +240,17 @@ class LabDatasetItem(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     dataset = models.ForeignKey(
-        LabDataset, on_delete=models.CASCADE, related_name="items", verbose_name="Датасет"
+        LabDataset, on_delete=models.CASCADE, related_name="items", verbose_name=gettext_lazy("Датасет")
     )
-    frame_index = models.IntegerField("Индекс кадра", default=0)
-    timestamp_sec = models.FloatField("Timestamp (с)", null=True, blank=True)
+    frame_index = models.IntegerField(gettext_lazy("Индекс кадра"), default=0)
+    timestamp_sec = models.FloatField(gettext_lazy("Timestamp (с)"), null=True, blank=True)
     source_video = models.ForeignKey(
         "cv.UploadedVideo",
         on_delete=models.SET_NULL,
         null=True,
         blank=True,
         related_name="lab_dataset_items",
-        verbose_name="Источник: загруженное видео",
+        verbose_name=gettext_lazy("Источник: загруженное видео"),
     )
     capture = models.ForeignKey(
         "cameras.Capture",
@@ -257,22 +258,22 @@ class LabDatasetItem(models.Model):
         null=True,
         blank=True,
         related_name="lab_dataset_items",
-        verbose_name="Источник: capture",
+        verbose_name=gettext_lazy("Источник: capture"),
     )
     image = models.ImageField(
-        "Кадр",
+        gettext_lazy("Кадр"),
         upload_to=_dataset_item_image_path,
         max_length=512,
         null=True,
         blank=True,
     )
-    width = models.PositiveIntegerField("Ширина", default=0)
-    height = models.PositiveIntegerField("Высота", default=0)
-    created_at = models.DateTimeField("Создан", auto_now_add=True)
+    width = models.PositiveIntegerField(gettext_lazy("Ширина"), default=0)
+    height = models.PositiveIntegerField(gettext_lazy("Высота"), default=0)
+    created_at = models.DateTimeField(gettext_lazy("Создан"), auto_now_add=True)
 
     class Meta:
-        verbose_name = "Кадр датасета"
-        verbose_name_plural = "Кадры датасета"
+        verbose_name = gettext_lazy("Кадр датасета")
+        verbose_name_plural = gettext_lazy("Кадры датасета")
         ordering = ["dataset", "frame_index"]
         constraints = [
             models.UniqueConstraint(
@@ -297,27 +298,27 @@ class LabAnnotation(models.Model):
     """
 
     class Source(models.TextChoices):
-        MANUAL = "manual", "Ручная разметка"
-        IMPORT = "import", "Импорт"
-        FROM_CORRECTION = "from_correction", "Из корректировки оператора"
-        MODEL_PSEUDO = "model_pseudo", "Псевдо-разметка моделью"
+        MANUAL = "manual", gettext_lazy("Ручная разметка")
+        IMPORT = "import", gettext_lazy("Импорт")
+        FROM_CORRECTION = "from_correction", gettext_lazy("Из корректировки оператора")
+        MODEL_PSEUDO = "model_pseudo", gettext_lazy("Псевдо-разметка моделью")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     item = models.ForeignKey(
         LabDatasetItem,
         on_delete=models.CASCADE,
         related_name="annotations",
-        verbose_name="Кадр",
+        verbose_name=gettext_lazy("Кадр"),
     )
-    class_id = models.PositiveSmallIntegerField("ID класса", default=0)
-    class_name = models.CharField("Название класса", max_length=100, default="sheep")
+    class_id = models.PositiveSmallIntegerField(gettext_lazy("ID класса"), default=0)
+    class_name = models.CharField(gettext_lazy("Название класса"), max_length=100, default="sheep")
     bbox_json = models.JSONField(
-        "bbox (норм. 0..1 + абс.)",
+        gettext_lazy("bbox (норм. 0..1 + абс.)"),
         default=dict,
         help_text='{"norm": [x1,y1,x2,y2], "abs": [x1,y1,x2,y2]}',
     )
     source = models.CharField(
-        "Источник", max_length=30, choices=Source.choices, default=Source.MANUAL
+        gettext_lazy("Источник"), max_length=30, choices=Source.choices, default=Source.MANUAL
     )
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -325,14 +326,14 @@ class LabAnnotation(models.Model):
         null=True,
         blank=True,
         related_name="lab_annotations",
-        verbose_name="Автор",
+        verbose_name=gettext_lazy("Автор"),
     )
-    created_at = models.DateTimeField("Создан", auto_now_add=True)
-    updated_at = models.DateTimeField("Обновлён", auto_now=True)
+    created_at = models.DateTimeField(gettext_lazy("Создан"), auto_now_add=True)
+    updated_at = models.DateTimeField(gettext_lazy("Обновлён"), auto_now=True)
 
     class Meta:
-        verbose_name = "Аннотация (bbox)"
-        verbose_name_plural = "Аннотации (bbox)"
+        verbose_name = gettext_lazy("Аннотация (bbox)")
+        verbose_name_plural = gettext_lazy("Аннотации (bbox)")
         ordering = ["item", "id"]
         indexes = [
             models.Index(fields=["item"], name="lab_annot_item_idx"),
@@ -355,7 +356,7 @@ class LabCountingGT(models.Model):
         LabDataset,
         on_delete=models.CASCADE,
         related_name="counting_gts",
-        verbose_name="Датасет",
+        verbose_name=gettext_lazy("Датасет"),
     )
     source_video = models.ForeignKey(
         "cv.UploadedVideo",
@@ -363,7 +364,7 @@ class LabCountingGT(models.Model):
         null=True,
         blank=True,
         related_name="lab_counting_gts",
-        verbose_name="Видео",
+        verbose_name=gettext_lazy("Видео"),
     )
     counting_session = models.ForeignKey(
         "cv.CountingSession",
@@ -371,17 +372,17 @@ class LabCountingGT(models.Model):
         null=True,
         blank=True,
         related_name="lab_counting_gts",
-        verbose_name="Сессия подсчёта",
+        verbose_name=gettext_lazy("Сессия подсчёта"),
     )
     gt_count_in = models.IntegerField("GT in", default=0)
     gt_count_out = models.IntegerField("GT out", default=0)
-    gt_total = models.IntegerField("GT всего", default=0)
-    notes = models.TextField("Заметки", blank=True)
-    created_at = models.DateTimeField("Создан", auto_now_add=True)
+    gt_total = models.IntegerField(gettext_lazy("GT всего"), default=0)
+    notes = models.TextField(gettext_lazy("Заметки"), blank=True)
+    created_at = models.DateTimeField(gettext_lazy("Создан"), auto_now_add=True)
 
     class Meta:
-        verbose_name = "GT подсчёта"
-        verbose_name_plural = "GT подсчёта"
+        verbose_name = gettext_lazy("GT подсчёта")
+        verbose_name_plural = gettext_lazy("GT подсчёта")
         ordering = ["dataset", "-created_at"]
 
     def __str__(self):
@@ -395,22 +396,22 @@ class LabRun(models.Model):
     """Один прогон модели на датасете/видео. Производит LabPrediction + LabMetricSnapshot."""
 
     class Kind(models.TextChoices):
-        OFFLINE_DATASET = "offline_dataset", "Офлайн на датасете"
-        OFFLINE_VIDEO = "offline_video", "Офлайн на видео"
+        OFFLINE_DATASET = "offline_dataset", gettext_lazy("Офлайн на датасете")
+        OFFLINE_VIDEO = "offline_video", gettext_lazy("Офлайн на видео")
 
     class Status(models.TextChoices):
-        PENDING = "pending", "Ожидает запуска"
-        RUNNING = "running", "Выполняется"
-        COMPLETED = "completed", "Завершён"
-        FAILED = "failed", "Ошибка"
-        CANCELLED = "cancelled", "Отменён"
+        PENDING = "pending", gettext_lazy("Ожидает запуска")
+        RUNNING = "running", gettext_lazy("Выполняется")
+        COMPLETED = "completed", gettext_lazy("Завершён")
+        FAILED = "failed", gettext_lazy("Ошибка")
+        CANCELLED = "cancelled", gettext_lazy("Отменён")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     lab_session = models.ForeignKey(
         LabSession,
         on_delete=models.CASCADE,
         related_name="runs",
-        verbose_name="Сессия",
+        verbose_name=gettext_lazy("Сессия"),
     )
     dataset = models.ForeignKey(
         LabDataset,
@@ -418,7 +419,7 @@ class LabRun(models.Model):
         null=True,
         blank=True,
         related_name="runs",
-        verbose_name="Датасет",
+        verbose_name=gettext_lazy("Датасет"),
     )
     uploaded_video = models.ForeignKey(
         "cv.UploadedVideo",
@@ -426,13 +427,13 @@ class LabRun(models.Model):
         null=True,
         blank=True,
         related_name="lab_runs",
-        verbose_name="Видео",
+        verbose_name=gettext_lazy("Видео"),
     )
     model_version = models.ForeignKey(
         "cv.ModelVersion",
         on_delete=models.PROTECT,
         related_name="lab_runs",
-        verbose_name="Модель",
+        verbose_name=gettext_lazy("Модель"),
     )
     inference_run = models.ForeignKey(
         "cv.InferenceRun",
@@ -440,38 +441,38 @@ class LabRun(models.Model):
         null=True,
         blank=True,
         related_name="lab_runs",
-        verbose_name="Запись инференса",
+        verbose_name=gettext_lazy("Запись инференса"),
     )
     kind = models.CharField(
-        "Тип", max_length=30, choices=Kind.choices, default=Kind.OFFLINE_DATASET
+        gettext_lazy("Тип"), max_length=30, choices=Kind.choices, default=Kind.OFFLINE_DATASET
     )
     params_json = models.JSONField(
-        "Параметры",
+        gettext_lazy("Параметры"),
         default=dict,
         blank=True,
         help_text='{"conf_threshold": 0.25, "iou_threshold": 0.45, "frame_skip": 1, "iou_for_eval": 0.5}',
     )
     status = models.CharField(
-        "Статус", max_length=20, choices=Status.choices, default=Status.PENDING
+        gettext_lazy("Статус"), max_length=20, choices=Status.choices, default=Status.PENDING
     )
-    progress_pct = models.PositiveSmallIntegerField("Прогресс, %", default=0)
-    started_at = models.DateTimeField("Старт", null=True, blank=True)
-    finished_at = models.DateTimeField("Финиш", null=True, blank=True)
-    error_message = models.TextField("Сообщение об ошибке", blank=True)
+    progress_pct = models.PositiveSmallIntegerField(gettext_lazy("Прогресс, %"), default=0)
+    started_at = models.DateTimeField(gettext_lazy("Старт"), null=True, blank=True)
+    finished_at = models.DateTimeField(gettext_lazy("Финиш"), null=True, blank=True)
+    error_message = models.TextField(gettext_lazy("Сообщение об ошибке"), blank=True)
     celery_task_id = models.CharField("Celery task id", max_length=100, blank=True)
     mlflow_run_id = models.CharField("MLflow run id", max_length=100, blank=True)
     summary_json = models.JSONField(
-        "Сводка",
+        gettext_lazy("Сводка"),
         default=dict,
         blank=True,
-        help_text="Готовая сводка для дашборда: mAP, P, R, FPS p50, CPU%, RAM MB, и т.д.",
+        help_text=gettext_lazy("Готовая сводка для дашборда: mAP, P, R, FPS p50, CPU%, RAM MB, и т.д."),
     )
-    created_at = models.DateTimeField("Создан", auto_now_add=True)
-    updated_at = models.DateTimeField("Обновлён", auto_now=True)
+    created_at = models.DateTimeField(gettext_lazy("Создан"), auto_now_add=True)
+    updated_at = models.DateTimeField(gettext_lazy("Обновлён"), auto_now=True)
 
     class Meta:
-        verbose_name = "Прогон лаборатории"
-        verbose_name_plural = "Прогоны лаборатории"
+        verbose_name = gettext_lazy("Прогон лаборатории")
+        verbose_name_plural = gettext_lazy("Прогоны лаборатории")
         ordering = ["-created_at"]
         indexes = [
             models.Index(fields=["lab_session", "-created_at"], name="lab_run_session_idx"),
@@ -498,7 +499,7 @@ class LabPrediction(models.Model):
         LabRun,
         on_delete=models.CASCADE,
         related_name="predictions",
-        verbose_name="Прогон",
+        verbose_name=gettext_lazy("Прогон"),
     )
     item = models.ForeignKey(
         LabDatasetItem,
@@ -506,19 +507,19 @@ class LabPrediction(models.Model):
         null=True,
         blank=True,
         related_name="predictions",
-        verbose_name="Кадр",
+        verbose_name=gettext_lazy("Кадр"),
     )
-    frame_index = models.IntegerField("Индекс кадра", default=0)
+    frame_index = models.IntegerField(gettext_lazy("Индекс кадра"), default=0)
     bbox_json = models.JSONField("bbox", default=dict)
     score = models.FloatField("Confidence", default=0.0)
-    class_id = models.PositiveSmallIntegerField("Класс", default=0)
-    class_name = models.CharField("Имя класса", max_length=100, default="object")
-    latency_ms = models.FloatField("Latency, мс", default=0.0)
-    created_at = models.DateTimeField("Создан", auto_now_add=True)
+    class_id = models.PositiveSmallIntegerField(gettext_lazy("Класс"), default=0)
+    class_name = models.CharField(gettext_lazy("Имя класса"), max_length=100, default="object")
+    latency_ms = models.FloatField(gettext_lazy("Latency, мс"), default=0.0)
+    created_at = models.DateTimeField(gettext_lazy("Создан"), auto_now_add=True)
 
     class Meta:
-        verbose_name = "Предсказание модели"
-        verbose_name_plural = "Предсказания модели"
+        verbose_name = gettext_lazy("Предсказание модели")
+        verbose_name_plural = gettext_lazy("Предсказания модели")
         ordering = ["run", "frame_index", "-score"]
         indexes = [
             models.Index(fields=["run", "frame_index"], name="lab_pred_run_idx"),
@@ -537,25 +538,25 @@ class LabMetricSnapshot(models.Model):
     """
 
     class Kind(models.TextChoices):
-        DETECTION = "detection", "Метрики детекции"
-        COUNTING = "counting", "Метрики подсчёта"
-        TECHNICAL = "technical", "Технические метрики"
-        BEHAVIORAL = "behavioral", "Поведенческие метрики"
+        DETECTION = "detection", gettext_lazy("Метрики детекции")
+        COUNTING = "counting", gettext_lazy("Метрики подсчёта")
+        TECHNICAL = "technical", gettext_lazy("Технические метрики")
+        BEHAVIORAL = "behavioral", gettext_lazy("Поведенческие метрики")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     run = models.ForeignKey(
         LabRun,
         on_delete=models.CASCADE,
         related_name="metrics",
-        verbose_name="Прогон",
+        verbose_name=gettext_lazy("Прогон"),
     )
-    kind = models.CharField("Тип", max_length=20, choices=Kind.choices)
-    data_json = models.JSONField("Данные", default=dict)
-    created_at = models.DateTimeField("Создан", auto_now_add=True)
+    kind = models.CharField(gettext_lazy("Тип"), max_length=20, choices=Kind.choices)
+    data_json = models.JSONField(gettext_lazy("Данные"), default=dict)
+    created_at = models.DateTimeField(gettext_lazy("Создан"), auto_now_add=True)
 
     class Meta:
-        verbose_name = "Метрики прогона"
-        verbose_name_plural = "Метрики прогона"
+        verbose_name = gettext_lazy("Метрики прогона")
+        verbose_name_plural = gettext_lazy("Метрики прогона")
         ordering = ["run", "kind"]
         constraints = [
             models.UniqueConstraint(fields=["run", "kind"], name="lab_metric_uniq"),
@@ -589,45 +590,45 @@ class LabLiveSession(models.Model):
     """Live-сессия: подключение к камере + инференс + SSE-телеметрия."""
 
     class Status(models.TextChoices):
-        PENDING = "pending", "Ожидает запуска"
-        RUNNING = "running", "Идёт"
-        STOPPED = "stopped", "Остановлена"
-        FAILED = "failed", "Ошибка"
+        PENDING = "pending", gettext_lazy("Ожидает запуска")
+        RUNNING = "running", gettext_lazy("Идёт")
+        STOPPED = "stopped", gettext_lazy("Остановлена")
+        FAILED = "failed", gettext_lazy("Ошибка")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     lab_session = models.ForeignKey(
         LabSession,
         on_delete=models.CASCADE,
         related_name="live_sessions",
-        verbose_name="Сессия",
+        verbose_name=gettext_lazy("Сессия"),
     )
     camera = models.ForeignKey(
         "cameras.CameraDevice",
         on_delete=models.PROTECT,
         related_name="lab_live_sessions",
-        verbose_name="Камера",
+        verbose_name=gettext_lazy("Камера"),
     )
     model_version = models.ForeignKey(
         "cv.ModelVersion",
         on_delete=models.PROTECT,
         related_name="lab_live_sessions",
-        verbose_name="Модель",
+        verbose_name=gettext_lazy("Модель"),
     )
     status = models.CharField(
-        "Статус", max_length=20, choices=Status.choices, default=Status.PENDING
+        gettext_lazy("Статус"), max_length=20, choices=Status.choices, default=Status.PENDING
     )
-    duration_sec_target = models.PositiveIntegerField("Длительность, сек", default=60)
-    params_json = models.JSONField("Параметры", default=dict, blank=True)
-    summary_json = models.JSONField("Сводка по итогам", default=dict, blank=True)
-    started_at = models.DateTimeField("Старт", null=True, blank=True)
-    stopped_at = models.DateTimeField("Стоп", null=True, blank=True)
-    error_message = models.TextField("Ошибка", blank=True)
+    duration_sec_target = models.PositiveIntegerField(gettext_lazy("Длительность, сек"), default=60)
+    params_json = models.JSONField(gettext_lazy("Параметры"), default=dict, blank=True)
+    summary_json = models.JSONField(gettext_lazy("Сводка по итогам"), default=dict, blank=True)
+    started_at = models.DateTimeField(gettext_lazy("Старт"), null=True, blank=True)
+    stopped_at = models.DateTimeField(gettext_lazy("Стоп"), null=True, blank=True)
+    error_message = models.TextField(gettext_lazy("Ошибка"), blank=True)
     celery_task_id = models.CharField("Celery task id", max_length=100, blank=True)
-    created_at = models.DateTimeField("Создана", auto_now_add=True)
+    created_at = models.DateTimeField(gettext_lazy("Создана"), auto_now_add=True)
 
     class Meta:
-        verbose_name = "Live-сессия лаборатории"
-        verbose_name_plural = "Live-сессии лаборатории"
+        verbose_name = gettext_lazy("Live-сессия лаборатории")
+        verbose_name_plural = gettext_lazy("Live-сессии лаборатории")
         ordering = ["-created_at"]
 
     def __str__(self):
@@ -651,15 +652,15 @@ class LabLiveTick(models.Model):
         on_delete=models.CASCADE,
         related_name="ticks",
     )
-    ts = models.DateTimeField("Время", auto_now_add=True, db_index=True)
+    ts = models.DateTimeField(gettext_lazy("Время"), auto_now_add=True, db_index=True)
     fps_instant = models.FloatField("FPS", default=0.0)
-    latency_ms = models.FloatField("Latency, мс", default=0.0)
-    num_detections = models.PositiveIntegerField("Кол-во детекций", default=0)
+    latency_ms = models.FloatField(gettext_lazy("Latency, мс"), default=0.0)
+    num_detections = models.PositiveIntegerField(gettext_lazy("Кол-во детекций"), default=0)
     avg_confidence = models.FloatField("Avg confidence", default=0.0)
     cpu_pct = models.FloatField("CPU, %", default=0.0)
     gpu_pct = models.FloatField("GPU, %", null=True, blank=True)
-    mem_mb = models.FloatField("RAM, МБ", default=0.0)
-    vram_mb = models.FloatField("VRAM, МБ", null=True, blank=True)
+    mem_mb = models.FloatField(gettext_lazy("RAM, МБ"), default=0.0)
+    vram_mb = models.FloatField(gettext_lazy("VRAM, МБ"), null=True, blank=True)
 
     class Meta:
         verbose_name = "Live tick"
@@ -682,24 +683,24 @@ class LabTrainingJob(models.Model):
     """Задача дообучения YOLO-модели на размеченном LabDataset."""
 
     class Status(models.TextChoices):
-        PENDING = "pending", "В очереди"
-        RUNNING = "running", "Идёт обучение"
-        COMPLETED = "completed", "Завершено"
-        FAILED = "failed", "Ошибка"
-        CANCELLED = "cancelled", "Отменено"
+        PENDING = "pending", gettext_lazy("В очереди")
+        RUNNING = "running", gettext_lazy("Идёт обучение")
+        COMPLETED = "completed", gettext_lazy("Завершено")
+        FAILED = "failed", gettext_lazy("Ошибка")
+        CANCELLED = "cancelled", gettext_lazy("Отменено")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     lab_session = models.ForeignKey(
         LabSession,
         on_delete=models.CASCADE,
         related_name="training_jobs",
-        verbose_name="Сессия",
+        verbose_name=gettext_lazy("Сессия"),
     )
     base_model_version = models.ForeignKey(
         "cv.ModelVersion",
         on_delete=models.PROTECT,
         related_name="lab_training_jobs_as_base",
-        verbose_name="Базовая модель",
+        verbose_name=gettext_lazy("Базовая модель"),
     )
     output_model_version = models.ForeignKey(
         "cv.ModelVersion",
@@ -707,38 +708,38 @@ class LabTrainingJob(models.Model):
         null=True,
         blank=True,
         related_name="lab_training_jobs_as_output",
-        verbose_name="Новая модель (результат)",
+        verbose_name=gettext_lazy("Новая модель (результат)"),
     )
     dataset = models.ForeignKey(
         LabDataset,
         on_delete=models.PROTECT,
         related_name="training_jobs",
-        verbose_name="Датасет",
+        verbose_name=gettext_lazy("Датасет"),
     )
     params_json = models.JSONField(
-        "Параметры",
+        gettext_lazy("Параметры"),
         default=dict,
         blank=True,
         help_text='{"epochs": 20, "batch_size": 16, "imgsz": 640, "lr": 0.01, "augment": true}',
     )
     status = models.CharField(
-        "Статус", max_length=20, choices=Status.choices, default=Status.PENDING
+        gettext_lazy("Статус"), max_length=20, choices=Status.choices, default=Status.PENDING
     )
-    progress_pct = models.PositiveSmallIntegerField("Прогресс, %", default=0)
-    current_epoch = models.PositiveIntegerField("Текущая эпоха", default=0)
-    best_metrics_json = models.JSONField("Лучшие метрики", default=dict, blank=True)
-    started_at = models.DateTimeField("Старт", null=True, blank=True)
-    finished_at = models.DateTimeField("Финиш", null=True, blank=True)
-    error_message = models.TextField("Ошибка", blank=True)
+    progress_pct = models.PositiveSmallIntegerField(gettext_lazy("Прогресс, %"), default=0)
+    current_epoch = models.PositiveIntegerField(gettext_lazy("Текущая эпоха"), default=0)
+    best_metrics_json = models.JSONField(gettext_lazy("Лучшие метрики"), default=dict, blank=True)
+    started_at = models.DateTimeField(gettext_lazy("Старт"), null=True, blank=True)
+    finished_at = models.DateTimeField(gettext_lazy("Финиш"), null=True, blank=True)
+    error_message = models.TextField(gettext_lazy("Ошибка"), blank=True)
     celery_task_id = models.CharField("Celery task id", max_length=100, blank=True)
     mlflow_run_id = models.CharField("MLflow run id", max_length=100, blank=True)
-    log_path = models.CharField("Путь к логам", max_length=512, blank=True)
-    created_at = models.DateTimeField("Создан", auto_now_add=True)
-    updated_at = models.DateTimeField("Обновлён", auto_now=True)
+    log_path = models.CharField(gettext_lazy("Путь к логам"), max_length=512, blank=True)
+    created_at = models.DateTimeField(gettext_lazy("Создан"), auto_now_add=True)
+    updated_at = models.DateTimeField(gettext_lazy("Обновлён"), auto_now=True)
 
     class Meta:
-        verbose_name = "Задача дообучения"
-        verbose_name_plural = "Задачи дообучения"
+        verbose_name = gettext_lazy("Задача дообучения")
+        verbose_name_plural = gettext_lazy("Задачи дообучения")
         ordering = ["-created_at"]
         indexes = [
             models.Index(fields=["lab_session", "-created_at"], name="lab_train_session_idx"),
@@ -761,20 +762,20 @@ class LabTrainingMetric(models.Model):
         LabTrainingJob,
         on_delete=models.CASCADE,
         related_name="epoch_metrics",
-        verbose_name="Задача",
+        verbose_name=gettext_lazy("Задача"),
     )
-    epoch = models.PositiveIntegerField("Эпоха", default=0)
+    epoch = models.PositiveIntegerField(gettext_lazy("Эпоха"), default=0)
     train_loss = models.FloatField("Train loss", null=True, blank=True)
     val_loss = models.FloatField("Val loss", null=True, blank=True)
     map_50 = models.FloatField("mAP@0.5", null=True, blank=True)
     map_50_95 = models.FloatField("mAP@[.5:.95]", null=True, blank=True)
     lr = models.FloatField("Learning rate", null=True, blank=True)
-    extra_json = models.JSONField("Доп. данные", default=dict, blank=True)
-    created_at = models.DateTimeField("Время", auto_now_add=True)
+    extra_json = models.JSONField(gettext_lazy("Доп. данные"), default=dict, blank=True)
+    created_at = models.DateTimeField(gettext_lazy("Время"), auto_now_add=True)
 
     class Meta:
-        verbose_name = "Метрика эпохи обучения"
-        verbose_name_plural = "Метрики обучения"
+        verbose_name = gettext_lazy("Метрика эпохи обучения")
+        verbose_name_plural = gettext_lazy("Метрики обучения")
         ordering = ["job", "epoch"]
         constraints = [
             models.UniqueConstraint(fields=["job", "epoch"], name="lab_train_metric_uniq"),

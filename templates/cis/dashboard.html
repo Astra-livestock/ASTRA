@@ -1,35 +1,36 @@
 {% extends "base.html" %}
-{% block title %}Госотчётность — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Госотчётность — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
-    <h1 class="page-header__title"><i class="bi bi-building-check"></i> Госотчётность</h1>
-    <div class="page-header__subtitle">Выгрузки в государственные системы учёта животных стран СНГ.</div>
+    <h1 class="page-header__title"><i class="bi bi-building-check"></i> {% translate "Госотчётность" %}</h1>
+    <div class="page-header__subtitle">{% translate "Выгрузки в государственные системы учёта животных стран СНГ." %}</div>
   </div>
   <div class="page-header__actions">
-    <a href="{% url 'cis_export_list' %}" class="btn btn-secondary"><i class="bi bi-list-ul"></i> Журнал выгрузок</a>
+    <a href="{% url 'cis_export_list' %}" class="btn btn-secondary"><i class="bi bi-list-ul"></i> {% translate "Журнал выгрузок" %}</a>
   </div>
 </div>
 
 <div class="row g-3 mb-4">
   <div class="col-lg-5">
     <div class="card h-100">
-      <div class="card-header"><i class="bi bi-globe2 icon-primary"></i> Страна хозяйства</div>
+      <div class="card-header"><i class="bi bi-globe2 icon-primary"></i> {% translate "Страна хозяйства" %}</div>
       <div class="card-body">
         {% if profile %}
         <dl class="row mb-0">
-          <dt class="col-sm-5">Страна</dt><dd class="col-sm-7">{{ profile.name_ru }} ({{ profile.code }})</dd>
-          <dt class="col-sm-5">Гос-система</dt><dd class="col-sm-7">{{ profile.get_gov_system_display }}</dd>
-          <dt class="col-sm-5">Валюта</dt><dd class="col-sm-7">{{ profile.currency_code }} {{ profile.currency_symbol }}</dd>
-          <dt class="col-sm-5">Единица массы</dt><dd class="col-sm-7">{{ profile.weight_unit }}</dd>
-          <dt class="col-sm-5">Часовой пояс</dt><dd class="col-sm-7">{{ profile.timezone }}</dd>
+          <dt class="col-sm-5">{% translate "Страна" %}</dt><dd class="col-sm-7">{{ profile.name_ru }} ({{ profile.code }})</dd>
+          <dt class="col-sm-5">{% translate "Гос-система" %}</dt><dd class="col-sm-7">{{ profile.get_gov_system_display }}</dd>
+          <dt class="col-sm-5">{% translate "Валюта" %}</dt><dd class="col-sm-7">{{ profile.currency_code }} {{ profile.currency_symbol }}</dd>
+          <dt class="col-sm-5">{% translate "Единица массы" %}</dt><dd class="col-sm-7">{{ profile.weight_unit }}</dd>
+          <dt class="col-sm-5">{% translate "Часовой пояс" %}</dt><dd class="col-sm-7">{{ profile.timezone }}</dd>
         </dl>
         {% elif tenant %}
-        <p class="text-muted mb-0">Для кода страны «{{ tenant.country_code|default:'—' }}» нет справочника.
-          Страна хозяйства задаётся в настройках хозяйства.</p>
+        <p class="text-muted mb-0">{% blocktranslate trimmed with country_code=tenant.country_code|default:'—' %}Для кода страны «{{ country_code }}» нет справочника.
+          Страна хозяйства задаётся в настройках хозяйства.{% endblocktranslate %}</p>
         {% else %}
-        <p class="text-muted mb-0">Учётная запись не привязана к хозяйству.</p>
+        <p class="text-muted mb-0">{% translate "Учётная запись не привязана к хозяйству." %}</p>
         {% endif %}
       </div>
     </div>
@@ -38,20 +39,20 @@
   {% if 'cis:write' in rbac and tenant %}
   <div class="col-lg-7">
     <div class="card h-100">
-      <div class="card-header"><i class="bi bi-file-earmark-arrow-down icon-primary"></i> Новая выгрузка</div>
+      <div class="card-header"><i class="bi bi-file-earmark-arrow-down icon-primary"></i> {% translate "Новая выгрузка" %}</div>
       <div class="card-body">
         <form method="post" action="{% url 'cis_export_create' %}" class="row g-2">
           {% csrf_token %}
           <div class="col-md-6">
-            <label class="form-label" for="job_type">Что выгрузить</label>
+            <label class="form-label" for="job_type">{% translate "Что выгрузить" %}</label>
             <select class="form-select" id="job_type" name="job_type">
               {# Реализованы реестр и ветсобытия; прочие типы модели пока выгружают реестр #}
-              <option value="animal_registry">Реестр животных</option>
-              <option value="vet_events">Ветеринарные события</option>
+              <option value="animal_registry">{% translate "Реестр животных" %}</option>
+              <option value="vet_events">{% translate "Ветеринарные события" %}</option>
             </select>
           </div>
           <div class="col-md-6">
-            <label class="form-label" for="file_format">Формат</label>
+            <label class="form-label" for="file_format">{% translate "Формат" %}</label>
             <select class="form-select" id="file_format" name="file_format">
               <option value="csv">CSV</option>
               <option value="json">JSON</option>
@@ -59,16 +60,16 @@
             </select>
           </div>
           <div class="col-md-6">
-            <label class="form-label" for="period_from">Период с</label>
+            <label class="form-label" for="period_from">{% translate "Период с" %}</label>
             <input type="date" class="form-control" id="period_from" name="period_from">
           </div>
           <div class="col-md-6">
-            <label class="form-label" for="period_to">Период по</label>
+            <label class="form-label" for="period_to">{% translate "Период по" %}</label>
             <input type="date" class="form-control" id="period_to" name="period_to">
           </div>
           <input type="hidden" name="country_code" value="{{ tenant.country_code }}">
           <div class="col-12">
-            <button type="submit" class="btn btn-primary"><i class="bi bi-gear"></i> Подготовить файл</button>
+            <button type="submit" class="btn btn-primary"><i class="bi bi-gear"></i> {% translate "Подготовить файл" %}</button>
           </div>
         </form>
       </div>
@@ -80,19 +81,19 @@
 <div class="row g-3">
   <div class="col-lg-6">
     <div class="card">
-      <div class="card-header"><i class="bi bi-plug icon-primary"></i> Поддерживаемые системы</div>
+      <div class="card-header"><i class="bi bi-plug icon-primary"></i> {% translate "Поддерживаемые системы" %}</div>
       <div class="table-responsive">
         <table class="table table-striped mb-0">
-          <thead><tr><th>Страна</th><th>Система</th><th>Способ подачи</th></tr></thead>
+          <thead><tr><th>{% translate "Страна" %}</th><th>{% translate "Система" %}</th><th>{% translate "Способ подачи" %}</th></tr></thead>
           <tbody>
             {% for a in adapters_info %}
             <tr>
               <td>{{ a.country_code }}</td>
               <td>{{ a.gov_system }}</td>
-              <td>{% if a.realtime_api %}онлайн (API){% elif a.requires_manual_submission %}файл, подаёт оператор{% else %}файл{% endif %}</td>
+              <td>{% if a.realtime_api %}{% translate "онлайн (API)" %}{% elif a.requires_manual_submission %}{% translate "файл, подаёт оператор" %}{% else %}{% translate "файл" %}{% endif %}</td>
             </tr>
             {% empty %}
-            <tr><td colspan="3" class="text-muted">Адаптеры не зарегистрированы.</td></tr>
+            <tr><td colspan="3" class="text-muted">{% translate "Адаптеры не зарегистрированы." %}</td></tr>
             {% endfor %}
           </tbody>
         </table>
@@ -102,13 +103,13 @@
   <div class="col-lg-6">
     <div class="card">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-clock-history icon-primary"></i> Последние выгрузки</span>
-        <a href="{% url 'cis_export_list' %}" class="text-small">Все →</a>
+        <span><i class="bi bi-clock-history icon-primary"></i> {% translate "Последние выгрузки" %}</span>
+        <a href="{% url 'cis_export_list' %}" class="text-small">{% translate "Все →" %}</a>
       </div>
       {% if recent_jobs %}
       <div class="table-responsive">
         <table class="table table-striped mb-0">
-          <thead><tr><th>Создана</th><th>Тип</th><th>Записей</th><th>Статус</th></tr></thead>
+          <thead><tr><th>{% translate "Создана" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Записей" %}</th><th>{% translate "Статус" %}</th></tr></thead>
           <tbody>
             {% for job in recent_jobs %}
             <tr>
@@ -123,7 +124,7 @@
       </div>
       {% else %}
       <div class="card-body">
-        {% include "_partials/empty_state.html" with icon="bi-inbox" title="Выгрузок пока нет" %}
+        {% include "_partials/empty_state.html" with icon="bi-inbox" title=_("Выгрузок пока нет") %}
       </div>
       {% endif %}
     </div>

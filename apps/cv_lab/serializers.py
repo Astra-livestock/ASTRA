@@ -1,6 +1,7 @@
 """DRF-сериализаторы apps.cv_lab."""
 from __future__ import annotations
 
+from django.utils.translation import gettext
 from rest_framework import serializers
 
 from .models import (
@@ -143,15 +144,15 @@ class LabAnnotationSerializer(serializers.ModelSerializer):
     def validate_bbox_json(self, value):
         """bbox_json должен содержать `abs` (4 числа) и опционально `norm`."""
         if not isinstance(value, dict):
-            raise serializers.ValidationError("bbox_json должен быть объектом.")
+            raise serializers.ValidationError(gettext("bbox_json должен быть объектом."))
         abs_box = value.get("abs")
         if not abs_box or len(abs_box) != 4:
             raise serializers.ValidationError(
-                "bbox_json.abs должен быть массивом из 4 чисел [x1,y1,x2,y2]."
+                gettext("bbox_json.abs должен быть массивом из 4 чисел [x1,y1,x2,y2].")
             )
         x1, y1, x2, y2 = (float(v) for v in abs_box)
         if x2 <= x1 or y2 <= y1:
-            raise serializers.ValidationError("bbox: x2>x1 и y2>y1 обязательны.")
+            raise serializers.ValidationError(gettext("bbox: x2>x1 и y2>y1 обязательны."))
         return value
 
 

@@ -1,21 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Новый склад — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Новый склад — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
-  <div><h1 class="page-header__title"><i class="bi bi-building"></i> Новый склад</h1></div>
-  <div class="page-header__actions"><a href="{% url 'feed_warehouse_list' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> К списку</a></div>
+  <div><h1 class="page-header__title"><i class="bi bi-building"></i> {% translate "Новый склад" %}</h1></div>
+  <div class="page-header__actions"><a href="{% url 'feed_warehouse_list' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> {% translate "К списку" %}</a></div>
 </div>
 <form method="post" class="card card-form">
   {% csrf_token %}
   <div class="card-body">
     <div class="mb-3">
-      <label class="form-label">Название склада *</label>
-      <input type="text" name="name" class="form-control" required maxlength="200" placeholder="Например, «Склад №1» или «Сенник»">
+      <label class="form-label">{% translate "Название склада *" %}</label>
+      <input type="text" name="name" class="form-control" required maxlength="200" placeholder="{% translate "Например, «Склад №1» или «Сенник»" %}">
     </div>
     <div class="d-flex justify-content-end gap-2">
-      <a href="{% url 'feed_warehouse_list' %}" class="btn btn-secondary">Отмена</a>
-      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Создать</button>
+      <a href="{% url 'feed_warehouse_list' %}" class="btn btn-secondary">{% translate "Отмена" %}</a>
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> {% translate "Создать" %}</button>
     </div>
   </div>
 </form>

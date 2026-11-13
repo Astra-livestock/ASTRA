@@ -30,6 +30,7 @@ import uuid
 from dataclasses import dataclass, field
 
 import structlog
+from django.utils.translation import gettext
 
 from .base import ChangeRecord, PollResult, SubmitResult, VetisClient
 from .exceptions import VetisAuthError, VetisValidationError
@@ -45,7 +46,7 @@ _CACHE_TTL = 24 * 3600
 def _warn_cache_down(exc):
     """M10: при сбое Redis mock работает в памяти процесса — при -c N это ломает poll."""
     logger.warning("mock_vetis_cache_unavailable", error=str(exc),
-                   hint="заявки видны только этому процессу Celery")
+                   hint=gettext("заявки видны только этому процессу Celery"))
 
 
 def _cache_get(key):
@@ -211,7 +212,7 @@ class MockVetisClient(VetisClient):
 
         # Терминальное состояние
         if app.scenario == "reject":
-            errors = ["Mock: животное с таким УНСМ уже зарегистрировано"]
+            errors = [gettext("Mock: животное с таким УНСМ уже зарегистрировано")]
             return PollResult(
                 state="REJECTED",
                 is_terminal=True,

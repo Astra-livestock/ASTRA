@@ -22,6 +22,8 @@ from dataclasses import field
 from datetime import UTC, datetime
 from typing import Any
 
+from django.utils.translation import gettext
+
 
 # ---------------------------------------------------------------------------
 # Exceptions
@@ -268,7 +270,7 @@ class BaseCameraAdapter(abc.ABC):
         p = dict(params or {})
         storage_root = p.get("storage_root")
         if not storage_root:
-            raise ValueError("params['storage_root'] обязателен для start_recording.")
+            raise ValueError(gettext("params['storage_root'] обязателен для start_recording."))
         kind = p.get("kind", "rgb_video")
         # Проверяем capability: если адаптер не умеет depth — депт-режимы недоступны.
         if kind in {"depth_video", "rgb_plus_depth"}:
@@ -307,7 +309,7 @@ class BaseCameraAdapter(abc.ABC):
 
         worker = self._recordings.pop(recording_id, None)
         if worker is None:
-            raise CameraError(f"Recording {recording_id!r} не найдена в этом адаптере.")
+            raise CameraError(gettext('Recording {recording_id!r} не найдена в этом адаптере.').format(recording_id=recording_id))
         result = worker.stop()
         return asdict(result)
 

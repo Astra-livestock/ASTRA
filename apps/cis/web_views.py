@@ -9,6 +9,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext
 
 from apps.accounts.decorators import permission_required
 from apps.accounts.services import log_action
@@ -57,7 +58,7 @@ def export_create(request):
     """
     tenant = request.user.tenant
     if not tenant:
-        messages.error(request, "Нет привязки к хозяйству.")
+        messages.error(request, gettext("Нет привязки к хозяйству."))
         return redirect("cis_dashboard")
 
     if request.method != "POST":
@@ -102,13 +103,12 @@ def export_create(request):
     if job.status == GovExportJob.Status.READY:
         messages.success(
             request,
-            f"Подготовлено {job.record_count} записей. Скачайте файл и подайте "
-            f"его в гос-систему страны.",
+            gettext('Подготовлено {record_count} записей. Скачайте файл и подайте его в гос-систему страны.').format(record_count=job.record_count),
         )
     elif job.status == GovExportJob.Status.ERROR:
-        messages.error(request, f"Ошибка подготовки выгрузки: {job.error}")
+        messages.error(request, gettext('Ошибка подготовки выгрузки: {error}').format(error=job.error))
     else:
-        messages.info(request, f"Задание создано в статусе {job.get_status_display()}.")
+        messages.info(request, gettext('Задание создано в статусе {get_status_display}.').format(get_status_display=job.get_status_display()))
 
     return redirect("cis_export_list")
 
@@ -130,10 +130,10 @@ def export_download(request, pk):
     tenant = request.user.tenant
     job = get_object_or_404(GovExportJob, pk=pk, tenant=tenant)
     if not job.file_path:
-        raise Http404("Файл выгрузки ещё не готов.")
+        raise Http404(gettext("Файл выгрузки ещё не готов."))
     abs_path = os.path.join(settings.MEDIA_ROOT, job.file_path)
     if not os.path.isfile(abs_path):
-        raise Http404("Файл не найден на диске.")
+        raise Http404(gettext("Файл не найден на диске."))
     log_action(
         user=request.user,
         action="cis_export_downloaded",
@@ -164,7 +164,7 @@ def export_mark_submitted(request, pk):
         ip_address=request.META.get("REMOTE_ADDR"),
         metadata={"note": note},
     )
-    messages.success(request, "Отмечено как поданное в гос-систему.")
+    messages.success(request, gettext("Отмечено как поданное в гос-систему."))
     return redirect("cis_export_list")
 
 

@@ -21,6 +21,7 @@ from datetime import date, datetime
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
+from django.utils.translation import gettext
 
 SELEKS_SEX_REVERSE = {"БЫК": "male", "КОР": "female", "ТЁЛКА": "female", "ТЕЛКА": "female", "БЫЧОК": "male"}
 MAX_ROWS = 50_000
@@ -69,20 +70,20 @@ def parse_excel(raw: bytes) -> list[RawAnimal]:
     try:
         unpacked = sum(i.file_size for i in zipfile.ZipFile(io.BytesIO(raw)).infolist())
     except zipfile.BadZipFile as exc:
-        raise ImportFormatError("Файл не является Excel-документом (.xlsx).") from exc
+        raise ImportFormatError(gettext("Файл не является Excel-документом (.xlsx).")) from exc
     if unpacked > MAX_UNPACKED_BYTES:
-        raise ImportFormatError("Файл Excel слишком большой после распаковки.")
+        raise ImportFormatError(gettext("Файл Excel слишком большой после распаковки."))
     try:
         wb = openpyxl.load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
     except Exception as exc:
         raise ImportFormatError(
-            "Не удалось открыть файл. Сохраните его в Excel как «Книга Excel (.xlsx)» и загрузите снова.",
+            gettext("Не удалось открыть файл. Сохраните его в Excel как «Книга Excel (.xlsx)» и загрузите снова."),
         ) from exc
     try:
         rows = []
         for i, values in enumerate(wb.active.iter_rows(min_row=2, values_only=True), start=2):
             if i - 1 > MAX_ROWS:
-                raise ImportFormatError(f"Слишком много строк (максимум {MAX_ROWS}).")
+                raise ImportFormatError(gettext('Слишком много строк (максимум {MAX_ROWS}).').format(MAX_ROWS=MAX_ROWS))
             values = list(values or ())
             if not any(v not in (None, "") for v in values):
                 continue  # пустая строка
@@ -107,7 +108,7 @@ def parse_seleks(raw: bytes) -> list[RawAnimal]:
     rows = []
     for i, cols in enumerate(reader, start=2):
         if i - 1 > MAX_ROWS:
-            raise ImportFormatError(f"Слишком много строк (максимум {MAX_ROWS}).")
+            raise ImportFormatError(gettext('Слишком много строк (максимум {MAX_ROWS}).').format(MAX_ROWS=MAX_ROWS))
         if not any(c.strip() for c in cols):
             continue
         cols = [c.strip() for c in cols] + [""] * (10 - len(cols))
@@ -177,33 +178,33 @@ def import_rows(rows: list[RawAnimal], tenant, *, progress=None) -> tuple[int, l
         if progress and n % 100 == 0:
             progress(n, len(rows))
         if not (r.inventory_number and r.species and r.sex and r.date_of_birth):
-            fail(r, "Пустые обязательные поля (номер, вид, пол, дата рождения)")
+            fail(r, gettext("Пустые обязательные поля (номер, вид, пол, дата рождения)"))
             continue
         species = species_by_key.get(r.species.lower())
         if species is None:
-            fail(r, f"Вид «{r.species}» не найден")
+            fail(r, gettext('Вид «{species}» не найден').format(species=r.species))
             continue
         if allowed_codes is not None and species.code not in allowed_codes:
-            fail(r, f"Модуль вида «{species.name}» не подключён для хозяйства")
+            fail(r, gettext('Модуль вида «{name}» не подключён для хозяйства').format(name=species.name))
             continue
         if r.sex not in ("male", "female"):
-            fail(r, f"Пол «{r.sex}» не распознан (male/female, БЫК/КОР)")
+            fail(r, gettext('Пол «{sex}» не распознан (male/female, БЫК/КОР)').format(sex=r.sex))
             continue
         if not r.breed or r.breed.lower() in ("none", "null"):
-            fail(r, "Порода не указана")
+            fail(r, gettext("Порода не указана"))
             continue
         dob = _parse_date(r.date_of_birth)
         if dob is None:
-            fail(r, f"Дата «{r.date_of_birth}» — ожидается ГГГГ-ММ-ДД или ДД.ММ.ГГГГ")
+            fail(r, gettext('Дата «{date_of_birth}» — ожидается ГГГГ-ММ-ДД или ДД.ММ.ГГГГ').format(date_of_birth=r.date_of_birth))
             continue
         if dob > timezone.localdate():
-            fail(r, f"Дата рождения {dob:%d.%m.%Y} в будущем")
+            fail(r, gettext('Дата рождения {dob:%d.%m.%Y} в будущем').format(dob=dob))
             continue
         if r.inventory_number in existing_inv:
-            fail(r, f"Номер «{r.inventory_number}» уже есть в хозяйстве")
+            fail(r, gettext('Номер «{inventory_number}» уже есть в хозяйстве').format(inventory_number=r.inventory_number))
             continue
         if r.rfid_tag and r.rfid_tag in existing_rfid:
-            fail(r, f"RFID «{r.rfid_tag}» уже есть в хозяйстве")
+            fail(r, gettext('RFID «{rfid_tag}» уже есть в хозяйстве').format(rfid_tag=r.rfid_tag))
             continue
 
         key = (species.id, r.breed.lower())
@@ -217,13 +218,13 @@ def import_rows(rows: list[RawAnimal], tenant, *, progress=None) -> tuple[int, l
                     rfid_tag=r.rfid_tag, tenant=tenant,
                 )
         except IntegrityError:
-            fail(r, "Дубликат инвентарного номера или RFID")
+            fail(r, gettext("Дубликат инвентарного номера или RFID"))
             continue
         except Exception as exc:  # noqa: BLE001 — ошибка конкретной строки, не всего импорта
             import structlog
 
             structlog.get_logger(__name__).warning("import_row_failed", row=r.row, error=str(exc), exc_info=True)
-            fail(r, "Некорректные данные в строке (слишком длинное значение или недопустимый символ)")
+            fail(r, gettext("Некорректные данные в строке (слишком длинное значение или недопустимый символ)"))
             continue
         existing_inv.add(r.inventory_number)
         if r.rfid_tag:

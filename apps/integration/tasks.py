@@ -22,6 +22,7 @@ import structlog
 from celery import shared_task
 from django.db.models import Q
 from django.utils import timezone
+from django.utils.translation import gettext
 
 logger = structlog.get_logger(__name__)
 
@@ -206,7 +207,7 @@ def refresh_vetis_dictionaries():
     if not results:
         # раньше задача сообщала «completed», даже если упали все справочники (M5)
         logger.error("vetis_dictionaries_refresh_failed_all", expected=expected, exc_info=False)
-        raise RuntimeError("Не обновлён ни один справочник ВетИС — см. журнал vetis_dict_refresh_failed.")
+        raise RuntimeError(gettext("Не обновлён ни один справочник ВетИС — см. журнал vetis_dict_refresh_failed."))
     log = logger.warning if failed else logger.info
     log("vetis_dictionaries_refresh_completed", created=total_created, updated=total_updated, **summary)
     return summary
@@ -244,10 +245,10 @@ def dead_letter_notify():
         breakdown = {
             label: per_tenant.filter(status=status).count()
             for status, label in (
-                (OutboxEvent.EventStatus.DEAD_LETTER, "не отправлено"),
-                (OutboxEvent.EventStatus.REJECTED, "отклонено ВетИС"),
-                (OutboxEvent.EventStatus.EXPIRED, "истёк срок ответа"),
-                (OutboxEvent.EventStatus.MANUAL, "требует ручной обработки"),
+                (OutboxEvent.EventStatus.DEAD_LETTER, gettext("не отправлено")),
+                (OutboxEvent.EventStatus.REJECTED, gettext("отклонено ВетИС")),
+                (OutboxEvent.EventStatus.EXPIRED, gettext("истёк срок ответа")),
+                (OutboxEvent.EventStatus.MANUAL, gettext("требует ручной обработки")),
             )
         }
         summary = ", ".join(f"{label}: {n}" for label, n in breakdown.items() if n)
@@ -259,10 +260,9 @@ def dead_letter_notify():
             for admin_user in admins:
                 create_notification(
                     user=admin_user,
-                    title="Проблемы обмена с ВетИС",
+                    title=gettext("Проблемы обмена с ВетИС"),
                     message=(
-                        f"Новые проблемные события ({len(ids)}): {summary}. "
-                        f"Разбор и повторная отправка: раздел «Обмен с ВетИС» (/sync/outbox/)."
+                        gettext('Новые проблемные события ({len}): {summary}. Разбор и повторная отправка: раздел «Обмен с ВетИС» (/sync/outbox/).').format(len=len(ids), summary=summary)
                     ),
                     notification_type="integration_error",
                     tenant=admin_user.tenant,

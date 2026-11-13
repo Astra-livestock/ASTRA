@@ -20,6 +20,7 @@ PUBLIC_PREFIXES = (
     "api/", "admin/",  # API защищено DRF-разрешениями (свои тесты), admin — Django admin
     "static/", "media/",  # media: доступ проверяет media_views (test_media_access)
     "__debug__/",
+    "i18n/setlang/", "jsi18n/",  # выбор языка (в т.ч. на странице входа) и каталог строк для JS
 )
 
 

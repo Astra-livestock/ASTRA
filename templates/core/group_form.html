@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-{% block title %}{% if is_edit %}Редактировать группу{% else %}Новая группа{% endif %} — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% if is_edit %}{% translate "Редактировать группу" %}{% else %}{% translate "Новая группа" %}{% endif %} {% translate "— АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
   <div>
-    <a href="{% url 'group_list' %}" class="text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> Группы</a>
-    <h4 class="mb-0 mt-1">{% if is_edit %}Редактировать: {{ form.instance }}{% else %}Новая группа{% endif %}</h4>
+    <a href="{% url 'group_list' %}" class="text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> {% translate "Группы" %}</a>
+    <h4 class="mb-0 mt-1">{% if is_edit %}{% blocktranslate with instance=form.instance %}Редактировать: {{ instance }}{% endblocktranslate %}{% else %}{% translate "Новая группа" %}{% endif %}</h4>
   </div>
 </div>
 
@@ -19,11 +20,11 @@
     {% endif %}
     <div class="row g-3">
       <div class="col-12">
-        <label class="form-label">Название *</label>
+        <label class="form-label">{% translate "Название *" %}</label>
         <input type="text" name="name" class="form-control" value="{{ form.name.value|default:'' }}" required>
       </div>
       <div class="col-md-6">
-        <label class="form-label">Локация *</label>
+        <label class="form-label">{% translate "Локация *" %}</label>
         <select name="location" class="form-select" required>
           <option value="">—</option>
           {% for loc in locations %}
@@ -32,7 +33,7 @@
         </select>
       </div>
       <div class="col-md-6">
-        <label class="form-label">Вид *</label>
+        <label class="form-label">{% translate "Вид *" %}</label>
         <select name="species" class="form-select" required>
           <option value="">—</option>
           {% for s in species_list %}
@@ -41,13 +42,13 @@
         </select>
       </div>
       <div class="col-md-6">
-        <label class="form-label">Вместимость</label>
+        <label class="form-label">{% translate "Вместимость" %}</label>
         <input type="number" name="capacity" class="form-control" value="{{ form.capacity.value|default:'' }}" min="0">
       </div>
     </div>
     <div class="mt-4 d-flex gap-2">
-      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Сохранить</button>
-      <a href="{% url 'group_list' %}" class="btn btn-outline-secondary">Отмена</a>
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> {% translate "Сохранить" %}</button>
+      <a href="{% url 'group_list' %}" class="btn btn-outline-secondary">{% translate "Отмена" %}</a>
     </div>
   </form>
 </div>

@@ -1,38 +1,39 @@
 {% extends "base.html" %}
-{% block title %}Добавить корм в рацион — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Добавить корм в рацион — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
-  <div><h1 class="page-header__title"><i class="bi bi-plus-lg"></i> Добавить корм в «{{ ration.name }}»</h1></div>
-  <div class="page-header__actions"><a href="{% url 'ration_detail' ration.pk %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> К рациону</a></div>
+  <div><h1 class="page-header__title"><i class="bi bi-plus-lg"></i> {% blocktranslate with name=ration.name %}Добавить корм в «{{ name }}»{% endblocktranslate %}</h1></div>
+  <div class="page-header__actions"><a href="{% url 'ration_detail' ration.pk %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> {% translate "К рациону" %}</a></div>
 </div>
 <form method="post" class="card card-form">
   {% csrf_token %}
   <div class="card-body">
     <div class="row g-3">
       <div class="col-md-6">
-        <label class="form-label">Корм *</label>
+        <label class="form-label">{% translate "Корм *" %}</label>
         <select name="feed_item" class="form-select" required>
-          <option value="">— выберите —</option>
+          <option value="">{% translate "— выберите —" %}</option>
           {% for it in feed_items %}<option value="{{ it.id }}">{{ it.name }} ({{ it.get_unit_display }})</option>{% endfor %}
         </select>
       </div>
       <div class="col-md-3">
-        <label class="form-label">Кол-во на голову/день *</label>
+        <label class="form-label">{% translate "Кол-во на голову/день *" %}</label>
         <input type="number" step="0.001" min="0" name="quantity_per_head_per_day" class="form-control" required>
       </div>
       <div class="col-md-3">
-        <label class="form-label">Единица</label>
+        <label class="form-label">{% translate "Единица" %}</label>
         <input type="text" name="unit" class="form-control" value="kg" maxlength="10">
       </div>
       <div class="col-12">
-        <label class="form-label">Заметка</label>
+        <label class="form-label">{% translate "Заметка" %}</label>
         <input type="text" name="note" class="form-control" maxlength="200">
       </div>
     </div>
     <div class="d-flex justify-content-end gap-2 mt-4">
-      <a href="{% url 'ration_detail' ration.pk %}" class="btn btn-secondary">Отмена</a>
-      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Добавить</button>
+      <a href="{% url 'ration_detail' ration.pk %}" class="btn btn-secondary">{% translate "Отмена" %}</a>
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> {% translate "Добавить" %}</button>
     </div>
   </div>
 </form>

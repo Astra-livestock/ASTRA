@@ -1,17 +1,18 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}Датасеты — Лаборатория CV{% endblock %}
+{% block title %}{% translate "Датасеты — Лаборатория CV" %}{% endblock %}
 
 {% block content %}
-{% include "_partials/page_header.html" with title="Датасеты лаборатории" subtitle="Импортируйте COCO/YOLO/Pascal VOC или CSV-счётчики; либо разметьте кадры вручную" icon="bi-collection" %}
+{% include "_partials/page_header.html" with title=_("Датасеты лаборатории") subtitle=_("Импортируйте COCO/YOLO/Pascal VOC или CSV-счётчики; либо разметьте кадры вручную") icon="bi-collection" %}
 
 <div class="card mb-3">
   <div class="card-body">
     <form method="get" class="row g-2 align-items-end">
       <div class="col-md-4">
-        <label class="form-label small">Сессия</label>
+        <label class="form-label small">{% translate "Сессия" %}</label>
         <select name="session" class="form-select form-select-sm" onchange="this.form.submit()">
-          <option value="">Все сессии</option>
+          <option value="">{% translate "Все сессии" %}</option>
           {% for s in lab_sessions %}
             <option value="{{ s.id }}" {% if filter_session == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>
           {% endfor %}
@@ -19,7 +20,7 @@
       </div>
       <div class="col-md-4">
         <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newDatasetModal">
-          <i class="bi bi-plus-lg"></i> Новый датасет
+          <i class="bi bi-plus-lg"></i> {% translate "Новый датасет" %}
         </button>
       </div>
     </form>
@@ -32,14 +33,14 @@
       <table class="table table-hover m-0">
         <thead>
           <tr>
-            <th>Название</th>
-            <th>Сессия</th>
-            <th>Тип</th>
-            <th>Источник</th>
-            <th>Кадров</th>
-            <th>Разметок</th>
-            <th>Классов</th>
-            <th>Создан</th>
+            <th>{% translate "Название" %}</th>
+            <th>{% translate "Сессия" %}</th>
+            <th>{% translate "Тип" %}</th>
+            <th>{% translate "Источник" %}</th>
+            <th>{% translate "Кадров" %}</th>
+            <th>{% translate "Разметок" %}</th>
+            <th>{% translate "Классов" %}</th>
+            <th>{% translate "Создан" %}</th>
           </tr>
         </thead>
         <tbody>
@@ -58,7 +59,7 @@
         </tbody>
       </table>
     {% else %}
-      {% include "_partials/empty_state.html" with icon="bi-collection" title="Датасетов пока нет" text="Создайте первый датасет через кнопку выше." %}
+      {% include "_partials/empty_state.html" with icon="bi-collection" title=_("Датасетов пока нет") text=_("Создайте первый датасет через кнопку выше.") %}
     {% endif %}
   </div>
 </div>
@@ -69,16 +70,16 @@
     <div class="modal-content">
       <form id="createDatasetForm">
         <div class="modal-header">
-          <h5 class="modal-title">Новый датасет</h5>
+          <h5 class="modal-title">{% translate "Новый датасет" %}</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
           <div class="mb-3">
-            <label class="form-label">Название</label>
+            <label class="form-label">{% translate "Название" %}</label>
             <input type="text" name="name" class="form-control" required maxlength="200">
           </div>
           <div class="mb-3">
-            <label class="form-label">Сессия лаборатории</label>
+            <label class="form-label">{% translate "Сессия лаборатории" %}</label>
             <select name="lab_session" class="form-select" required>
               {% for s in lab_sessions %}
                 <option value="{{ s.id }}" {% if filter_session == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }} ({{ s.get_kind_display }})</option>
@@ -86,22 +87,22 @@
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">Тип</label>
+            <label class="form-label">{% translate "Тип" %}</label>
             <select name="kind" class="form-select">
-              <option value="bbox_detection">Детекция (bbox)</option>
-              <option value="counting_gt">GT счётчиков</option>
-              <option value="mixed">Смешанный</option>
+              <option value="bbox_detection">{% translate "Детекция (bbox)" %}</option>
+              <option value="counting_gt">{% translate "GT счётчиков" %}</option>
+              <option value="mixed">{% translate "Смешанный" %}</option>
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">Описание</label>
+            <label class="form-label">{% translate "Описание" %}</label>
             <textarea name="description" class="form-control" rows="2"></textarea>
           </div>
           <div id="createDatasetError" class="alert alert-danger d-none"></div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
-          <button type="submit" class="btn btn-primary">Создать</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{% translate "Отмена" %}</button>
+          <button type="submit" class="btn btn-primary">{% translate "Создать" %}</button>
         </div>
       </form>
     </div>
@@ -137,14 +138,14 @@
       });
       if (!resp.ok) {
         const body = await resp.text();
-        errBox.textContent = 'Ошибка: ' + body;
+        errBox.textContent = '{{ _("Ошибка:")|escapejs }} ' + body;
         errBox.classList.remove('d-none');
         return;
       }
       const obj = await resp.json();
       window.location = '/cv/lab/datasets/' + obj.id + '/';
     } catch (e) {
-      errBox.textContent = 'Сетевая ошибка: ' + e.message;
+      errBox.textContent = '{{ _("Сетевая ошибка:")|escapejs }} ' + e.message;
       errBox.classList.remove('d-none');
     }
   });

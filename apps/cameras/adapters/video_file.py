@@ -28,6 +28,8 @@ import os
 import time
 from datetime import UTC, datetime
 
+from django.utils.translation import gettext
+
 from .base import (
     BaseCameraAdapter,
     CameraError,
@@ -56,7 +58,7 @@ def _resolve_video_path(raw_path: str) -> str:
     относительно BASE_DIR. Иначе используем как есть.
     """
     if not raw_path:
-        raise CameraError("config['file_path'] обязателен для VideoFileCameraAdapter.")
+        raise CameraError(gettext("config['file_path'] обязателен для VideoFileCameraAdapter."))
     if os.path.isabs(raw_path) and os.path.exists(raw_path):
         return raw_path
     # Попытка через Django settings.
@@ -75,7 +77,7 @@ def _resolve_video_path(raw_path: str) -> str:
                 return candidate
     if os.path.exists(raw_path):
         return raw_path
-    raise CameraError(f"Видеофайл не найден: {raw_path}")
+    raise CameraError(gettext('Видеофайл не найден: {raw_path}').format(raw_path=raw_path))
 
 
 class VideoFileCameraAdapter(BaseCameraAdapter):
@@ -130,7 +132,7 @@ class VideoFileCameraAdapter(BaseCameraAdapter):
         cv2 = _try_import_cv2()
         if cv2 is None:
             raise SdkUnavailableError(
-                "OpenCV (cv2) не установлен. Установите `opencv-python-headless`.",
+                gettext("OpenCV (cv2) не установлен. Установите `opencv-python-headless`."),
             )
         self._cv2 = cv2
         raw_path = str(self.config.get("file_path") or "").strip()
@@ -142,7 +144,7 @@ class VideoFileCameraAdapter(BaseCameraAdapter):
         if not cap.isOpened():
             cap.release()
             raise CameraError(
-                f"OpenCV не открыл файл {self._resolved_path!r} — формат не поддерживается?",
+                gettext('OpenCV не открыл файл {resolved_path!r} — формат не поддерживается?').format(resolved_path=self._resolved_path),
             )
 
         try:
@@ -211,7 +213,7 @@ class VideoFileCameraAdapter(BaseCameraAdapter):
                 self._cap = cv2.VideoCapture(self._resolved_path)
             ok, frame = self._cap.read()
         if not ok or frame is None:
-            raise CameraError("Не удалось прочитать кадр (даже после loop-перемотки).")
+            raise CameraError(gettext("Не удалось прочитать кадр (даже после loop-перемотки)."))
         return frame
 
     def capture_rgb(self) -> Frame:
@@ -249,7 +251,7 @@ class VideoFileCameraAdapter(BaseCameraAdapter):
         elif bgr.ndim == 2:
             rgb = np.stack([bgr, bgr, bgr], axis=-1)
         else:
-            raise CameraError(f"Неожиданная форма кадра: {bgr.shape}")
+            raise CameraError(gettext('Неожиданная форма кадра: {shape}').format(shape=bgr.shape))
 
         self._frame_counter += 1
         self._maybe_throttle()
@@ -275,10 +277,10 @@ class VideoFileCameraAdapter(BaseCameraAdapter):
         )
 
     def capture_depth(self) -> Frame:  # noqa: D401
-        raise NotSupportedError("VideoFileCameraAdapter — только RGB.")
+        raise NotSupportedError(gettext("VideoFileCameraAdapter — только RGB."))
 
     def capture_point_map(self) -> Frame:  # noqa: D401
-        raise NotSupportedError("VideoFileCameraAdapter — только RGB.")
+        raise NotSupportedError(gettext("VideoFileCameraAdapter — только RGB."))
 
     def capture_point_cloud_raw(self) -> Frame:  # noqa: D401
-        raise NotSupportedError("VideoFileCameraAdapter — только RGB.")
+        raise NotSupportedError(gettext("VideoFileCameraAdapter — только RGB."))

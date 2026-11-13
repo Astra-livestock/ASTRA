@@ -1,6 +1,7 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}{{ session.name }} — Лаборатория CV{% endblock %}
+{% block title %}{% blocktranslate with name=session.name %}{{ name }} — Лаборатория CV{% endblocktranslate %}{% endblock %}
 
 {% block content %}
 {% include "_partials/page_header.html" with title=session.name subtitle=session.get_kind_display icon="bi-flask" %}
@@ -10,29 +11,29 @@
 <div class="row g-3">
   <div class="col-lg-7">
     <div class="card mb-3">
-      <div class="card-header"><i class="bi bi-info-circle"></i> Параметры сессии</div>
+      <div class="card-header"><i class="bi bi-info-circle"></i> {% translate "Параметры сессии" %}</div>
       <div class="card-body">
         <dl class="row mb-0 small">
-          <dt class="col-sm-4">Статус</dt>
+          <dt class="col-sm-4">{% translate "Статус" %}</dt>
           <dd class="col-sm-8">{{ session.get_status_display }}</dd>
 
-          <dt class="col-sm-4">Тип</dt>
+          <dt class="col-sm-4">{% translate "Тип" %}</dt>
           <dd class="col-sm-8">{{ session.get_kind_display }}</dd>
 
-          <dt class="col-sm-4">Модель по умолчанию</dt>
-          <dd class="col-sm-8">{% if session.default_model_version %}{{ session.default_model_version.name }} {{ session.default_model_version.version }}{% else %}<span class="text-muted">не выбрана</span>{% endif %}</dd>
+          <dt class="col-sm-4">{% translate "Модель по умолчанию" %}</dt>
+          <dd class="col-sm-8">{% if session.default_model_version %}{{ session.default_model_version.name }} {{ session.default_model_version.version }}{% else %}<span class="text-muted">{% translate "не выбрана" %}</span>{% endif %}</dd>
 
-          <dt class="col-sm-4">Создал</dt>
+          <dt class="col-sm-4">{% translate "Создал" %}</dt>
           <dd class="col-sm-8">{{ session.created_by.email|default:"—" }}</dd>
 
-          <dt class="col-sm-4">Создана</dt>
+          <dt class="col-sm-4">{% translate "Создана" %}</dt>
           <dd class="col-sm-8">{{ session.created_at|date:"d.m.Y H:i" }}</dd>
 
-          <dt class="col-sm-4">Обновлена</dt>
+          <dt class="col-sm-4">{% translate "Обновлена" %}</dt>
           <dd class="col-sm-8">{{ session.updated_at|date:"d.m.Y H:i" }}</dd>
 
           {% if session.description %}
-            <dt class="col-sm-12 mt-3">Описание</dt>
+            <dt class="col-sm-12 mt-3">{% translate "Описание" %}</dt>
             <dd class="col-sm-12"><pre class="mb-0 small">{{ session.description }}</pre></dd>
           {% endif %}
         </dl>
@@ -40,22 +41,22 @@
       <div class="card-footer d-flex gap-2">
         {% if session.status != 'archived' %}
           <button type="button" class="btn btn-sm btn-outline-secondary" id="archiveBtn" data-session-id="{{ session.id }}">
-            <i class="bi bi-archive"></i> Архивировать
+            <i class="bi bi-archive"></i> {% translate "Архивировать" %}
           </button>
         {% endif %}
       </div>
     </div>
 
     <div class="alert alert-info small">
-      <i class="bi bi-info-circle"></i> Эта сессия — каркас. Со следующих этапов появятся вкладки:
-      <strong>Датасеты</strong> (импорт + аннотатор), <strong>Прогоны</strong> (метрики),
-      <strong>Live</strong> (FPS/latency с камер), <strong>Дообучение</strong>.
+      <i class="bi bi-info-circle"></i> {% translate "Эта сессия — каркас. Со следующих этапов появятся вкладки:" %}
+      <strong>{% translate "Датасеты" %}</strong> {% translate "(импорт + аннотатор)," %} <strong>{% translate "Прогоны" %}</strong> {% translate "(метрики)," %}
+      <strong>Live</strong> {% translate "(FPS/latency с камер)," %} <strong>{% translate "Дообучение" %}</strong>.
     </div>
   </div>
 
   <div class="col-lg-5">
     <div class="card">
-      <div class="card-header"><i class="bi bi-list-check"></i> Аудит-лог</div>
+      <div class="card-header"><i class="bi bi-list-check"></i> {% translate "Аудит-лог" %}</div>
       <div class="card-body p-0">
         {% if audit_logs %}
           <ul class="list-group list-group-flush small">
@@ -70,7 +71,7 @@
             {% endfor %}
           </ul>
         {% else %}
-          <div class="p-3 text-muted small">Действий пока нет.</div>
+          <div class="p-3 text-muted small">{% translate "Действий пока нет." %}</div>
         {% endif %}
       </div>
     </div>
@@ -86,7 +87,7 @@
   const btn = document.getElementById('archiveBtn');
   if (!btn) return;
   btn.addEventListener('click', async function(){
-    if (!confirm('Архивировать сессию?')) return;
+    if (!confirm('{{ _("Архивировать сессию?")|escapejs }}')) return;
     const sid = btn.dataset.sessionId;
     const resp = await fetch('/api/cv/lab/lab-sessions/' + sid + '/archive/', {
       method: 'POST',
@@ -94,7 +95,7 @@
       headers: {'X-CSRFToken': csrf()},
     });
     if (resp.ok) window.location.reload();
-    else alert('Ошибка: ' + await resp.text());
+    else alert('{{ _("Ошибка:")|escapejs }} ' + await resp.text());
   });
 })();
 </script>

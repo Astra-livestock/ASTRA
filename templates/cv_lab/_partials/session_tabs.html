@@ -1,3 +1,4 @@
+{% load i18n %}
 {% comment %}
 Табы детальной страницы LabSession (этап 7 — все вкладки активны).
 
@@ -8,17 +9,17 @@
 <ul class="nav nav-tabs mb-3" role="tablist">
   <li class="nav-item">
     <a class="nav-link {% if active == 'overview' %}active{% endif %}" href="{% url 'cv_lab:session_detail' session.id %}">
-      <i class="bi bi-info-circle"></i> Обзор
+      <i class="bi bi-info-circle"></i> {% translate "Обзор" %}
     </a>
   </li>
   <li class="nav-item">
     <a class="nav-link {% if active == 'datasets' %}active{% endif %}" href="{% url 'cv_lab:dataset_list' %}?session={{ session.id }}">
-      <i class="bi bi-collection"></i> Датасеты
+      <i class="bi bi-collection"></i> {% translate "Датасеты" %}
     </a>
   </li>
   <li class="nav-item">
     <a class="nav-link {% if active == 'runs' %}active{% endif %}" href="{% url 'cv_lab:run_list' %}?session={{ session.id }}">
-      <i class="bi bi-play-circle"></i> Прогоны
+      <i class="bi bi-play-circle"></i> {% translate "Прогоны" %}
     </a>
   </li>
   <li class="nav-item">
@@ -28,7 +29,7 @@
   </li>
   <li class="nav-item">
     <a class="nav-link {% if active == 'training' %}active{% endif %}" href="{% url 'cv_lab:training_list' %}">
-      <i class="bi bi-mortarboard"></i> Дообучение
+      <i class="bi bi-mortarboard"></i> {% translate "Дообучение" %}
     </a>
   </li>
 </ul>

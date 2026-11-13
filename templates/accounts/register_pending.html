@@ -1,10 +1,10 @@
-{% load static %}
+{% load static i18n %}
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="{{ LANGUAGE_CODE|default:'ru' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Заявка отправлена — АСТРА</title>
+  <title>{% translate "Заявка отправлена — АСТРА" %}</title>
   <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
   <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
   <style>
@@ -42,18 +42,25 @@
     @media (max-width: 576px) {
       .pending-card { margin: 1rem; padding: 1.5rem; }
     }
+    .lang-switch { display: flex; justify-content: flex-end; gap: .25rem; margin: 0 0 .75rem; }
+    .lang-switch-btn {
+      border: 1px solid #2F6B3B; background: transparent; color: #2F6B3B;
+      border-radius: .35rem; padding: .1rem .5rem; font-size: .75rem; font-weight: 600; cursor: pointer;
+    }
+    .lang-switch-btn.active { background: #2F6B3B; color: #fff; }
   </style>
 </head>
 <body>
   <div class="pending-card">
+    {% include "_partials/language_switcher.html" %}
     <div class="pending-icon"><i class="bi bi-hourglass-split"></i></div>
-    <h2>Заявка отправлена</h2>
+    <h2>{% translate "Заявка отправлена" %}</h2>
     <p class="mb-4">
-      Ваша заявка на регистрацию принята. Администратор рассмотрит её
-      и назначит вам роль в системе. Вы получите доступ после подтверждения.
+      {% blocktranslate trimmed %}Ваша заявка на регистрацию принята. Администратор рассмотрит её
+      и назначит вам роль в системе. Вы получите доступ после подтверждения.{% endblocktranslate %}
     </p>
     <a href="{% url 'web_login' %}" class="btn btn-outline-secondary">
-      <i class="bi bi-arrow-left"></i> Вернуться на страницу входа
+      <i class="bi bi-arrow-left"></i> {% translate "Вернуться на страницу входа" %}
     </a>
   </div>
 </body>

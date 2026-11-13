@@ -1,28 +1,29 @@
 {% extends "base.html" %}
-{% block title %}Сессия {{ session.id }} — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with id=session.id %}Сессия {{ id }} — АСТРА{% endblocktranslate %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0"><i class="bi bi-camera"></i> {{ session.name|default:"Сессия съёмки" }}</h4>
-  <a href="{% url 'cameras:capture' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> К съёмке</a>
+  <h4 class="mb-0"><i class="bi bi-camera"></i> {{ session.name|default:_("Сессия съёмки") }}</h4>
+  <a href="{% url 'cameras:capture' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> {% translate "К съёмке" %}</a>
 </div>
 
 <div class="card p-3 mb-3">
   <div class="row small">
-    <div class="col-md-3"><strong>Статус</strong><div>{{ session.get_status_display }}</div></div>
-    <div class="col-md-3"><strong>Камера</strong><div>{{ session.camera.name }}</div></div>
-    <div class="col-md-3"><strong>Режим</strong><div>{{ session.get_mode_display }}</div></div>
-    <div class="col-md-3"><strong>Оператор</strong><div>{{ session.operator.email|default:"—" }}</div></div>
-    <div class="col-md-3 mt-2"><strong>Старт</strong><div>{{ session.started_at|date:"d.m.Y H:i:s" }}</div></div>
-    <div class="col-md-3 mt-2"><strong>Финиш</strong><div>{{ session.finished_at|date:"d.m.Y H:i:s" }}</div></div>
-    <div class="col-md-3 mt-2"><strong>Вид</strong><div>{{ session.species.name|default:"—" }}</div></div>
-    <div class="col-md-3 mt-2"><strong>Животное</strong><div>{{ session.animal.inventory_number|default:"—" }}</div></div>
+    <div class="col-md-3"><strong>{% translate "Статус" %}</strong><div>{{ session.get_status_display }}</div></div>
+    <div class="col-md-3"><strong>{% translate "Камера" %}</strong><div>{{ session.camera.name }}</div></div>
+    <div class="col-md-3"><strong>{% translate "Режим" %}</strong><div>{{ session.get_mode_display }}</div></div>
+    <div class="col-md-3"><strong>{% translate "Оператор" %}</strong><div>{{ session.operator.email|default:"—" }}</div></div>
+    <div class="col-md-3 mt-2"><strong>{% translate "Старт" %}</strong><div>{{ session.started_at|date:"d.m.Y H:i:s" }}</div></div>
+    <div class="col-md-3 mt-2"><strong>{% translate "Финиш" %}</strong><div>{{ session.finished_at|date:"d.m.Y H:i:s" }}</div></div>
+    <div class="col-md-3 mt-2"><strong>{% translate "Вид" %}</strong><div>{{ session.species.name|default:"—" }}</div></div>
+    <div class="col-md-3 mt-2"><strong>{% translate "Животное" %}</strong><div>{{ session.animal.inventory_number|default:"—" }}</div></div>
   </div>
   <div class="mt-2"><strong>Storage</strong>: <code>{{ session.storage_prefix }}</code></div>
-  {% if session.comment %}<div class="mt-2"><strong>Комментарий</strong>: {{ session.comment }}</div>{% endif %}
+  {% if session.comment %}<div class="mt-2"><strong>{% translate "Комментарий" %}</strong>: {{ session.comment }}</div>{% endif %}
 </div>
 
-<h6>Снимки ({{ captures|length }})</h6>
+<h6>{% blocktranslate with captures=captures|length %}Снимки ({{ captures }}){% endblocktranslate %}</h6>
 <div class="row g-2 mb-4">
   {% for cap in captures %}
   <div class="col-sm-6 col-md-4 col-lg-3">
@@ -42,14 +43,14 @@
     </div>
   </div>
   {% empty %}
-  <div class="text-muted small">Снимков нет.</div>
+  <div class="text-muted small">{% translate "Снимков нет." %}</div>
   {% endfor %}
 </div>
 
-<h6>Облака точек ({{ clouds|length }})</h6>
+<h6>{% blocktranslate with clouds=clouds|length %}Облака точек ({{ clouds }}){% endblocktranslate %}</h6>
 <div class="table-responsive">
   <table class="table table-sm">
-    <thead><tr><th>Тип</th><th>Формат</th><th>Точек</th><th>Размер</th><th>Создано</th><th></th></tr></thead>
+    <thead><tr><th>{% translate "Тип" %}</th><th>{% translate "Формат" %}</th><th>{% translate "Точек" %}</th><th>{% translate "Размер" %}</th><th>{% translate "Создано" %}</th><th></th></tr></thead>
     <tbody>
       {% for pc in clouds %}
       <tr>
@@ -61,7 +62,7 @@
         <td><a href="{% url 'cameras:point_cloud_file' pc.id %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-download"></i></a></td>
       </tr>
       {% empty %}
-      <tr><td colspan="6" class="text-muted">Облаков точек нет.</td></tr>
+      <tr><td colspan="6" class="text-muted">{% translate "Облаков точек нет." %}</td></tr>
       {% endfor %}
     </tbody>
   </table>

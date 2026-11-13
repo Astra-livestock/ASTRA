@@ -1,17 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Импорт из Excel — МРС-Учёт{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Импорт из Excel — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0">Импорт животных из Excel</h4>
+  <h4 class="mb-0">{% translate "Импорт животных из Excel" %}</h4>
 </div>
 
 <div class="card p-4" style="max-width: 700px;">
   <p class="text-muted mb-3">
-    Загрузите файл <code>.xlsx</code> с колонками:
+    {% translate "Загрузите файл" %} <code>.xlsx</code> {% translate "с колонками:" %}
     <strong>inventory_number</strong>, <strong>name</strong>, <strong>species_code</strong>,
     <strong>breed_name</strong>, <strong>sex</strong> (male/female),
-    <strong>date_of_birth</strong> (YYYY-MM-DD), <strong>rfid_tag</strong> (опционально).
+    <strong>date_of_birth</strong> (YYYY-MM-DD), <strong>rfid_tag</strong> {% translate "(опционально)." %}
   </p>
 
   {% include "core/_import_progress.html" %}
@@ -19,11 +20,11 @@
   <form id="import-form" method="post" enctype="multipart/form-data">
     {% csrf_token %}
     <div class="mb-3">
-      <label class="form-label">Файл Excel (.xlsx) *</label>
+      <label class="form-label">{% translate "Файл Excel (.xlsx) *" %}</label>
       <input type="file" name="file" class="form-control" accept=".xlsx" required>
     </div>
     <button type="submit" id="import-btn" class="btn btn-primary">
-      <i class="bi bi-upload"></i> Импортировать
+      <i class="bi bi-upload"></i> {% translate "Импортировать" %}
     </button>
   </form>
 </div>

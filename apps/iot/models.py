@@ -22,6 +22,7 @@ import uuid
 
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext, gettext_lazy
 
 from apps.core.mixins import TenantFKValidationMixin
 
@@ -45,35 +46,35 @@ class IoTDevice(TenantFKValidationMixin, models.Model):
     tenant_fk_fields = ["location", "housing_group"]
 
     class DeviceType(models.TextChoices):
-        WEIGHT_SCALE = "weight_scale", "Весы"
-        TEMP_HUMIDITY = "temp_humidity", "Климат-датчик"
-        RFID_READER = "rfid_reader", "RFID/UHF-ридер"
-        WATER_METER = "water_meter", "Водомер"
-        FEEDER = "feeder", "Кормушка"
-        GATE = "gate", "Ворота"
-        BOLUS = "bolus", "Болюс (in-rumen)"
-        OTHER = "other", "Прочее"
+        WEIGHT_SCALE = "weight_scale", gettext_lazy("Весы")
+        TEMP_HUMIDITY = "temp_humidity", gettext_lazy("Климат-датчик")
+        RFID_READER = "rfid_reader", gettext_lazy("RFID/UHF-ридер")
+        WATER_METER = "water_meter", gettext_lazy("Водомер")
+        FEEDER = "feeder", gettext_lazy("Кормушка")
+        GATE = "gate", gettext_lazy("Ворота")
+        BOLUS = "bolus", gettext_lazy("Болюс (in-rumen)")
+        OTHER = "other", gettext_lazy("Прочее")
 
     class Status(models.TextChoices):
-        ACTIVE = "active", "Активно"
-        OFFLINE = "offline", "Не выходит на связь"
-        MAINTENANCE = "maintenance", "Обслуживание"
-        DECOMMISSIONED = "decommissioned", "Выведено из эксплуатации"
+        ACTIVE = "active", gettext_lazy("Активно")
+        OFFLINE = "offline", gettext_lazy("Не выходит на связь")
+        MAINTENANCE = "maintenance", gettext_lazy("Обслуживание")
+        DECOMMISSIONED = "decommissioned", gettext_lazy("Выведено из эксплуатации")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     external_id = models.CharField(
-        "Внешний ID",
+        gettext_lazy("Внешний ID"),
         max_length=128,
-        help_text="MAC / серийный номер / EUI-64 — стабильный ID устройства.",
+        help_text=gettext_lazy("MAC / серийный номер / EUI-64 — стабильный ID устройства."),
     )
-    name = models.CharField("Название", max_length=200)
+    name = models.CharField(gettext_lazy("Название"), max_length=200)
     device_type = models.CharField(
-        "Тип",
+        gettext_lazy("Тип"),
         max_length=30,
         choices=DeviceType.choices,
     )
     status = models.CharField(
-        "Статус",
+        gettext_lazy("Статус"),
         max_length=20,
         choices=Status.choices,
         default=Status.ACTIVE,
@@ -85,7 +86,7 @@ class IoTDevice(TenantFKValidationMixin, models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="iot_devices",
-        verbose_name="Локация",
+        verbose_name=gettext_lazy("Локация"),
     )
     housing_group = models.ForeignKey(
         "core.HousingGroup",
@@ -93,34 +94,34 @@ class IoTDevice(TenantFKValidationMixin, models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="iot_devices",
-        verbose_name="Группа",
+        verbose_name=gettext_lazy("Группа"),
     )
-    firmware_version = models.CharField("Прошивка", max_length=50, blank=True)
+    firmware_version = models.CharField(gettext_lazy("Прошивка"), max_length=50, blank=True)
     last_seen_at = models.DateTimeField(
-        "Последняя связь",
+        gettext_lazy("Последняя связь"),
         null=True,
         blank=True,
         db_index=True,
-        help_text="Обновляется при каждом успешном MQTT-сообщении от устройства.",
+        help_text=gettext_lazy("Обновляется при каждом успешном MQTT-сообщении от устройства."),
     )
     metadata = models.JSONField(
-        "Доп. данные",
+        gettext_lazy("Доп. данные"),
         default=dict,
         blank=True,
-        help_text="Свободные поля: модель, поставщик, IP, RTSP-URL и т.д.",
+        help_text=gettext_lazy("Свободные поля: модель, поставщик, IP, RTSP-URL и т.д."),
     )
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="iot_devices",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = "Устройство IoT"
-        verbose_name_plural = "Устройства IoT"
+        verbose_name = gettext_lazy("Устройство IoT")
+        verbose_name_plural = gettext_lazy("Устройства IoT")
         ordering = ["-created_at"]
         constraints = [
             # Один external_id может встречаться в нескольких tenant'ах
@@ -158,25 +159,25 @@ class TelemetryRecord(TenantFKValidationMixin, models.Model):
     tenant_fk_fields = ["device"]
 
     class MetricType(models.TextChoices):
-        WEIGHT_KG = "weight_kg", "Вес, кг"
-        TEMP_C = "temp_c", "Температура, °C"
-        HUMIDITY = "humidity_pct", "Влажность, %"
-        WATER_L = "water_l", "Вода, л"
-        FEED_KG = "feed_kg", "Корм, кг"
-        RFID_SCAN = "rfid_scan", "RFID-скан"
-        HEARTRATE_BPM = "heartrate_bpm", "Пульс, уд/мин"
-        ALERT = "alert", "Тревога"
-        OTHER = "other", "Прочее"
+        WEIGHT_KG = "weight_kg", gettext_lazy("Вес, кг")
+        TEMP_C = "temp_c", gettext_lazy("Температура, °C")
+        HUMIDITY = "humidity_pct", gettext_lazy("Влажность, %")
+        WATER_L = "water_l", gettext_lazy("Вода, л")
+        FEED_KG = "feed_kg", gettext_lazy("Корм, кг")
+        RFID_SCAN = "rfid_scan", gettext_lazy("RFID-скан")
+        HEARTRATE_BPM = "heartrate_bpm", gettext_lazy("Пульс, уд/мин")
+        ALERT = "alert", gettext_lazy("Тревога")
+        OTHER = "other", gettext_lazy("Прочее")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     device = models.ForeignKey(
         IoTDevice,
         on_delete=models.PROTECT,
         related_name="telemetry",
-        verbose_name="Устройство",
+        verbose_name=gettext_lazy("Устройство"),
     )
     metric = models.CharField(
-        "Метрика",
+        gettext_lazy("Метрика"),
         max_length=30,
         choices=MetricType.choices,
         db_index=True,
@@ -185,43 +186,43 @@ class TelemetryRecord(TenantFKValidationMixin, models.Model):
     # value_text хранит RFID-теги, alert-codes и прочее категориальное.
     # Один из двух заполнен; кросс-валидация в clean().
     value_numeric = models.DecimalField(
-        "Численное значение",
+        gettext_lazy("Численное значение"),
         max_digits=18,
         decimal_places=6,
         null=True,
         blank=True,
     )
     value_text = models.CharField(
-        "Текстовое значение",
+        gettext_lazy("Текстовое значение"),
         max_length=200,
         blank=True,
     )
     unit = models.CharField(
-        "Единица",
+        gettext_lazy("Единица"),
         max_length=20,
         blank=True,
-        help_text="kg, C, %, l и т.д. Дублирует MetricType для удобства SI-конверсий.",
+        help_text=gettext_lazy("kg, C, %, l и т.д. Дублирует MetricType для удобства SI-конверсий."),
     )
     raw_payload = models.JSONField(
-        "Сырое сообщение",
+        gettext_lazy("Сырое сообщение"),
         default=dict,
         blank=True,
-        help_text="Декодированный JSON MQTT-payload для диагностики.",
+        help_text=gettext_lazy("Декодированный JSON MQTT-payload для диагностики."),
     )
     source_message_id = models.CharField(
-        "Идемпотентный ID",
+        gettext_lazy("Идемпотентный ID"),
         max_length=128,
         db_index=True,
-        help_text="UUID из MQTT v5 Properties.UserProperty 'message_id'. "
-                  "Дедупликация через UniqueConstraint(device, source_message_id).",
+        help_text=gettext_lazy("UUID из MQTT v5 Properties.UserProperty 'message_id'. "
+                  "Дедупликация через UniqueConstraint(device, source_message_id)."),
     )
     measured_at = models.DateTimeField(
-        "Время измерения (с устройства)",
-        help_text="Момент измерения по часам устройства. Может расходиться "
-                  "с received_at из-за NTP-дрифта или offline-буфера датчика.",
+        gettext_lazy("Время измерения (с устройства)"),
+        help_text=gettext_lazy("Момент измерения по часам устройства. Может расходиться "
+                  "с received_at из-за NTP-дрифта или offline-буфера датчика."),
     )
     received_at = models.DateTimeField(
-        "Время приёма брокером",
+        gettext_lazy("Время приёма брокером"),
         default=timezone.now,
         db_index=True,
     )
@@ -229,12 +230,12 @@ class TelemetryRecord(TenantFKValidationMixin, models.Model):
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="telemetry_records",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
 
     class Meta:
-        verbose_name = "Запись телеметрии"
-        verbose_name_plural = "Записи телеметрии"
+        verbose_name = gettext_lazy("Запись телеметрии")
+        verbose_name_plural = gettext_lazy("Записи телеметрии")
         ordering = ["-measured_at"]
         constraints = [
             # Идемпотентность ingestion: повторная доставка одного MQTT-сообщения
@@ -272,12 +273,12 @@ class TelemetryRecord(TenantFKValidationMixin, models.Model):
             allowed = kwargs.pop("_allow_update", False)
             if not allowed:
                 raise ValueError(
-                    "TelemetryRecord immutable. Append новой записью."
+                    gettext("TelemetryRecord immutable. Append новой записью.")
                 )
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        raise ValueError("Удаление TelemetryRecord запрещено (audit trail).")
+        raise ValueError(gettext("Удаление TelemetryRecord запрещено (audit trail)."))
 
     def clean(self):
         super().clean()
@@ -287,5 +288,5 @@ class TelemetryRecord(TenantFKValidationMixin, models.Model):
         has_txt = bool(self.value_text)
         if not has_num and not has_txt:
             raise ValidationError(
-                "TelemetryRecord должен иметь value_numeric или value_text."
+                gettext("TelemetryRecord должен иметь value_numeric или value_text.")
             )

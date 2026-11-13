@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ ration.name }} — Рацион{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with name=ration.name %}{{ name }} — Рацион{% endblocktranslate %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
@@ -9,20 +10,20 @@
       {{ ration.get_target_status_display }}
     </div>
   </div>
-  <div class="page-header__actions"><a href="{% url 'ration_list' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> К списку</a></div>
+  <div class="page-header__actions"><a href="{% url 'ration_list' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> {% translate "К списку" %}</a></div>
 </div>
 
 {% if ration.description %}<div class="alert alert-info">{{ ration.description }}</div>{% endif %}
 
 <div class="card mb-3">
   <div class="card-header d-flex justify-content-between align-items-center">
-    <span><i class="bi bi-list-ul icon-primary"></i> Кормовые позиции</span>
-    <a href="{% url 'ration_line_add' ration.pk %}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> Добавить корм</a>
+    <span><i class="bi bi-list-ul icon-primary"></i> {% translate "Кормовые позиции" %}</span>
+    <a href="{% url 'ration_line_add' ration.pk %}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> {% translate "Добавить корм" %}</a>
   </div>
   {% if lines %}
   <div class="table-responsive">
     <table class="table table-striped mb-0">
-      <thead><tr><th>Корм</th><th class="text-end">Норма на голову / день</th><th>Единица</th><th class="text-end">Стоимость/гол/день</th><th>Заметка</th></tr></thead>
+      <thead><tr><th>{% translate "Корм" %}</th><th class="text-end">{% translate "Норма на голову / день" %}</th><th>{% translate "Единица" %}</th><th class="text-end">{% translate "Стоимость/гол/день" %}</th><th>{% translate "Заметка" %}</th></tr></thead>
       <tbody>
         {% for ln in lines %}
         <tr>
@@ -36,7 +37,7 @@
       </tbody>
       <tfoot>
         <tr class="fw-bold">
-          <td colspan="3" class="text-end">Итого на голову/день:</td>
+          <td colspan="3" class="text-end">{% translate "Итого на голову/день:" %}</td>
           <td class="text-end text-mono">{{ ration.total_cost_per_head_per_day|floatformat:2 }}</td>
           <td></td>
         </tr>
@@ -44,16 +45,16 @@
     </table>
   </div>
   {% else %}
-  <div class="card-body">{% include "_partials/empty_state.html" with icon="bi-list-ul" title="Корма не добавлены" text="Добавьте первую позицию в рацион." cta_url="" cta_text="" %}</div>
+  <div class="card-body">{% include "_partials/empty_state.html" with icon="bi-list-ul" title=_("Корма не добавлены") text=_("Добавьте первую позицию в рацион.") cta_url="" cta_text="" %}</div>
   {% endif %}
 </div>
 
 <div class="card">
-  <div class="card-header"><i class="bi bi-link-45deg icon-primary"></i> Назначения этого рациона</div>
+  <div class="card-header"><i class="bi bi-link-45deg icon-primary"></i> {% translate "Назначения этого рациона" %}</div>
   {% if assignments %}
   <div class="table-responsive">
     <table class="table table-striped mb-0">
-      <thead><tr><th>Группа</th><th>С</th><th>По</th><th class="text-end">Голов</th><th>Статус</th></tr></thead>
+      <thead><tr><th>{% translate "Группа" %}</th><th>{% translate "С" %}</th><th>{% translate "По" %}</th><th class="text-end">{% translate "Голов" %}</th><th>{% translate "Статус" %}</th></tr></thead>
       <tbody>
         {% for a in assignments %}
         <tr>
@@ -61,14 +62,14 @@
           <td>{{ a.start_date|date:"d.m.Y" }}</td>
           <td>{{ a.end_date|date:"d.m.Y"|default:"—" }}</td>
           <td class="text-end">{{ a.head_count }}</td>
-          <td>{% if a.is_active %}<span class="badge bg-success">Активно</span>{% else %}<span class="badge bg-secondary">Архив</span>{% endif %}</td>
+          <td>{% if a.is_active %}<span class="badge bg-success">{% translate "Активно" %}</span>{% else %}<span class="badge bg-secondary">{% translate "Архив" %}</span>{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
   {% else %}
-  <div class="card-body">{% include "_partials/empty_state.html" with icon="bi-link-45deg" title="Не назначен" text="Назначьте рацион группе животных." cta_url="/rations/assign/" cta_text="Назначить" %}</div>
+  <div class="card-body">{% include "_partials/empty_state.html" with icon="bi-link-45deg" title=_("Не назначен") text=_("Назначьте рацион группе животных.") cta_url="/rations/assign/" cta_text=_("Назначить") %}</div>
   {% endif %}
 </div>
 {% endblock %}

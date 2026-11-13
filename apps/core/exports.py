@@ -14,6 +14,7 @@ import csv
 import io
 
 from django.http import HttpResponse, StreamingHttpResponse
+from django.utils.translation import gettext
 
 FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
@@ -112,7 +113,7 @@ def xlsx_response(queryset, filename="animals.xlsx"):
     from openpyxl.styles import Font
 
     wb = openpyxl.Workbook(write_only=True)
-    ws = wb.create_sheet("Животные")
+    ws = wb.create_sheet(gettext("Животные"))
     bold = Font(bold=True)
     header = []
     for name in ANIMAL_HEADERS:

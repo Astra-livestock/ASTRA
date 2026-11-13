@@ -15,6 +15,7 @@ from datetime import date
 
 from django.conf import settings
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from apps.cis.adapters import get_adapter
 from apps.cis.adapters.base import ExportPayload
@@ -107,7 +108,7 @@ def serialize_payload(payload: ExportPayload, *, file_format: str) -> tuple[byte
         parts.append("</export>")
         return ("\n".join(parts)).encode("utf-8"), "xml"
 
-    raise ValueError(f"Неподдерживаемый формат: {file_format}")
+    raise ValueError(gettext('Неподдерживаемый формат: {file_format}').format(file_format=file_format))
 
 
 def write_export_file(*, job: GovExportJob, payload: ExportPayload) -> str:

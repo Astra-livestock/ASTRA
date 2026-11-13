@@ -1,0 +1,10 @@
+{% load i18n %}{% get_current_language as current_language %}{% get_available_languages as available_languages %}
+<form method="post" action="{% url 'set_language' %}" class="lang-switch {{ switch_class|default:'' }}" aria-label="{% translate 'Язык интерфейса' %}">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  {% for code, name in available_languages %}
+  <button type="submit" name="language" value="{{ code }}" lang="{{ code }}" title="{{ name }}"
+          class="lang-switch-btn{% if code == current_language %} active{% endif %}"
+          {% if code == current_language %}aria-current="true"{% endif %}>{{ code|upper }}</button>
+  {% endfor %}
+</form>

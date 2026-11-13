@@ -1,15 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Движения кормов — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Движения кормов — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
-    <h1 class="page-header__title"><i class="bi bi-arrow-down-up"></i> Движения кормов</h1>
-    <div class="page-header__subtitle">Полный журнал операций со складом (приход, выдача, списание, корректировка).</div>
+    <h1 class="page-header__title"><i class="bi bi-arrow-down-up"></i> {% translate "Движения кормов" %}</h1>
+    <div class="page-header__subtitle">{% translate "Полный журнал операций со складом (приход, выдача, списание, корректировка)." %}</div>
   </div>
   <div class="page-header__actions">
-    <a href="{% url 'feed_purchase' %}" class="btn btn-primary"><i class="bi bi-box-arrow-in-down"></i> Приход</a>
-    <a href="{% url 'feed_issue' %}" class="btn btn-secondary"><i class="bi bi-box-arrow-up"></i> Выдача</a>
+    <a href="{% url 'feed_purchase' %}" class="btn btn-primary"><i class="bi bi-box-arrow-in-down"></i> {% translate "Приход" %}</a>
+    <a href="{% url 'feed_issue' %}" class="btn btn-secondary"><i class="bi bi-box-arrow-up"></i> {% translate "Выдача" %}</a>
     <a href="?format=csv" class="btn btn-secondary"><i class="bi bi-download"></i> CSV</a>
   </div>
 </div>
@@ -17,18 +18,18 @@
 {% if movements %}
 <div class="table-responsive">
   <table class="table table-striped">
-    <thead><tr><th>Дата</th><th>Тип</th><th>Корм</th><th>Партия</th><th>Склад</th><th class="text-end">Кол-во</th><th class="text-end">Сумма</th><th>Адресат</th><th>Записал</th></tr></thead>
+    <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Корм" %}</th><th>{% translate "Партия" %}</th><th>{% translate "Склад" %}</th><th class="text-end">{% translate "Кол-во" %}</th><th class="text-end">{% translate "Сумма" %}</th><th>{% translate "Адресат" %}</th><th>{% translate "Записал" %}</th></tr></thead>
     <tbody>
       {% for m in movements %}
       <tr>
         <td>{{ m.movement_date|date:"d.m.Y" }}</td>
         <td>
-          {% if m.movement_type == 'purchase' %}<span class="badge bg-success">Приход</span>
-          {% elif m.movement_type == 'issue' %}<span class="badge bg-info">Выдача</span>
-          {% elif m.movement_type == 'writeoff' %}<span class="badge bg-danger">Списание</span>
-          {% elif m.movement_type == 'adjust' %}<span class="badge bg-warning">Корректировка</span>
-          {% elif m.movement_type == 'transfer_in' %}<span class="badge badge-soft-primary">Перевод (приход)</span>
-          {% elif m.movement_type == 'transfer_out' %}<span class="badge badge-soft-warning">Перевод (расход)</span>
+          {% if m.movement_type == 'purchase' %}<span class="badge bg-success">{% translate "Приход" %}</span>
+          {% elif m.movement_type == 'issue' %}<span class="badge bg-info">{% translate "Выдача" %}</span>
+          {% elif m.movement_type == 'writeoff' %}<span class="badge bg-danger">{% translate "Списание" %}</span>
+          {% elif m.movement_type == 'adjust' %}<span class="badge bg-warning">{% translate "Корректировка" %}</span>
+          {% elif m.movement_type == 'transfer_in' %}<span class="badge badge-soft-primary">{% translate "Перевод (приход)" %}</span>
+          {% elif m.movement_type == 'transfer_out' %}<span class="badge badge-soft-warning">{% translate "Перевод (расход)" %}</span>
           {% else %}<span class="badge bg-secondary">{{ m.get_movement_type_display }}</span>{% endif %}
         </td>
         <td>{{ m.batch.feed_item.name }}</td>
@@ -48,6 +49,6 @@
   </table>
 </div>
 {% else %}
-{% include "_partials/empty_state.html" with icon="bi-arrow-down-up" title="Нет движений" text="Журнал заполняется автоматически при операциях прихода и выдачи." cta_url="/feed/purchase/" cta_text="Оформить приход" %}
+{% include "_partials/empty_state.html" with icon="bi-arrow-down-up" title=_("Нет движений") text=_("Журнал заполняется автоматически при операциях прихода и выдачи.") cta_url="/feed/purchase/" cta_text=_("Оформить приход") %}
 {% endif %}
 {% endblock %}

@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from datetime import date
 
+from django.utils.translation import gettext
+
 from apps.cis.adapters.base import (
     AdapterCapability,
     ExportPayload,
@@ -119,6 +121,6 @@ class GenericExportAdapter(StateSystemAdapter):
         return SubmitOutcome(
             accepted=True,
             reference_id=f"{self.country_code.lower()}-manual",
-            message="Файл подготовлен. Реальный API для этой страны не подключён, "
-                    "загрузите выгрузку вручную в личный кабинет гос-системы.",
+            message=gettext("Файл подготовлен. Реальный API для этой страны не подключён, "
+                    "загрузите выгрузку вручную в личный кабинет гос-системы."),
         )

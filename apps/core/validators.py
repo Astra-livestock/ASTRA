@@ -4,6 +4,7 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.utils.deconstruct import deconstructible
+from django.utils.translation import gettext
 
 # Дефолтный лимит — 25 МБ. Переопределяется через settings.ATTACHMENT_MAX_SIZE_MB.
 DEFAULT_ATTACHMENT_MAX_SIZE_MB = 25
@@ -47,8 +48,7 @@ class AttachmentSizeValidator:
             return
         if size > max_bytes:
             raise ValidationError(
-                f"Файл слишком большой ({size // 1024 // 1024} МБ). "
-                f"Максимальный размер: {max_mb} МБ.",
+                gettext('Файл слишком большой ({size_1024_1024} МБ). Максимальный размер: {max_mb} МБ.').format(size_1024_1024=size // 1024 // 1024, max_mb=max_mb),
             )
 
     def __eq__(self, other):
@@ -68,8 +68,7 @@ def validate_attachment_content_type(value):
         return
     if not any(content_type.startswith(prefix) for prefix in ATTACHMENT_ALLOWED_MIME_PREFIXES):
         raise ValidationError(
-            f"Тип файла «{content_type}» не разрешён. "
-            f"Допустимы изображения, PDF и офисные документы.",
+            gettext('Тип файла «{content_type}» не разрешён. Допустимы изображения, PDF и офисные документы.').format(content_type=content_type),
         )
 
 
@@ -104,14 +103,14 @@ def validate_attachment_signature(value):
 
     if ext in ("txt", "csv"):
         if b"\x00" in head:
-            raise ValidationError("Текстовый файл содержит двоичные данные.")
+            raise ValidationError(gettext("Текстовый файл содержит двоичные данные."))
         return
     if ext in ("heic", "heif"):
         if head[4:8] != b"ftyp":
-            raise ValidationError("Содержимое файла не похоже на изображение HEIC.")
+            raise ValidationError(gettext("Содержимое файла не похоже на изображение HEIC."))
         return
     if ext == "webp" and not (head.startswith(b"RIFF") and head[8:12] == b"WEBP"):
-        raise ValidationError("Содержимое файла не похоже на изображение WEBP.")
+        raise ValidationError(gettext("Содержимое файла не похоже на изображение WEBP."))
     signatures = ATTACHMENT_SIGNATURES.get(ext)
     if signatures and not head.startswith(signatures):
-        raise ValidationError(f"Содержимое файла не соответствует расширению .{ext}.")
+        raise ValidationError(gettext('Содержимое файла не соответствует расширению .{ext}.').format(ext=ext))

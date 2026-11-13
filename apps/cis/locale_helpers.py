@@ -10,6 +10,8 @@ from __future__ import annotations
 
 from decimal import Decimal
 
+from django.utils.translation import gettext
+
 _CURRENCY_SYMBOL = {
     "RUB": "₽",  # ₽
     "KZT": "₸",  # ₸
@@ -98,9 +100,9 @@ def get_country_settings(tenant) -> dict:
 
 def country_name(code: str) -> str:
     return {
-        "RU": "Россия",
-        "KZ": "Казахстан",
-        "BY": "Беларусь",
-        "UZ": "Узбекистан",
-        "KG": "Кыргызстан",
+        "RU": gettext("Россия"),
+        "KZ": gettext("Казахстан"),
+        "BY": gettext("Беларусь"),
+        "UZ": gettext("Узбекистан"),
+        "KG": gettext("Кыргызстан"),
     }.get((code or "").upper(), code)

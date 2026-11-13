@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Новое взвешивание — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Новое взвешивание — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
   <div>
-    <a href="{% url 'weighing_list' %}" class="text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> Взвешивания</a>
-    <h4 class="mb-0 mt-1">Новое взвешивание</h4>
+    <a href="{% url 'weighing_list' %}" class="text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> {% translate "Взвешивания" %}</a>
+    <h4 class="mb-0 mt-1">{% translate "Новое взвешивание" %}</h4>
   </div>
 </div>
 
@@ -19,24 +20,24 @@
     {% endif %}
     <div class="row g-3">
       <div class="col-md-12">
-        {% include "core/_animal_picker.html" with label="Животное" required=True selected_animal_obj=selected_animal_obj %}
+        {% include "core/_animal_picker.html" with label=_("Животное") required=True selected_animal_obj=selected_animal_obj %}
       </div>
       <div class="col-md-6">
-        <label class="form-label">Дата *</label>
+        <label class="form-label">{% translate "Дата *" %}</label>
         <input type="date" name="event_date" class="form-control" value="{{ today }}" required>
       </div>
       <div class="col-md-6">
-        <label class="form-label">Вес (кг) *</label>
+        <label class="form-label">{% translate "Вес (кг) *" %}</label>
         <input type="number" name="weight" class="form-control" step="0.01" min="0" required>
       </div>
       <div class="col-12">
-        <label class="form-label">Комментарий</label>
+        <label class="form-label">{% translate "Комментарий" %}</label>
         <textarea name="comment" class="form-control" rows="2"></textarea>
       </div>
     </div>
     <div class="mt-4 d-flex gap-2">
-      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Сохранить</button>
-      <a href="{% url 'weighing_list' %}" class="btn btn-outline-secondary">Отмена</a>
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> {% translate "Сохранить" %}</button>
+      <a href="{% url 'weighing_list' %}" class="btn btn-outline-secondary">{% translate "Отмена" %}</a>
     </div>
   </form>
 </div>

@@ -8,6 +8,7 @@ POST /{id}/correct/ и POST /{id}/cancel/: поля correction_of/cancels в
 """
 from django.db import transaction
 from django.utils import timezone
+from django.utils.translation import gettext
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -53,9 +54,9 @@ class ImmutableEventViewSet(
         а отмена события-отмены ломает пересчёт состояния.
         """
         if original.cancels_id:
-            raise ValidationError({"detail": "Событие-отмену нельзя корректировать или отменять."})
+            raise ValidationError({"detail": gettext("Событие-отмену нельзя корректировать или отменять.")})
         if not original.is_effective:
-            raise ValidationError({"detail": "Событие уже скорректировано или отменено."})
+            raise ValidationError({"detail": gettext("Событие уже скорректировано или отменено.")})
 
     def _audit(self, action_name, event, **metadata):
         log_action(
@@ -105,7 +106,7 @@ class ImmutableEventViewSet(
         if str(payload.get("animal")) != str(original.animal_id):
             # коррекция исправляет данные события, а не переносит его на другое
             # животное (иначе состояние исходного животного не пересчитывалось — A-11)
-            raise ValidationError({"animal": "Коррекция не может менять животное. Отмените событие и создайте новое."})
+            raise ValidationError({"animal": gettext("Коррекция не может менять животное. Отмените событие и создайте новое.")})
         serializer = self.get_serializer(data=payload)
         serializer.is_valid(raise_exception=True)
         correction = serializer.save(

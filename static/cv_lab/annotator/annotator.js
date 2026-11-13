@@ -13,6 +13,8 @@
  */
 (function () {
   "use strict";
+  // Каталог переводов подключается через /jsi18n/; без него — исходные строки.
+  const gettext = window.gettext || ((s) => s);
 
   const dataEl = document.getElementById("annotatorData");
   if (!dataEl) return;
@@ -73,7 +75,7 @@
     initKonva();
   };
   img.onerror = function () {
-    container.innerHTML = '<div class="alert alert-danger m-3">Не удалось загрузить кадр.</div>';
+    container.innerHTML = '<div class="alert alert-danger m-3">' + gettext("Не удалось загрузить кадр.") + '</div>';
   };
 
   let stage, imageLayer, bboxLayer, drawLayer, konvaImage;
@@ -179,7 +181,7 @@
         addBboxShape(created);
         updateBboxCount();
       } catch (e) {
-        alert("Ошибка создания bbox: " + e.message);
+        alert(gettext("Ошибка создания bbox:") + " " + e.message);
       }
     });
 
@@ -317,7 +319,7 @@
       state.selected = null;
       updateBboxCount();
     } catch (e) {
-      alert("Ошибка удаления: " + e.message);
+      alert(gettext("Ошибка удаления:") + " " + e.message);
     }
   }
 

@@ -4,6 +4,7 @@ import structlog
 from django.contrib import messages
 from django.db.models import Count, Q
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext
 
 from apps.accounts.decorators import permission_required
 
@@ -34,7 +35,7 @@ def breed_create(request):
         form = BreedForm(request.POST)
         if form.is_valid():
             form.save()
-            messages.success(request, f"Порода «{form.instance.name}» добавлена.")
+            messages.success(request, gettext('Порода «{name}» добавлена.').format(name=form.instance.name))
             return redirect("breed_list")
     else:
         form = BreedForm()

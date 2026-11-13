@@ -9,6 +9,7 @@ support-инженеру быструю диагностику без ручно
 from __future__ import annotations
 
 from django.contrib import admin
+from django.utils.translation import gettext_lazy
 
 from .models import IoTDevice, TelemetryRecord
 
@@ -34,13 +35,13 @@ class IoTDeviceAdmin(admin.ModelAdmin):
         (None, {
             "fields": ("id", "tenant", "external_id", "name", "device_type", "status"),
         }),
-        ("Размещение", {
+        (gettext_lazy("Размещение"), {
             "fields": ("location", "housing_group"),
         }),
-        ("Прошивка / связь", {
+        (gettext_lazy("Прошивка / связь"), {
             "fields": ("firmware_version", "last_seen_at"),
         }),
-        ("Доп. данные", {
+        (gettext_lazy("Доп. данные"), {
             "fields": ("metadata",),
             "classes": ("collapse",),
         }),

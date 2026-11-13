@@ -1,10 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Калькулятор себестоимости — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Калькулятор себестоимости — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
-  <div><h1 class="page-header__title"><i class="bi bi-calculator"></i> Калькулятор себестоимости</h1>
-    <div class="page-header__subtitle">Прямые затраты + распределённые косвенные за период.</div>
+  <div><h1 class="page-header__title"><i class="bi bi-calculator"></i> {% translate "Калькулятор себестоимости" %}</h1>
+    <div class="page-header__subtitle">{% translate "Прямые затраты + распределённые косвенные за период." %}</div>
   </div>
 </div>
 
@@ -12,37 +13,37 @@
   <div class="card-body">
     <div class="row g-3 align-items-end">
       <div class="col-md-3">
-        <label class="form-label">Объект</label>
+        <label class="form-label">{% translate "Объект" %}</label>
         <select name="target_type" class="form-select" onchange="this.form.submit()">
-          <option value="animal" {% if target_type == 'animal' %}selected{% endif %}>Животное</option>
-          <option value="group" {% if target_type == 'group' %}selected{% endif %}>Группа</option>
-          <option value="batch" {% if target_type == 'batch' %}selected{% endif %}>Партия</option>
+          <option value="animal" {% if target_type == 'animal' %}selected{% endif %}>{% translate "Животное" %}</option>
+          <option value="group" {% if target_type == 'group' %}selected{% endif %}>{% translate "Группа" %}</option>
+          <option value="batch" {% if target_type == 'batch' %}selected{% endif %}>{% translate "Партия" %}</option>
         </select>
       </div>
       <div class="col-md-5">
-        <label class="form-label">ID объекта</label>
+        <label class="form-label">{% translate "ID объекта" %}</label>
         <input type="text" name="target_id" class="form-control" value="{{ target_id|default:'' }}">
       </div>
       <div class="col-md-2">
-        <label class="form-label">С</label>
+        <label class="form-label">{% translate "С" %}</label>
         <input type="date" name="period_from" class="form-control" value="{{ period_from }}">
       </div>
       <div class="col-md-2">
-        <label class="form-label">По</label>
+        <label class="form-label">{% translate "По" %}</label>
         <input type="date" name="period_to" class="form-control" value="{{ period_to }}">
       </div>
-      <div class="col-12"><button type="submit" class="btn btn-primary"><i class="bi bi-calculator"></i> Рассчитать</button></div>
+      <div class="col-12"><button type="submit" class="btn btn-primary"><i class="bi bi-calculator"></i> {% translate "Рассчитать" %}</button></div>
     </div>
   </div>
 </form>
 
 {% if result %}
 <div class="row g-3 mb-3">
-  <div class="col-md-4">{% include "_partials/stat_card.html" with icon="bi-coin" tone="danger" label="Прямые затраты" value=result.direct|default:"0"|floatformat:2 %}</div>
-  <div class="col-md-4">{% include "_partials/stat_card.html" with icon="bi-diagram-3" tone="warning" label="Распределённые косвенные" value=result.allocated|default:"0"|floatformat:2 %}</div>
-  <div class="col-md-4">{% include "_partials/stat_card.html" with icon="bi-cash-stack" tone="ochre" label="Итого" value=result.total|default:"0"|floatformat:2 %}</div>
+  <div class="col-md-4">{% include "_partials/stat_card.html" with icon="bi-coin" tone="danger" label=_("Прямые затраты") value=result.direct|default:"0"|floatformat:2 %}</div>
+  <div class="col-md-4">{% include "_partials/stat_card.html" with icon="bi-diagram-3" tone="warning" label=_("Распределённые косвенные") value=result.allocated|default:"0"|floatformat:2 %}</div>
+  <div class="col-md-4">{% include "_partials/stat_card.html" with icon="bi-cash-stack" tone="ochre" label=_("Итого") value=result.total|default:"0"|floatformat:2 %}</div>
 </div>
 {% else %}
-{% include "_partials/empty_state.html" with icon="bi-calculator" title="Введите параметры" text="Выберите тип объекта, ID и период, чтобы рассчитать себестоимость." %}
+{% include "_partials/empty_state.html" with icon="bi-calculator" title=_("Введите параметры") text=_("Выберите тип объекта, ID и период, чтобы рассчитать себестоимость.") %}
 {% endif %}
 {% endblock %}

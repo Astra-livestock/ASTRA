@@ -1,20 +1,21 @@
 {% extends "base.html" %}
-{% block title %}Спорные кадры — CV{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Спорные кадры — CV" %}{% endblock %}
 {% block content %}
 <div class="page-header">
     <div>
-        <h1 class="page-header__title">Журнал спорных кадров</h1>
+        <h1 class="page-header__title">{% translate "Журнал спорных кадров" %}</h1>
         <p class="page-header__subtitle">
-            Кадры, на которых модель сомневалась — отбираются автоматически по
+            {% blocktranslate trimmed %}Кадры, на которых модель сомневалась — отбираются автоматически по
             низкой уверенности, перекрытию боксов и потере треков. Используйте
-            для разметки в CVAT/Label-Studio и дообучения модели.
+            для разметки в CVAT/Label-Studio и дообучения модели.{% endblocktranslate %}
         </p>
     </div>
 </div>
 
 <form method="get" class="d-flex gap-2 flex-wrap mb-3">
     <select name="reason" class="form-select" style="max-width: 280px;">
-        <option value="">— все причины —</option>
+        <option value="">{% translate "— все причины —" %}</option>
         {% for value, label in reasons %}
             <option value="{{ value }}" {% if value == active_reason %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
@@ -22,9 +23,9 @@
     <div class="form-check align-self-center">
         <input type="checkbox" name="unreviewed" id="onlyUnreviewed" value="1"
                class="form-check-input" {% if only_unreviewed %}checked{% endif %}>
-        <label for="onlyUnreviewed" class="form-check-label">Только непроверенные</label>
+        <label for="onlyUnreviewed" class="form-check-label">{% translate "Только непроверенные" %}</label>
     </div>
-    <button type="submit" class="btn btn-outline-success btn-sm">Применить</button>
+    <button type="submit" class="btn btn-outline-success btn-sm">{% translate "Применить" %}</button>
 </form>
 
 {% if frames %}
@@ -36,7 +37,7 @@
                 <img src="{{ df.preview_image.url }}" class="card-img-top" alt="frame {{ df.frame_index }}">
             {% else %}
                 <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 110px;">
-                    <small class="text-muted">нет превью</small>
+                    <small class="text-muted">{% translate "нет превью" %}</small>
                 </div>
             {% endif %}
             <div class="card-body p-2">
@@ -44,11 +45,11 @@
                 <small>conf={{ df.confidence|default:"—"|floatformat:2 }} · frame={{ df.frame_index }}</small>
                 {% if df.uploaded_video %}
                     <a href="{% url 'cv:video_processing' df.uploaded_video.id %}" class="d-block small">
-                        к видео →
+                        {% translate "к видео →" %}
                     </a>
                 {% endif %}
                 <button class="btn btn-sm btn-outline-success mt-1 markBtn" {% if df.is_reviewed %}disabled{% endif %}>
-                    {% if df.is_reviewed %}<i class="bi bi-check-circle"></i> проверено{% else %}отметить{% endif %}
+                    {% if df.is_reviewed %}<i class="bi bi-check-circle"></i> {% translate "проверено" %}{% else %}{% translate "отметить" %}{% endif %}
                 </button>
             </div>
         </div>
@@ -58,7 +59,7 @@
 {% else %}
     <div class="empty-state">
         <i class="bi bi-images" style="font-size: 2.5rem;"></i>
-        <p>Спорных кадров пока нет.</p>
+        <p>{% translate "Спорных кадров пока нет." %}</p>
     </div>
 {% endif %}
 
@@ -79,7 +80,7 @@
                     body: JSON.stringify({ notes: '' }),
                 });
                 if (r.ok) {
-                    btn.innerHTML = '<i class="bi bi-check-circle"></i> проверено';
+                    btn.innerHTML = '<i class="bi bi-check-circle"></i> {{ _("проверено")|escapejs }}';
                     btn.disabled = true;
                 }
             } catch (e) {}

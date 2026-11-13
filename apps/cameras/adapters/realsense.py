@@ -17,6 +17,8 @@ from __future__ import annotations
 import contextlib
 from datetime import UTC, datetime
 
+from django.utils.translation import gettext
+
 from .base import (
     BaseCameraAdapter,
     CameraError,
@@ -128,9 +130,9 @@ class RealSenseD435CameraAdapter(BaseCameraAdapter):
         rs = _try_import_pyrealsense()
         if rs is None:
             raise SdkUnavailableError(
-                "pyrealsense2 не установлен. Запустите camera-agent контейнер с "
+                gettext("pyrealsense2 не установлен. Запустите camera-agent контейнер с "
                 "профилем `camera-agent` (Docker), либо установите "
-                "pyrealsense2 локально (см. docs/CAMERAS.md)."
+                "pyrealsense2 локально (см. docs/CAMERAS.md).")
             )
         cfg = rs.config()
         if self.serial:
@@ -291,7 +293,7 @@ class RealSenseD435CameraAdapter(BaseCameraAdapter):
         """Сырое облако точек через pyrealsense2.pointcloud.calculate."""
         rs = _try_import_pyrealsense()
         if rs is None:
-            raise SdkUnavailableError("pyrealsense2 не доступен.")
+            raise SdkUnavailableError(gettext("pyrealsense2 не доступен."))
         import numpy as np
 
         frames = self._wait_for_aligned()
@@ -336,7 +338,7 @@ class RealSenseD435CameraAdapter(BaseCameraAdapter):
         """RGB + depth + point cloud за один pipeline-цикл."""
         rs = _try_import_pyrealsense()
         if rs is None:
-            raise SdkUnavailableError("pyrealsense2 не доступен.")
+            raise SdkUnavailableError(gettext("pyrealsense2 не доступен."))
         import numpy as np
 
         frames = self._wait_for_aligned()

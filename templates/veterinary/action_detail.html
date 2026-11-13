@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ action.get_action_type_display }} — {{ action.animal }} — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with get_action_type_display=action.get_action_type_display animal=action.animal %}{{ get_action_type_display }} — {{ animal }} — АСТРА{% endblocktranslate %}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -30,38 +31,38 @@
 {% block content %}
 <div class="top-bar">
   <h4 class="mb-0">{{ action.get_action_type_display }} — {{ action.animal }}</h4>
-  <a href="{% url 'vet_action_list' %}" class="btn btn-outline-secondary btn-sm">Назад к списку</a>
+  <a href="{% url 'vet_action_list' %}" class="btn btn-outline-secondary btn-sm">{% translate "Назад к списку" %}</a>
 </div>
 
 <div class="row g-3">
   <div class="col-md-8">
     <div class="card p-4">
-      <h6 class="mb-3">Основные данные</h6>
+      <h6 class="mb-3">{% translate "Основные данные" %}</h6>
       <table class="table table-sm">
-        <tr><th style="width:200px">Дата</th><td>{{ action.event_date|date:"d.m.Y" }}</td></tr>
-        <tr><th>Тип</th><td><span class="badge" style="background: var(--clr-green);">{{ action.get_action_type_display }}</span></td></tr>
-        <tr><th>Животное</th><td><a href="{% url 'animal_detail' action.animal_id %}">{{ action.animal }}</a></td></tr>
-        <tr><th>Препарат</th><td>{{ action.drug.name|default:"—" }}</td></tr>
-        <tr><th>Дозировка</th><td>{{ action.dose|default:"—" }}</td></tr>
-        <tr><th>Температура</th><td>{% if action.body_temperature %}{{ action.body_temperature }} &deg;C{% else %}—{% endif %}</td></tr>
-        <tr><th>Диагноз</th><td>{{ action.diagnosis|default:"—"|linebreaksbr }}</td></tr>
-        <tr><th>Результат</th><td>{{ action.result|default:"—"|linebreaksbr }}</td></tr>
-        <tr><th>Комментарий</th><td>{{ action.comment|default:"—" }}</td></tr>
-        <tr><th>Записал</th><td>{{ action.recorded_by|default:"—" }}</td></tr>
-        <tr><th>Создано</th><td>{{ action.created_at|date:"d.m.Y H:i" }}</td></tr>
+        <tr><th style="width:200px">{% translate "Дата" %}</th><td>{{ action.event_date|date:"d.m.Y" }}</td></tr>
+        <tr><th>{% translate "Тип" %}</th><td><span class="badge" style="background: var(--clr-green);">{{ action.get_action_type_display }}</span></td></tr>
+        <tr><th>{% translate "Животное" %}</th><td><a href="{% url 'animal_detail' action.animal_id %}">{{ action.animal }}</a></td></tr>
+        <tr><th>{% translate "Препарат" %}</th><td>{{ action.drug.name|default:"—" }}</td></tr>
+        <tr><th>{% translate "Дозировка" %}</th><td>{{ action.dose|default:"—" }}</td></tr>
+        <tr><th>{% translate "Температура" %}</th><td>{% if action.body_temperature %}{{ action.body_temperature }} &deg;C{% else %}—{% endif %}</td></tr>
+        <tr><th>{% translate "Диагноз" %}</th><td>{{ action.diagnosis|default:"—"|linebreaksbr }}</td></tr>
+        <tr><th>{% translate "Результат" %}</th><td>{{ action.result|default:"—"|linebreaksbr }}</td></tr>
+        <tr><th>{% translate "Комментарий" %}</th><td>{{ action.comment|default:"—" }}</td></tr>
+        <tr><th>{% translate "Записал" %}</th><td>{{ action.recorded_by|default:"—" }}</td></tr>
+        <tr><th>{% translate "Создано" %}</th><td>{{ action.created_at|date:"d.m.Y H:i" }}</td></tr>
         {% if action.next_scheduled_date %}
-        <tr><th>След. процедура</th><td>{{ action.next_scheduled_date|date:"d.m.Y" }}</td></tr>
+        <tr><th>{% translate "След. процедура" %}</th><td>{{ action.next_scheduled_date|date:"d.m.Y" }}</td></tr>
         {% endif %}
       </table>
 
       {% if not action.is_effective %}
       <div class="alert alert-warning mt-3 mb-0">
         <i class="bi bi-exclamation-triangle"></i>
-        Это событие <strong>неактуально</strong> (заменено коррекцией)
-        {% if action.reason_code %}<br><small>Причина: <code>{{ action.reason_code }}</code></small>{% endif %}
+        {% translate "Это событие" %} <strong>{% translate "неактуально" %}</strong> {% translate "(заменено коррекцией)" %}
+        {% if action.reason_code %}<br><small>{% translate "Причина:" %} <code>{{ action.reason_code }}</code></small>{% endif %}
         {% if action.correction_note %}<br><small>{{ action.correction_note }}</small>{% endif %}
         {% if action.superseded_by %}
-        <br><a href="{% url 'vet_action_detail' action.superseded_by_id %}" class="alert-link">Перейти к актуальной версии &rarr;</a>
+        <br><a href="{% url 'vet_action_detail' action.superseded_by_id %}" class="alert-link">{% translate "Перейти к актуальной версии &rarr;" %}</a>
         {% endif %}
       </div>
       {% endif %}
@@ -69,18 +70,18 @@
       {% if action.correction_of %}
       <div class="alert alert-info mt-3 mb-0">
         <i class="bi bi-arrow-return-right"></i>
-        Это <strong>коррекция</strong> записи от {{ action.correction_of.event_date|date:"d.m.Y" }}
+        {% translate "Это" %} <strong>{% translate "коррекция" %}</strong> {% blocktranslate with event_date=action.correction_of.event_date|date:"d.m.Y" %}записи от {{ event_date }}{% endblocktranslate %}
         {% if action.correction_note %}<br><small>{{ action.correction_note }}</small>{% endif %}
-        {% if action.corrected_by %}<br><small>Исправил: {{ action.corrected_by }}</small>{% endif %}
+        {% if action.corrected_by %}<br><small>{% blocktranslate with corrected_by=action.corrected_by %}Исправил: {{ corrected_by }}{% endblocktranslate %}</small>{% endif %}
         {% if action.corrected_at %}<small> ({{ action.corrected_at|date:"d.m.Y H:i" }})</small>{% endif %}
-        <br><a href="{% url 'vet_action_detail' action.correction_of_id %}" class="alert-link">&larr; Перейти к оригиналу</a>
+        <br><a href="{% url 'vet_action_detail' action.correction_of_id %}" class="alert-link">{% translate "&larr; Перейти к оригиналу" %}</a>
       </div>
       {% endif %}
     </div>
 
     {% if correction_chain|length > 1 %}
     <div class="card p-4 mt-3">
-      <h6 class="mb-3"><i class="bi bi-clock-history"></i> Цепочка коррекций</h6>
+      <h6 class="mb-3"><i class="bi bi-clock-history"></i> {% translate "Цепочка коррекций" %}</h6>
       <div class="correction-chain">
         {% for c in correction_chain %}
         <div class="chain-item {% if c.pk == action.pk %}current{% endif %}{% if not c.is_effective %} ineffective{% endif %}">
@@ -89,14 +90,14 @@
               <div>
                 {% if c.pk == action.pk %}
                   <strong>{{ c.event_date|date:"d.m.Y" }}</strong> — {{ c.get_action_type_display }}
-                  <span class="badge" style="background: var(--clr-green); font-size: .7rem;">Текущая</span>
+                  <span class="badge" style="background: var(--clr-green); font-size: .7rem;">{% translate "Текущая" %}</span>
                 {% else %}
                   <a href="{% url 'vet_action_detail' c.pk %}">{{ c.event_date|date:"d.m.Y" }}</a> — {{ c.get_action_type_display }}
                 {% endif %}
                 {% if not c.is_effective %}
-                  <span class="badge bg-secondary" style="font-size: .7rem;">Неактуально</span>
+                  <span class="badge bg-secondary" style="font-size: .7rem;">{% translate "Неактуально" %}</span>
                 {% elif c.is_effective and forloop.last %}
-                  <span class="badge" style="background: var(--clr-ochre); font-size: .7rem;">Актуальная версия</span>
+                  <span class="badge" style="background: var(--clr-ochre); font-size: .7rem;">{% translate "Актуальная версия" %}</span>
                 {% endif %}
               </div>
               <small class="text-muted">{{ c.recorded_by|default:"—" }}</small>
@@ -107,10 +108,10 @@
             </div>
             {% endif %}
             {% if c.reason_code %}
-            <div class="mt-1"><small class="text-muted">Причина: <code>{{ c.reason_code }}</code></small></div>
+            <div class="mt-1"><small class="text-muted">{% translate "Причина:" %} <code>{{ c.reason_code }}</code></small></div>
             {% endif %}
             {% if c.dose %}
-            <div class="mt-1"><small>Дозировка: {{ c.dose }}</small></div>
+            <div class="mt-1"><small>{% blocktranslate with dose=c.dose %}Дозировка: {{ dose }}{% endblocktranslate %}</small></div>
             {% endif %}
           </div>
         </div>
@@ -122,25 +123,25 @@
 
   <div class="col-md-4">
     <div class="card p-3">
-      <h6 class="mb-3">Действия</h6>
+      <h6 class="mb-3">{% translate "Действия" %}</h6>
       <div class="d-grid gap-2">
         <a href="{% url 'vet_action_create' %}?animal={{ action.animal_id }}" class="btn btn-outline-primary btn-sm">
-          <i class="bi bi-plus-lg"></i> Новое действие
+          <i class="bi bi-plus-lg"></i> {% translate "Новое действие" %}
         </a>
         <a href="{% url 'animal_detail' action.animal_id %}" class="btn btn-outline-secondary btn-sm">
-          <i class="bi bi-heart-pulse"></i> Карточка животного
+          <i class="bi bi-heart-pulse"></i> {% translate "Карточка животного" %}
         </a>
       </div>
     </div>
 
     {% if action.drug %}
     <div class="card p-3 mt-3">
-      <h6 class="mb-3"><i class="bi bi-capsule"></i> Препарат</h6>
+      <h6 class="mb-3"><i class="bi bi-capsule"></i> {% translate "Препарат" %}</h6>
       <table class="table table-sm mb-0">
-        <tr><td class="text-muted">Название</td><td class="fw-bold">{{ action.drug.name }}</td></tr>
-        <tr><td class="text-muted">Действ. вещество</td><td>{{ action.drug.active_ingredient|default:"—" }}</td></tr>
-        <tr><td class="text-muted">Каренция (мясо)</td><td>{{ action.drug.withdrawal_period_meat_days }} дн.</td></tr>
-        <tr><td class="text-muted">Каренция (молоко)</td><td>{{ action.drug.withdrawal_period_milk_days }} дн.</td></tr>
+        <tr><td class="text-muted">{% translate "Название" %}</td><td class="fw-bold">{{ action.drug.name }}</td></tr>
+        <tr><td class="text-muted">{% translate "Действ. вещество" %}</td><td>{{ action.drug.active_ingredient|default:"—" }}</td></tr>
+        <tr><td class="text-muted">{% translate "Каренция (мясо)" %}</td><td>{% blocktranslate with withdrawal_period_meat_days=action.drug.withdrawal_period_meat_days %}{{ withdrawal_period_meat_days }} дн.{% endblocktranslate %}</td></tr>
+        <tr><td class="text-muted">{% translate "Каренция (молоко)" %}</td><td>{% blocktranslate with withdrawal_period_milk_days=action.drug.withdrawal_period_milk_days %}{{ withdrawal_period_milk_days }} дн.{% endblocktranslate %}</td></tr>
       </table>
     </div>
     {% endif %}

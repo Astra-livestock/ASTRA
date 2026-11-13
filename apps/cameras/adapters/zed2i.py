@@ -24,6 +24,8 @@ from __future__ import annotations
 import contextlib
 from datetime import UTC, datetime
 
+from django.utils.translation import gettext
+
 from .base import (
     BaseCameraAdapter,
     CameraError,
@@ -145,8 +147,8 @@ class Zed2iCameraAdapter(BaseCameraAdapter):
         sl = _try_import_pyzed()
         if sl is None:
             raise SdkUnavailableError(
-                "pyzed.sl не установлен. Установите ZED SDK от Stereolabs и Python wrapper "
-                "(см. https://www.stereolabs.com/docs/installation, docs/CAMERAS.md)."
+                gettext("pyzed.sl не установлен. Установите ZED SDK от Stereolabs и Python wrapper "
+                "(см. https://www.stereolabs.com/docs/installation, docs/CAMERAS.md).")
             )
         cam = sl.Camera()
         init = self._build_init_params(sl)

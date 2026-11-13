@@ -21,6 +21,7 @@ import psutil
 from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone as dj_tz
+from django.utils.translation import gettext
 
 from apps.cv.models import InferenceRun, ModelVersion
 
@@ -257,10 +258,10 @@ def _execute_inner(run: LabRun) -> dict[str, Any]:
         total = 0
         # (Поддержка видео-источника будет расширена в этапе 4 — counting_runner.)
     else:
-        raise ValueError("LabRun должен иметь либо dataset, либо uploaded_video.")
+        raise ValueError(gettext("LabRun должен иметь либо dataset, либо uploaded_video."))
 
     if total == 0:
-        raise ValueError("LabRun: нет кадров для прогона.")
+        raise ValueError(gettext("LabRun: нет кадров для прогона."))
 
     mlflow_run_id = _mlflow_start(run)
     if mlflow_run_id:

@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% block title %}История CV — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "История CV — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0"><i class="bi bi-clock-history"></i> История запусков CV</h4>
+  <h4 class="mb-0"><i class="bi bi-clock-history"></i> {% translate "История запусков CV" %}</h4>
 </div>
 
 <div class="card p-3">
@@ -11,13 +12,13 @@
     <table class="table table-sm align-middle">
       <thead>
         <tr>
-          <th>Когда</th>
-          <th>Модель</th>
-          <th>Задача</th>
-          <th>Статус</th>
-          <th>Длительность</th>
-          <th>Сессия съёмки</th>
-          <th>Результат</th>
+          <th>{% translate "Когда" %}</th>
+          <th>{% translate "Модель" %}</th>
+          <th>{% translate "Задача" %}</th>
+          <th>{% translate "Статус" %}</th>
+          <th>{% translate "Длительность" %}</th>
+          <th>{% translate "Сессия съёмки" %}</th>
+          <th>{% translate "Результат" %}</th>
         </tr>
       </thead>
       <tbody>
@@ -31,18 +32,18 @@
               {{ run.get_status_display }}
             </span>
           </td>
-          <td>{% if run.duration_ms %}{{ run.duration_ms }} мс{% else %}—{% endif %}</td>
-          <td>{% if run.session %}<a href="{% url 'cameras:session_detail' run.session_id %}">сессия</a>{% else %}—{% endif %}</td>
+          <td>{% if run.duration_ms %}{% blocktranslate with duration_ms=run.duration_ms %}{{ duration_ms }} мс{% endblocktranslate %}{% else %}—{% endif %}</td>
+          <td>{% if run.session %}<a href="{% url 'cameras:session_detail' run.session_id %}">{% translate "сессия" %}</a>{% else %}—{% endif %}</td>
           <td>
             <details>
-              <summary class="small text-muted">показать</summary>
+              <summary class="small text-muted">{% translate "показать" %}</summary>
               <pre class="small bg-light p-2 rounded">{{ run.result_json|default:"—" }}</pre>
               {% if run.error_message %}<div class="text-danger small">{{ run.error_message }}</div>{% endif %}
             </details>
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="7" class="text-center text-muted py-4">Запусков пока нет.</td></tr>
+        <tr><td colspan="7" class="text-center text-muted py-4">{% translate "Запусков пока нет." %}</td></tr>
         {% endfor %}
       </tbody>
     </table>

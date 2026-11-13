@@ -9,6 +9,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from apps.accounts.decorators import permission_required
 from apps.accounts.services import log_action
@@ -79,7 +80,7 @@ def feed_item_list(request):
 def feed_item_create(request):
     tenant = request.user.tenant
     if not tenant:
-        messages.error(request, "Нет хозяйства.")
+        messages.error(request, gettext("Нет хозяйства."))
         return redirect("feed_item_list")
 
     if request.method == "POST":
@@ -88,17 +89,17 @@ def feed_item_create(request):
         feed_type = request.POST.get("feed_type", FeedItem.FeedType.OTHER)
         unit = request.POST.get("unit", FeedItem.Unit.KG)
         if not sku or not name:
-            messages.error(request, "SKU и название обязательны.")
+            messages.error(request, gettext("SKU и название обязательны."))
             return redirect("feed_item_create")
         try:
             FeedItem.objects.create(
                 sku=sku, name=name, feed_type=feed_type, unit=unit, tenant=tenant,
                 description=request.POST.get("description", "")[:1000],
             )
-            messages.success(request, f"Карточка корма «{name}» создана.")
+            messages.success(request, gettext('Карточка корма «{name}» создана.').format(name=name))
             return redirect("feed_item_list")
         except Exception as exc:  # noqa: BLE001
-            messages.error(request, f"Ошибка: {exc}")
+            messages.error(request, gettext('Ошибка: {exc}').format(exc=exc))
             return redirect("feed_item_create")
 
     return render(request, "feed/item_form.html", {
@@ -123,7 +124,7 @@ def feed_purchase(request):
     """Форма оформления прихода."""
     tenant = request.user.tenant
     if not tenant:
-        messages.error(request, "Нет хозяйства.")
+        messages.error(request, gettext("Нет хозяйства."))
         return redirect("feed_dashboard")
 
     if request.method == "POST":
@@ -170,13 +171,13 @@ def feed_purchase(request):
             )
             messages.success(
                 request,
-                f"Приход {quantity} {feed_item.unit} «{feed_item.name}» оформлен.",
+                gettext('Приход {quantity} {unit} «{name}» оформлен.').format(quantity=quantity, unit=feed_item.unit, name=feed_item.name),
             )
             return redirect("feed_dashboard")
         except (ValidationError, InvalidOperation) as exc:
-            messages.error(request, f"Ошибка ввода: {exc}")
+            messages.error(request, gettext('Ошибка ввода: {exc}').format(exc=exc))
         except Exception as exc:  # noqa: BLE001
-            messages.error(request, f"Ошибка: {exc}")
+            messages.error(request, gettext('Ошибка: {exc}').format(exc=exc))
 
     return render(request, "feed/purchase_form.html", {
         "items": FeedItem.objects.filter(tenant=tenant, is_active=True),
@@ -192,7 +193,7 @@ def feed_issue(request):
     """Форма выдачи (FIFO)."""
     tenant = request.user.tenant
     if not tenant:
-        messages.error(request, "Нет хозяйства.")
+        messages.error(request, gettext("Нет хозяйства."))
         return redirect("feed_dashboard")
 
     from apps.core.models import HousingGroup
@@ -223,16 +224,15 @@ def feed_issue(request):
             )
             messages.success(
                 request,
-                f"Выдано {quantity} {feed_item.unit} «{feed_item.name}» "
-                f"(использовано партий: {len(issues)}).",
+                gettext('Выдано {quantity} {unit} «{name}» (использовано партий: {len}).').format(quantity=quantity, unit=feed_item.unit, name=feed_item.name, len=len(issues)),
             )
             return redirect("feed_dashboard")
         except ValidationError as exc:
             messages.error(request, f"{exc}")
         except (InvalidOperation, ValueError):
-            messages.error(request, "Некорректное количество.")
+            messages.error(request, gettext("Некорректное количество."))
         except Exception as exc:  # noqa: BLE001
-            messages.error(request, f"Ошибка: {exc}")
+            messages.error(request, gettext('Ошибка: {exc}').format(exc=exc))
 
     return render(request, "feed/issue_form.html", {
         "items": FeedItem.objects.filter(tenant=tenant, is_active=True),
@@ -271,8 +271,8 @@ def feed_movement_list(request):
 
         return csv_response(
             filename="feed_movements.csv",
-            headers=["Дата", "Тип", "Корм", "Партия", "Склад", "Кол-во", "Ед.",
-                     "Цена за ед.", "Сумма", "Валюта", "Группа", "Документ", "Записал"],
+            headers=[gettext("Дата"), gettext("Тип"), gettext("Корм"), gettext("Партия"), gettext("Склад"), gettext("Кол-во"), gettext("Ед."),
+                     gettext("Цена за ед."), gettext("Сумма"), gettext("Валюта"), gettext("Группа"), gettext("Документ"), gettext("Записал")],
             rows=([
                 m.movement_date, m.get_movement_type_display(),
                 m.batch.feed_item.name, m.batch.batch_number,
@@ -291,15 +291,15 @@ def feed_movement_list(request):
 def feed_warehouse_create(request):
     tenant = request.user.tenant
     if not tenant:
-        messages.error(request, "Нет хозяйства.")
+        messages.error(request, gettext("Нет хозяйства."))
         return redirect("feed_dashboard")
     if request.method == "POST":
         name = request.POST.get("name", "").strip()
         if not name:
-            messages.error(request, "Название склада обязательно.")
+            messages.error(request, gettext("Название склада обязательно."))
             return redirect("feed_warehouse_create")
         FeedWarehouse.objects.create(name=name, tenant=tenant)
-        messages.success(request, f"Склад «{name}» создан.")
+        messages.success(request, gettext('Склад «{name}» создан.').format(name=name))
         return redirect("feed_dashboard")
     return render(request, "feed/warehouse_form.html", {})
 
@@ -308,12 +308,12 @@ def feed_warehouse_create(request):
 def feed_supplier_create(request):
     tenant = request.user.tenant
     if not tenant:
-        messages.error(request, "Нет хозяйства.")
+        messages.error(request, gettext("Нет хозяйства."))
         return redirect("feed_dashboard")
     if request.method == "POST":
         name = request.POST.get("name", "").strip()
         if not name:
-            messages.error(request, "Название поставщика обязательно.")
+            messages.error(request, gettext("Название поставщика обязательно."))
             return redirect("feed_supplier_create")
         # rating из формы может быть мусором ('abc') — не падаем 500 (как в feed_supplier_update).
         try:
@@ -336,7 +336,7 @@ def feed_supplier_create(request):
             rating=rating,
             note=request.POST.get("note", "")[:2000],
         )
-        messages.success(request, f"Поставщик «{name}» создан.")
+        messages.success(request, gettext('Поставщик «{name}» создан.').format(name=name))
         return redirect("feed_supplier_list")
     return render(request, "feed/supplier_form.html", {
         "supplier_types": FeedSupplier.SupplierType.choices,
@@ -435,7 +435,7 @@ def feed_supplier_update(request, pk):
         supplier.rating = max(0, min(supplier.rating, 5))  # CHECK 0–5 → не 500
         supplier.note = request.POST.get("note", "")[:2000]
         supplier.save()
-        messages.success(request, "Поставщик обновлён.")
+        messages.success(request, gettext("Поставщик обновлён."))
         return redirect("feed_supplier_detail", pk=supplier.pk)
     return render(request, "feed/supplier_form.html", {
         "supplier": supplier,

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ device.name }} — IoT-устройство{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with name=device.name %}{{ name }} — IoT-устройство{% endblocktranslate %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
@@ -10,20 +11,20 @@
     </div>
   </div>
   <div class="page-header__actions">
-    <a href="{% url 'iot_device_list' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> К списку</a>
+    <a href="{% url 'iot_device_list' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> {% translate "К списку" %}</a>
   </div>
 </div>
 
 <div class="row g-3">
   <div class="col-lg-5">
     <div class="card">
-      <div class="card-header"><i class="bi bi-info-circle icon-primary"></i> Метаданные</div>
+      <div class="card-header"><i class="bi bi-info-circle icon-primary"></i> {% translate "Метаданные" %}</div>
       <div class="card-body">
         <dl class="row mb-0">
-          <dt class="col-5 text-muted">Тип</dt>
+          <dt class="col-5 text-muted">{% translate "Тип" %}</dt>
           <dd class="col-7"><span class="badge badge-soft">{{ device.get_device_type_display }}</span></dd>
 
-          <dt class="col-5 text-muted">Статус</dt>
+          <dt class="col-5 text-muted">{% translate "Статус" %}</dt>
           <dd class="col-7">
             {% if device.status == 'active' %}<span class="badge bg-success">{{ device.get_status_display }}</span>
             {% elif device.status == 'offline' %}<span class="badge bg-secondary">{{ device.get_status_display }}</span>
@@ -31,36 +32,36 @@
             {% else %}<span class="badge bg-dark">{{ device.get_status_display }}</span>{% endif %}
           </dd>
 
-          <dt class="col-5 text-muted">Свежесть</dt>
+          <dt class="col-5 text-muted">{% translate "Свежесть" %}</dt>
           <dd class="col-7">
-            {% if freshness == 'ok' %}<span class="badge bg-success">в эфире</span>
-            {% elif freshness == 'warning' %}<span class="badge bg-warning text-dark">молчит &gt; 5 мин</span>
-            {% elif freshness == 'danger' %}<span class="badge bg-danger">молчит &gt; 1 ч</span>
-            {% else %}<span class="badge bg-secondary">нет данных</span>{% endif %}
+            {% if freshness == 'ok' %}<span class="badge bg-success">{% translate "в эфире" %}</span>
+            {% elif freshness == 'warning' %}<span class="badge bg-warning text-dark">{% translate "молчит &gt; 5 мин" %}</span>
+            {% elif freshness == 'danger' %}<span class="badge bg-danger">{% translate "молчит &gt; 1 ч" %}</span>
+            {% else %}<span class="badge bg-secondary">{% translate "нет данных" %}</span>{% endif %}
           </dd>
 
-          <dt class="col-5 text-muted">Локация</dt>
+          <dt class="col-5 text-muted">{% translate "Локация" %}</dt>
           <dd class="col-7">{% if device.location %}{{ device.location }}{% else %}—{% endif %}</dd>
 
-          <dt class="col-5 text-muted">Группа</dt>
+          <dt class="col-5 text-muted">{% translate "Группа" %}</dt>
           <dd class="col-7">{% if device.housing_group %}{{ device.housing_group }}{% else %}—{% endif %}</dd>
 
-          <dt class="col-5 text-muted">Прошивка</dt>
+          <dt class="col-5 text-muted">{% translate "Прошивка" %}</dt>
           <dd class="col-7 text-mono">{{ device.firmware_version|default:"—" }}</dd>
 
-          <dt class="col-5 text-muted">Последняя связь</dt>
+          <dt class="col-5 text-muted">{% translate "Последняя связь" %}</dt>
           <dd class="col-7">{% if device.last_seen_at %}{{ device.last_seen_at|date:"d.m.Y H:i:s" }}{% else %}—{% endif %}</dd>
 
-          <dt class="col-5 text-muted">Создано</dt>
+          <dt class="col-5 text-muted">{% translate "Создано" %}</dt>
           <dd class="col-7">{{ device.created_at|date:"d.m.Y H:i" }}</dd>
 
-          <dt class="col-5 text-muted">Обновлено</dt>
+          <dt class="col-5 text-muted">{% translate "Обновлено" %}</dt>
           <dd class="col-7">{{ device.updated_at|date:"d.m.Y H:i" }}</dd>
         </dl>
 
         {% if device.metadata %}
         <hr>
-        <div class="text-small text-muted mb-1">Доп. данные</div>
+        <div class="text-small text-muted mb-1">{% translate "Доп. данные" %}</div>
         <pre class="text-small mb-0" style="white-space:pre-wrap;word-break:break-word">{{ device.metadata }}</pre>
         {% endif %}
       </div>
@@ -70,7 +71,7 @@
   <div class="col-lg-7">
     <div class="card">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-broadcast icon-primary"></i> Последние сообщения</span>
+        <span><i class="bi bi-broadcast icon-primary"></i> {% translate "Последние сообщения" %}</span>
         <span id="telemetryLiveStatus" class="text-small text-muted">last 50</span>
       </div>
       {% if telemetry %}
@@ -78,10 +79,10 @@
         <table class="table table-striped mb-0" id="telemetryTable">
           <thead>
             <tr>
-              <th>Время измерения</th>
-              <th>Метрика</th>
-              <th class="text-end">Значение</th>
-              <th>Ед.</th>
+              <th>{% translate "Время измерения" %}</th>
+              <th>{% translate "Метрика" %}</th>
+              <th class="text-end">{% translate "Значение" %}</th>
+              <th>{% translate "Ед." %}</th>
             </tr>
           </thead>
           <tbody>
@@ -100,7 +101,7 @@
       </div>
       {% else %}
       <div class="card-body">
-        {% include "_partials/empty_state.html" with icon="bi-broadcast" title="Нет телеметрии" text="Устройство ещё не присылало сообщений через MQTT." %}
+        {% include "_partials/empty_state.html" with icon="bi-broadcast" title=_("Нет телеметрии") text=_("Устройство ещё не присылало сообщений через MQTT.") %}
       </div>
       {% endif %}
     </div>

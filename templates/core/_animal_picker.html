@@ -1,16 +1,17 @@
+{% load i18n %}
 {% comment %}
 Выбор животного поиском (вместо <select> со всем стадом — .full-review P-M11).
 Параметры include: required (bool), label, selected_animal_obj (Animal | None).
 Отправляет поле name="animal" (UUID). Подсказки — /animals/autocomplete/?q=.
 {% endcomment %}
-<label class="form-label" for="animal-picker-input">{{ label|default:"Животное" }}{% if required %} *{% endif %}</label>
+<label class="form-label" for="animal-picker-input">{{ label|default:_("Животное") }}{% if required %} *{% endif %}</label>
 <input type="hidden" name="animal" id="animal-picker-value" value="{{ selected_animal_obj.id|default:'' }}">
 <input type="text" id="animal-picker-input" class="form-control" list="animal-picker-options" autocomplete="off"
-       placeholder="Начните вводить инв. номер, кличку или RFID"
+       placeholder="{% translate "Начните вводить инв. номер, кличку или RFID" %}"
        value="{% if selected_animal_obj %}{{ selected_animal_obj.inventory_number }} — {{ selected_animal_obj.name|default:selected_animal_obj.species.name }}{% endif %}"
        {% if required %}required{% endif %}>
 <datalist id="animal-picker-options"></datalist>
-<div class="form-text" id="animal-picker-hint">Выберите животное из подсказок.</div>
+<div class="form-text" id="animal-picker-hint">{% translate "Выберите животное из подсказок." %}</div>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
   const input = document.getElementById("animal-picker-input");
@@ -48,7 +49,7 @@ document.addEventListener("DOMContentLoaded", function () {
     syncHidden();
     if (input.required && !hidden.value) {
       e.preventDefault();
-      document.getElementById("animal-picker-hint").textContent = "Выберите животное из списка подсказок.";
+      document.getElementById("animal-picker-hint").textContent = "{{ _("Выберите животное из списка подсказок.")|escapejs }}";
       input.classList.add("is-invalid");
     }
   });

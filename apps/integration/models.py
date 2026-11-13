@@ -3,6 +3,7 @@ from datetime import timedelta
 
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext_lazy
 
 
 class OutboxEvent(models.Model):
@@ -18,83 +19,83 @@ class OutboxEvent(models.Model):
     """
 
     class EventStatus(models.TextChoices):
-        PENDING = "pending", "Ожидает отправки"
-        SUBMITTED = "submitted", "Отправлено в ВетИС"
-        AWAITING_RESULT = "awaiting_result", "Ожидание результата"
-        SENT = "sent", "Принято ВетИС"
-        FAILED = "failed", "Ошибка отправки"
-        REJECTED = "rejected", "Отклонено ВетИС"
-        EXPIRED = "expired", "TTL истёк"
-        DEAD_LETTER = "dead_letter", "Мёртвая очередь"
+        PENDING = "pending", gettext_lazy("Ожидает отправки")
+        SUBMITTED = "submitted", gettext_lazy("Отправлено в ВетИС")
+        AWAITING_RESULT = "awaiting_result", gettext_lazy("Ожидание результата")
+        SENT = "sent", gettext_lazy("Принято ВетИС")
+        FAILED = "failed", gettext_lazy("Ошибка отправки")
+        REJECTED = "rejected", gettext_lazy("Отклонено ВетИС")
+        EXPIRED = "expired", gettext_lazy("TTL истёк")
+        DEAD_LETTER = "dead_letter", gettext_lazy("Мёртвая очередь")
         # Автоматически отправить нельзя (коррекция/отмена уже переданного в
         # ВетИС события, сбой сохранения ответа) — нужен оператор.
-        MANUAL = "manual", "Требует ручной обработки"
+        MANUAL = "manual", gettext_lazy("Требует ручной обработки")
         # Событие учёта отменено до отправки — в ВетИС передавать нечего.
-        CANCELLED = "cancelled", "Отменено до отправки"
+        CANCELLED = "cancelled", gettext_lazy("Отменено до отправки")
 
     class ApplicationState(models.TextChoices):
-        UNKNOWN = "unknown", "Не определено"
-        ACCEPTED = "ACCEPTED", "Принята к обработке"
-        IN_PROCESS = "IN_PROCESS", "В обработке"
-        COMPLETED = "COMPLETED", "Завершена"
-        REJECTED = "REJECTED", "Отклонена"
+        UNKNOWN = "unknown", gettext_lazy("Не определено")
+        ACCEPTED = "ACCEPTED", gettext_lazy("Принята к обработке")
+        IN_PROCESS = "IN_PROCESS", gettext_lazy("В обработке")
+        COMPLETED = "COMPLETED", gettext_lazy("Завершена")
+        REJECTED = "REJECTED", gettext_lazy("Отклонена")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     # --- Идемпотентность (контракт с ВетИС) ---
     idempotency_key = models.UUIDField(
-        "Локальный transactionId",
+        gettext_lazy("Локальный transactionId"),
         unique=True,
         default=uuid.uuid4,
-        help_text="localTransactionId в SOAP-теле; используется ВетИС для дедупликации",
+        help_text=gettext_lazy("localTransactionId в SOAP-теле; используется ВетИС для дедупликации"),
     )
 
     # --- Бизнес-описание события ---
     event_type = models.CharField(
-        "Тип события",
+        gettext_lazy("Тип события"),
         max_length=100,
-        help_text="vet_action.created, weighing.created, animal.updated и т.д.",
+        help_text=gettext_lazy("vet_action.created, weighing.created, animal.updated и т.д."),
     )
     operation_code = models.CharField(
-        "Код операции ВетИС",
+        gettext_lazy("Код операции ВетИС"),
         max_length=50,
         blank=True,
-        help_text="AMS.HRT.1.RegisterAnimal, AMS.HRT.3.RegisterAnimalVeterinaryEvent и т.д.",
+        help_text=gettext_lazy("AMS.HRT.1.RegisterAnimal, AMS.HRT.3.RegisterAnimalVeterinaryEvent и т.д."),
     )
     service_name = models.CharField(
-        "Сервис ВетИС",
+        gettext_lazy("Сервис ВетИС"),
         max_length=80,
         blank=True,
-        help_text="ApplicationManagementService, EnterpriseService и т.д.",
+        help_text=gettext_lazy("ApplicationManagementService, EnterpriseService и т.д."),
     )
-    payload = models.JSONField("Данные события")
+    payload = models.JSONField(gettext_lazy("Данные события"))
 
     # --- Связь с локальной сущностью (для reconciliation) ---
     entity_type = models.CharField(
-        "Тип локальной сущности",
+        gettext_lazy("Тип локальной сущности"),
         max_length=80,
         blank=True,
         help_text="animal, vet_event, identifier, transfer, weighing, culling",
     )
-    entity_id = models.UUIDField("ID локальной сущности", null=True, blank=True, db_index=True)
+    entity_id = models.UUIDField(gettext_lazy("ID локальной сущности"), null=True, blank=True, db_index=True)
 
     # --- AMS state machine ---
     status = models.CharField(
-        "Статус",
+        gettext_lazy("Статус"),
         max_length=20,
         choices=EventStatus.choices,
         default=EventStatus.PENDING,
         db_index=True,
     )
     application_id = models.CharField(
-        "applicationId ВетИС",
+        gettext_lazy("applicationId ВетИС"),
         max_length=64,
         blank=True,
         db_index=True,
-        help_text="GUID заявки, возвращённый submitApplicationRequest",
+        help_text=gettext_lazy("GUID заявки, возвращённый submitApplicationRequest"),
     )
     application_state = models.CharField(
-        "Состояние заявки в ВетИС",
+        gettext_lazy("Состояние заявки в ВетИС"),
         max_length=20,
         choices=ApplicationState.choices,
         default=ApplicationState.UNKNOWN,
@@ -102,64 +103,64 @@ class OutboxEvent(models.Model):
     )
 
     # --- Retries / polling ---
-    attempts = models.PositiveSmallIntegerField("Попыток отправки", default=0)
+    attempts = models.PositiveSmallIntegerField(gettext_lazy("Попыток отправки"), default=0)
     # 8 попыток ≈ 1,5 суток повторов (см. RETRY_DELAYS) до мёртвой очереди
-    max_attempts = models.PositiveSmallIntegerField("Макс. попыток", default=8)
+    max_attempts = models.PositiveSmallIntegerField(gettext_lazy("Макс. попыток"), default=8)
     next_retry_at = models.DateTimeField(
-        "Следующая попытка",
+        gettext_lazy("Следующая попытка"),
         null=True,
         blank=True,
         db_index=True,
         help_text="Exponential backoff",
     )
-    poll_attempts = models.PositiveSmallIntegerField("Попыток опроса результата", default=0)
+    poll_attempts = models.PositiveSmallIntegerField(gettext_lazy("Попыток опроса результата"), default=0)
     next_poll_at = models.DateTimeField(
-        "Следующий опрос результата",
+        gettext_lazy("Следующий опрос результата"),
         null=True,
         blank=True,
         db_index=True,
     )
     submitted_at = models.DateTimeField(
-        "Отправлено в ВетИС",
+        gettext_lazy("Отправлено в ВетИС"),
         null=True,
         blank=True,
-        help_text="Момент успешного submitApplicationRequest; от него считается TTL 3 дня",
+        help_text=gettext_lazy("Момент успешного submitApplicationRequest; от него считается TTL 3 дня"),
     )
-    sent_at = models.DateTimeField("Финально завершено", null=True, blank=True)
+    sent_at = models.DateTimeField(gettext_lazy("Финально завершено"), null=True, blank=True)
     expires_at = models.DateTimeField(
-        "Срок хранения результата",
+        gettext_lazy("Срок хранения результата"),
         null=True,
         blank=True,
-        help_text="submitted_at + 3 дня (TTL receiveApplicationResultRequest)",
+        help_text=gettext_lazy("submitted_at + 3 дня (TTL receiveApplicationResultRequest)"),
     )
 
     # --- Результат / диагностика ---
     result_payload = models.JSONField(
-        "Ответ ВетИС",
+        gettext_lazy("Ответ ВетИС"),
         default=dict,
         blank=True,
-        help_text="Распарсенный SOAP-response (последний)",
+        help_text=gettext_lazy("Распарсенный SOAP-response (последний)"),
     )
-    error = models.TextField("Последняя ошибка", blank=True)
+    error = models.TextField(gettext_lazy("Последняя ошибка"), blank=True)
     notified_at = models.DateTimeField(
-        "Администратор уведомлён",
+        gettext_lazy("Администратор уведомлён"),
         null=True,
         blank=True,
-        help_text="Когда по проблемному событию создано уведомление (dead_letter_notify)",
+        help_text=gettext_lazy("Когда по проблемному событию создано уведомление (dead_letter_notify)"),
     )
 
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="outbox_events",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = "Outbox-событие"
-        verbose_name_plural = "Outbox-события"
+        verbose_name = gettext_lazy("Outbox-событие")
+        verbose_name_plural = gettext_lazy("Outbox-события")
         ordering = ["created_at"]
         indexes = [
             models.Index(fields=["status", "next_retry_at"], name="outbox_status_retry_idx"),
@@ -303,56 +304,56 @@ class SyncLog(models.Model):
     """Лог синхронизации с внешними системами."""
 
     class Direction(models.TextChoices):
-        OUTBOUND = "outbound", "Исходящий"
-        INBOUND = "inbound", "Входящий"
+        OUTBOUND = "outbound", gettext_lazy("Исходящий")
+        INBOUND = "inbound", gettext_lazy("Входящий")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    direction = models.CharField("Направление", max_length=10, choices=Direction.choices)
+    direction = models.CharField(gettext_lazy("Направление"), max_length=10, choices=Direction.choices)
     system = models.CharField(
-        "Система",
+        gettext_lazy("Система"),
         max_length=50,
         help_text="vetis, herriot, cerberus, mercury",
     )
     operation = models.CharField(
-        "SOAP-операция",
+        gettext_lazy("SOAP-операция"),
         max_length=100,
         blank=True,
-        help_text="submitApplicationRequest, receiveApplicationResultRequest и т.д.",
+        help_text=gettext_lazy("submitApplicationRequest, receiveApplicationResultRequest и т.д."),
     )
-    event_type = models.CharField("Тип бизнес-события", max_length=100)
-    entity_type = models.CharField("Тип сущности", max_length=100, blank=True)
-    entity_id = models.UUIDField("ID сущности", null=True, blank=True)
+    event_type = models.CharField(gettext_lazy("Тип бизнес-события"), max_length=100)
+    entity_type = models.CharField(gettext_lazy("Тип сущности"), max_length=100, blank=True)
+    entity_id = models.UUIDField(gettext_lazy("ID сущности"), null=True, blank=True)
     application_id = models.CharField(
-        "applicationId ВетИС",
+        gettext_lazy("applicationId ВетИС"),
         max_length=64,
         blank=True,
         db_index=True,
     )
-    status = models.CharField("Статус", max_length=20, default="ok")
+    status = models.CharField(gettext_lazy("Статус"), max_length=20, default="ok")
     duration_ms = models.PositiveIntegerField(
-        "Длительность вызова, мс",
+        gettext_lazy("Длительность вызова, мс"),
         null=True,
         blank=True,
     )
     request_xml = models.TextField(
-        "Сырой SOAP-запрос",
+        gettext_lazy("Сырой SOAP-запрос"),
         blank=True,
-        help_text="Хранится для аудита; PII вырезается на уровне сервиса",
+        help_text=gettext_lazy("Хранится для аудита; PII вырезается на уровне сервиса"),
     )
-    response_xml = models.TextField("Сырой SOAP-ответ", blank=True)
-    details = models.JSONField("Детали", default=dict, blank=True)
-    error = models.TextField("Ошибка", blank=True)
+    response_xml = models.TextField(gettext_lazy("Сырой SOAP-ответ"), blank=True)
+    details = models.JSONField(gettext_lazy("Детали"), default=dict, blank=True)
+    error = models.TextField(gettext_lazy("Ошибка"), blank=True)
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="sync_logs",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
-        verbose_name = "Лог синхронизации"
-        verbose_name_plural = "Логи синхронизации"
+        verbose_name = gettext_lazy("Лог синхронизации")
+        verbose_name_plural = gettext_lazy("Логи синхронизации")
         ordering = ["-created_at"]
         indexes = [
             models.Index(fields=["system", "operation", "-created_at"], name="synclog_op_idx"),
@@ -369,35 +370,35 @@ class SyncConflictLog(models.Model):
     """
 
     class Resolution(models.TextChoices):
-        LOCAL = "local", "Локальная версия"
-        REMOTE = "remote", "Удалённая версия"
-        MANUAL = "manual", "Ручное разрешение"
+        LOCAL = "local", gettext_lazy("Локальная версия")
+        REMOTE = "remote", gettext_lazy("Удалённая версия")
+        MANUAL = "manual", gettext_lazy("Ручное разрешение")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     entity_type = models.CharField(
-        "Тип сущности",
+        gettext_lazy("Тип сущности"),
         max_length=100,
-        help_text="animal, vet_action, breed и т.д.",
+        help_text=gettext_lazy("animal, vet_action, breed и т.д."),
     )
-    entity_id = models.UUIDField("ID сущности")
-    field = models.CharField("Поле", max_length=100, blank=True)
-    local_value = models.JSONField("Локальное значение")
-    remote_value = models.JSONField("Удалённое значение")
+    entity_id = models.UUIDField(gettext_lazy("ID сущности"))
+    field = models.CharField(gettext_lazy("Поле"), max_length=100, blank=True)
+    local_value = models.JSONField(gettext_lazy("Локальное значение"))
+    remote_value = models.JSONField(gettext_lazy("Удалённое значение"))
     requires_operator = models.BooleanField(
-        "Требует оператора",
+        gettext_lazy("Требует оператора"),
         default=False,
-        help_text="True для полей: status, current_group и доменных событий",
+        help_text=gettext_lazy("True для полей: status, current_group и доменных событий"),
     )
-    resolved_at = models.DateTimeField("Разрешён", null=True, blank=True)
+    resolved_at = models.DateTimeField(gettext_lazy("Разрешён"), null=True, blank=True)
     resolved_by = models.ForeignKey(
         "accounts.User",
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
-        verbose_name="Разрешил",
+        verbose_name=gettext_lazy("Разрешил"),
     )
     resolution = models.CharField(
-        "Решение",
+        gettext_lazy("Решение"),
         max_length=20,
         choices=Resolution.choices,
         blank=True,
@@ -406,13 +407,13 @@ class SyncConflictLog(models.Model):
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="sync_conflicts",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Конфликт синхронизации"
-        verbose_name_plural = "Конфликты синхронизации"
+        verbose_name = gettext_lazy("Конфликт синхронизации")
+        verbose_name_plural = gettext_lazy("Конфликты синхронизации")
         ordering = ["-created_at"]
 
     def __str__(self):
@@ -433,59 +434,59 @@ class VetisEntityRef(models.Model):
     """
 
     class Service(models.TextChoices):
-        HERRIOT = "herriot", "Хорриот"
-        CERBERUS = "cerberus", "Цербер"
-        MERCURY = "mercury", "Меркурий"
+        HERRIOT = "herriot", gettext_lazy("Хорриот")
+        CERBERUS = "cerberus", gettext_lazy("Цербер")
+        MERCURY = "mercury", gettext_lazy("Меркурий")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     local_entity_type = models.CharField(
-        "Тип локальной сущности",
+        gettext_lazy("Тип локальной сущности"),
         max_length=80,
         help_text="animal, identifier, vet_event, transfer, weighing, culling, enterprise",
     )
-    local_entity_id = models.UUIDField("ID локальной сущности")
+    local_entity_id = models.UUIDField(gettext_lazy("ID локальной сущности"))
 
     service = models.CharField(
-        "Сервис ВетИС",
+        gettext_lazy("Сервис ВетИС"),
         max_length=20,
         choices=Service.choices,
         default=Service.HERRIOT,
     )
     entity_guid = models.CharField(
-        "GUID сущности",
+        gettext_lazy("GUID сущности"),
         max_length=64,
         db_index=True,
-        help_text="Постоянный идентификатор сущности в ВетИС",
+        help_text=gettext_lazy("Постоянный идентификатор сущности в ВетИС"),
     )
     record_uuid = models.CharField(
-        "UUID версии записи",
+        gettext_lazy("UUID версии записи"),
         max_length=64,
         blank=True,
-        help_text="Версионный идентификатор; обновляется при каждом ModifyXxx",
+        help_text=gettext_lazy("Версионный идентификатор; обновляется при каждом ModifyXxx"),
     )
 
     # Дополнительные внешние идентификаторы (например, УНСМ для животных).
     external_number = models.CharField(
-        "Внешний номер",
+        gettext_lazy("Внешний номер"),
         max_length=64,
         blank=True,
-        help_text="УНСМ, номер eВСД, другие человекочитаемые ID",
+        help_text=gettext_lazy("УНСМ, номер eВСД, другие человекочитаемые ID"),
     )
 
-    last_synced_at = models.DateTimeField("Последняя синхронизация", auto_now=True)
+    last_synced_at = models.DateTimeField(gettext_lazy("Последняя синхронизация"), auto_now=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="vetis_refs",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
 
     class Meta:
-        verbose_name = "Связь с ВетИС"
-        verbose_name_plural = "Связи с ВетИС"
+        verbose_name = gettext_lazy("Связь с ВетИС")
+        verbose_name_plural = gettext_lazy("Связи с ВетИС")
         constraints = [
             models.UniqueConstraint(
                 fields=["service", "local_entity_type", "local_entity_id"],
@@ -517,57 +518,57 @@ class VetisDictionaryEntry(models.Model):
     """
 
     class DictName(models.TextChoices):
-        SPECIES = "species", "Виды животных"
-        BREED = "breed", "Породы"
-        DISEASE = "disease", "Болезни"
-        DRUG = "drug", "Ветпрепараты"
-        UNIT = "unit", "Единицы измерения"
-        REGION = "region", "Регионы (ОКАТО/ОКТМО)"
-        ENTERPRISE_TYPE = "enterprise_type", "Типы поднадзорных объектов"
-        EVENT_TYPE = "event_type", "Типы вет-событий"
-        IDENTIFIER_TYPE = "identifier_type", "Типы средств маркирования"
+        SPECIES = "species", gettext_lazy("Виды животных")
+        BREED = "breed", gettext_lazy("Породы")
+        DISEASE = "disease", gettext_lazy("Болезни")
+        DRUG = "drug", gettext_lazy("Ветпрепараты")
+        UNIT = "unit", gettext_lazy("Единицы измерения")
+        REGION = "region", gettext_lazy("Регионы (ОКАТО/ОКТМО)")
+        ENTERPRISE_TYPE = "enterprise_type", gettext_lazy("Типы поднадзорных объектов")
+        EVENT_TYPE = "event_type", gettext_lazy("Типы вет-событий")
+        IDENTIFIER_TYPE = "identifier_type", gettext_lazy("Типы средств маркирования")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
     dict_name = models.CharField(
-        "Справочник",
+        gettext_lazy("Справочник"),
         max_length=40,
         choices=DictName.choices,
         db_index=True,
     )
     guid = models.CharField(
-        "GUID записи",
+        gettext_lazy("GUID записи"),
         max_length=64,
-        help_text="UUID справочной записи в Цербере (подставляется в SOAP-payload)",
+        help_text=gettext_lazy("UUID справочной записи в Цербере (подставляется в SOAP-payload)"),
     )
     code = models.CharField(
-        "Краткий код",
+        gettext_lazy("Краткий код"),
         max_length=64,
         blank=True,
         db_index=True,
-        help_text="Локальный мнемокод, например 'sheep', 'romanovskaya'",
+        help_text=gettext_lazy("Локальный мнемокод, например 'sheep', 'romanovskaya'"),
     )
-    name = models.CharField("Название", max_length=255)
+    name = models.CharField(gettext_lazy("Название"), max_length=255)
     parent_guid = models.CharField(
-        "GUID родителя",
+        gettext_lazy("GUID родителя"),
         max_length=64,
         blank=True,
         db_index=True,
-        help_text="Например, breed.parent_guid → species.guid",
+        help_text=gettext_lazy("Например, breed.parent_guid → species.guid"),
     )
     data = models.JSONField(
-        "Доп. атрибуты",
+        gettext_lazy("Доп. атрибуты"),
         default=dict,
         blank=True,
-        help_text="Произвольные поля из справочника Цербера",
+        help_text=gettext_lazy("Произвольные поля из справочника Цербера"),
     )
-    is_active = models.BooleanField("Активна", default=True)
-    synced_at = models.DateTimeField("Обновлено из Цербера", auto_now=True)
+    is_active = models.BooleanField(gettext_lazy("Активна"), default=True)
+    synced_at = models.DateTimeField(gettext_lazy("Обновлено из Цербера"), auto_now=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Запись справочника ВетИС"
-        verbose_name_plural = "Справочники ВетИС"
+        verbose_name = gettext_lazy("Запись справочника ВетИС")
+        verbose_name_plural = gettext_lazy("Справочники ВетИС")
         ordering = ["dict_name", "name"]
         constraints = [
             models.UniqueConstraint(
@@ -594,9 +595,9 @@ class ReconciliationCheckpoint(models.Model):
     """
 
     class EntityType(models.TextChoices):
-        ANIMAL = "animal", "Животные"
-        VET_EVENT = "vet_event", "Ветеринарные события"
-        IDENTIFIER = "identifier", "Средства маркирования"
+        ANIMAL = "animal", gettext_lazy("Животные")
+        VET_EVENT = "vet_event", gettext_lazy("Ветеринарные события")
+        IDENTIFIER = "identifier", gettext_lazy("Средства маркирования")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
@@ -606,26 +607,26 @@ class ReconciliationCheckpoint(models.Model):
         related_name="reconciliation_checkpoints",
     )
     entity_type = models.CharField(
-        "Тип сущности",
+        gettext_lazy("Тип сущности"),
         max_length=40,
         choices=EntityType.choices,
     )
     last_synced_at = models.DateTimeField(
-        "Граница уже применённых изменений",
+        gettext_lazy("Граница уже применённых изменений"),
         null=True,
         blank=True,
-        help_text="periodEnd последнего успешного запроса GetXxxChangesList",
+        help_text=gettext_lazy("periodEnd последнего успешного запроса GetXxxChangesList"),
     )
-    last_run_at = models.DateTimeField("Последний запуск", null=True, blank=True)
-    last_success_at = models.DateTimeField("Последнее успешное завершение", null=True, blank=True)
-    last_error = models.TextField("Последняя ошибка", blank=True)
+    last_run_at = models.DateTimeField(gettext_lazy("Последний запуск"), null=True, blank=True)
+    last_success_at = models.DateTimeField(gettext_lazy("Последнее успешное завершение"), null=True, blank=True)
+    last_error = models.TextField(gettext_lazy("Последняя ошибка"), blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = "Курсор reconciliation"
-        verbose_name_plural = "Курсоры reconciliation"
+        verbose_name = gettext_lazy("Курсор reconciliation")
+        verbose_name_plural = gettext_lazy("Курсоры reconciliation")
         constraints = [
             models.UniqueConstraint(
                 fields=["tenant", "entity_type"],
@@ -647,10 +648,10 @@ class ReconciliationConflict(models.Model):
     """
 
     class Status(models.TextChoices):
-        OPEN = "open", "Не решён"
-        RESOLVED_LOCAL = "resolved_local", "Оставлена локальная версия"
-        RESOLVED_REMOTE = "resolved_remote", "Принята версия ВетИС"
-        IGNORED = "ignored", "Проигнорирован"
+        OPEN = "open", gettext_lazy("Не решён")
+        RESOLVED_LOCAL = "resolved_local", gettext_lazy("Оставлена локальная версия")
+        RESOLVED_REMOTE = "resolved_remote", gettext_lazy("Принята версия ВетИС")
+        IGNORED = "ignored", gettext_lazy("Проигнорирован")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
 
@@ -681,8 +682,8 @@ class ReconciliationConflict(models.Model):
     resolution_note = models.TextField(blank=True)
 
     class Meta:
-        verbose_name = "Конфликт синхронизации"
-        verbose_name_plural = "Конфликты синхронизации"
+        verbose_name = gettext_lazy("Конфликт синхронизации")
+        verbose_name_plural = gettext_lazy("Конфликты синхронизации")
         ordering = ["-detected_at"]
         indexes = [
             models.Index(fields=["tenant", "status"], name="recon_conflict_status_idx"),

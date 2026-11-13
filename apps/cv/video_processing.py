@@ -27,6 +27,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.cache import cache
 from django.utils import timezone as dj_tz
+from django.utils.translation import gettext
 
 from .pipelines.counting import (
     Detection,
@@ -87,11 +88,11 @@ def probe_video(path: str) -> VideoMeta:
     try:
         import cv2
     except ImportError as exc:  # pragma: no cover
-        raise RuntimeError("OpenCV (cv2) недоступен — нельзя обработать видео.") from exc
+        raise RuntimeError(gettext("OpenCV (cv2) недоступен — нельзя обработать видео.")) from exc
     cap = cv2.VideoCapture(path)
     try:
         if not cap.isOpened():
-            raise RuntimeError(f"Не удалось открыть видеофайл: {path}")
+            raise RuntimeError(gettext('Не удалось открыть видеофайл: {path}').format(path=path))
         fps = float(cap.get(cv2.CAP_PROP_FPS) or 0.0)
         frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
         width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
@@ -108,11 +109,11 @@ def open_video(path: str):
     try:
         import cv2
     except ImportError as exc:  # pragma: no cover
-        raise RuntimeError("OpenCV (cv2) недоступен — нельзя обработать видео.") from exc
+        raise RuntimeError(gettext("OpenCV (cv2) недоступен — нельзя обработать видео.")) from exc
     cap = cv2.VideoCapture(path)
     if not cap.isOpened():
         cap.release()
-        raise RuntimeError(f"Не удалось открыть видеофайл: {path}")
+        raise RuntimeError(gettext('Не удалось открыть видеофайл: {path}').format(path=path))
     try:
         yield cap
     finally:
@@ -203,25 +204,25 @@ def validate_video_file(
 
     p = Path(path)
     if not p.is_file():
-        raise ValueError(f"Файл не найден: {path}")
+        raise ValueError(gettext('Файл не найден: {path}').format(path=path))
     actual_size = size_bytes if size_bytes is not None else p.stat().st_size
     if actual_size <= 0:
-        raise ValueError("Пустой файл.")
+        raise ValueError(gettext("Пустой файл."))
     if actual_size > max_mb * 1024 * 1024:
         raise ValueError(
-            f"Размер видео {actual_size / 1024 / 1024:.1f} МБ превышает лимит {max_mb} МБ.",
+            gettext('Размер видео {actual_size_1024_1024:.1f} МБ превышает лимит {max_mb} МБ.').format(actual_size_1024_1024=actual_size / 1024 / 1024, max_mb=max_mb),
         )
 
     ext = (Path(declared_name).suffix or p.suffix).lower().lstrip(".")
     if ext not in allowed_ext:
         raise ValueError(
-            f"Формат '{ext}' не разрешён. Допустимы: {sorted(allowed_ext)}.",
+            gettext("Формат '{ext}' не разрешён. Допустимы: {sorted}.").format(ext=ext, sorted=sorted(allowed_ext)),
         )
 
     mime = detect_mime_type(str(p))
     if mime and not any(mime.startswith(prefix) for prefix in allowed_prefixes):
         raise ValueError(
-            f"MIME-тип '{mime}' не похож на видео. Подмена расширения?",
+            gettext("MIME-тип '{mime}' не похож на видео. Подмена расширения?").format(mime=mime),
         )
 
     sha = compute_sha256(str(p))
@@ -267,7 +268,7 @@ def render_overlay_video(
     cap = cv2.VideoCapture(source_path)
     if not cap.isOpened():
         cap.release()
-        raise RuntimeError(f"Не удалось открыть source: {source_path}")
+        raise RuntimeError(gettext('Не удалось открыть source: {source_path}').format(source_path=source_path))
     try:
         fps = float(target_fps or cap.get(cv2.CAP_PROP_FPS) or 25.0)
         width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
@@ -280,7 +281,7 @@ def render_overlay_video(
                 break
             writer.release()
         else:
-            raise RuntimeError("Ни один из кодеков (avc1/mp4v/MJPG) недоступен в cv2.")
+            raise RuntimeError(gettext("Ни один из кодеков (avc1/mp4v/MJPG) недоступен в cv2."))
 
         try:
             line = None
@@ -510,7 +511,7 @@ def save_difficult_frame_preview(
     try:
         from PIL import Image, ImageDraw
     except ImportError as exc:  # pragma: no cover
-        raise RuntimeError("Pillow не установлен — нельзя сохранить превью.") from exc
+        raise RuntimeError(gettext("Pillow не установлен — нельзя сохранить превью.")) from exc
     img = Image.fromarray(rgb)
     if detections:
         draw = ImageDraw.Draw(img)

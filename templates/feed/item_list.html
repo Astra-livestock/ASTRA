@@ -1,21 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Виды кормов — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Виды кормов — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
-    <h1 class="page-header__title"><i class="bi bi-card-list"></i> Виды кормов</h1>
-    <div class="page-header__subtitle">Справочник видов корма (карточки).</div>
+    <h1 class="page-header__title"><i class="bi bi-card-list"></i> {% translate "Виды кормов" %}</h1>
+    <div class="page-header__subtitle">{% translate "Справочник видов корма (карточки)." %}</div>
   </div>
   <div class="page-header__actions">
-    <a href="{% url 'feed_item_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Новый корм</a>
+    <a href="{% url 'feed_item_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> {% translate "Новый корм" %}</a>
   </div>
 </div>
 
 {% if items %}
 <div class="table-responsive">
   <table class="table table-striped">
-    <thead><tr><th>SKU</th><th>Название</th><th>Тип</th><th>Единица</th><th>Статус</th></tr></thead>
+    <thead><tr><th>SKU</th><th>{% translate "Название" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Единица" %}</th><th>{% translate "Статус" %}</th></tr></thead>
     <tbody>
       {% for it in items %}
       <tr>
@@ -23,13 +24,13 @@
         <td><strong>{{ it.name }}</strong>{% if it.description %}<div class="text-small text-muted">{{ it.description|truncatewords:12 }}</div>{% endif %}</td>
         <td><span class="badge badge-soft">{{ it.get_feed_type_display }}</span></td>
         <td>{{ it.get_unit_display }}</td>
-        <td>{% if it.is_active %}<span class="badge bg-success">Активен</span>{% else %}<span class="badge bg-secondary">Архив</span>{% endif %}</td>
+        <td>{% if it.is_active %}<span class="badge bg-success">{% translate "Активен" %}</span>{% else %}<span class="badge bg-secondary">{% translate "Архив" %}</span>{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
 {% else %}
-{% include "_partials/empty_state.html" with icon="bi-card-list" title="Нет видов кормов" text="Создайте первую карточку, например «Сено луговое» или «Комбикорм для ягнят»." cta_url="/feed/items/create/" cta_text="Создать корм" %}
+{% include "_partials/empty_state.html" with icon="bi-card-list" title=_("Нет видов кормов") text=_("Создайте первую карточку, например «Сено луговое» или «Комбикорм для ягнят».") cta_url="/feed/items/create/" cta_text=_("Создать корм") %}
 {% endif %}
 {% endblock %}

@@ -5,6 +5,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import FileExtensionValidator
 from django.db import models
 from django.db.models.functions import Upper
+from django.utils.translation import gettext, gettext_lazy
 from simple_history.models import HistoricalRecords
 
 from .mixins import TenantFKValidationMixin
@@ -15,17 +16,17 @@ class Species(models.Model):
     """Вид животного (§4.3)."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    name = models.CharField("Название", max_length=100)
+    name = models.CharField(gettext_lazy("Название"), max_length=100)
     code = models.CharField(
-        "Код",
+        gettext_lazy("Код"),
         max_length=30,
         unique=True,
         help_text="sheep / goat / cattle_dairy / cattle_beef / horse / pig",
     )
 
     class Meta:
-        verbose_name = "Вид"
-        verbose_name_plural = "Виды"
+        verbose_name = gettext_lazy("Вид")
+        verbose_name_plural = gettext_lazy("Виды")
         ordering = ["name"]
 
     def __str__(self):
@@ -36,17 +37,17 @@ class Breed(models.Model):
     """Порода (§4.3)."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    name = models.CharField("Название", max_length=200)
+    name = models.CharField(gettext_lazy("Название"), max_length=200)
     species = models.ForeignKey(
         Species,
         on_delete=models.PROTECT,
         related_name="breeds",
-        verbose_name="Вид",
+        verbose_name=gettext_lazy("Вид"),
     )
 
     class Meta:
-        verbose_name = "Порода"
-        verbose_name_plural = "Породы"
+        verbose_name = gettext_lazy("Порода")
+        verbose_name_plural = gettext_lazy("Породы")
         ordering = ["name"]
         constraints = [
             models.UniqueConstraint(fields=["species", "name"], name="breed_unique_species_name"),
@@ -60,17 +61,17 @@ class Location(TenantFKValidationMixin, models.Model):
     """Локация на ферме (§4.3)."""
 
     class LocationType(models.TextChoices):
-        BUILDING = "building", "Здание"
-        PEN = "pen", "Загон"
-        PASTURE = "pasture", "Пастбище"
+        BUILDING = "building", gettext_lazy("Здание")
+        PEN = "pen", gettext_lazy("Загон")
+        PASTURE = "pasture", gettext_lazy("Пастбище")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    name = models.CharField("Название", max_length=200)
+    name = models.CharField(gettext_lazy("Название"), max_length=200)
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="locations",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     parent = models.ForeignKey(
         "self",
@@ -78,18 +79,18 @@ class Location(TenantFKValidationMixin, models.Model):
         blank=True,
         on_delete=models.CASCADE,
         related_name="children",
-        verbose_name="Родительская локация",
+        verbose_name=gettext_lazy("Родительская локация"),
     )
     type = models.CharField(
-        "Тип",
+        gettext_lazy("Тип"),
         max_length=20,
         choices=LocationType.choices,
         default=LocationType.BUILDING,
     )
 
     class Meta:
-        verbose_name = "Локация"
-        verbose_name_plural = "Локации"
+        verbose_name = gettext_lazy("Локация")
+        verbose_name_plural = gettext_lazy("Локации")
         ordering = ["name"]
 
     def __str__(self):
@@ -100,30 +101,30 @@ class HousingGroup(TenantFKValidationMixin, models.Model):
     """Группа содержания (§4.3)."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    name = models.CharField("Название", max_length=200)
+    name = models.CharField(gettext_lazy("Название"), max_length=200)
     location = models.ForeignKey(
         Location,
         on_delete=models.PROTECT,
         related_name="groups",
-        verbose_name="Локация",
+        verbose_name=gettext_lazy("Локация"),
     )
-    capacity = models.PositiveIntegerField("Вместимость", null=True, blank=True)
+    capacity = models.PositiveIntegerField(gettext_lazy("Вместимость"), null=True, blank=True)
     species = models.ForeignKey(
         Species,
         on_delete=models.PROTECT,
         related_name="housing_groups",
-        verbose_name="Вид",
+        verbose_name=gettext_lazy("Вид"),
     )
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="housing_groups",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
 
     class Meta:
-        verbose_name = "Группа содержания"
-        verbose_name_plural = "Группы содержания"
+        verbose_name = gettext_lazy("Группа содержания")
+        verbose_name_plural = gettext_lazy("Группы содержания")
         ordering = ["name"]
 
     def __str__(self):
@@ -134,41 +135,41 @@ class Animal(TenantFKValidationMixin, models.Model):
     """Животное (§4.1). Основная сущность платформы."""
 
     class Sex(models.TextChoices):
-        MALE = "male", "Самец"
-        FEMALE = "female", "Самка"
+        MALE = "male", gettext_lazy("Самец")
+        FEMALE = "female", gettext_lazy("Самка")
 
     class Status(models.TextChoices):
-        ACTIVE = "active", "Активен"
-        QUARANTINE = "quarantine", "Карантин"
-        SICK = "sick", "Болен"
-        CULLED = "culled", "Выбракован"
-        DECEASED = "deceased", "Погиб"
-        ARCHIVED = "archived", "Архив"
+        ACTIVE = "active", gettext_lazy("Активен")
+        QUARANTINE = "quarantine", gettext_lazy("Карантин")
+        SICK = "sick", gettext_lazy("Болен")
+        CULLED = "culled", gettext_lazy("Выбракован")
+        DECEASED = "deceased", gettext_lazy("Погиб")
+        ARCHIVED = "archived", gettext_lazy("Архив")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    inventory_number = models.CharField("Инвентарный номер", max_length=50)
-    name = models.CharField("Кличка", max_length=200, blank=True)
+    inventory_number = models.CharField(gettext_lazy("Инвентарный номер"), max_length=50)
+    name = models.CharField(gettext_lazy("Кличка"), max_length=200, blank=True)
     species = models.ForeignKey(
         Species,
         on_delete=models.PROTECT,
         related_name="animals",
-        verbose_name="Вид",
+        verbose_name=gettext_lazy("Вид"),
     )
     breed = models.ForeignKey(
         Breed,
         on_delete=models.PROTECT,
         related_name="animals",
-        verbose_name="Порода",
+        verbose_name=gettext_lazy("Порода"),
     )
-    sex = models.CharField("Пол", max_length=10, choices=Sex.choices)
-    date_of_birth = models.DateField("Дата рождения")
+    sex = models.CharField(gettext_lazy("Пол"), max_length=10, choices=Sex.choices)
+    date_of_birth = models.DateField(gettext_lazy("Дата рождения"))
     mother = models.ForeignKey(
         "self",
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
         related_name="offspring_as_mother",
-        verbose_name="Мать",
+        verbose_name=gettext_lazy("Мать"),
     )
     father = models.ForeignKey(
         "self",
@@ -176,7 +177,7 @@ class Animal(TenantFKValidationMixin, models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="offspring_as_father",
-        verbose_name="Отец",
+        verbose_name=gettext_lazy("Отец"),
     )
     current_group = models.ForeignKey(
         HousingGroup,
@@ -184,40 +185,40 @@ class Animal(TenantFKValidationMixin, models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="animals",
-        verbose_name="Текущая группа",
+        verbose_name=gettext_lazy("Текущая группа"),
     )
     status = models.CharField(
-        "Статус",
+        gettext_lazy("Статус"),
         max_length=20,
         choices=Status.choices,
         default=Status.ACTIVE,
     )
-    rfid_tag = models.CharField("RFID метка", max_length=100, blank=True)
+    rfid_tag = models.CharField(gettext_lazy("RFID метка"), max_length=100, blank=True)
     last_weight = models.DecimalField(
-        "Последний вес (кг)",
+        gettext_lazy("Последний вес (кг)"),
         max_digits=8,
         decimal_places=2,
         null=True,
         blank=True,
     )
-    photo = models.ImageField("Фото", upload_to="animals/photos/", blank=True)
+    photo = models.ImageField(gettext_lazy("Фото"), upload_to="animals/photos/", blank=True)
     custom_fields = models.JSONField(
-        "Пользовательские поля",
+        gettext_lazy("Пользовательские поля"),
         default=dict,
         blank=True,
-        help_text="Метки хозяйства. Только для отображения.",
+        help_text=gettext_lazy("Метки хозяйства. Только для отображения."),
     )
     species_data = models.JSONField(
-        "Видовые атрибуты",
+        gettext_lazy("Видовые атрибуты"),
         default=dict,
         blank=True,
-        help_text="Лёгкие видовые данные для карточки.",
+        help_text=gettext_lazy("Лёгкие видовые данные для карточки."),
     )
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="animals",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -225,8 +226,8 @@ class Animal(TenantFKValidationMixin, models.Model):
     history = HistoricalRecords()
 
     class Meta:
-        verbose_name = "Животное"
-        verbose_name_plural = "Животные"
+        verbose_name = gettext_lazy("Животное")
+        verbose_name_plural = gettext_lazy("Животные")
         ordering = ["-created_at"]
         constraints = [
             models.UniqueConstraint(
@@ -259,7 +260,7 @@ class AnimalGroupHistory(models.Model):
         Animal,
         on_delete=models.PROTECT,
         related_name="group_history",
-        verbose_name="Животное",
+        verbose_name=gettext_lazy("Животное"),
     )
     from_group = models.ForeignKey(
         HousingGroup,
@@ -267,31 +268,31 @@ class AnimalGroupHistory(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="+",
-        verbose_name="Из группы",
+        verbose_name=gettext_lazy("Из группы"),
     )
     to_group = models.ForeignKey(
         HousingGroup,
         on_delete=models.PROTECT,
         related_name="+",
-        verbose_name="В группу",
+        verbose_name=gettext_lazy("В группу"),
     )
-    moved_at = models.DateTimeField("Время перемещения", auto_now_add=True)
+    moved_at = models.DateTimeField(gettext_lazy("Время перемещения"), auto_now_add=True)
     moved_by = models.ForeignKey(
         "accounts.User",
         null=True,
         on_delete=models.SET_NULL,
-        verbose_name="Переместил",
+        verbose_name=gettext_lazy("Переместил"),
     )
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="group_history",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
 
     class Meta:
-        verbose_name = "История перемещений"
-        verbose_name_plural = "История перемещений"
+        verbose_name = gettext_lazy("История перемещений")
+        verbose_name_plural = gettext_lazy("История перемещений")
         ordering = ["-moved_at"]
 
     def __str__(self):
@@ -322,7 +323,7 @@ class Attachment(TenantFKValidationMixin, models.Model):
         blank=True,
         on_delete=models.CASCADE,
         related_name="attachments",
-        verbose_name="Животное",
+        verbose_name=gettext_lazy("Животное"),
     )
     vet_action = models.ForeignKey(
         "veterinary.VeterinaryAction",
@@ -330,7 +331,7 @@ class Attachment(TenantFKValidationMixin, models.Model):
         blank=True,
         on_delete=models.CASCADE,
         related_name="attachments",
-        verbose_name="Вет. действие",
+        verbose_name=gettext_lazy("Вет. действие"),
     )
     weighing = models.ForeignKey(
         "events.WeighingRecord",
@@ -338,10 +339,10 @@ class Attachment(TenantFKValidationMixin, models.Model):
         blank=True,
         on_delete=models.CASCADE,
         related_name="attachments",
-        verbose_name="Взвешивание",
+        verbose_name=gettext_lazy("Взвешивание"),
     )
     file = models.FileField(
-        "Файл",
+        gettext_lazy("Файл"),
         upload_to="attachments/%Y/%m/",
         validators=[
             FileExtensionValidator(allowed_extensions=[
@@ -355,34 +356,34 @@ class Attachment(TenantFKValidationMixin, models.Model):
         ],
     )
     content_type = models.CharField(
-        "MIME-тип",
+        gettext_lazy("MIME-тип"),
         max_length=100,
         blank=True,
-        help_text="Заполняется автоматически при загрузке.",
+        help_text=gettext_lazy("Заполняется автоматически при загрузке."),
     )
     size_bytes = models.PositiveBigIntegerField(
-        "Размер (байт)",
+        gettext_lazy("Размер (байт)"),
         null=True,
         blank=True,
     )
-    description = models.CharField("Описание", max_length=255, blank=True)
+    description = models.CharField(gettext_lazy("Описание"), max_length=255, blank=True)
     uploaded_by = models.ForeignKey(
         "accounts.User",
         null=True,
         on_delete=models.SET_NULL,
-        verbose_name="Загрузил",
+        verbose_name=gettext_lazy("Загрузил"),
     )
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="attachments",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Вложение"
-        verbose_name_plural = "Вложения"
+        verbose_name = gettext_lazy("Вложение")
+        verbose_name_plural = gettext_lazy("Вложения")
         ordering = ["-created_at"]
         constraints = [
             models.CheckConstraint(
@@ -421,8 +422,8 @@ class Attachment(TenantFKValidationMixin, models.Model):
         )
         if filled != 1:
             raise ValidationError(
-                "Вложение должно быть привязано ровно к одной сущности "
-                "(животному, вет. действию или взвешиванию).",
+                gettext("Вложение должно быть привязано ровно к одной сущности "
+                "(животному, вет. действию или взвешиванию)."),
             )
 
 
@@ -435,45 +436,45 @@ class AnimalIdentifier(TenantFKValidationMixin, models.Model):
     tenant_fk_fields = ["animal"]
 
     class IdentifierType(models.TextChoices):
-        EAR_TAG = "ear_tag", "Ушная бирка"
-        RFID = "rfid", "RFID-транспондер"
-        MICROCHIP = "microchip", "Микрочип"
-        TATTOO = "tattoo", "Татуировка"
-        BRAND = "brand", "Тавро"
-        COLLAR = "collar", "Ошейник с номером"
-        UIN = "uin", "УИН Хорриот"
-        BOLUS = "bolus", "Болюс"
+        EAR_TAG = "ear_tag", gettext_lazy("Ушная бирка")
+        RFID = "rfid", gettext_lazy("RFID-транспондер")
+        MICROCHIP = "microchip", gettext_lazy("Микрочип")
+        TATTOO = "tattoo", gettext_lazy("Татуировка")
+        BRAND = "brand", gettext_lazy("Тавро")
+        COLLAR = "collar", gettext_lazy("Ошейник с номером")
+        UIN = "uin", gettext_lazy("УИН Хорриот")
+        BOLUS = "bolus", gettext_lazy("Болюс")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     animal = models.ForeignKey(
         Animal,
         on_delete=models.PROTECT,
         related_name="identifiers",
-        verbose_name="Животное",
+        verbose_name=gettext_lazy("Животное"),
     )
     identifier_type = models.CharField(
-        "Тип идентификатора",
+        gettext_lazy("Тип идентификатора"),
         max_length=30,
         choices=IdentifierType.choices,
     )
-    value = models.CharField("Значение", max_length=100)
-    is_primary = models.BooleanField("Основной", default=False)
-    is_active = models.BooleanField("Активен", default=True)
-    applied_at = models.DateField("Дата установки")
-    removed_at = models.DateField("Дата снятия", null=True, blank=True)
-    location_on_body = models.CharField("Место на теле", max_length=50, blank=True)
-    herriot_synced = models.BooleanField("Синхронизирован с Хорриот", default=False)
+    value = models.CharField(gettext_lazy("Значение"), max_length=100)
+    is_primary = models.BooleanField(gettext_lazy("Основной"), default=False)
+    is_active = models.BooleanField(gettext_lazy("Активен"), default=True)
+    applied_at = models.DateField(gettext_lazy("Дата установки"))
+    removed_at = models.DateField(gettext_lazy("Дата снятия"), null=True, blank=True)
+    location_on_body = models.CharField(gettext_lazy("Место на теле"), max_length=50, blank=True)
+    herriot_synced = models.BooleanField(gettext_lazy("Синхронизирован с Хорриот"), default=False)
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="animal_identifiers",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        verbose_name = "Идентификатор животного"
-        verbose_name_plural = "Идентификаторы животных"
+        verbose_name = gettext_lazy("Идентификатор животного")
+        verbose_name_plural = gettext_lazy("Идентификаторы животных")
         ordering = ["-is_primary", "-is_active", "-applied_at"]
         constraints = [
             models.UniqueConstraint(
@@ -539,21 +540,21 @@ class BaseEvent(TenantFKValidationMixin, models.Model):
     animal = models.ForeignKey(
         "core.Animal",
         on_delete=models.PROTECT,
-        verbose_name="Животное",
+        verbose_name=gettext_lazy("Животное"),
     )
-    event_date = models.DateField("Дата события")
+    event_date = models.DateField(gettext_lazy("Дата события"))
     recorded_by = models.ForeignKey(
         "accounts.User",
         on_delete=models.SET_NULL,
         null=True,
         related_name="%(app_label)s_%(class)s_recorded",
-        verbose_name="Записал",
+        verbose_name=gettext_lazy("Записал"),
     )
-    comment = models.TextField("Комментарий", blank=True)
+    comment = models.TextField(gettext_lazy("Комментарий"), blank=True)
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -564,7 +565,7 @@ class BaseEvent(TenantFKValidationMixin, models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="corrections",
-        verbose_name="Коррекция к",
+        verbose_name=gettext_lazy("Коррекция к"),
     )
     cancels = models.ForeignKey(
         "self",
@@ -572,7 +573,7 @@ class BaseEvent(TenantFKValidationMixin, models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="cancelled_by",
-        verbose_name="Отменяет",
+        verbose_name=gettext_lazy("Отменяет"),
     )
     superseded_by = models.ForeignKey(
         "self",
@@ -580,27 +581,27 @@ class BaseEvent(TenantFKValidationMixin, models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="supersedes",
-        verbose_name="Заменено на",
+        verbose_name=gettext_lazy("Заменено на"),
     )
     # Действующее событие: не заменено коррекцией/отменой и само не является
     # отменой (у событий-отмен False) — см. инварианты в docstring класса.
     is_effective = models.BooleanField(
-        "Актуальное",
+        gettext_lazy("Актуальное"),
         default=True,
         db_index=True,
-        help_text="Денормализованный флаг: True если событие действующее.",
+        help_text=gettext_lazy("Денормализованный флаг: True если событие действующее."),
     )
-    reason_code = models.CharField("Код причины коррекции", max_length=50, blank=True)
-    correction_note = models.TextField("Примечание к коррекции", blank=True)
+    reason_code = models.CharField(gettext_lazy("Код причины коррекции"), max_length=50, blank=True)
+    correction_note = models.TextField(gettext_lazy("Примечание к коррекции"), blank=True)
     corrected_by = models.ForeignKey(
         "accounts.User",
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
         related_name="%(app_label)s_%(class)s_corrections_made",
-        verbose_name="Кто исправил",
+        verbose_name=gettext_lazy("Кто исправил"),
     )
-    corrected_at = models.DateTimeField("Когда исправлено", null=True, blank=True)
+    corrected_at = models.DateTimeField(gettext_lazy("Когда исправлено"), null=True, blank=True)
 
     objects = EventQuerySet.as_manager()
 
@@ -625,8 +626,8 @@ class BaseEvent(TenantFKValidationMixin, models.Model):
         if self.pk and not self._state.adding:
             # Служебные поля (is_effective и т.п.) меняются только через
             # queryset.update() / bulk_update_with_history в apps/core/services.py
-            raise ValueError("События immutable. Используйте correction/cancellation.")
+            raise ValueError(gettext("События immutable. Используйте correction/cancellation."))
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        raise ValueError("Удаление событий запрещено.")
+        raise ValueError(gettext("Удаление событий запрещено."))

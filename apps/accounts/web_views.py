@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext
 
 from apps.accounts.decorators import permission_required
 from apps.accounts.services import get_client_ip, log_action
@@ -75,7 +76,7 @@ def approve_user_view(request, user_id):
 
         form = RoleForm(request.POST)
         if not form.is_valid():
-            messages.error(request, "Выберите роль из списка.")
+            messages.error(request, gettext("Выберите роль из списка."))
             return redirect("pending_users")
         role = form.cleaned_data["role"]
 
@@ -96,7 +97,7 @@ def approve_user_view(request, user_id):
         _notify_user_approved(user)
 
         logger.info("user_approved", user_id=str(user.id), role=role, by=str(request.user.id))
-        messages.success(request, f"Пользователь {user.email} подтверждён с ролью \"{user.get_role_display()}\".")
+        messages.success(request, gettext('Пользователь {email} подтверждён с ролью "{get_role_display}".').format(email=user.email, get_role_display=user.get_role_display()))
         return redirect("pending_users")
 
     return redirect("pending_users")
@@ -121,7 +122,7 @@ def reject_user_view(request, user_id):
         )
         user.delete()
         logger.info("user_rejected", email=email, by=str(request.user.id))
-        messages.info(request, f"Заявка {email} отклонена.")
+        messages.info(request, gettext('Заявка {email} отклонена.').format(email=email))
         return redirect("pending_users")
 
     return redirect("pending_users")
@@ -181,7 +182,7 @@ def admin_user_create_view(request):
             ip_address=get_client_ip(request),
             user_agent=request.META.get("HTTP_USER_AGENT", ""),
         )
-        messages.success(request, f"Пользователь {user.email} создан с ролью «{user.get_role_display()}».")
+        messages.success(request, gettext('Пользователь {email} создан с ролью «{get_role_display}».').format(email=user.email, get_role_display=user.get_role_display()))
     return redirect("admin_users")
 
 
@@ -196,7 +197,7 @@ def admin_user_update_view(request, user_id):
 
         form = UserActionForm(request.POST)
         if not form.is_valid():
-            messages.error(request, "Некорректное действие или роль.")
+            messages.error(request, gettext("Некорректное действие или роль."))
             return redirect("admin_users")
         action = form.cleaned_data["action"]
 
@@ -215,7 +216,7 @@ def admin_user_update_view(request, user_id):
                     ip_address=get_client_ip(request),
                     user_agent=request.META.get("HTTP_USER_AGENT", ""),
                 )
-                messages.success(request, f"Роль {user.email} изменена на \"{user.get_role_display()}\".")
+                messages.success(request, gettext('Роль {email} изменена на "{get_role_display}".').format(email=user.email, get_role_display=user.get_role_display()))
 
         elif action == "deactivate":
             user.is_active = False
@@ -228,7 +229,7 @@ def admin_user_update_view(request, user_id):
                 ip_address=get_client_ip(request),
                 user_agent=request.META.get("HTTP_USER_AGENT", ""),
             )
-            messages.info(request, f"Пользователь {user.email} деактивирован.")
+            messages.info(request, gettext('Пользователь {email} деактивирован.').format(email=user.email))
 
         elif action == "activate":
             user.is_active = True
@@ -241,7 +242,7 @@ def admin_user_update_view(request, user_id):
                 ip_address=get_client_ip(request),
                 user_agent=request.META.get("HTTP_USER_AGENT", ""),
             )
-            messages.success(request, f"Пользователь {user.email} активирован.")
+            messages.success(request, gettext('Пользователь {email} активирован.').format(email=user.email))
 
     return redirect("admin_users")
 
@@ -260,7 +261,7 @@ def admin_settings_view(request):
             if form.is_valid():
                 tenant.species_modules = form.cleaned_data["modules"]
                 tenant.save(update_fields=["species_modules", "updated_at"])
-                messages.success(request, "Модули обновлены.")
+                messages.success(request, gettext("Модули обновлены."))
             else:
                 _form_errors_to_messages(request, form.errors)
         else:
@@ -269,7 +270,7 @@ def admin_settings_view(request):
                 tenant.name = form.cleaned_data["name"]
                 tenant.maintenance_mode = form.cleaned_data["maintenance_mode"]
                 tenant.save(update_fields=["name", "maintenance_mode", "updated_at"])
-                messages.success(request, "Настройки сохранены.")
+                messages.success(request, gettext("Настройки сохранены."))
             else:
                 _form_errors_to_messages(request, form.errors)
 
@@ -296,8 +297,8 @@ def _notify_admins_about_registration(new_user):
         for admin in admins:
             Notification.objects.create(
                 user=admin,
-                title="Новая заявка на регистрацию",
-                message=f"{new_user.last_name} {new_user.first_name} ({new_user.email}) подал заявку на доступ.",
+                title=gettext("Новая заявка на регистрацию"),
+                message=gettext('{last_name} {first_name} ({email}) подал заявку на доступ.').format(last_name=new_user.last_name, first_name=new_user.first_name, email=new_user.email),
                 notification_type="system",
                 tenant=admin.tenant,
             )
@@ -318,12 +319,9 @@ def _notify_user_approved(user):
 
         notification = Notification.objects.create(
             user=user,
-            title="Заявка одобрена — АСТРА",
+            title=gettext("Заявка одобрена — АСТРА"),
             message=(
-                f"Здравствуйте, {user.first_name}!\n\n"
-                f"Ваша заявка на доступ к системе АСТРА одобрена.\n"
-                f"Вам назначена роль: {user.get_role_display()}.\n\n"
-                f"Теперь вы можете войти в систему."
+                gettext('Здравствуйте, {first_name}!\n\nВаша заявка на доступ к системе АСТРА одобрена.\nВам назначена роль: {get_role_display}.\n\nТеперь вы можете войти в систему.').format(first_name=user.first_name, get_role_display=user.get_role_display())
             ),
             notification_type="system",
             tenant=user.tenant,

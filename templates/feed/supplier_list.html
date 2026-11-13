@@ -1,26 +1,27 @@
 {% extends "base.html" %}
-{% block title %}Поставщики кормов — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Поставщики кормов — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
-    <h1 class="page-header__title"><i class="bi bi-shop"></i> Поставщики кормов</h1>
-    <div class="page-header__subtitle">Контрагенты, поставляющие корма на ферму.</div>
+    <h1 class="page-header__title"><i class="bi bi-shop"></i> {% translate "Поставщики кормов" %}</h1>
+    <div class="page-header__subtitle">{% translate "Контрагенты, поставляющие корма на ферму." %}</div>
   </div>
   <div class="page-header__actions">
-    <a href="{% url 'feed_supplier_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Новый поставщик</a>
+    <a href="{% url 'feed_supplier_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> {% translate "Новый поставщик" %}</a>
   </div>
 </div>
 
 <div class="row g-3 mb-4">
   <div class="col-sm-4">
-    {% include "_partials/stat_card.html" with icon="bi-shop" tone="primary" label="Всего" value=summary.total %}
+    {% include "_partials/stat_card.html" with icon="bi-shop" tone="primary" label=_("Всего") value=summary.total %}
   </div>
   <div class="col-sm-4">
-    {% include "_partials/stat_card.html" with icon="bi-check-circle" tone="success" label="Активных" value=summary.active %}
+    {% include "_partials/stat_card.html" with icon="bi-check-circle" tone="success" label=_("Активных") value=summary.active %}
   </div>
   <div class="col-sm-4">
-    {% include "_partials/stat_card.html" with icon="bi-slash-circle" tone="danger" label="Заблокированы" value=summary.blocked %}
+    {% include "_partials/stat_card.html" with icon="bi-slash-circle" tone="danger" label=_("Заблокированы") value=summary.blocked %}
   </div>
 </div>
 
@@ -28,19 +29,19 @@
   <div class="card-body">
     <div class="row g-2 align-items-end">
       <div class="col-md-5">
-        <label class="form-label">Поиск</label>
-        <input type="text" name="q" class="form-control" placeholder="Название…" value="{{ q }}">
+        <label class="form-label">{% translate "Поиск" %}</label>
+        <input type="text" name="q" class="form-control" placeholder="{% translate "Название…" %}" value="{{ q }}">
       </div>
       <div class="col-md-4">
-        <label class="form-label">Статус</label>
+        <label class="form-label">{% translate "Статус" %}</label>
         <select name="status" class="form-select">
-          <option value="">— Все —</option>
+          <option value="">{% translate "— Все —" %}</option>
           {% for code,label in statuses %}
             <option value="{{ code }}" {% if active_status == code %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>
       </div>
-      <div class="col-md-3"><button type="submit" class="btn btn-secondary w-100"><i class="bi bi-funnel"></i> Применить</button></div>
+      <div class="col-md-3"><button type="submit" class="btn btn-secondary w-100"><i class="bi bi-funnel"></i> {% translate "Применить" %}</button></div>
     </div>
   </div>
 </form>
@@ -50,9 +51,9 @@
   <table class="table table-striped">
     <thead>
       <tr>
-        <th>Поставщик</th><th>Тип</th><th>Контакт</th><th>Продукция</th>
-        <th class="text-end">Поставок</th><th class="text-end">Сумма</th>
-        <th>Последняя поставка</th><th>Статус</th><th class="table-actions"></th>
+        <th>{% translate "Поставщик" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Контакт" %}</th><th>{% translate "Продукция" %}</th>
+        <th class="text-end">{% translate "Поставок" %}</th><th class="text-end">{% translate "Сумма" %}</th>
+        <th>{% translate "Последняя поставка" %}</th><th>{% translate "Статус" %}</th><th class="table-actions"></th>
       </tr>
     </thead>
     <tbody>
@@ -60,7 +61,7 @@
       <tr>
         <td>
           <a href="{% url 'feed_supplier_detail' s.obj.pk %}"><strong>{{ s.obj.name }}</strong></a>
-          {% if s.obj.inn %}<div class="text-small text-muted">ИНН {{ s.obj.inn }}</div>{% endif %}
+          {% if s.obj.inn %}<div class="text-small text-muted">{% blocktranslate with inn=s.obj.inn %}ИНН {{ inn }}{% endblocktranslate %}</div>{% endif %}
         </td>
         <td><span class="badge badge-soft">{{ s.obj.get_supplier_type_display }}</span></td>
         <td>
@@ -87,6 +88,6 @@
   </table>
 </div>
 {% else %}
-{% include "_partials/empty_state.html" with icon="bi-shop" title="Нет поставщиков" text="Заведите первого поставщика, чтобы привязывать к нему партии кормов." cta_url="/feed/suppliers/create/" cta_text="Создать поставщика" %}
+{% include "_partials/empty_state.html" with icon="bi-shop" title=_("Нет поставщиков") text=_("Заведите первого поставщика, чтобы привязывать к нему партии кормов.") cta_url="/feed/suppliers/create/" cta_text=_("Создать поставщика") %}
 {% endif %}
 {% endblock %}

@@ -1,81 +1,82 @@
 {% extends "base.html" %}
-{% block title %}Приход корма — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Приход корма — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
-  <div><h1 class="page-header__title"><i class="bi bi-box-arrow-in-down"></i> Оформление прихода</h1>
-    <div class="page-header__subtitle">Создаст партию + движение PURCHASE + обновит остаток.</div>
+  <div><h1 class="page-header__title"><i class="bi bi-box-arrow-in-down"></i> {% translate "Оформление прихода" %}</h1>
+    <div class="page-header__subtitle">{% translate "Создаст партию + движение PURCHASE + обновит остаток." %}</div>
   </div>
-  <div class="page-header__actions"><a href="{% url 'feed_dashboard' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> К складу</a></div>
+  <div class="page-header__actions"><a href="{% url 'feed_dashboard' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> {% translate "К складу" %}</a></div>
 </div>
 
 <form method="post" class="card card-form">
   {% csrf_token %}
   <div class="card-body">
     <div class="form-section">
-      <div class="form-section__title">Что и сколько</div>
+      <div class="form-section__title">{% translate "Что и сколько" %}</div>
       <div class="row g-3">
         <div class="col-md-6">
-          <label class="form-label">Корм *</label>
+          <label class="form-label">{% translate "Корм *" %}</label>
           <select name="feed_item" class="form-select" required>
-            <option value="">— выберите —</option>
+            <option value="">{% translate "— выберите —" %}</option>
             {% for it in items %}<option value="{{ it.id }}">{{ it.name }} ({{ it.get_unit_display }})</option>{% endfor %}
           </select>
         </div>
         <div class="col-md-6">
-          <label class="form-label">Склад *</label>
+          <label class="form-label">{% translate "Склад *" %}</label>
           <select name="warehouse" class="form-select" required>
-            <option value="">— выберите —</option>
+            <option value="">{% translate "— выберите —" %}</option>
             {% for w in warehouses %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
           </select>
         </div>
         <div class="col-md-4">
-          <label class="form-label">Количество *</label>
+          <label class="form-label">{% translate "Количество *" %}</label>
           <input type="number" step="0.001" min="0" name="quantity" class="form-control" required>
         </div>
         <div class="col-md-4">
-          <label class="form-label">Цена за единицу</label>
+          <label class="form-label">{% translate "Цена за единицу" %}</label>
           <input type="number" step="0.0001" min="0" name="unit_cost" class="form-control" value="0">
         </div>
         <div class="col-md-4">
-          <label class="form-label">Валюта</label>
+          <label class="form-label">{% translate "Валюта" %}</label>
           <input type="text" name="currency" class="form-control" value="{{ default_currency }}" readonly>
         </div>
       </div>
     </div>
 
     <div class="form-section">
-      <div class="form-section__title">Партия</div>
+      <div class="form-section__title">{% translate "Партия" %}</div>
       <div class="row g-3">
         <div class="col-md-6">
-          <label class="form-label">№ партии *</label>
+          <label class="form-label">{% translate "№ партии *" %}</label>
           <input type="text" name="batch_number" class="form-control" required maxlength="80">
         </div>
         <div class="col-md-6">
-          <label class="form-label">Поставщик</label>
+          <label class="form-label">{% translate "Поставщик" %}</label>
           <select name="supplier" class="form-select">
-            <option value="">— не указан —</option>
+            <option value="">{% translate "— не указан —" %}</option>
             {% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}
           </select>
         </div>
         <div class="col-md-4">
-          <label class="form-label">Дата производства</label>
+          <label class="form-label">{% translate "Дата производства" %}</label>
           <input type="date" name="manufactured_at" class="form-control" value="{{ today }}">
         </div>
         <div class="col-md-4">
-          <label class="form-label">Срок годности</label>
+          <label class="form-label">{% translate "Срок годности" %}</label>
           <input type="date" name="expires_at" class="form-control">
         </div>
         <div class="col-md-4">
-          <label class="form-label">Номер документа</label>
+          <label class="form-label">{% translate "Номер документа" %}</label>
           <input type="text" name="document_no" class="form-control" maxlength="80">
         </div>
       </div>
     </div>
 
     <div class="d-flex justify-content-end gap-2">
-      <a href="{% url 'feed_dashboard' %}" class="btn btn-secondary">Отмена</a>
-      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Оформить приход</button>
+      <a href="{% url 'feed_dashboard' %}" class="btn btn-secondary">{% translate "Отмена" %}</a>
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> {% translate "Оформить приход" %}</button>
     </div>
   </div>
 </form>

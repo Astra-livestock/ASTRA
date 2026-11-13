@@ -14,6 +14,7 @@ import logging
 from typing import Any
 
 import numpy as np
+from django.utils.translation import gettext
 
 logger = logging.getLogger(__name__)
 
@@ -168,7 +169,7 @@ def compute_map_pycocotools(per_image_preds: list[dict], per_image_gts: list[dic
                                "bbox": [float(box[0]), float(box[1]), max(0.0, box[2] - box[0]),
                                         max(0.0, box[3] - box[1])]})
     if not annotations:
-        return {"available": False, "backend": "pycocotools", "reason": "нет разметки для оценки"}
+        return {"available": False, "backend": "pycocotools", "reason": gettext("нет разметки для оценки")}
 
     with contextlib.redirect_stdout(io.StringIO()):  # COCOeval печатает сводку в stdout
         coco_gt = COCO()

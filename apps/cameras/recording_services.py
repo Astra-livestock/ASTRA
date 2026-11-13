@@ -29,6 +29,7 @@ from collections.abc import Iterable
 
 from django.db import transaction
 from django.utils import timezone as dj_tz
+from django.utils.translation import gettext
 
 from . import storage
 from .adapters import (
@@ -76,11 +77,11 @@ def start_recording_session(
     """
     # tenant isolation
     if camera.tenant_id != tenant.id:
-        raise ValueError("Камера принадлежит другому хозяйству.")
+        raise ValueError(gettext("Камера принадлежит другому хозяйству."))
     if camera_session is not None and camera_session.tenant_id != tenant.id:
-        raise ValueError("CameraSession принадлежит другому хозяйству.")
+        raise ValueError(gettext("CameraSession принадлежит другому хозяйству."))
     if multi_session is not None and multi_session.tenant_id != tenant.id:
-        raise ValueError("MultiCameraSession принадлежит другому хозяйству.")
+        raise ValueError(gettext("MultiCameraSession принадлежит другому хозяйству."))
 
     if kind not in {c.value for c in RecordingSession.Kind}:
         raise ValueError(f"Unknown recording kind: {kind!r}")
@@ -111,7 +112,7 @@ def start_recording_session(
         adapter = get_adapter_for(camera, manager=manager)
     except SdkUnavailableError as exc:
         rec.status = RecordingSession.Status.FAILED
-        rec.error_message = f"SDK недоступен: {exc}"
+        rec.error_message = gettext('SDK недоступен: {exc}').format(exc=exc)
         rec.save(update_fields=["status", "error_message"])
         raise
 
@@ -131,7 +132,7 @@ def start_recording_session(
         )
     except NotSupportedError as exc:
         rec.status = RecordingSession.Status.FAILED
-        rec.error_message = f"Адаптер не поддерживает recording: {exc}"
+        rec.error_message = gettext('Адаптер не поддерживает recording: {exc}').format(exc=exc)
         rec.save(update_fields=["status", "error_message"])
         raise
 
@@ -337,15 +338,15 @@ def start_multi_camera_session(
     """
     cameras = list(cameras)
     if not cameras:
-        raise ValueError("Нужно хотя бы одно устройство в multi-camera сессии.")
+        raise ValueError(gettext("Нужно хотя бы одно устройство в multi-camera сессии."))
     for cam in cameras:
         if cam.tenant_id != tenant.id:
-            raise ValueError(f"Камера {cam.id} принадлежит другому хозяйству.")
+            raise ValueError(gettext('Камера {id} принадлежит другому хозяйству.').format(id=cam.id))
     if species is not None and getattr(species, "tenant_id", None) and species.tenant_id != tenant.id:
         # Species — обычно глобальный справочник, но проверим на всякий случай.
-        raise ValueError("Species принадлежит другому хозяйству.")
+        raise ValueError(gettext("Species принадлежит другому хозяйству."))
     if location is not None and location.tenant_id != tenant.id:
-        raise ValueError("Локация принадлежит другому хозяйству.")
+        raise ValueError(gettext("Локация принадлежит другому хозяйству."))
     if sync_mode not in {c.value for c in MultiCameraSession.SyncMode}:
         sync_mode = MultiCameraSession.SyncMode.SOFTWARE
 
@@ -429,7 +430,7 @@ def start_multi_camera_session(
     successes = sum(1 for d in devices_payload if d["status"] == MultiCameraSessionDevice.Status.RUNNING)
     if successes == 0:
         multi.status = MultiCameraSession.Status.FAILED
-        multi.error_message = "Ни одна камера не запустилась: " + " | ".join(errors)
+        multi.error_message = gettext("Ни одна камера не запустилась: ") + " | ".join(errors)
     elif errors:
         multi.status = MultiCameraSession.Status.RUNNING  # Идёт частично.
     else:

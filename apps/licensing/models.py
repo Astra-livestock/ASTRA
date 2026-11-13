@@ -2,6 +2,7 @@ import uuid
 
 from django.db import models
 from django.utils import timezone
+from django.utils.translation import gettext_lazy
 
 
 class License(models.Model):
@@ -15,35 +16,35 @@ class License(models.Model):
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="license",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
-    key = models.CharField("Лицензионный ключ", max_length=512, unique=True)
+    key = models.CharField(gettext_lazy("Лицензионный ключ"), max_length=512, unique=True)
     features = models.JSONField(
-        "Разрешённые модули",
+        gettext_lazy("Разрешённые модули"),
         default=list,
-        help_text='Что клиент оплатил: ["core", "species_mrs", "iot"]',
+        help_text=gettext_lazy('Что клиент оплатил: ["core", "species_mrs", "iot"]'),
     )
     class Tier(models.TextChoices):
-        BASE = "base", "Базовый"
-        PROFESSIONAL = "professional", "Профессиональный"
-        PREMIUM = "premium", "Премиум"
+        BASE = "base", gettext_lazy("Базовый")
+        PROFESSIONAL = "professional", gettext_lazy("Профессиональный")
+        PREMIUM = "premium", gettext_lazy("Премиум")
 
-    tier = models.CharField("Тариф", max_length=20, choices=Tier.choices, default=Tier.BASE)
-    is_active = models.BooleanField("Активна", default=True)
-    expires_at = models.DateTimeField("Дата истечения")
-    last_checked_at = models.DateTimeField("Последняя проверка", null=True, blank=True)
+    tier = models.CharField(gettext_lazy("Тариф"), max_length=20, choices=Tier.choices, default=Tier.BASE)
+    is_active = models.BooleanField(gettext_lazy("Активна"), default=True)
+    expires_at = models.DateTimeField(gettext_lazy("Дата истечения"))
+    last_checked_at = models.DateTimeField(gettext_lazy("Последняя проверка"), null=True, blank=True)
     min_version = models.CharField(
-        "Минимальная версия",
+        gettext_lazy("Минимальная версия"),
         max_length=20,
         blank=True,
-        help_text="Семантическая версия: 0.1.0",
+        help_text=gettext_lazy("Семантическая версия: 0.1.0"),
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = "Лицензия"
-        verbose_name_plural = "Лицензии"
+        verbose_name = gettext_lazy("Лицензия")
+        verbose_name_plural = gettext_lazy("Лицензии")
 
     def __str__(self):
         return f"License {self.tier} — {self.tenant.name}"
@@ -69,22 +70,22 @@ class TokenBlacklist(models.Model):
         SUPPORT = "support", "Support"
         TEMP_ADMIN = "temp_admin", "Temp Admin"
         EMERGENCY = "emergency", "Emergency"
-        USER = "user", "Пользовательский (выход)"
+        USER = "user", gettext_lazy("Пользовательский (выход)")
 
-    token_type = models.CharField("Тип токена", max_length=20, choices=TokenType.choices)
+    token_type = models.CharField(gettext_lazy("Тип токена"), max_length=20, choices=TokenType.choices)
     revoked_by = models.ForeignKey(
         "accounts.User",
         null=True,
         on_delete=models.SET_NULL,
-        verbose_name="Отозвал",
+        verbose_name=gettext_lazy("Отозвал"),
     )
-    revoked_at = models.DateTimeField("Время отзыва", auto_now_add=True)
-    expires_at = models.DateTimeField("Истекает", help_text="Для автоочистки")
-    reason = models.TextField("Причина", blank=True)
+    revoked_at = models.DateTimeField(gettext_lazy("Время отзыва"), auto_now_add=True)
+    expires_at = models.DateTimeField(gettext_lazy("Истекает"), help_text=gettext_lazy("Для автоочистки"))
+    reason = models.TextField(gettext_lazy("Причина"), blank=True)
 
     class Meta:
-        verbose_name = "Отозванный токен"
-        verbose_name_plural = "Отозванные токены"
+        verbose_name = gettext_lazy("Отозванный токен")
+        verbose_name_plural = gettext_lazy("Отозванные токены")
 
     def __str__(self):
         return f"{self.token_type} jti={self.jti}"

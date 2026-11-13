@@ -21,6 +21,7 @@ import structlog
 from celery import shared_task
 from django.conf import settings
 from django.utils import timezone
+from django.utils.translation import gettext
 
 logger = structlog.get_logger(__name__)
 
@@ -60,7 +61,7 @@ def encrypt_if_configured(path: Path) -> Path:
     )
     if result.returncode != 0:
         tmp.unlink(missing_ok=True)
-        raise BackupError(f"Шифрование бэкапа не удалось: {result.stderr.strip()[:300]}")
+        raise BackupError(gettext('Шифрование бэкапа не удалось: {strip}').format(strip=result.stderr.strip()[:300]))
     os.replace(tmp, target)
     path.unlink()
     return target
@@ -78,14 +79,14 @@ def dump_database(backup_dir: str, timestamp: str) -> Path:
     try:
         result = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=1800)
         if result.returncode != 0:
-            raise BackupError(f"pg_dump завершился с кодом {result.returncode}: {result.stderr.strip()[:500]}")
+            raise BackupError(gettext('pg_dump завершился с кодом {returncode}: {strip}').format(returncode=result.returncode, strip=result.stderr.strip()[:500]))
         verify = subprocess.run(["pg_restore", "--list", str(tmp)], capture_output=True, text=True, timeout=300)
         if verify.returncode != 0 or "TABLE DATA" not in verify.stdout:
-            raise BackupError(f"Дамп не прошёл проверку pg_restore --list: {verify.stderr.strip()[:500]}")
+            raise BackupError(gettext('Дамп не прошёл проверку pg_restore --list: {strip}').format(strip=verify.stderr.strip()[:500]))
         os.replace(tmp, final)
         return encrypt_if_configured(final)
     except subprocess.TimeoutExpired as exc:
-        raise BackupError(f"pg_dump: превышено время ожидания ({exc.timeout} с)") from exc
+        raise BackupError(gettext('pg_dump: превышено время ожидания ({timeout} с)').format(timeout=exc.timeout)) from exc
     finally:
         if tmp.exists():
             tmp.unlink()
@@ -139,10 +140,9 @@ def notify_backup_failure(error: str) -> None:
         try:
             create_notification(
                 user=admin,
-                title="Ошибка резервного копирования",
+                title=gettext("Ошибка резервного копирования"),
                 message=(
-                    f"Ночной бэкап базы данных не выполнен: {error[:300]}. "
-                    f"Проверьте место на диске и журнал: docker compose logs celery-default."
+                    gettext('Ночной бэкап базы данных не выполнен: {error}. Проверьте место на диске и журнал: docker compose logs celery-default.').format(error=error[:300])
                 ),
                 notification_type="system",
                 tenant=admin.tenant,

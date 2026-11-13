@@ -7,6 +7,7 @@ import logging
 from django.conf import settings
 from django.shortcuts import get_object_or_404
 from django.utils import timezone as dj_tz
+from django.utils.translation import gettext
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -245,7 +246,7 @@ class UploadedVideoViewSet(viewsets.ModelViewSet):
 
         tenant = _tenant(request)
         if tenant is None:
-            return Response({"detail": "Нет привязки к хозяйству."}, status=403)
+            return Response({"detail": gettext("Нет привязки к хозяйству.")}, status=403)
 
         ser = UploadedVideoCreateSerializer(data=request.data)
         ser.is_valid(raise_exception=True)
@@ -255,7 +256,7 @@ class UploadedVideoViewSet(viewsets.ModelViewSet):
         max_mb = int(getattr(settings, "CV_VIDEO_MAX_SIZE_MB", 2048))
         if upload_file.size > max_mb * 1024 * 1024:
             return Response(
-                {"file": [f"Файл больше {max_mb} МБ — отклонено."]},
+                {"file": [gettext('Файл больше {max_mb} МБ — отклонено.').format(max_mb=max_mb)]},
                 status=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
             )
 
@@ -307,7 +308,7 @@ class UploadedVideoViewSet(viewsets.ModelViewSet):
         uv = self.get_object()
         if uv.status not in (UploadedVideo.Status.PENDING, UploadedVideo.Status.FAILED):
             return Response(
-                {"detail": f"Нельзя запустить из статуса {uv.status}."},
+                {"detail": gettext('Нельзя запустить из статуса {status}.').format(status=uv.status)},
                 status=status.HTTP_409_CONFLICT,
             )
         ser = StartUploadedVideoSerializer(data=request.data)
@@ -324,7 +325,7 @@ class UploadedVideoViewSet(viewsets.ModelViewSet):
             uv.save(update_fields=["celery_task_id", "status", "updated_at"])
         except Exception as exc:
             logger.exception("Не удалось поставить задачу обработки в очередь")
-            return Response({"detail": f"Ошибка очереди задач: {exc}"}, status=503)
+            return Response({"detail": gettext('Ошибка очереди задач: {exc}').format(exc=exc)}, status=503)
         return Response(UploadedVideoSerializer(uv).data, status=status.HTTP_202_ACCEPTED)
 
     @action(detail=True, methods=["post"], url_path="cancel")
@@ -332,7 +333,7 @@ class UploadedVideoViewSet(viewsets.ModelViewSet):
         uv = self.get_object()
         if uv.is_terminal:
             return Response(
-                {"detail": "Уже в терминальном статусе."},
+                {"detail": gettext("Уже в терминальном статусе.")},
                 status=status.HTTP_409_CONFLICT,
             )
         uv.status = UploadedVideo.Status.CANCELLED
@@ -391,11 +392,11 @@ class UploadedVideoViewSet(viewsets.ModelViewSet):
 
         tenant = _tenant(request)
         if tenant is None:
-            return Response({"detail": "Нет привязки к хозяйству."}, status=403)
+            return Response({"detail": gettext("Нет привязки к хозяйству.")}, status=403)
 
         demo_id = (request.data.get("demo_id") or "").strip()
         if not demo_id or not all(c.isalnum() or c in "_-" for c in demo_id):
-            return Response({"demo_id": ["Некорректный идентификатор."]}, status=400)
+            return Response({"demo_id": [gettext("Некорректный идентификатор.")]}, status=400)
 
         base_dir = Path(getattr(dj_settings, "BASE_DIR", "."))
         manifest_path = base_dir / "data" / "demo_videos" / "demo_dataset_manifest.json"
@@ -435,9 +436,7 @@ class UploadedVideoViewSet(viewsets.ModelViewSet):
             return Response(
                 {
                     "detail": (
-                        f"Demo-видео '{demo_id}' не найдено на диске. "
-                        "Запустите `python scripts/download_demo_videos.py` "
-                        "или `python scripts/generate_sample_video.py --scenario ...`."
+                        gettext("Demo-видео '{demo_id}' не найдено на диске. Запустите `python scripts/download_demo_videos.py` или `python scripts/generate_sample_video.py --scenario ...`.").format(demo_id=demo_id)
                     )
                 },
                 status=404,
@@ -466,7 +465,7 @@ class UploadedVideoViewSet(viewsets.ModelViewSet):
             uv.save()
         except Exception as exc:
             logger.exception("from-demo save failed")
-            return Response({"detail": f"Не удалось сохранить файл: {exc}"}, status=500)
+            return Response({"detail": gettext('Не удалось сохранить файл: {exc}').format(exc=exc)}, status=500)
 
         # Magic-bytes + SHA-256.
         try:
@@ -530,7 +529,7 @@ class UploadedVideoViewSet(viewsets.ModelViewSet):
         """
         if getattr(self.request.user, "role", "") not in {"admin", "temp_admin"}:
             from rest_framework.exceptions import PermissionDenied
-            raise PermissionDenied("Удалять видео может только администратор.")
+            raise PermissionDenied(gettext("Удалять видео может только администратор."))
         with contextlib.suppress(Exception):
             if instance.file:
                 instance.file.delete(save=False)

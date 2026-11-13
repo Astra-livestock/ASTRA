@@ -1,18 +1,19 @@
 {% extends "base.html" %}
-{% block title %}Породы — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Породы — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0">Породы</h4>
+  <h4 class="mb-0">{% translate "Породы" %}</h4>
   {% if 'breed:write' in rbac %}
-  <a href="{% url 'breed_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Добавить</a>
+  <a href="{% url 'breed_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> {% translate "Добавить" %}</a>
   {% endif %}
 </div>
 
 <div class="card">
   <div class="table-responsive">
     <table class="table table-hover mb-0">
-      <thead><tr><th>Порода</th><th>Вид</th><th>Животных</th></tr></thead>
+      <thead><tr><th>{% translate "Порода" %}</th><th>{% translate "Вид" %}</th><th>{% translate "Животных" %}</th></tr></thead>
       <tbody>
         {% for b in breeds %}
         <tr>
@@ -22,7 +23,7 @@
         </tr>
         {% empty %}
         {% if 'breed:write' in rbac %}
-        <tr><td colspan="3" class="text-center text-muted py-4">Нет пород. <a href="{% url 'breed_create' %}">Добавьте первую</a>.</td></tr>
+        <tr><td colspan="3" class="text-center text-muted py-4">{% translate "Нет пород." %} <a href="{% url 'breed_create' %}">{% translate "Добавьте первую" %}</a>.</td></tr>
         {% endif %}
         {% endfor %}
       </tbody>

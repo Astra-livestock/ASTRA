@@ -1,42 +1,43 @@
 {% extends "base.html" %}
-{% block title %}Оценка состояния — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Оценка состояния — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0"><i class="bi bi-heart"></i> Оценка состояния животного (BCS 1-5)</h4>
+  <h4 class="mb-0"><i class="bi bi-heart"></i> {% translate "Оценка состояния животного (BCS 1-5)" %}</h4>
 </div>
 
 <div class="alert alert-warning small">
-  <strong>Важно.</strong> Это не медицинский диагноз. Шкала 1-5 описывает визуальную упитанность/кондицию (Body Condition Score).
+  <strong>{% translate "Важно." %}</strong> {% blocktranslate trimmed %}Это не медицинский диагноз. Шкала 1-5 описывает визуальную упитанность/кондицию (Body Condition Score).
   Для production-уровня требуется подключённая обученная модель и подтверждение экспертом-ветеринаром.
-  Без обученной модели используется эвристический baseline; такие оценки помечены как <code>baseline_heuristic</code>.
+  Без обученной модели используется эвристический baseline; такие оценки помечены как{% endblocktranslate %} <code>baseline_heuristic</code>.
 </div>
 
 <div class="card p-3 mb-3">
-  <h6>Запустить новую оценку</h6>
+  <h6>{% translate "Запустить новую оценку" %}</h6>
   <form class="row g-2" id="scoreForm">
     <div class="col-md-4">
-      <label class="form-label small">RGB-снимок</label>
+      <label class="form-label small">{% translate "RGB-снимок" %}</label>
       <select class="form-select form-select-sm" name="capture_id" required>
-        <option value="">— выберите —</option>
+        <option value="">{% translate "— выберите —" %}</option>
         {% for c in captures %}
         <option value="{{ c.id }}">{{ c.captured_at|date:"d.m H:i" }} · {{ c.session.name|default:c.session_id|truncatechars:8 }}{% if c.is_mock %} [mock]{% endif %}</option>
         {% endfor %}
       </select>
     </div>
     <div class="col-md-3">
-      <label class="form-label small">Вид</label>
+      <label class="form-label small">{% translate "Вид" %}</label>
       <select class="form-select form-select-sm" name="species_id" required>
         {% for sp in species_list %}<option value="{{ sp.id }}">{{ sp.name }}</option>{% endfor %}
       </select>
     </div>
     <div class="col-md-3">
-      <label class="form-label small">Animal ID (опц.)</label>
-      <input class="form-control form-control-sm" name="animal_id" placeholder="UUID или пусто">
+      <label class="form-label small">{% translate "Animal ID (опц.)" %}</label>
+      <input class="form-control form-control-sm" name="animal_id" placeholder="{% translate "UUID или пусто" %}">
     </div>
     <div class="col-md-2 d-flex align-items-end">
       <button type="button" class="btn btn-primary btn-sm w-100" onclick="runScore()">
-        <i class="bi bi-magic"></i> Оценить
+        <i class="bi bi-magic"></i> {% translate "Оценить" %}
       </button>
     </div>
   </form>
@@ -44,20 +45,20 @@
   <div id="scoreResult" class="alert alert-info small mt-3" style="display:none"></div>
 </div>
 
-<h6>Последние оценки</h6>
+<h6>{% translate "Последние оценки" %}</h6>
 <div class="card p-3">
   <div class="table-responsive">
     <table class="table align-middle">
       <thead>
         <tr>
-          <th>Когда</th>
-          <th>Животное</th>
-          <th>Вид</th>
+          <th>{% translate "Когда" %}</th>
+          <th>{% translate "Животное" %}</th>
+          <th>{% translate "Вид" %}</th>
           <th>Score</th>
           <th>Conf</th>
-          <th>Источник</th>
-          <th>Кадр</th>
-          <th>Корректировка</th>
+          <th>{% translate "Источник" %}</th>
+          <th>{% translate "Кадр" %}</th>
+          <th>{% translate "Корректировка" %}</th>
         </tr>
       </thead>
       <tbody>
@@ -76,7 +77,7 @@
             <span class="badge bg-light text-dark">{{ a.get_source_display }}</span>
             {% if a.manual_override %}<span class="badge bg-info">override</span>{% endif %}
           </td>
-          <td>{% if a.source_capture %}<a href="{% url 'cameras:capture_file' a.source_capture_id %}" target="_blank">снимок</a>{% else %}—{% endif %}</td>
+          <td>{% if a.source_capture %}<a href="{% url 'cameras:capture_file' a.source_capture_id %}" target="_blank">{% translate "снимок" %}</a>{% else %}—{% endif %}</td>
           <td>
             {% if request.user.role == 'admin' or request.user.role == 'vet' or request.user.role == 'zootech' %}
             <button class="btn btn-sm btn-outline-secondary" onclick="overrideAssessment('{{ a.id }}', {{ a.score }})">
@@ -86,7 +87,7 @@
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="8" class="text-muted text-center py-4">Оценок пока нет.</td></tr>
+        <tr><td colspan="8" class="text-muted text-center py-4">{% translate "Оценок пока нет." %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -94,7 +95,7 @@
   {% for a in assessments %}
   {% if a.explanation %}
   <details class="small text-muted">
-    <summary>Пояснение к оценке {{ a.id|truncatechars:8 }}</summary>
+    <summary>{% blocktranslate with id=a.id|truncatechars:8 %}Пояснение к оценке {{ id }}{% endblocktranslate %}</summary>
     <div class="ms-3 mt-1">{{ a.explanation|linebreaks }}</div>
     {% if a.evidence_json.items %}
     <ul class="ms-3">
@@ -123,14 +124,14 @@ async function runScore(){
     return;
   }
   const d = await r.json();
-  okBox.innerHTML = '<strong>Оценка:</strong> '+d.score+'/5 · <strong>Уверенность:</strong> '+(d.confidence||0).toFixed(2)+'<br>'+d.explanation;
+  okBox.innerHTML = '<strong>{{ _("Оценка:")|escapejs }}</strong> '+d.score+'/5 · <strong>{{ _("Уверенность:")|escapejs }}</strong> '+(d.confidence||0).toFixed(2)+'<br>'+d.explanation;
   okBox.style.display = 'block';
   setTimeout(()=>location.reload(), 1500);
 }
 async function overrideAssessment(id, current){
-  const newScore = prompt('Новая оценка (1-5):', current);
+  const newScore = prompt('{{ _("Новая оценка (1-5):")|escapejs }}', current);
   if (!newScore) return;
-  const explanation = prompt('Объяснение корректировки:', 'Скорректировано экспертом');
+  const explanation = prompt('{{ _("Объяснение корректировки:")|escapejs }}', '{{ _("Скорректировано экспертом")|escapejs }}');
   if (!explanation) return;
   const r = await fetch('/api/health-assessments/'+id+'/override/', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json','X-CSRFToken':csrf()}, body: JSON.stringify({score: Number(newScore), explanation: explanation, reviewer_comment:''})});
   if (!r.ok){ const d = await r.json().catch(()=>({})); alert(JSON.stringify(d)); return; }

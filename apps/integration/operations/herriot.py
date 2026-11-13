@@ -17,6 +17,8 @@ from __future__ import annotations
 
 from xml.sax.saxutils import escape, quoteattr
 
+from django.utils.translation import gettext
+
 from apps.integration.models import VetisDictionaryEntry
 
 from ..transport.envelope import safe_fromstring
@@ -42,7 +44,7 @@ def _opt(tag: str, value, *, ns_prefix: str = "hrt") -> str:
 def _req(tag: str, value, *, ns_prefix: str = "hrt") -> str:
     """Обязательный элемент. ValueError если value пуст."""
     if value is None or value == "":
-        raise ValueError(f"Обязательное поле {tag!r} пусто")
+        raise ValueError(gettext('Обязательное поле {tag!r} пусто').format(tag=tag))
     return f"<{ns_prefix}:{tag}>{escape(str(value))}</{ns_prefix}:{tag}>"
 
 
@@ -87,14 +89,12 @@ def _resolve_dict(dict_name: str, code: str, *, strict: bool = True) -> str | No
     if not active.exists():
         if strict and getattr(settings, "VETIS_ENV", "mock") != "mock":
             raise DictionaryNotReadyError(
-                f"Справочник {dict_name!r} не загружен. Выполните "
-                f"python manage.py refresh_vetis_dictionaries.",
+                gettext('Справочник {dict_name!r} не загружен. Выполните python manage.py refresh_vetis_dictionaries.').format(dict_name=dict_name),
             )
         return None
     if strict:
         raise ValueError(
-            f"Код {code!r} не найден в активном справочнике {dict_name!r}. "
-            f"Обновите справочники: python manage.py refresh_vetis_dictionaries."
+            gettext('Код {code!r} не найден в активном справочнике {dict_name!r}. Обновите справочники: python manage.py refresh_vetis_dictionaries.').format(code=code, dict_name=dict_name)
         )
     return None
 

@@ -1,17 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Выдача рациона — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Выдача рациона — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
-  <div><h1 class="page-header__title"><i class="bi bi-box-arrow-up"></i> Выдача рациона</h1>
+  <div><h1 class="page-header__title"><i class="bi bi-box-arrow-up"></i> {% translate "Выдача рациона" %}</h1>
     <div class="page-header__subtitle">{{ assignment.ration.name }} → {{ assignment.housing_group.name }}</div>
   </div>
-  <div class="page-header__actions"><a href="{% url 'ration_assign_list' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> К назначениям</a></div>
+  <div class="page-header__actions"><a href="{% url 'ration_assign_list' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> {% translate "К назначениям" %}</a></div>
 </div>
 
 <div class="alert alert-info">
-  <strong>Что произойдёт:</strong> для каждой строки рациона будет вызван FIFO-выдача;
-  затраты сохранятся в финансах. Если запасов не хватает — операция откатится.
+  <strong>{% translate "Что произойдёт:" %}</strong> {% blocktranslate trimmed %}для каждой строки рациона будет вызван FIFO-выдача;
+  затраты сохранятся в финансах. Если запасов не хватает — операция откатится.{% endblocktranslate %}
 </div>
 
 <form method="post" class="card card-form">
@@ -19,30 +20,30 @@
   <div class="card-body">
     <div class="row g-3">
       <div class="col-md-4">
-        <label class="form-label">Дата кормления *</label>
+        <label class="form-label">{% translate "Дата кормления *" %}</label>
         <input type="date" name="fed_at" class="form-control" required value="{{ today }}">
       </div>
       <div class="col-md-4">
-        <label class="form-label">Поголовье *</label>
+        <label class="form-label">{% translate "Поголовье *" %}</label>
         <input type="number" name="head_count" class="form-control" required min="1" value="{{ assignment.head_count }}">
       </div>
       <div class="col-md-4">
-        <label class="form-label">Склад *</label>
+        <label class="form-label">{% translate "Склад *" %}</label>
         <select name="warehouse" class="form-select" required>
-          <option value="">— выберите —</option>
+          <option value="">{% translate "— выберите —" %}</option>
           {% for w in warehouses %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
         </select>
       </div>
       <div class="col-12">
-        <label class="form-label">Заметка</label>
+        <label class="form-label">{% translate "Заметка" %}</label>
         <textarea name="note" class="form-control" rows="2"></textarea>
       </div>
     </div>
 
     <div class="form-section mt-3">
-      <div class="form-section__title">Расчёт по рациону</div>
+      <div class="form-section__title">{% translate "Расчёт по рациону" %}</div>
       <table class="table table-sm mb-0">
-        <thead><tr><th>Корм</th><th class="text-end">Норма на гол/день</th><th class="text-end">Итого</th></tr></thead>
+        <thead><tr><th>{% translate "Корм" %}</th><th class="text-end">{% translate "Норма на гол/день" %}</th><th class="text-end">{% translate "Итого" %}</th></tr></thead>
         <tbody>
           {% for ln in assignment.ration.lines.all %}
           <tr>
@@ -56,8 +57,8 @@
     </div>
 
     <div class="d-flex justify-content-end gap-2 mt-4">
-      <a href="{% url 'ration_assign_list' %}" class="btn btn-secondary">Отмена</a>
-      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Выдать</button>
+      <a href="{% url 'ration_assign_list' %}" class="btn btn-secondary">{% translate "Отмена" %}</a>
+      <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> {% translate "Выдать" %}</button>
     </div>
   </div>
 </form>

@@ -10,6 +10,7 @@ import io
 import logging
 
 from django.core.files.base import ContentFile
+from django.utils.translation import gettext
 
 from apps.cv.models import UploadedVideo
 from apps.cv.video_processing import iter_video_frames, probe_video
@@ -44,7 +45,7 @@ def create_dataset_from_video(
     item'ов на длинном видео.
     """
     if not uploaded_video.file or not uploaded_video.file.path:
-        raise ValueError("UploadedVideo не содержит файла.")
+        raise ValueError(gettext("UploadedVideo не содержит файла."))
 
     meta = probe_video(uploaded_video.file.path)
     width = int(meta.width or uploaded_video.width or 0)

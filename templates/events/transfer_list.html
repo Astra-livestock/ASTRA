@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Перемещения — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Перемещения — АСТРА" %}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -19,16 +20,16 @@
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0">Перемещения</h4>
+  <h4 class="mb-0">{% translate "Перемещения" %}</h4>
   {% if 'transfer:write' in rbac %}
-  <a href="{% url 'transfer_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Новое перемещение</a>
+  <a href="{% url 'transfer_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> {% translate "Новое перемещение" %}</a>
   {% endif %}
 </div>
 
 <div class="card desktop-table">
   <div class="table-responsive">
     <table class="table table-hover mb-0">
-      <thead><tr><th>Дата</th><th>Животное</th><th>Из группы</th><th>В группу</th><th>Записал</th></tr></thead>
+      <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Животное" %}</th><th>{% translate "Из группы" %}</th><th>{% translate "В группу" %}</th><th>{% translate "Записал" %}</th></tr></thead>
       <tbody>
         {% for t in transfers %}
         <tr>
@@ -39,7 +40,7 @@
           <td>{{ t.recorded_by|default:"—" }}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="5" class="text-center text-muted py-4">Нет записей.</td></tr>
+        <tr><td colspan="5" class="text-center text-muted py-4">{% translate "Нет записей." %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -54,13 +55,13 @@
       <small class="text-muted">{{ t.event_date|date:"d.m.Y" }}</small>
     </div>
     <div class="row-detail">
-      <span class="label">Перемещение</span>
+      <span class="label">{% translate "Перемещение" %}</span>
       <span>{{ t.from_group.name|default:"—" }} <i class="bi bi-arrow-right"></i> {{ t.to_group.name }}</span>
     </div>
-    <div class="row-detail"><span class="label">Записал</span><span>{{ t.recorded_by|default:"—" }}</span></div>
+    <div class="row-detail"><span class="label">{% translate "Записал" %}</span><span>{{ t.recorded_by|default:"—" }}</span></div>
   </div>
   {% empty %}
-  <div class="text-center text-muted py-4">Нет записей.</div>
+  <div class="text-center text-muted py-4">{% translate "Нет записей." %}</div>
   {% endfor %}
 </div>
 {% endblock %}

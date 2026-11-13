@@ -1,9 +1,10 @@
 {% extends "base.html" %}
-{% block title %}Облака точек — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Облака точек — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0"><i class="bi bi-box"></i> Облака точек</h4>
+  <h4 class="mb-0"><i class="bi bi-box"></i> {% translate "Облака точек" %}</h4>
 </div>
 
 <div class="card p-3">
@@ -11,13 +12,13 @@
     <table class="table table-hover align-middle">
       <thead>
         <tr>
-          <th>Сессия</th>
-          <th>Тип</th>
-          <th>Формат</th>
-          <th>Точек</th>
-          <th>Размер</th>
-          <th>Камера</th>
-          <th>Создано</th>
+          <th>{% translate "Сессия" %}</th>
+          <th>{% translate "Тип" %}</th>
+          <th>{% translate "Формат" %}</th>
+          <th>{% translate "Точек" %}</th>
+          <th>{% translate "Размер" %}</th>
+          <th>{% translate "Камера" %}</th>
+          <th>{% translate "Создано" %}</th>
           <th></th>
         </tr>
       </thead>
@@ -42,7 +43,7 @@
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="8" class="text-center text-muted py-4">Облаков точек пока нет.</td></tr>
+        <tr><td colspan="8" class="text-center text-muted py-4">{% translate "Облаков точек пока нет." %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -52,14 +53,14 @@
 <script>
 function csrf(){return document.cookie.split('; ').find(r=>r.startsWith('csrftoken='))?.split('=')[1] || '';}
 async function reconstruct(id){
-  if (!confirm('Запустить реконструкцию (voxel 0.01м, фильтр шума)?')) return;
+  if (!confirm('{{ _("Запустить реконструкцию (voxel 0.01м, фильтр шума)?")|escapejs }}')) return;
   const r = await fetch('/api/point-clouds/'+id+'/reconstruct/', {
     method:'POST',
     credentials:'same-origin',
     headers: {'Content-Type':'application/json', 'X-CSRFToken': csrf()},
     body: JSON.stringify({voxel_size_m: 0.01, statistical_nb: 20, statistical_std_ratio: 2.0}),
   });
-  if (!r.ok){ alert('Ошибка'); return; }
+  if (!r.ok){ alert('{{ _("Ошибка")|escapejs }}'); return; }
   location.reload();
 }
 </script>

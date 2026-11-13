@@ -1,18 +1,19 @@
 {% extends "base.html" %}
-{% block title %}Горизонт кормления — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Горизонт кормления — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
-  <div><h1 class="page-header__title"><i class="bi bi-clock-history"></i> Горизонт кормления</h1>
-    <div class="page-header__subtitle">На сколько дней хватит запасов при текущем темпе расходования (за 30 дней).</div>
+  <div><h1 class="page-header__title"><i class="bi bi-clock-history"></i> {% translate "Горизонт кормления" %}</h1>
+    <div class="page-header__subtitle">{% translate "На сколько дней хватит запасов при текущем темпе расходования (за 30 дней)." %}</div>
   </div>
-  <div class="page-header__actions"><a href="{% url 'feed_dashboard' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> К складу</a></div>
+  <div class="page-header__actions"><a href="{% url 'feed_dashboard' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> {% translate "К складу" %}</a></div>
 </div>
 
 {% if horizon %}
 <div class="table-responsive">
   <table class="table table-striped">
-    <thead><tr><th>Корм</th><th class="text-end">Остаток</th><th class="text-end">Средний дневной расход</th><th class="text-end">Дней хватит</th><th>Статус</th></tr></thead>
+    <thead><tr><th>{% translate "Корм" %}</th><th class="text-end">{% translate "Остаток" %}</th><th class="text-end">{% translate "Средний дневной расход" %}</th><th class="text-end">{% translate "Дней хватит" %}</th><th>{% translate "Статус" %}</th></tr></thead>
     <tbody>
       {% for h in horizon %}
       <tr>
@@ -24,10 +25,10 @@
           {% else %}<strong>{{ h.days_remaining }}</strong>{% endif %}
         </td>
         <td>
-          {% if h.days_remaining is None %}<span class="badge badge-soft">Нет данных</span>
-          {% elif h.days_remaining < 7 %}<span class="badge bg-danger">Критично</span>
-          {% elif h.days_remaining < 21 %}<span class="badge bg-warning">Скоро закончится</span>
-          {% else %}<span class="badge bg-success">В норме</span>{% endif %}
+          {% if h.days_remaining is None %}<span class="badge badge-soft">{% translate "Нет данных" %}</span>
+          {% elif h.days_remaining < 7 %}<span class="badge bg-danger">{% translate "Критично" %}</span>
+          {% elif h.days_remaining < 21 %}<span class="badge bg-warning">{% translate "Скоро закончится" %}</span>
+          {% else %}<span class="badge bg-success">{% translate "В норме" %}</span>{% endif %}
         </td>
       </tr>
       {% endfor %}
@@ -35,6 +36,6 @@
   </table>
 </div>
 {% else %}
-{% include "_partials/empty_state.html" with icon="bi-graph-down" title="Нет данных" text="Оформите хотя бы одну выдачу корма, чтобы рассчитать средний расход и горизонт." %}
+{% include "_partials/empty_state.html" with icon="bi-graph-down" title=_("Нет данных") text=_("Оформите хотя бы одну выдачу корма, чтобы рассчитать средний расход и горизонт.") %}
 {% endif %}
 {% endblock %}

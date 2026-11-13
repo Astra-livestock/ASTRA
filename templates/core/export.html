@@ -1,43 +1,44 @@
 {% extends "base.html" %}
-{% block title %}Экспорт — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Экспорт — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0">Экспорт данных</h4>
+  <h4 class="mb-0">{% translate "Экспорт данных" %}</h4>
 </div>
 
 <div class="card p-4" style="max-width: 600px;">
-  <p class="text-muted mb-3">Выберите формат и скачайте данные о животных.</p>
+  <p class="text-muted mb-3">{% translate "Выберите формат и скачайте данные о животных." %}</p>
 
   <form method="get" action="{% url 'export_animals_file' %}">
     <div class="row g-3">
       <div class="col-md-6">
-        <label class="form-label">Формат</label>
+        <label class="form-label">{% translate "Формат" %}</label>
         <select name="format" class="form-select">
           <option value="xlsx">Excel (.xlsx)</option>
           <option value="csv">CSV (.csv)</option>
         </select>
       </div>
       <div class="col-md-6">
-        <label class="form-label">Вид</label>
+        <label class="form-label">{% translate "Вид" %}</label>
         <select name="species" class="form-select">
-          <option value="">Все</option>
+          <option value="">{% translate "Все" %}</option>
           {% for s in species_list %}
           <option value="{{ s.code }}">{{ s.name }}</option>
           {% endfor %}
         </select>
       </div>
       <div class="col-md-6">
-        <label class="form-label">Статус</label>
+        <label class="form-label">{% translate "Статус" %}</label>
         <select name="status" class="form-select">
-          <option value="">Все</option>
-          <option value="active">Активные</option>
-          <option value="culled">Выбракованные</option>
+          <option value="">{% translate "Все" %}</option>
+          <option value="active">{% translate "Активные" %}</option>
+          <option value="culled">{% translate "Выбракованные" %}</option>
         </select>
       </div>
     </div>
     <div class="mt-3">
-      <button type="submit" class="btn btn-primary"><i class="bi bi-download"></i> Скачать</button>
+      <button type="submit" class="btn btn-primary"><i class="bi bi-download"></i> {% translate "Скачать" %}</button>
     </div>
   </form>
 </div>

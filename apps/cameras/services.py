@@ -21,6 +21,7 @@ import uuid
 
 from django.db import transaction
 from django.utils import timezone as dj_tz
+from django.utils.translation import gettext
 
 from . import storage
 from .adapters import (
@@ -87,11 +88,11 @@ def start_session(
 ) -> CameraSession:
     """Создать сессию в статусе RUNNING, записать started_at, создать metadata-плейсхолдер."""
     if camera.tenant_id != tenant.id:
-        raise ValueError("Камера принадлежит другому хозяйству.")
+        raise ValueError(gettext("Камера принадлежит другому хозяйству."))
     if animal is not None and animal.tenant_id != tenant.id:
-        raise ValueError("Животное принадлежит другому хозяйству.")
+        raise ValueError(gettext("Животное принадлежит другому хозяйству."))
     if location is not None and location.tenant_id != tenant.id:
-        raise ValueError("Локация принадлежит другому хозяйству.")
+        raise ValueError(gettext("Локация принадлежит другому хозяйству."))
 
     session = CameraSession.objects.create(
         tenant=tenant,
@@ -112,7 +113,7 @@ def start_session(
 
 def finish_session(session: CameraSession, *, status: str = CameraSession.Status.COMPLETED) -> CameraSession:
     if status not in {CameraSession.Status.COMPLETED, CameraSession.Status.CANCELLED, CameraSession.Status.FAILED}:
-        raise ValueError(f"Неверный финальный статус: {status}")
+        raise ValueError(gettext('Неверный финальный статус: {status}').format(status=status))
     session.status = status
     session.finished_at = dj_tz.now()
     session.save(update_fields=["status", "finished_at"])
@@ -187,7 +188,7 @@ def _encode_frame_for_kind(frame: Frame, kind: str) -> tuple[bytes, str]:
         buf = BytesIO()
         img.save(buf, format="JPEG", quality=80)
         return buf.getvalue(), "image/jpeg"
-    raise NotSupportedError(f"Кодирование для kind={kind!r} не реализовано.")
+    raise NotSupportedError(gettext('Кодирование для kind={kind!r} не реализовано.').format(kind=kind))
 
 
 @transaction.atomic
@@ -206,7 +207,7 @@ def record_capture(
     """
     if session.status not in {CameraSession.Status.RUNNING, CameraSession.Status.DRAFT}:
         raise ValueError(
-            f"Нельзя добавлять снимки в сессию со статусом {session.status}."
+            gettext('Нельзя добавлять снимки в сессию со статусом {status}.').format(status=session.status)
         )
 
     payload, mime = _encode_frame_for_kind(frame, kind)
@@ -293,9 +294,9 @@ def record_point_cloud(
 ) -> PointCloud:
     """Сохранить frame.point_cloud в storage и создать PointCloud."""
     if frame.point_cloud is None:
-        raise ValueError("Frame не содержит point_cloud.")
+        raise ValueError(gettext("Frame не содержит point_cloud."))
     if session.status not in {CameraSession.Status.RUNNING, CameraSession.Status.DRAFT}:
-        raise ValueError(f"Сессия в статусе {session.status} — запись запрещена.")
+        raise ValueError(gettext('Сессия в статусе {status} — запись запрещена.').format(status=session.status))
 
     pc_id = uuid.uuid4()
     if file_format == PointCloud.Format.PLY:
@@ -307,7 +308,7 @@ def record_point_cloud(
         lines = [" ".join(f"{v:.6f}" for v in row) for row in frame.point_cloud]
         payload = "\n".join(lines).encode("ascii")
     else:
-        raise NotSupportedError(f"Формат {file_format} пока не реализован в сервисе.")
+        raise NotSupportedError(gettext('Формат {file_format} пока не реализован в сервисе.').format(file_format=file_format))
 
     rel = storage.point_cloud_path(session.storage_prefix, kind, pc_id, file_format)
     stored = storage.write_bytes(rel, payload)
@@ -372,7 +373,7 @@ def reconstruct_point_cloud(
     import numpy as np
 
     if raw_cloud.kind != PointCloud.Kind.RAW:
-        raise ValueError("reconstruct_point_cloud принимает raw-облако.")
+        raise ValueError(gettext("reconstruct_point_cloud принимает raw-облако."))
 
     raw_bytes = storage.read_bytes(raw_cloud.file_path)
     if raw_cloud.file_format == PointCloud.Format.PLY:
@@ -381,10 +382,10 @@ def reconstruct_point_cloud(
         points = storage.decode_npy(raw_bytes)
         colors = None
     else:
-        raise NotSupportedError(f"Реконструкция не реализована для формата {raw_cloud.file_format}.")
+        raise NotSupportedError(gettext('Реконструкция не реализована для формата {file_format}.').format(file_format=raw_cloud.file_format))
 
     if points.size == 0:
-        raise ValueError("Raw cloud пуст — нечего реконструировать.")
+        raise ValueError(gettext("Raw cloud пуст — нечего реконструировать."))
 
     used_backend = "numpy"
     try:

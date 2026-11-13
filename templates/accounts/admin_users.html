@@ -1,12 +1,13 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}Пользователи — АСТРА{% endblock %}
+{% block title %}{% translate "Пользователи — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
-  <h4><i class="bi bi-people"></i> Пользователи</h4>
+  <h4><i class="bi bi-people"></i> {% translate "Пользователи" %}</h4>
   <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal">
-    <i class="bi bi-person-plus"></i> Добавить
+    <i class="bi bi-person-plus"></i> {% translate "Добавить" %}
   </button>
 </div>
 
@@ -15,12 +16,12 @@
     <table class="table table-hover mb-0 align-middle">
       <thead>
         <tr>
-          <th>ФИО</th>
+          <th>{% translate "ФИО" %}</th>
           <th>Email</th>
-          <th>Роль</th>
-          <th>Статус</th>
-          <th>Последний вход</th>
-          <th class="text-end">Действия</th>
+          <th>{% translate "Роль" %}</th>
+          <th>{% translate "Статус" %}</th>
+          <th>{% translate "Последний вход" %}</th>
+          <th class="text-end">{% translate "Действия" %}</th>
         </tr>
       </thead>
       <tbody>
@@ -42,9 +43,9 @@
           </td>
           <td>
             {% if u.is_active %}
-            <span class="badge bg-success">Активен</span>
+            <span class="badge bg-success">{% translate "Активен" %}</span>
             {% else %}
-            <span class="badge bg-secondary">Неактивен</span>
+            <span class="badge bg-secondary">{% translate "Неактивен" %}</span>
             {% endif %}
           </td>
           <td>
@@ -60,12 +61,12 @@
               {% csrf_token %}
               {% if u.is_active %}
               <input type="hidden" name="action" value="deactivate">
-              <button type="submit" class="btn btn-sm btn-outline-warning" title="Деактивировать">
+              <button type="submit" class="btn btn-sm btn-outline-warning" title="{% translate "Деактивировать" %}">
                 <i class="bi bi-pause-circle"></i>
               </button>
               {% else %}
               <input type="hidden" name="action" value="activate">
-              <button type="submit" class="btn btn-sm btn-outline-success" title="Активировать">
+              <button type="submit" class="btn btn-sm btn-outline-success" title="{% translate "Активировать" %}">
                 <i class="bi bi-play-circle"></i>
               </button>
               {% endif %}
@@ -86,17 +87,17 @@
       <form method="post" action="{% url 'admin_user_create' %}">
         {% csrf_token %}
         <div class="modal-header">
-          <h5 class="modal-title"><i class="bi bi-person-plus"></i> Новый пользователь</h5>
+          <h5 class="modal-title"><i class="bi bi-person-plus"></i> {% translate "Новый пользователь" %}</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
           <div class="row g-3">
             <div class="col-6">
-              <label class="form-label">Фамилия</label>
+              <label class="form-label">{% translate "Фамилия" %}</label>
               <input type="text" name="last_name" class="form-control" required>
             </div>
             <div class="col-6">
-              <label class="form-label">Имя</label>
+              <label class="form-label">{% translate "Имя" %}</label>
               <input type="text" name="first_name" class="form-control" required>
             </div>
           </div>
@@ -105,11 +106,11 @@
             <input type="email" name="email" class="form-control" required>
           </div>
           <div class="mb-3">
-            <label class="form-label">Пароль</label>
+            <label class="form-label">{% translate "Пароль" %}</label>
             <input type="password" name="password" class="form-control" minlength="10" required>
           </div>
           <div class="mb-3">
-            <label class="form-label">Роль</label>
+            <label class="form-label">{% translate "Роль" %}</label>
             <select name="role" class="form-select">
               {% for role_val, role_label in role_choices %}
               <option value="{{ role_val }}">{{ role_label }}</option>
@@ -118,8 +119,8 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
-          <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> Создать</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{% translate "Отмена" %}</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> {% translate "Создать" %}</button>
         </div>
       </form>
     </div>

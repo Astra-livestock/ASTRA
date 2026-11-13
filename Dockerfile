@@ -70,6 +70,7 @@ COPY manage.py .
 COPY config ./config
 COPY apps ./apps
 COPY templates ./templates
+COPY locale ./locale
 COPY static ./static
 COPY scripts ./scripts
 COPY models ./models

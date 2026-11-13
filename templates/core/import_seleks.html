@@ -1,17 +1,18 @@
 {% extends "base.html" %}
-{% block title %}Импорт СЕЛЭКС — МРС-Учёт{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Импорт СЕЛЭКС — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0">Импорт из СЕЛЭКС</h4>
+  <h4 class="mb-0">{% translate "Импорт из СЕЛЭКС" %}</h4>
 </div>
 
 <div class="card p-4" style="max-width: 700px;">
   <p class="text-muted mb-3">
-    Загрузите файл <code>.csv</code> в формате СЕЛЭКС (кодировка Windows-1251 или UTF-8, разделитель <code>;</code>). Импорт выполняется в фоне.<br>
-    Колонки: <strong>ИНВНОМЕР</strong>; <strong>КЛИЧКА</strong>; <strong>ВИД</strong>;
-    <strong>ПОРОДА</strong>; <strong>ПОЛ</strong> (БЫК/КОР);
-    <strong>ДАТА_РОЖДЕНИЯ</strong> (ДД.ММ.ГГГГ); СТАТУС; ГРУППА; МАССА_КГ;
+    {% translate "Загрузите файл" %} <code>.csv</code> {% translate "в формате СЕЛЭКС (кодировка Windows-1251 или UTF-8, разделитель" %} <code>;</code>{% translate "). Импорт выполняется в фоне." %}<br>
+    {% translate "Колонки:" %} <strong>ИНВНОМЕР</strong>; <strong>КЛИЧКА</strong>; <strong>ВИД</strong>;
+    <strong>ПОРОДА</strong>; <strong>ПОЛ</strong> (БЫК/КОР — {% translate "бык/корова" %});
+    <strong>ДАТА_РОЖДЕНИЯ</strong> ({% translate "ДД.ММ.ГГГГ" %}); СТАТУС; ГРУППА; МАССА_КГ;
     <strong>RFID</strong>; МАТЬ_ИНВНОМЕР; ОТЕЦ_ИНВНОМЕР.
   </p>
 
@@ -20,12 +21,12 @@
   <form id="import-form" method="post" enctype="multipart/form-data">
     {% csrf_token %}
     <div class="mb-3">
-      <label class="form-label">Файл СЕЛЭКС (.csv) *</label>
+      <label class="form-label">{% translate "Файл СЕЛЭКС (.csv) *" %}</label>
       <input type="file" name="file" class="form-control" accept=".csv" required>
     </div>
-    <button type="submit" id="import-btn" class="btn btn-primary"><i class="bi bi-upload"></i> Импортировать</button>
+    <button type="submit" id="import-btn" class="btn btn-primary"><i class="bi bi-upload"></i> {% translate "Импортировать" %}</button>
     <a href="{% url 'export_seleks' %}" class="btn btn-outline-secondary ms-2">
-      <i class="bi bi-download"></i> Скачать шаблон экспорта
+      <i class="bi bi-download"></i> {% translate "Скачать шаблон экспорта" %}
     </a>
   </form>
 </div>

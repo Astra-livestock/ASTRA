@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils.translation import gettext_lazy
 from simple_history.models import HistoricalRecords
 
 from apps.core.models import BaseEvent
@@ -9,13 +10,13 @@ class WeighingRecord(BaseEvent):
 
     tenant_fk_fields = ["animal"]
 
-    weight = models.DecimalField("Вес (кг)", max_digits=8, decimal_places=2)
+    weight = models.DecimalField(gettext_lazy("Вес (кг)"), max_digits=8, decimal_places=2)
 
     history = HistoricalRecords()
 
     class Meta(BaseEvent.Meta):
-        verbose_name = "Взвешивание"
-        verbose_name_plural = "Взвешивания"
+        verbose_name = gettext_lazy("Взвешивание")
+        verbose_name_plural = gettext_lazy("Взвешивания")
 
     def __str__(self):
         return f"{self.animal} — {self.weight} кг ({self.event_date})"
@@ -32,20 +33,20 @@ class TransferRecord(BaseEvent):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="transfers_out",
-        verbose_name="Из группы",
+        verbose_name=gettext_lazy("Из группы"),
     )
     to_group = models.ForeignKey(
         "core.HousingGroup",
         on_delete=models.PROTECT,
         related_name="transfers_in",
-        verbose_name="В группу",
+        verbose_name=gettext_lazy("В группу"),
     )
 
     history = HistoricalRecords()
 
     class Meta(BaseEvent.Meta):
-        verbose_name = "Перемещение"
-        verbose_name_plural = "Перемещения"
+        verbose_name = gettext_lazy("Перемещение")
+        verbose_name_plural = gettext_lazy("Перемещения")
 
     def __str__(self):
         return f"{self.animal} → {self.to_group} ({self.event_date})"
@@ -57,31 +58,31 @@ class CullingDecision(BaseEvent):
     tenant_fk_fields = ["animal"]
 
     class CullingReason(models.TextChoices):
-        AGE = "age", "Возраст"
-        HEALTH = "health", "Здоровье"
-        PRODUCTIVITY = "productivity", "Продуктивность"
-        BREEDING = "breeding", "Племенная выбраковка"
-        OTHER = "other", "Другое"
+        AGE = "age", gettext_lazy("Возраст")
+        HEALTH = "health", gettext_lazy("Здоровье")
+        PRODUCTIVITY = "productivity", gettext_lazy("Продуктивность")
+        BREEDING = "breeding", gettext_lazy("Племенная выбраковка")
+        OTHER = "other", gettext_lazy("Другое")
 
     reason = models.CharField(
-        "Причина выбраковки",
+        gettext_lazy("Причина выбраковки"),
         max_length=20,
         choices=CullingReason.choices,
     )
-    details = models.TextField("Подробности", blank=True)
+    details = models.TextField(gettext_lazy("Подробности"), blank=True)
 
     history = HistoricalRecords()
 
     previous_status = models.CharField(
-        "Статус до выбраковки",
+        gettext_lazy("Статус до выбраковки"),
         max_length=20,
         blank=True,
-        help_text="Восстанавливается при отмене выбраковки (болен/карантин и т.п.)",
+        help_text=gettext_lazy("Восстанавливается при отмене выбраковки (болен/карантин и т.п.)"),
     )
 
     class Meta(BaseEvent.Meta):
-        verbose_name = "Выбраковка"
-        verbose_name_plural = "Выбраковки"
+        verbose_name = gettext_lazy("Выбраковка")
+        verbose_name_plural = gettext_lazy("Выбраковки")
 
     def save(self, *args, **kwargs):
         # запоминаем статус до выбраковки — отмена вернёт именно его (M-2)

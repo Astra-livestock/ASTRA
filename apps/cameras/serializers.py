@@ -3,6 +3,7 @@ DRF-сериализаторы apps.cameras.
 """
 from __future__ import annotations
 
+from django.utils.translation import gettext_lazy
 from rest_framework import serializers
 
 from apps.core.mixins import TenantFilteredSerializerMixin
@@ -230,7 +231,7 @@ class StartMultiCameraSessionSerializer(serializers.Serializer):
         child=serializers.UUIDField(),
         min_length=1,
         max_length=16,
-        help_text="UUID-ы CameraDevice; от 1 до 16 камер.",
+        help_text=gettext_lazy("UUID-ы CameraDevice; от 1 до 16 камер."),
     )
     mode = serializers.ChoiceField(
         choices=[c.value for c in MultiCameraSession.Mode],

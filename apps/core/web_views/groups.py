@@ -4,6 +4,7 @@ import structlog
 from django.contrib import messages
 from django.db.models import Count
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext
 
 from apps.accounts.decorators import permission_required
 
@@ -38,7 +39,7 @@ def group_create(request):
             group = form.save(commit=False)
             group.tenant = tenant
             group.save()
-            messages.success(request, f"Группа «{group.name}» создана.")
+            messages.success(request, gettext('Группа «{name}» создана.').format(name=group.name))
             return redirect("group_list")
     else:
         form = HousingGroupForm(tenant=tenant)

@@ -24,6 +24,7 @@ from django.http import (
     StreamingHttpResponse,
 )
 from django.shortcuts import get_object_or_404
+from django.utils.translation import gettext
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework.permissions import IsAuthenticated
@@ -113,12 +114,12 @@ def _camera_mjpeg_generator(
                 frame_idx += 1
                 time.sleep(interval)
     except CameraBusyError:
-        yield _error_jpeg_part("Камера занята другой операцией")
+        yield _error_jpeg_part(gettext("Камера занята другой операцией"))
     except SdkUnavailableError as exc:
-        yield _error_jpeg_part(f"SDK недоступен: {exc}")
+        yield _error_jpeg_part(gettext('SDK недоступен: {exc}').format(exc=exc))
     except Exception as exc:
         logger.exception("MJPEG stream failed for camera %s: %s", camera.id, exc)
-        yield _error_jpeg_part(f"Ошибка стрима: {exc}")
+        yield _error_jpeg_part(gettext('Ошибка стрима: {exc}').format(exc=exc))
 
 
 def _error_jpeg_part(message: str) -> bytes:
@@ -216,7 +217,7 @@ def _recording_sse_generator(
         try:
             recording.refresh_from_db()
         except RecordingSession.DoesNotExist:
-            yield _sse_event({"error": "Recording удалён"}, event="error")
+            yield _sse_event({"error": gettext("Recording удалён")}, event="error")
             return
         payload = {
             "id": str(recording.id),
@@ -259,7 +260,7 @@ def _multi_camera_sse_generator(
         try:
             multi.refresh_from_db()
         except MultiCameraSession.DoesNotExist:
-            yield _sse_event({"error": "MultiCameraSession удалена"}, event="error")
+            yield _sse_event({"error": gettext("MultiCameraSession удалена")}, event="error")
             return
         devices = []
         for link in multi.devices.select_related("camera", "recording").all():

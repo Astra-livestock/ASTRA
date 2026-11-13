@@ -1,26 +1,27 @@
 {% extends "base.html" %}
-{% block title %}История записи — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "История записи — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0"><i class="bi bi-collection-play"></i> История записи</h4>
+  <h4 class="mb-0"><i class="bi bi-collection-play"></i> {% translate "История записи" %}</h4>
 </div>
 
 <div class="card p-3">
   <div class="row g-2 mb-3">
     <div class="col-md-3">
-      <label class="form-label small">Камера</label>
+      <label class="form-label small">{% translate "Камера" %}</label>
       <select class="form-select form-select-sm" id="filterCamera" onchange="reload()">
-        <option value="">— все —</option>
+        <option value="">{% translate "— все —" %}</option>
         {% for cam in cameras %}
         <option value="{{ cam.id }}">{{ cam.name }}</option>
         {% endfor %}
       </select>
     </div>
     <div class="col-md-3">
-      <label class="form-label small">Статус</label>
+      <label class="form-label small">{% translate "Статус" %}</label>
       <select class="form-select form-select-sm" id="filterStatus" onchange="reload()">
-        <option value="">— все —</option>
+        <option value="">{% translate "— все —" %}</option>
         <option value="running">running</option>
         <option value="completed">completed</option>
         <option value="partial">partial</option>
@@ -29,9 +30,9 @@
       </select>
     </div>
     <div class="col-md-3">
-      <label class="form-label small">Тип</label>
+      <label class="form-label small">{% translate "Тип" %}</label>
       <select class="form-select form-select-sm" id="filterKind" onchange="reload()">
-        <option value="">— все —</option>
+        <option value="">{% translate "— все —" %}</option>
         <option value="rgb_video">rgb_video</option>
         <option value="depth_video">depth_video</option>
         <option value="rgb_plus_depth">rgb_plus_depth</option>
@@ -39,7 +40,7 @@
     </div>
     <div class="col-md-3 d-flex align-items-end">
       <button class="btn btn-sm btn-outline-secondary w-100" onclick="reload()">
-        <i class="bi bi-arrow-clockwise"></i> Обновить
+        <i class="bi bi-arrow-clockwise"></i> {% translate "Обновить" %}
       </button>
     </div>
   </div>
@@ -48,20 +49,20 @@
     <table class="table table-sm align-middle">
       <thead>
         <tr>
-          <th>Создана</th>
-          <th>Камера</th>
-          <th>Тип</th>
-          <th>Статус</th>
-          <th>Кадры</th>
-          <th>Длит, с</th>
+          <th>{% translate "Создана" %}</th>
+          <th>{% translate "Камера" %}</th>
+          <th>{% translate "Тип" %}</th>
+          <th>{% translate "Статус" %}</th>
+          <th>{% translate "Кадры" %}</th>
+          <th>{% translate "Длит, с" %}</th>
           <th>FPS</th>
-          <th>Размер</th>
+          <th>{% translate "Размер" %}</th>
           <th>Mock</th>
           <th></th>
         </tr>
       </thead>
       <tbody id="recordingsBody">
-        <tr><td colspan="10" class="text-center text-muted">Загрузка…</td></tr>
+        <tr><td colspan="10" class="text-center text-muted">{% translate "Загрузка…" %}</td></tr>
       </tbody>
     </table>
   </div>
@@ -84,7 +85,7 @@ async function reload(){
   const list = data.results || data;
   const body = document.getElementById('recordingsBody');
   if (!list.length){
-    body.innerHTML = '<tr><td colspan="10" class="text-center text-muted">Нет записей</td></tr>';
+    body.innerHTML = '<tr><td colspan="10" class="text-center text-muted">{{ _("Нет записей")|escapejs }}</td></tr>';
     return;
   }
   body.innerHTML = list.map(rec => `
@@ -110,17 +111,17 @@ function badgeFor(s){
 }
 function humanSize(b){
   if (!b) return '—';
-  if (b < 1024) return b + ' Б';
-  if (b < 1024*1024) return (b/1024).toFixed(1) + ' КБ';
-  if (b < 1024*1024*1024) return (b/1024/1024).toFixed(1) + ' МБ';
-  return (b/1024/1024/1024).toFixed(2) + ' ГБ';
+  if (b < 1024) return b + ' {{ _("Б")|escapejs }}';
+  if (b < 1024*1024) return (b/1024).toFixed(1) + ' {{ _("КБ")|escapejs }}';
+  if (b < 1024*1024*1024) return (b/1024/1024).toFixed(1) + ' {{ _("МБ")|escapejs }}';
+  return (b/1024/1024/1024).toFixed(2) + ' {{ _("ГБ")|escapejs }}';
 }
 async function stopRec(id){
   const r = await fetch('/api/recordings/'+id+'/stop/', {
     method:'POST', credentials:'same-origin',
     headers:{'X-CSRFToken': csrfToken(), 'Content-Type':'application/json'}, body:'{}'
   });
-  if (!r.ok){ alert('Не удалось остановить.'); return; }
+  if (!r.ok){ alert('{{ _("Не удалось остановить.")|escapejs }}'); return; }
   reload();
 }
 reload();

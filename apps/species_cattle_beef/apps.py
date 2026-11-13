@@ -1,7 +1,8 @@
 from django.apps import AppConfig
+from django.utils.translation import gettext_lazy
 
 
 class SpeciesCattleBeefConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "apps.species_cattle_beef"
-    verbose_name = "Мясной КРС"
+    verbose_name = gettext_lazy("Мясной КРС")

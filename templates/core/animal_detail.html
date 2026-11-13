@@ -1,24 +1,25 @@
 {% extends "base.html" %}
-{% block title %}{{ animal }} — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with animal=animal %}{{ animal }} — АСТРА{% endblocktranslate %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
   <div>
-    <a href="{% url 'animal_list' %}" class="text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> Животные</a>
+    <a href="{% url 'animal_list' %}" class="text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> {% translate "Животные" %}</a>
     <h4 class="mb-0 mt-1">
       {{ animal.name|default:animal.inventory_number }}
       {% if herriot_sync %}
         {% if herriot_sync.status == "success" %}
-          <span class="badge bg-success" title="Синхронизировано с Хорриот {{ herriot_sync.created_at|date:'d.m.Y H:i' }}">
-            <i class="bi bi-cloud-check"></i> Хорриот
+          <span class="badge bg-success" title="{% blocktranslate with created_at=herriot_sync.created_at|date:'d.m.Y H:i' %}Синхронизировано с Хорриот {{ created_at }}{% endblocktranslate %}">
+            <i class="bi bi-cloud-check"></i> {% translate "Хорриот" %}
           </span>
         {% elif herriot_sync.status == "pending" %}
-          <span class="badge bg-warning text-dark" title="Ожидает отправки в Хорриот">
-            <i class="bi bi-cloud-arrow-up"></i> Хорриот
+          <span class="badge bg-warning text-dark" title="{% translate "Ожидает отправки в Хорриот" %}">
+            <i class="bi bi-cloud-arrow-up"></i> {% translate "Хорриот" %}
           </span>
         {% else %}
-          <span class="badge bg-danger" title="Ошибка синхронизации с Хорриот">
-            <i class="bi bi-cloud-slash"></i> Хорриот
+          <span class="badge bg-danger" title="{% translate "Ошибка синхронизации с Хорриот" %}">
+            <i class="bi bi-cloud-slash"></i> {% translate "Хорриот" %}
           </span>
         {% endif %}
       {% endif %}
@@ -27,7 +28,7 @@
   <div class="d-flex gap-2">
     <a href="{% url 'pdf_animal_card' animal.pk %}" class="btn btn-outline-secondary"><i class="bi bi-file-pdf"></i> PDF</a>
     {% if 'animal:write' in rbac %}
-    <a href="{% url 'animal_edit' animal.pk %}" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Редактировать</a>
+    <a href="{% url 'animal_edit' animal.pk %}" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> {% translate "Редактировать" %}</a>
     {% endif %}
   </div>
 </div>
@@ -44,35 +45,35 @@
 <ul class="nav nav-tabs mb-3" id="animalTabs" role="tablist">
   <li class="nav-item" role="presentation">
     <button class="nav-link active" id="tab-info-tab" data-bs-toggle="tab" data-bs-target="#tab-info" type="button" role="tab">
-      <i class="bi bi-info-circle"></i> Карточка
+      <i class="bi bi-info-circle"></i> {% translate "Карточка" %}
     </button>
   </li>
   <li class="nav-item" role="presentation">
     <button class="nav-link" id="tab-identifiers-tab" data-bs-toggle="tab" data-bs-target="#tab-identifiers" type="button" role="tab">
-      <i class="bi bi-tag"></i> Идентификаторы
+      <i class="bi bi-tag"></i> {% translate "Идентификаторы" %}
       {% if identifiers %}<span class="badge bg-secondary">{{ identifiers|length }}</span>{% endif %}
     </button>
   </li>
   <li class="nav-item" role="presentation">
     <button class="nav-link" id="tab-events-tab" data-bs-toggle="tab" data-bs-target="#tab-events" type="button" role="tab">
-      <i class="bi bi-list-check"></i> События
+      <i class="bi bi-list-check"></i> {% translate "События" %}
     </button>
   </li>
   <li class="nav-item" role="presentation">
     <button class="nav-link" id="tab-vet-tab" data-bs-toggle="tab" data-bs-target="#tab-vet" type="button" role="tab">
-      <i class="bi bi-clipboard2-pulse"></i> Ветеринария
+      <i class="bi bi-clipboard2-pulse"></i> {% translate "Ветеринария" %}
       {% if upcoming_schedules %}<span class="badge bg-warning text-dark">{{ upcoming_schedules|length }}</span>{% endif %}
     </button>
   </li>
   <li class="nav-item" role="presentation">
     <button class="nav-link" id="tab-attachments-tab" data-bs-toggle="tab" data-bs-target="#tab-attachments" type="button" role="tab">
-      <i class="bi bi-paperclip"></i> Файлы
+      <i class="bi bi-paperclip"></i> {% translate "Файлы" %}
       {% if attachments %}<span class="badge bg-secondary">{{ attachments|length }}</span>{% endif %}
     </button>
   </li>
   <li class="nav-item" role="presentation">
     <button class="nav-link" id="tab-history-tab" data-bs-toggle="tab" data-bs-target="#tab-history" type="button" role="tab">
-      <i class="bi bi-clock-history"></i> История
+      <i class="bi bi-clock-history"></i> {% translate "История" %}
     </button>
   </li>
 </ul>
@@ -84,43 +85,43 @@
     <div class="row g-3">
       <div class="col-md-8">
         <div class="card p-4 mb-3">
-          <h6 class="mb-3">Основные данные</h6>
+          <h6 class="mb-3">{% translate "Основные данные" %}</h6>
           <div class="row g-3">
             <div class="col-sm-6">
-              <small class="text-muted">Инвентарный номер</small>
+              <small class="text-muted">{% translate "Инвентарный номер" %}</small>
               <div class="fw-bold">{{ animal.inventory_number }}</div>
             </div>
             <div class="col-sm-6">
-              <small class="text-muted">Кличка</small>
+              <small class="text-muted">{% translate "Кличка" %}</small>
               <div>{{ animal.name|default:"—" }}</div>
             </div>
             <div class="col-sm-6">
-              <small class="text-muted">Вид</small>
+              <small class="text-muted">{% translate "Вид" %}</small>
               <div>{{ animal.species.name }}</div>
             </div>
             <div class="col-sm-6">
-              <small class="text-muted">Порода</small>
+              <small class="text-muted">{% translate "Порода" %}</small>
               <div>{{ animal.breed.name }}</div>
             </div>
             <div class="col-sm-6">
-              <small class="text-muted">Пол</small>
+              <small class="text-muted">{% translate "Пол" %}</small>
               <div>{{ animal.get_sex_display }}</div>
             </div>
             <div class="col-sm-6">
-              <small class="text-muted">Дата рождения</small>
+              <small class="text-muted">{% translate "Дата рождения" %}</small>
               <div>{{ animal.date_of_birth|date:"d.m.Y" }}</div>
             </div>
             <div class="col-sm-6">
-              <small class="text-muted">Статус</small>
+              <small class="text-muted">{% translate "Статус" %}</small>
               <div>
                 {% if animal.status == "active" %}
-                <span class="badge bg-success">Активен</span>
+                <span class="badge bg-success">{% translate "Активен" %}</span>
                 {% elif animal.status == "quarantine" %}
-                <span class="badge bg-warning text-dark">Карантин</span>
+                <span class="badge bg-warning text-dark">{% translate "Карантин" %}</span>
                 {% elif animal.status == "sick" %}
-                <span class="badge bg-danger">Болен</span>
+                <span class="badge bg-danger">{% translate "Болен" %}</span>
                 {% elif animal.status == "culled" %}
-                <span class="badge bg-secondary">Выбракован</span>
+                <span class="badge bg-secondary">{% translate "Выбракован" %}</span>
                 {% else %}
                 <span class="badge bg-dark">{{ animal.get_status_display }}</span>
                 {% endif %}
@@ -131,19 +132,19 @@
               <div>{{ animal.rfid_tag|default:"—" }}</div>
             </div>
             <div class="col-sm-6">
-              <small class="text-muted">Текущая группа</small>
-              <div>{{ animal.current_group.name|default:"Не назначена" }}</div>
+              <small class="text-muted">{% translate "Текущая группа" %}</small>
+              <div>{{ animal.current_group.name|default:_("Не назначена") }}</div>
             </div>
             <div class="col-sm-6">
-              <small class="text-muted">Последний вес</small>
-              <div>{% if animal.last_weight %}{{ animal.last_weight }} кг{% else %}—{% endif %}</div>
+              <small class="text-muted">{% translate "Последний вес" %}</small>
+              <div>{% if animal.last_weight %}{% blocktranslate with last_weight=animal.last_weight %}{{ last_weight }} кг{% endblocktranslate %}{% else %}—{% endif %}</div>
             </div>
             <div class="col-sm-6">
-              <small class="text-muted">Мать</small>
+              <small class="text-muted">{% translate "Мать" %}</small>
               <div>{% if animal.mother %}<a href="{% url 'animal_detail' animal.mother_id %}">{{ animal.mother }}</a>{% else %}—{% endif %}</div>
             </div>
             <div class="col-sm-6">
-              <small class="text-muted">Отец</small>
+              <small class="text-muted">{% translate "Отец" %}</small>
               <div>{% if animal.father %}<a href="{% url 'animal_detail' animal.father_id %}">{{ animal.father }}</a>{% else %}—{% endif %}</div>
             </div>
           </div>
@@ -151,7 +152,7 @@
 
         {% if animal.species_data %}
         <div class="card p-4 mb-3">
-          <h6 class="mb-2">Видовые атрибуты</h6>
+          <h6 class="mb-2">{% translate "Видовые атрибуты" %}</h6>
           <dl class="row mb-0">
             {% for key, value in animal.species_data.items %}
             <dt class="col-sm-4 text-muted small">{{ key }}</dt>
@@ -163,7 +164,7 @@
 
         {% if animal.custom_fields %}
         <div class="card p-4 mb-3">
-          <h6 class="mb-2">Пользовательские поля</h6>
+          <h6 class="mb-2">{% translate "Пользовательские поля" %}</h6>
           <dl class="row mb-0">
             {% for key, value in animal.custom_fields.items %}
             <dt class="col-sm-4 text-muted small">{{ key }}</dt>
@@ -182,23 +183,23 @@
         {% endif %}
 
         <div class="card p-3 mb-3">
-          <small class="text-muted">Создано</small>
+          <small class="text-muted">{% translate "Создано" %}</small>
           <div>{{ animal.created_at|date:"d.m.Y H:i" }}</div>
-          <small class="text-muted mt-2">Обновлено</small>
+          <small class="text-muted mt-2">{% translate "Обновлено" %}</small>
           <div>{{ animal.updated_at|date:"d.m.Y H:i" }}</div>
         </div>
 
         {% if herriot_sync %}
         <div class="card p-3 mb-3">
-          <h6 class="mb-2"><i class="bi bi-cloud"></i> Хорриот</h6>
-          <small class="text-muted">Последняя синхронизация</small>
+          <h6 class="mb-2"><i class="bi bi-cloud"></i> {% translate "Хорриот" %}</h6>
+          <small class="text-muted">{% translate "Последняя синхронизация" %}</small>
           <div>{{ herriot_sync.created_at|date:"d.m.Y H:i" }}</div>
-          <small class="text-muted mt-2">Статус</small>
+          <small class="text-muted mt-2">{% translate "Статус" %}</small>
           <div>
             {% if herriot_sync.status == "success" %}
-              <span class="badge bg-success">Успешно</span>
+              <span class="badge bg-success">{% translate "Успешно" %}</span>
             {% elif herriot_sync.status == "pending" %}
-              <span class="badge bg-warning text-dark">Ожидает</span>
+              <span class="badge bg-warning text-dark">{% translate "Ожидает" %}</span>
             {% else %}
               <span class="badge bg-danger">{{ herriot_sync.status }}</span>
             {% endif %}
@@ -216,9 +217,9 @@
   <div class="tab-pane fade" id="tab-identifiers" role="tabpanel">
     <div class="card p-4">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <h6 class="mb-0">Средства маркирования</h6>
+        <h6 class="mb-0">{% translate "Средства маркирования" %}</h6>
         <button class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#identifierForm">
-          <i class="bi bi-plus-lg"></i> Добавить
+          <i class="bi bi-plus-lg"></i> {% translate "Добавить" %}
         </button>
       </div>
 
@@ -227,39 +228,39 @@
           {% csrf_token %}
           <div class="row g-2">
             <div class="col-md-3">
-              <label class="form-label small">Тип</label>
+              <label class="form-label small">{% translate "Тип" %}</label>
               <select name="identifier_type" class="form-select form-select-sm" required>
-                <option value="">— Выберите —</option>
-                <option value="ear_tag">Ушная бирка</option>
-                <option value="rfid">RFID-транспондер</option>
-                <option value="microchip">Микрочип</option>
-                <option value="tattoo">Татуировка</option>
-                <option value="brand">Тавро</option>
-                <option value="collar">Ошейник</option>
-                <option value="uin">УИН Хорриот</option>
-                <option value="bolus">Болюс</option>
+                <option value="">{% translate "— Выберите —" %}</option>
+                <option value="ear_tag">{% translate "Ушная бирка" %}</option>
+                <option value="rfid">{% translate "RFID-транспондер" %}</option>
+                <option value="microchip">{% translate "Микрочип" %}</option>
+                <option value="tattoo">{% translate "Татуировка" %}</option>
+                <option value="brand">{% translate "Тавро" %}</option>
+                <option value="collar">{% translate "Ошейник" %}</option>
+                <option value="uin">{% translate "УИН Хорриот" %}</option>
+                <option value="bolus">{% translate "Болюс" %}</option>
               </select>
             </div>
             <div class="col-md-3">
-              <label class="form-label small">Значение</label>
+              <label class="form-label small">{% translate "Значение" %}</label>
               <input type="text" name="value" class="form-control form-control-sm" required maxlength="100">
             </div>
             <div class="col-md-2">
-              <label class="form-label small">Дата установки</label>
+              <label class="form-label small">{% translate "Дата установки" %}</label>
               <input type="date" name="applied_at" class="form-control form-control-sm">
             </div>
             <div class="col-md-2">
-              <label class="form-label small">Место на теле</label>
+              <label class="form-label small">{% translate "Место на теле" %}</label>
               <input type="text" name="location_on_body" class="form-control form-control-sm" maxlength="50">
             </div>
             <div class="col-md-2 d-flex align-items-end">
               <div class="form-check me-2">
                 <input class="form-check-input" type="checkbox" name="is_primary" id="id_is_primary">
-                <label class="form-check-label small" for="id_is_primary">Основной</label>
+                <label class="form-check-label small" for="id_is_primary">{% translate "Основной" %}</label>
               </div>
             </div>
             <div class="col-12">
-              <button type="submit" class="btn btn-sm btn-primary">Сохранить</button>
+              <button type="submit" class="btn btn-sm btn-primary">{% translate "Сохранить" %}</button>
             </div>
           </div>
         </form>
@@ -268,12 +269,12 @@
       <table class="table table-sm align-middle mb-0">
         <thead>
           <tr>
-            <th>Тип</th>
-            <th>Значение</th>
-            <th>Установлен</th>
-            <th>Место</th>
-            <th>Хорриот</th>
-            <th>Статус</th>
+            <th>{% translate "Тип" %}</th>
+            <th>{% translate "Значение" %}</th>
+            <th>{% translate "Установлен" %}</th>
+            <th>{% translate "Место" %}</th>
+            <th>{% translate "Хорриот" %}</th>
+            <th>{% translate "Статус" %}</th>
             <th></th>
           </tr>
         </thead>
@@ -292,18 +293,18 @@
               {% endif %}
             </td>
             <td>
-              {% if ident.is_primary %}<span class="badge bg-primary">Основной</span>{% endif %}
+              {% if ident.is_primary %}<span class="badge bg-primary">{% translate "Основной" %}</span>{% endif %}
               {% if ident.is_active %}
-                <span class="badge bg-success">Активен</span>
+                <span class="badge bg-success">{% translate "Активен" %}</span>
               {% else %}
-                <span class="badge bg-secondary">Снят {{ ident.removed_at|date:"d.m.Y" }}</span>
+                <span class="badge bg-secondary">{% blocktranslate with removed_at=ident.removed_at|date:"d.m.Y" %}Снят {{ removed_at }}{% endblocktranslate %}</span>
               {% endif %}
             </td>
             <td>
               {% if ident.is_active %}
-              <form method="post" action="{% url 'identifier_deactivate' ident.pk %}" class="d-inline" onsubmit="return confirm('Снять идентификатор?');">
+              <form method="post" action="{% url 'identifier_deactivate' ident.pk %}" class="d-inline" onsubmit="return confirm('{{ _("Снять идентификатор?")|escapejs }}');">
                 {% csrf_token %}
-                <button type="submit" class="btn btn-sm btn-outline-danger" title="Снять">
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="{% translate "Снять" %}">
                   <i class="bi bi-x-lg"></i>
                 </button>
               </form>
@@ -311,7 +312,7 @@
             </td>
           </tr>
           {% empty %}
-          <tr><td colspan="7" class="text-muted text-center py-3">Нет идентификаторов</td></tr>
+          <tr><td colspan="7" class="text-muted text-center py-3">{% translate "Нет идентификаторов" %}</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -322,32 +323,32 @@
   <div class="tab-pane fade" id="tab-events" role="tabpanel">
     <div class="card p-4 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <h6 class="mb-0"><i class="bi bi-speedometer"></i> Взвешивания</h6>
+        <h6 class="mb-0"><i class="bi bi-speedometer"></i> {% translate "Взвешивания" %}</h6>
         {% if 'weighing:write' in rbac %}
-        <a href="{% url 'weighing_create' %}?animal={{ animal.pk }}" class="btn btn-sm btn-outline-primary">+ Взвесить</a>
+        <a href="{% url 'weighing_create' %}?animal={{ animal.pk }}" class="btn btn-sm btn-outline-primary">{% translate "+ Взвесить" %}</a>
         {% endif %}
       </div>
       <table class="table table-sm mb-0">
-        <thead><tr><th>Дата</th><th>Вес</th><th>Записал</th><th>Коммент.</th><th>Статус</th></tr></thead>
+        <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Вес" %}</th><th>{% translate "Записал" %}</th><th>{% translate "Коммент." %}</th><th>{% translate "Статус" %}</th></tr></thead>
         <tbody>
         {% for w in weighings %}
         <tr{% if not w.is_effective %} class="text-decoration-line-through text-muted"{% endif %}>
           <td>{{ w.event_date|date:"d.m.Y" }}</td>
-          <td>{{ w.weight }} кг</td>
+          <td>{% blocktranslate with weight=w.weight %}{{ weight }} кг{% endblocktranslate %}</td>
           <td>{{ w.recorded_by|default:"—" }}</td>
           <td>{{ w.comment|truncatewords:5 }}</td>
           <td>
             {% if w.is_effective %}
-              <span class="badge bg-success">Действует</span>
+              <span class="badge bg-success">{% translate "Действует" %}</span>
             {% elif w.superseded_by_id %}
-              <span class="badge bg-warning text-dark">Заменён</span>
+              <span class="badge bg-warning text-dark">{% translate "Заменён" %}</span>
             {% else %}
-              <span class="badge bg-secondary">Отменён</span>
+              <span class="badge bg-secondary">{% translate "Отменён" %}</span>
             {% endif %}
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="5" class="text-muted text-center">Нет записей</td></tr>
+        <tr><td colspan="5" class="text-muted text-center">{% translate "Нет записей" %}</td></tr>
         {% endfor %}
         </tbody>
       </table>
@@ -355,13 +356,13 @@
 
     <div class="card p-4 mb-3">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <h6 class="mb-0"><i class="bi bi-arrow-left-right"></i> Перемещения</h6>
+        <h6 class="mb-0"><i class="bi bi-arrow-left-right"></i> {% translate "Перемещения" %}</h6>
         {% if 'transfer:write' in rbac %}
-        <a href="{% url 'transfer_create' %}?animal={{ animal.pk }}" class="btn btn-sm btn-outline-primary">+ Переместить</a>
+        <a href="{% url 'transfer_create' %}?animal={{ animal.pk }}" class="btn btn-sm btn-outline-primary">{% translate "+ Переместить" %}</a>
         {% endif %}
       </div>
       <table class="table table-sm mb-0">
-        <thead><tr><th>Дата</th><th>Из группы</th><th>В группу</th><th>Записал</th></tr></thead>
+        <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Из группы" %}</th><th>{% translate "В группу" %}</th><th>{% translate "Записал" %}</th></tr></thead>
         <tbody>
         {% for t in transfers %}
         <tr>
@@ -371,7 +372,7 @@
           <td>{{ t.recorded_by|default:"—" }}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="4" class="text-muted text-center">Нет записей</td></tr>
+        <tr><td colspan="4" class="text-muted text-center">{% translate "Нет записей" %}</td></tr>
         {% endfor %}
         </tbody>
       </table>
@@ -382,9 +383,9 @@
   <div class="tab-pane fade" id="tab-vet" role="tabpanel">
     {% if upcoming_schedules %}
     <div class="card p-4 mb-3">
-      <h6 class="mb-3"><i class="bi bi-calendar-event text-warning"></i> Запланированные процедуры</h6>
+      <h6 class="mb-3"><i class="bi bi-calendar-event text-warning"></i> {% translate "Запланированные процедуры" %}</h6>
       <table class="table table-sm mb-0">
-        <thead><tr><th>Дата</th><th>Тип</th><th>Препарат</th><th>Статус</th></tr></thead>
+        <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Препарат" %}</th><th>{% translate "Статус" %}</th></tr></thead>
         <tbody>
           {% for s in upcoming_schedules %}
           <tr>
@@ -393,9 +394,9 @@
             <td>{{ s.drug.name|default:"—" }}</td>
             <td>
               {% if s.status == "planned" %}
-                <span class="badge bg-info">Запланировано</span>
+                <span class="badge bg-info">{% translate "Запланировано" %}</span>
               {% elif s.status == "overdue" %}
-                <span class="badge bg-danger">Просрочено</span>
+                <span class="badge bg-danger">{% translate "Просрочено" %}</span>
               {% else %}
                 <span class="badge bg-secondary">{{ s.status }}</span>
               {% endif %}
@@ -408,9 +409,9 @@
     {% endif %}
 
     <div class="card p-4">
-      <h6 class="mb-3"><i class="bi bi-clipboard2-pulse"></i> Ветеринарные действия</h6>
+      <h6 class="mb-3"><i class="bi bi-clipboard2-pulse"></i> {% translate "Ветеринарные действия" %}</h6>
       <table class="table table-sm mb-0">
-        <thead><tr><th>Дата</th><th>Тип</th><th>Препарат</th><th>Дозировка</th><th>Записал</th><th>Статус</th></tr></thead>
+        <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Препарат" %}</th><th>{% translate "Дозировка" %}</th><th>{% translate "Записал" %}</th><th>{% translate "Статус" %}</th></tr></thead>
         <tbody>
           {% for a in vet_actions %}
           <tr{% if not a.is_effective %} class="text-decoration-line-through text-muted"{% endif %}>
@@ -421,14 +422,14 @@
             <td>{{ a.recorded_by|default:"—" }}</td>
             <td>
               {% if a.is_effective %}
-                <span class="badge bg-success">Действует</span>
+                <span class="badge bg-success">{% translate "Действует" %}</span>
               {% else %}
-                <span class="badge bg-secondary">Отменено</span>
+                <span class="badge bg-secondary">{% translate "Отменено" %}</span>
               {% endif %}
             </td>
           </tr>
           {% empty %}
-          <tr><td colspan="6" class="text-muted text-center">Нет записей</td></tr>
+          <tr><td colspan="6" class="text-muted text-center">{% translate "Нет записей" %}</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -439,9 +440,9 @@
   <div class="tab-pane fade" id="tab-attachments" role="tabpanel">
     <div class="card p-4">
       <div class="d-flex justify-content-between align-items-center mb-3">
-        <h6 class="mb-0"><i class="bi bi-paperclip"></i> Прикреплённые файлы</h6>
+        <h6 class="mb-0"><i class="bi bi-paperclip"></i> {% translate "Прикреплённые файлы" %}</h6>
         <button class="btn btn-sm btn-outline-primary" data-bs-toggle="collapse" data-bs-target="#attachmentForm">
-          <i class="bi bi-upload"></i> Загрузить
+          <i class="bi bi-upload"></i> {% translate "Загрузить" %}
         </button>
       </div>
 
@@ -450,17 +451,17 @@
           {% csrf_token %}
           <div class="row g-2">
             <div class="col-md-6">
-              <label class="form-label small">Файл</label>
+              <label class="form-label small">{% translate "Файл" %}</label>
               <input type="file" name="file" class="form-control form-control-sm" required
                      accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx,.ods,.odt,.txt,.csv">
-              <small class="text-muted">Макс. 25 МБ. Изображения, PDF, документы Office.</small>
+              <small class="text-muted">{% translate "Макс. 25 МБ. Изображения, PDF, документы Office." %}</small>
             </div>
             <div class="col-md-6">
-              <label class="form-label small">Описание</label>
+              <label class="form-label small">{% translate "Описание" %}</label>
               <input type="text" name="description" class="form-control form-control-sm" maxlength="255">
             </div>
             <div class="col-12">
-              <button type="submit" class="btn btn-sm btn-primary">Загрузить</button>
+              <button type="submit" class="btn btn-sm btn-primary">{% translate "Загрузить" %}</button>
             </div>
           </div>
         </form>
@@ -469,11 +470,11 @@
       <table class="table table-sm align-middle mb-0">
         <thead>
           <tr>
-            <th>Файл</th>
-            <th>Описание</th>
-            <th>Размер</th>
-            <th>Загрузил</th>
-            <th>Дата</th>
+            <th>{% translate "Файл" %}</th>
+            <th>{% translate "Описание" %}</th>
+            <th>{% translate "Размер" %}</th>
+            <th>{% translate "Загрузил" %}</th>
+            <th>{% translate "Дата" %}</th>
             <th></th>
           </tr>
         </thead>
@@ -488,22 +489,22 @@
             <td>{{ att.description|default:"—" }}</td>
             <td>
               {% if att.size_bytes %}
-                {% widthratio att.size_bytes 1024 1 %} КБ
+                {% widthratio att.size_bytes 1024 1 %} {% translate "КБ" %}
               {% else %}—{% endif %}
             </td>
             <td>{{ att.uploaded_by|default:"—" }}</td>
             <td>{{ att.created_at|date:"d.m.Y H:i" }}</td>
             <td>
-              <form method="post" action="{% url 'attachment_delete' att.pk %}" class="d-inline" onsubmit="return confirm('Удалить файл?');">
+              <form method="post" action="{% url 'attachment_delete' att.pk %}" class="d-inline" onsubmit="return confirm('{{ _("Удалить файл?")|escapejs }}');">
                 {% csrf_token %}
-                <button type="submit" class="btn btn-sm btn-outline-danger" title="Удалить">
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="{% translate "Удалить" %}">
                   <i class="bi bi-trash"></i>
                 </button>
               </form>
             </td>
           </tr>
           {% empty %}
-          <tr><td colspan="6" class="text-muted text-center py-3">Нет вложений</td></tr>
+          <tr><td colspan="6" class="text-muted text-center py-3">{% translate "Нет вложений" %}</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -513,7 +514,7 @@
   <!-- ============== TAB: ИСТОРИЯ ============== -->
   <div class="tab-pane fade" id="tab-history" role="tabpanel">
     <div class="card p-4">
-      <h6 class="mb-3"><i class="bi bi-clock-history"></i> Хронология перемещений</h6>
+      <h6 class="mb-3"><i class="bi bi-clock-history"></i> {% translate "Хронология перемещений" %}</h6>
       {% if group_history %}
       <ul class="list-group list-group-flush">
         {% for gh in group_history %}
@@ -524,13 +525,13 @@
               <i class="bi bi-arrow-right mx-1 text-muted"></i>
               <strong>{{ gh.to_group.name }}</strong>
             </div>
-            <small class="text-muted">{{ gh.moved_at|date:"d.m.Y H:i" }} · {{ gh.moved_by|default:"система" }}</small>
+            <small class="text-muted">{{ gh.moved_at|date:"d.m.Y H:i" }} · {{ gh.moved_by|default:_("система") }}</small>
           </div>
         </li>
         {% endfor %}
       </ul>
       {% else %}
-      <p class="text-muted text-center py-3 mb-0">Нет истории перемещений</p>
+      <p class="text-muted text-center py-3 mb-0">{% translate "Нет истории перемещений" %}</p>
       {% endif %}
     </div>
   </div>

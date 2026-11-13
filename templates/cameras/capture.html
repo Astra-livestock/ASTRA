@@ -1,51 +1,52 @@
 {% extends "base.html" %}
-{% block title %}Съёмка — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Съёмка — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0"><i class="bi bi-camera"></i> Съёмка</h4>
+  <h4 class="mb-0"><i class="bi bi-camera"></i> {% translate "Съёмка" %}</h4>
 </div>
 
 <div class="row">
   <div class="col-lg-4">
     <div class="card p-3">
-      <h6 class="mb-3">Параметры сессии</h6>
+      <h6 class="mb-3">{% translate "Параметры сессии" %}</h6>
       <div class="mb-2">
-        <label class="form-label small">Камера</label>
+        <label class="form-label small">{% translate "Камера" %}</label>
         <select class="form-select form-select-sm" id="cameraSelect">
           {% for cam in cameras %}
           <option value="{{ cam.id }}" data-kind="{{ cam.kind }}" data-pc="{{ cam.supports_point_cloud|yesno:'1,0' }}" data-depth="{{ cam.supports_depth|yesno:'1,0' }}">{{ cam.name }} ({{ cam.get_kind_display }})</option>
           {% empty %}
-          <option value="">— нет камер —</option>
+          <option value="">{% translate "— нет камер —" %}</option>
           {% endfor %}
         </select>
       </div>
       <div class="mb-2">
-        <label class="form-label small">Вид животного</label>
+        <label class="form-label small">{% translate "Вид животного" %}</label>
         <select class="form-select form-select-sm" id="speciesSelect">
-          <option value="">— не указан —</option>
+          <option value="">{% translate "— не указан —" %}</option>
           {% for sp in species_list %}
           <option value="{{ sp.id }}">{{ sp.name }}</option>
           {% endfor %}
         </select>
       </div>
       <div class="mb-2">
-        <label class="form-label small">Animal ID (опционально)</label>
-        <input class="form-control form-control-sm" id="animalId" placeholder="UUID или пусто = unknown">
+        <label class="form-label small">{% translate "Animal ID (опционально)" %}</label>
+        <input class="form-control form-control-sm" id="animalId" placeholder="{% translate "UUID или пусто = unknown" %}">
       </div>
       <div class="mb-2">
-        <label class="form-label small">Название сессии</label>
-        <input class="form-control form-control-sm" id="sessionName" placeholder="Напр. Утро, корпус А">
+        <label class="form-label small">{% translate "Название сессии" %}</label>
+        <input class="form-control form-control-sm" id="sessionName" placeholder="{% translate "Напр. Утро, корпус А" %}">
       </div>
       <div class="mb-3">
-        <label class="form-label small">Комментарий</label>
+        <label class="form-label small">{% translate "Комментарий" %}</label>
         <textarea class="form-control form-control-sm" id="sessionComment" rows="2"></textarea>
       </div>
       <button id="btnStartSession" class="btn btn-primary w-100" onclick="startSession()">
-        <i class="bi bi-play-circle"></i> Начать сессию
+        <i class="bi bi-play-circle"></i> {% translate "Начать сессию" %}
       </button>
       <button id="btnFinishSession" class="btn btn-outline-secondary w-100 mt-2" onclick="finishSession()" disabled>
-        <i class="bi bi-stop-circle"></i> Завершить
+        <i class="bi bi-stop-circle"></i> {% translate "Завершить" %}
       </button>
       <div id="sessionInfo" class="small text-muted mt-2"></div>
     </div>
@@ -54,8 +55,8 @@
   <div class="col-lg-8">
     <div class="card p-3">
       <div class="d-flex justify-content-between align-items-center mb-2">
-        <h6 class="mb-0">Управление камерой</h6>
-        <span id="sessionStatusBadge" class="badge bg-secondary">сессия не начата</span>
+        <h6 class="mb-0">{% translate "Управление камерой" %}</h6>
+        <span id="sessionStatusBadge" class="badge bg-secondary">{% translate "сессия не начата" %}</span>
       </div>
 
       <!-- Live MJPEG preview -->
@@ -64,13 +65,13 @@
           <strong class="small">Live preview (MJPEG)</strong>
           <div>
             <button class="btn btn-sm btn-outline-secondary" id="btnPreviewToggle" onclick="togglePreview()">
-              <i class="bi bi-play-fill"></i> <span id="previewLabel">Включить</span>
+              <i class="bi bi-play-fill"></i> <span id="previewLabel">{% translate "Включить" %}</span>
             </button>
           </div>
         </div>
         <div class="ratio ratio-16x9 bg-dark rounded" id="previewBox">
           <div class="d-flex align-items-center justify-content-center text-secondary">
-            Preview выключен — выберите камеру и нажмите «Включить»
+            {% translate "Preview выключен — выберите камеру и нажмите «Включить»" %}
           </div>
         </div>
       </div>
@@ -78,29 +79,29 @@
       <div class="d-grid gap-2 mb-3">
         <div class="d-flex flex-wrap gap-2">
           <button class="btn btn-outline-primary btn-sm" id="btnCaptureRgb" onclick="captureRgb()" disabled>
-            <i class="bi bi-image"></i> RGB-фото
+            <i class="bi bi-image"></i> {% translate "RGB-фото" %}
           </button>
           <button class="btn btn-outline-primary btn-sm" id="btnCaptureDepth" onclick="captureDepth()" disabled>
-            <i class="bi bi-layers"></i> Depth-снимок
+            <i class="bi bi-layers"></i> {% translate "Depth-снимок" %}
           </button>
           <button class="btn btn-outline-primary btn-sm" id="btnCapturePointMap" onclick="capturePointMap()" disabled>
-            <i class="bi bi-grid-3x3-gap"></i> Карта точек
+            <i class="bi bi-grid-3x3-gap"></i> {% translate "Карта точек" %}
           </button>
           <button class="btn btn-outline-primary btn-sm" id="btnCapturePcRaw" onclick="capturePointCloudRaw()" disabled>
-            <i class="bi bi-box"></i> Облако точек (raw)
+            <i class="bi bi-box"></i> {% translate "Облако точек (raw)" %}
           </button>
         </div>
       </div>
 
       <!-- Recording controls -->
       <div class="border-top pt-3 mb-3">
-        <strong class="small">Запись видео</strong>
+        <strong class="small">{% translate "Запись видео" %}</strong>
         <div class="row g-2 align-items-end mt-1">
           <div class="col-md-3">
-            <label class="form-label small mb-0">Тип</label>
+            <label class="form-label small mb-0">{% translate "Тип" %}</label>
             <select class="form-select form-select-sm" id="recKind">
-              <option value="rgb_video">RGB видео</option>
-              <option value="depth_video">Depth последовательность</option>
+              <option value="rgb_video">{% translate "RGB видео" %}</option>
+              <option value="depth_video">{% translate "Depth последовательность" %}</option>
               <option value="rgb_plus_depth">RGB + Depth</option>
             </select>
           </div>
@@ -109,15 +110,15 @@
             <input type="number" class="form-control form-control-sm" id="recFps" value="15" min="1" max="60">
           </div>
           <div class="col-md-3">
-            <label class="form-label small mb-0">Длительность (сек, опц.)</label>
-            <input type="number" class="form-control form-control-sm" id="recDuration" placeholder="без лимита" min="1">
+            <label class="form-label small mb-0">{% translate "Длительность (сек, опц.)" %}</label>
+            <input type="number" class="form-control form-control-sm" id="recDuration" placeholder="{% translate "без лимита" %}" min="1">
           </div>
           <div class="col-md-4 text-end">
             <button class="btn btn-sm btn-danger" id="btnRecStart" onclick="startRecording()" disabled>
-              <i class="bi bi-record-circle"></i> Старт записи
+              <i class="bi bi-record-circle"></i> {% translate "Старт записи" %}
             </button>
             <button class="btn btn-sm btn-outline-danger" id="btnRecStop" onclick="stopRecording()" disabled>
-              <i class="bi bi-stop-circle"></i> Стоп
+              <i class="bi bi-stop-circle"></i> {% translate "Стоп" %}
             </button>
           </div>
         </div>
@@ -126,21 +127,21 @@
 
       <div id="progress" class="alert alert-info py-2 small" style="display:none"></div>
       <div id="errors" class="alert alert-danger py-2 small" style="display:none"></div>
-      <h6 class="mt-2 mb-2">Снимки текущей сессии</h6>
+      <h6 class="mt-2 mb-2">{% translate "Снимки текущей сессии" %}</h6>
       <div id="capturesList" class="row g-2"></div>
-      <h6 class="mt-3 mb-2">Облака точек текущей сессии</h6>
+      <h6 class="mt-3 mb-2">{% translate "Облака точек текущей сессии" %}</h6>
       <div id="cloudsList" class="small text-muted">—</div>
-      <h6 class="mt-3 mb-2">Записи текущей сессии</h6>
+      <h6 class="mt-3 mb-2">{% translate "Записи текущей сессии" %}</h6>
       <div id="recordingsList" class="small text-muted">—</div>
     </div>
   </div>
 </div>
 
 <div class="card p-3 mt-3">
-  <h6>Недавние сессии</h6>
+  <h6>{% translate "Недавние сессии" %}</h6>
   <div class="table-responsive">
     <table class="table table-sm">
-      <thead><tr><th>Создана</th><th>Камера</th><th>Режим</th><th>Статус</th><th>Снимки</th><th></th></tr></thead>
+      <thead><tr><th>{% translate "Создана" %}</th><th>{% translate "Камера" %}</th><th>{% translate "Режим" %}</th><th>{% translate "Статус" %}</th><th>{% translate "Снимки" %}</th><th></th></tr></thead>
       <tbody>
         {% for s in recent_sessions %}
         <tr>
@@ -149,7 +150,7 @@
           <td>{{ s.get_mode_display }}</td>
           <td>{{ s.get_status_display }}</td>
           <td>{{ s.captures.count }}</td>
-          <td><a href="{% url 'cameras:session_detail' s.id %}" class="btn btn-sm btn-outline-secondary">Открыть</a></td>
+          <td><a href="{% url 'cameras:session_detail' s.id %}" class="btn btn-sm btn-outline-secondary">{% translate "Открыть" %}</a></td>
         </tr>
         {% endfor %}
       </tbody>
@@ -190,9 +191,9 @@ function showError(text){
 
 async function startSession(){
   const sel = document.getElementById('cameraSelect');
-  if (!sel.value){ showError('Камера не выбрана.'); return; }
+  if (!sel.value){ showError('{{ _("Камера не выбрана.")|escapejs }}'); return; }
   cameraId = sel.value;
-  showProgress('Стартуем сессию…');
+  showProgress('{{ _("Стартуем сессию…")|escapejs }}');
   const payload = {
     camera_id: cameraId,
     mode: 'manual',
@@ -202,11 +203,11 @@ async function startSession(){
     comment: document.getElementById('sessionComment').value || '',
   };
   const r = await api('/api/camera-sessions/start/', {method:'POST', body: JSON.stringify(payload)});
-  if (!r.ok){ const d = await r.json().catch(()=>({})); showError('Ошибка: '+JSON.stringify(d)); clearProgress(); return; }
+  if (!r.ok){ const d = await r.json().catch(()=>({})); showError('{{ _("Ошибка:")|escapejs }} '+JSON.stringify(d)); clearProgress(); return; }
   const d = await r.json();
   currentSessionId = d.id;
   document.getElementById('sessionStatusBadge').className = 'badge bg-success';
-  document.getElementById('sessionStatusBadge').innerText = 'Сессия ' + d.status;
+  document.getElementById('sessionStatusBadge').innerText = '{{ _("Сессия")|escapejs }} ' + d.status;
   document.getElementById('sessionInfo').innerHTML =
     'ID: <code>'+d.id+'</code><br>Storage: <code>'+d.storage_prefix+'</code>';
   ['btnCaptureRgb','btnCaptureDepth','btnCapturePointMap','btnCapturePcRaw'].forEach(b=>document.getElementById(b).disabled=false);
@@ -218,9 +219,9 @@ async function startSession(){
 async function finishSession(){
   if (!currentSessionId) return;
   const r = await api('/api/camera-sessions/'+currentSessionId+'/finish/', {method:'POST', body: JSON.stringify({status:'completed'})});
-  if (!r.ok){ showError('Не удалось завершить сессию.'); return; }
+  if (!r.ok){ showError('{{ _("Не удалось завершить сессию.")|escapejs }}'); return; }
   document.getElementById('sessionStatusBadge').className = 'badge bg-secondary';
-  document.getElementById('sessionStatusBadge').innerText = 'Завершена';
+  document.getElementById('sessionStatusBadge').innerText = '{{ _("Завершена")|escapejs }}';
   ['btnCaptureRgb','btnCaptureDepth','btnCapturePointMap','btnCapturePcRaw'].forEach(b=>document.getElementById(b).disabled=true);
   document.getElementById('btnFinishSession').disabled = true;
   document.getElementById('btnStartSession').disabled = false;
@@ -244,10 +245,10 @@ async function doCapture(endpoint, label){
     appendCloudRow(d);
   }
 }
-function captureRgb(){ return doCapture('capture-rgb', 'RGB снимок'); }
-function captureDepth(){ return doCapture('capture-depth', 'Depth снимок'); }
-function capturePointMap(){ return doCapture('capture-point-map', 'Карта точек'); }
-function capturePointCloudRaw(){ return doCapture('capture-point-cloud-raw', 'Облако точек'); }
+function captureRgb(){ return doCapture('capture-rgb', '{{ _("RGB снимок")|escapejs }}'); }
+function captureDepth(){ return doCapture('capture-depth', '{{ _("Depth снимок")|escapejs }}'); }
+function capturePointMap(){ return doCapture('capture-point-map', '{{ _("Карта точек")|escapejs }}'); }
+function capturePointCloudRaw(){ return doCapture('capture-point-cloud-raw', '{{ _("Облако точек")|escapejs }}'); }
 
 function appendCaptureCard(cap){
   const list = document.getElementById('capturesList');
@@ -256,9 +257,9 @@ function appendCaptureCard(cap){
       <div class="card p-2">
         <div class="small text-muted">${cap.kind} ${cap.is_mock ? '<span class="badge bg-warning text-dark">mock</span>' : ''}</div>
         <a href="/cameras/captures/${cap.id}/file/" target="_blank" class="d-block">
-          ${cap.mime_type && cap.mime_type.startsWith('image/') ? `<img src="/cameras/captures/${cap.id}/file/" class="img-fluid rounded" alt="capture">` : '<i class="bi bi-file"></i> файл'}
+          ${cap.mime_type && cap.mime_type.startsWith('image/') ? `<img src="/cameras/captures/${cap.id}/file/" class="img-fluid rounded" alt="capture">` : '<i class="bi bi-file"></i> {{ _("файл")|escapejs }}'}
         </a>
-        <div class="small text-muted mt-1">${cap.size_bytes} б · ${cap.checksum_sha256.substring(0,12)}…</div>
+        <div class="small text-muted mt-1">${cap.size_bytes} {{ _("б ·")|escapejs }} ${cap.checksum_sha256.substring(0,12)}…</div>
       </div>
     </div>`;
   list.insertAdjacentHTML('afterbegin', html);
@@ -269,18 +270,18 @@ function appendCloudRow(pc){
   row.className = 'border-bottom py-2';
   row.innerHTML = `
     <strong>${pc.kind}</strong> · ${pc.file_format}
-    · ${pc.num_points || '?'} точек
-    · <a href="/cameras/point-clouds/${pc.id}/file/" target="_blank">скачать</a>
+    · ${pc.num_points || '?'} {{ _("точек")|escapejs }}
+    · <a href="/cameras/point-clouds/${pc.id}/file/" target="_blank">{{ _("скачать")|escapejs }}</a>
     ${pc.is_mock ? ' <span class="badge bg-warning text-dark">mock</span>' : ''}
-    <button class="btn btn-sm btn-outline-primary float-end" onclick="reconstruct('${pc.id}')">Реконструировать</button>`;
+    <button class="btn btn-sm btn-outline-primary float-end" onclick="reconstruct('${pc.id}')">{{ _("Реконструировать")|escapejs }}</button>`;
   if (list.innerText === '—'){ list.innerHTML = ''; }
   list.appendChild(row);
 }
 async function reconstruct(id){
-  showProgress('Реконструируем облако…');
+  showProgress('{{ _("Реконструируем облако…")|escapejs }}');
   const r = await api('/api/point-clouds/'+id+'/reconstruct/', {method:'POST', body: JSON.stringify({voxel_size_m: 0.01, statistical_nb: 20, statistical_std_ratio: 2.0})});
   clearProgress();
-  if (!r.ok){ const d = await r.json().catch(()=>({})); showError('Реконструкция: '+JSON.stringify(d)); return; }
+  if (!r.ok){ const d = await r.json().catch(()=>({})); showError('{{ _("Реконструкция:")|escapejs }} '+JSON.stringify(d)); return; }
   const d = await r.json();
   appendCloudRow(d);
 }
@@ -289,15 +290,15 @@ async function reconstruct(id){
 let previewOn = false;
 function togglePreview(){
   const sel = document.getElementById('cameraSelect');
-  if (!sel.value){ showError('Выберите камеру.'); return; }
+  if (!sel.value){ showError('{{ _("Выберите камеру.")|escapejs }}'); return; }
   const box = document.getElementById('previewBox');
   if (!previewOn){
     box.innerHTML = '<img src="/api/cameras/' + sel.value + '/preview-mjpeg/?fps=5&quality=70" alt="preview" class="rounded">';
-    document.getElementById('previewLabel').innerText = 'Выключить';
+    document.getElementById('previewLabel').innerText = '{{ _("Выключить")|escapejs }}';
     previewOn = true;
   } else {
-    box.innerHTML = '<div class="d-flex align-items-center justify-content-center text-secondary">Preview выключен</div>';
-    document.getElementById('previewLabel').innerText = 'Включить';
+    box.innerHTML = '<div class="d-flex align-items-center justify-content-center text-secondary">{{ _("Preview выключен")|escapejs }}</div>';
+    document.getElementById('previewLabel').innerText = '{{ _("Включить")|escapejs }}';
     previewOn = false;
   }
 }
@@ -307,7 +308,7 @@ let currentRecordingId = null;
 let recordingEvtSource = null;
 
 async function startRecording(){
-  if (!currentSessionId){ showError('Сначала начните сессию.'); return; }
+  if (!currentSessionId){ showError('{{ _("Сначала начните сессию.")|escapejs }}'); return; }
   const payload = {
     camera_id: cameraId,
     kind: document.getElementById('recKind').value,
@@ -315,10 +316,10 @@ async function startRecording(){
   };
   const dur = parseInt(document.getElementById('recDuration').value || '0', 10);
   if (dur > 0) payload.duration_max_sec = dur;
-  showProgress('Запускаем запись…');
+  showProgress('{{ _("Запускаем запись…")|escapejs }}');
   const r = await api('/api/camera-sessions/'+currentSessionId+'/start-recording/', {method:'POST', body: JSON.stringify(payload)});
   clearProgress();
-  if (!r.ok){ const d = await r.json().catch(()=>({})); showError('Старт: '+JSON.stringify(d)); return; }
+  if (!r.ok){ const d = await r.json().catch(()=>({})); showError('{{ _("Старт:")|escapejs }} '+JSON.stringify(d)); return; }
   const rec = await r.json();
   currentRecordingId = rec.id;
   document.getElementById('btnRecStart').disabled = true;
@@ -329,7 +330,7 @@ async function startRecording(){
 async function stopRecording(){
   if (!currentRecordingId) return;
   const r = await api('/api/recordings/'+currentRecordingId+'/stop/', {method:'POST', body:'{}'});
-  if (!r.ok){ const d = await r.json().catch(()=>({})); showError('Стоп: '+JSON.stringify(d)); return; }
+  if (!r.ok){ const d = await r.json().catch(()=>({})); showError('{{ _("Стоп:")|escapejs }} '+JSON.stringify(d)); return; }
   document.getElementById('btnRecStart').disabled = false;
   document.getElementById('btnRecStop').disabled = true;
   if (recordingEvtSource){ recordingEvtSource.close(); recordingEvtSource = null; }
@@ -342,9 +343,9 @@ function appendRecordingRow(rec){
   row.id = 'rec-' + rec.id;
   row.className = 'border-bottom py-2';
   row.innerHTML = `<strong>${rec.kind}</strong> · <span class="rec-status">${rec.status}</span>
-    · <span class="rec-frames">0</span> кадров
+    · <span class="rec-frames">0</span> {{ _("кадров")|escapejs }}
     · <span class="rec-fps">—</span> fps
-    · <a href="/cameras/recordings/${rec.id}/" target="_blank">детали</a>`;
+    · <a href="/cameras/recordings/${rec.id}/" target="_blank">{{ _("детали")|escapejs }}</a>`;
   list.appendChild(row);
 }
 function subscribeRecordingStatus(id){
@@ -367,7 +368,7 @@ function updateRecordingRow(id, data){
   row.querySelector('.rec-frames').innerText = data.frames_count;
   row.querySelector('.rec-fps').innerText = (data.fps_actual || 0).toFixed(2);
   document.getElementById('recStatus').innerText =
-    `Recording ${data.id.substring(0,8)}: ${data.status}, ${data.frames_count} кадров, ${data.duration_sec||0}s`;
+    `Recording ${data.id.substring(0,8)}: ${data.status}, ${data.frames_count} {{ _("кадров,")|escapejs }} ${data.duration_sec||0}s`;
 }
 
 // Активируем recording-кнопки при старте сессии (расширяем startSession).

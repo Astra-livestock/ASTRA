@@ -1,8 +1,9 @@
+{% load i18n %}
 <!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <title>Карточка животного — {{ animal.inventory_number }}</title>
+  <title>{% blocktranslate with inventory_number=animal.inventory_number %}Карточка животного — {{ inventory_number }}{% endblocktranslate %}</title>
   <style>
     body { font-family: 'DejaVu Sans', sans-serif; font-size: 12px; color: #333; margin: 20mm; }
     h1 { font-size: 18px; color: #1a2332; border-bottom: 2px solid #4eadea; padding-bottom: 5px; }
@@ -19,25 +20,25 @@
   </style>
 </head>
 <body>
-  <h1>Карточка животного: {{ animal.inventory_number }}</h1>
+  <h1>{% blocktranslate with inventory_number=animal.inventory_number %}Карточка животного: {{ inventory_number }}{% endblocktranslate %}</h1>
 
   <table>
-    <tr><td class="label">Инвентарный номер</td><td>{{ animal.inventory_number }}</td></tr>
-    <tr><td class="label">Кличка</td><td>{{ animal.name|default:"—" }}</td></tr>
-    <tr><td class="label">Вид</td><td>{{ animal.species.name }}</td></tr>
-    <tr><td class="label">Порода</td><td>{{ animal.breed.name }}</td></tr>
-    <tr><td class="label">Пол</td><td>{{ animal.get_sex_display }}</td></tr>
-    <tr><td class="label">Дата рождения</td><td>{{ animal.date_of_birth|date:"d.m.Y" }}</td></tr>
-    <tr><td class="label">Статус</td><td>{{ animal.get_status_display }}</td></tr>
-    <tr><td class="label">Группа</td><td>{{ animal.current_group|default:"—" }}</td></tr>
-    <tr><td class="label">Последний вес</td><td>{% if animal.last_weight %}{{ animal.last_weight }} кг{% else %}—{% endif %}</td></tr>
+    <tr><td class="label">{% translate "Инвентарный номер" %}</td><td>{{ animal.inventory_number }}</td></tr>
+    <tr><td class="label">{% translate "Кличка" %}</td><td>{{ animal.name|default:"—" }}</td></tr>
+    <tr><td class="label">{% translate "Вид" %}</td><td>{{ animal.species.name }}</td></tr>
+    <tr><td class="label">{% translate "Порода" %}</td><td>{{ animal.breed.name }}</td></tr>
+    <tr><td class="label">{% translate "Пол" %}</td><td>{{ animal.get_sex_display }}</td></tr>
+    <tr><td class="label">{% translate "Дата рождения" %}</td><td>{{ animal.date_of_birth|date:"d.m.Y" }}</td></tr>
+    <tr><td class="label">{% translate "Статус" %}</td><td>{{ animal.get_status_display }}</td></tr>
+    <tr><td class="label">{% translate "Группа" %}</td><td>{{ animal.current_group|default:"—" }}</td></tr>
+    <tr><td class="label">{% translate "Последний вес" %}</td><td>{% if animal.last_weight %}{% blocktranslate with last_weight=animal.last_weight %}{{ last_weight }} кг{% endblocktranslate %}{% else %}—{% endif %}</td></tr>
     <tr><td class="label">RFID</td><td>{{ animal.rfid_tag|default:"—" }}</td></tr>
   </table>
 
   {% if weighings %}
-  <h2>Взвешивания (последние 10)</h2>
+  <h2>{% translate "Взвешивания (последние 10)" %}</h2>
   <table>
-    <thead><tr><th>Дата</th><th>Вес, кг</th></tr></thead>
+    <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Вес, кг" %}</th></tr></thead>
     <tbody>
     {% for w in weighings %}
     <tr><td>{{ w.event_date|date:"d.m.Y" }}</td><td>{{ w.weight }}</td></tr>
@@ -47,9 +48,9 @@
   {% endif %}
 
   {% if vet_actions %}
-  <h2>Ветеринарные действия (последние 10)</h2>
+  <h2>{% translate "Ветеринарные действия (последние 10)" %}</h2>
   <table>
-    <thead><tr><th>Дата</th><th>Тип</th><th>Препарат</th><th>Диагноз</th></tr></thead>
+    <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Препарат" %}</th><th>{% translate "Диагноз" %}</th></tr></thead>
     <tbody>
     {% for a in vet_actions %}
     <tr>
@@ -64,9 +65,9 @@
   {% endif %}
 
   {% if transfers %}
-  <h2>Перемещения (последние 10)</h2>
+  <h2>{% translate "Перемещения (последние 10)" %}</h2>
   <table>
-    <thead><tr><th>Дата</th><th>Из группы</th><th>В группу</th></tr></thead>
+    <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Из группы" %}</th><th>{% translate "В группу" %}</th></tr></thead>
     <tbody>
     {% for t in transfers %}
     <tr><td>{{ t.event_date|date:"d.m.Y" }}</td><td>{{ t.from_group|default:"—" }}</td><td>{{ t.to_group }}</td></tr>
@@ -76,7 +77,7 @@
   {% endif %}
 
   <div class="footer">
-    АСТРА — сгенерировано автоматически
+    {% translate "АСТРА — сгенерировано автоматически" %}
   </div>
 </body>
 </html>

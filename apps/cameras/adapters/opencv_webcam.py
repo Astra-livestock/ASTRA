@@ -38,6 +38,8 @@ import platform
 import time
 from datetime import UTC, datetime
 
+from django.utils.translation import gettext
+
 from .base import (
     BaseCameraAdapter,
     CameraError,
@@ -218,8 +220,8 @@ class OpenCVCameraAdapter(BaseCameraAdapter):
         cv2 = _try_import_cv2()
         if cv2 is None:
             raise SdkUnavailableError(
-                "OpenCV (cv2) не установлен. Добавьте `opencv-python-headless` "
-                "в requirements или установите вручную."
+                gettext("OpenCV (cv2) не установлен. Добавьте `opencv-python-headless` "
+                "в requirements или установите вручную.")
             )
         self._cv2 = cv2
         backend_name = self.config.get("backend", "auto")
@@ -232,7 +234,7 @@ class OpenCVCameraAdapter(BaseCameraAdapter):
             raise CameraError(f"OpenCV VideoCapture init failed: {exc}") from exc
         if not cap.isOpened():
             cap.release()
-            raise CameraError(f"OpenCV не смог открыть устройство {target!r} (backend={backend_name}).")
+            raise CameraError(gettext('OpenCV не смог открыть устройство {target!r} (backend={backend_name}).').format(target=target, backend_name=backend_name))
 
         # Запрашиваем разрешение / FPS.
         w, h = self.config["resolution"]
@@ -303,7 +305,7 @@ class OpenCVCameraAdapter(BaseCameraAdapter):
             self.open_camera()
         bgr = self._read_frame()
         if bgr is None or bgr.size == 0:
-            raise CameraError("OpenCV вернул пустой кадр.")
+            raise CameraError(gettext("OpenCV вернул пустой кадр."))
         if bgr.ndim == 2:
             rgb = np.stack([bgr, bgr, bgr], axis=-1)
         elif bgr.ndim == 3 and bgr.shape[2] == 3:
@@ -312,7 +314,7 @@ class OpenCVCameraAdapter(BaseCameraAdapter):
             # BGRA → RGB
             rgb = bgr[:, :, [2, 1, 0]].copy()
         else:
-            raise CameraError(f"Неожиданная форма RGB-кадра: {bgr.shape}")
+            raise CameraError(gettext('Неожиданная форма RGB-кадра: {shape}').format(shape=bgr.shape))
 
         h, w = int(rgb.shape[0]), int(rgb.shape[1])
         return Frame(
@@ -335,13 +337,13 @@ class OpenCVCameraAdapter(BaseCameraAdapter):
     # depth/point cloud не поддерживаются обычными USB-камерами — наследуем default.
 
     def capture_depth(self) -> Frame:  # noqa: D401
-        raise NotSupportedError("USB-камера не имеет depth-сенсора.")
+        raise NotSupportedError(gettext("USB-камера не имеет depth-сенсора."))
 
     def capture_point_map(self) -> Frame:  # noqa: D401
-        raise NotSupportedError("USB-камера не имеет depth-сенсора.")
+        raise NotSupportedError(gettext("USB-камера не имеет depth-сенсора."))
 
     def capture_point_cloud_raw(self) -> Frame:  # noqa: D401
-        raise NotSupportedError("USB-камера не имеет depth-сенсора.")
+        raise NotSupportedError(gettext("USB-камера не имеет depth-сенсора."))
 
     # recording реализован в BaseCameraAdapter через GenericRecordingWorker.
     # USB-камера умеет только RGB, поэтому kind='depth_video' и 'rgb_plus_depth'

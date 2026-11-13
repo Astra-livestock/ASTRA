@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Учёт прохода — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Учёт прохода — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0"><i class="bi bi-people"></i> Учёт прохода животных</h4>
+  <h4 class="mb-0"><i class="bi bi-people"></i> {% translate "Учёт прохода животных" %}</h4>
   <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newCountingModal">
-    <i class="bi bi-plus-lg"></i> Новая сессия
+    <i class="bi bi-plus-lg"></i> {% translate "Новая сессия" %}
   </button>
 </div>
 
@@ -14,11 +15,11 @@
     <table class="table align-middle">
       <thead>
         <tr>
-          <th>Создана</th>
-          <th>Камера</th>
-          <th>Вид</th>
-          <th>Направление</th>
-          <th>Статус</th>
+          <th>{% translate "Создана" %}</th>
+          <th>{% translate "Камера" %}</th>
+          <th>{% translate "Вид" %}</th>
+          <th>{% translate "Направление" %}</th>
+          <th>{% translate "Статус" %}</th>
           <th>Raw (in/out)</th>
           <th>Corrected (in/out)</th>
           <th>Confidence</th>
@@ -36,10 +37,10 @@
           <td>{{ s.raw_count_in }} / {{ s.raw_count_out }}</td>
           <td>{% if s.corrected_count_in is not None %}{{ s.corrected_count_in }} / {{ s.corrected_count_out }}{% else %}—{% endif %}</td>
           <td>{% if s.confidence %}{{ s.confidence|floatformat:2 }}{% else %}—{% endif %}</td>
-          <td><a href="{% url 'cv:counting_detail' s.id %}" class="btn btn-sm btn-outline-primary">Открыть</a></td>
+          <td><a href="{% url 'cv:counting_detail' s.id %}" class="btn btn-sm btn-outline-primary">{% translate "Открыть" %}</a></td>
         </tr>
         {% empty %}
-        <tr><td colspan="9" class="text-center text-muted py-4">Сессий подсчёта пока нет.</td></tr>
+        <tr><td colspan="9" class="text-center text-muted py-4">{% translate "Сессий подсчёта пока нет." %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -50,40 +51,40 @@
 <div class="modal fade" id="newCountingModal" tabindex="-1">
   <div class="modal-dialog">
     <div class="modal-content">
-      <div class="modal-header"><h5 class="modal-title">Новая сессия подсчёта</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-header"><h5 class="modal-title">{% translate "Новая сессия подсчёта" %}</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
       <div class="modal-body">
         <form id="newCountingForm">
           <div class="mb-2">
-            <label class="form-label small">Камера</label>
+            <label class="form-label small">{% translate "Камера" %}</label>
             <select class="form-select form-select-sm" name="camera" required>
               {% for cam in cameras %}<option value="{{ cam.id }}">{{ cam.name }}</option>{% endfor %}
             </select>
           </div>
           <div class="mb-2">
-            <label class="form-label small">Вид</label>
+            <label class="form-label small">{% translate "Вид" %}</label>
             <select class="form-select form-select-sm" name="species" required>
               {% for sp in species_list %}<option value="{{ sp.id }}">{{ sp.name }}</option>{% endfor %}
             </select>
           </div>
           <div class="mb-2">
-            <label class="form-label small">Направление</label>
+            <label class="form-label small">{% translate "Направление" %}</label>
             <select class="form-select form-select-sm" name="direction">
-              <option value="into_pen">В загон</option>
-              <option value="out_of_pen">Из загона</option>
-              <option value="both">Двухсторонний</option>
+              <option value="into_pen">{% translate "В загон" %}</option>
+              <option value="out_of_pen">{% translate "Из загона" %}</option>
+              <option value="both">{% translate "Двухсторонний" %}</option>
             </select>
           </div>
           <div class="mb-2">
-            <label class="form-label small">Линия (x1,y1,x2,y2 в пикселях)</label>
+            <label class="form-label small">{% translate "Линия (x1,y1,x2,y2 в пикселях)" %}</label>
             <input class="form-control form-control-sm" id="lineInput" placeholder="320,0,320,720">
-            <div class="form-text">Будет преобразовано в zone_config.line.</div>
+            <div class="form-text">{% translate "Будет преобразовано в zone_config.line." %}</div>
           </div>
           <div id="newCountingError" class="alert alert-danger small" style="display:none"></div>
         </form>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-        <button class="btn btn-primary" onclick="createCounting()">Создать</button>
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">{% translate "Отмена" %}</button>
+        <button class="btn btn-primary" onclick="createCounting()">{% translate "Создать" %}</button>
       </div>
     </div>
   </div>
@@ -98,7 +99,7 @@ function csrf(){return document.cookie.split('; ').find(r=>r.startsWith('csrftok
 // DRF-ошибки → читаемый текст вместо сырого JSON.
 function formatApiErrors(d){
   if (!d || typeof d !== 'object' || !Object.keys(d).length) {
-    return 'Не удалось создать сессию. Попробуйте ещё раз.';
+    return '{{ _("Не удалось создать сессию. Попробуйте ещё раз.")|escapejs }}';
   }
   return Object.entries(d).map(([k, v]) =>
     (k === 'detail' || k === 'non_field_errors' ? '' : k + ': ') +

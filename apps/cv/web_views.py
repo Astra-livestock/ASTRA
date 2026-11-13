@@ -4,6 +4,7 @@ import json
 
 from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import render
+from django.utils.translation import gettext
 from django.views import View
 
 from apps.accounts.decorators import RbacViewMixin
@@ -65,7 +66,7 @@ class CountingDetailView(_PageAccess, View):
         except CountingSession.DoesNotExist as exc:
             raise Http404 from exc
         if session.tenant_id != getattr(tenant, "id", None):
-            return HttpResponseForbidden("Доступ запрещён.")
+            return HttpResponseForbidden(gettext("Доступ запрещён."))
         events = session.events.order_by("occurred_at")
         corrections = session.corrections.order_by("-created_at")
         return render(request, self.template_name, {
@@ -209,7 +210,7 @@ class VideoProcessingView(_PageAccess, View):
         except UploadedVideo.DoesNotExist as exc:
             raise Http404 from exc
         if uv.tenant_id != getattr(tenant, "id", None):
-            return HttpResponseForbidden("Доступ запрещён.")
+            return HttpResponseForbidden(gettext("Доступ запрещён."))
         events = []
         if uv.counting_session is not None:
             events = uv.counting_session.events.order_by("occurred_at")[:200]

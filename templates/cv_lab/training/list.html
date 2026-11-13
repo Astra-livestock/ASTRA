@@ -1,14 +1,15 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}Дообучение моделей — Лаборатория CV{% endblock %}
+{% block title %}{% translate "Дообучение моделей — Лаборатория CV" %}{% endblock %}
 
 {% block content %}
-{% include "_partials/page_header.html" with title="Дообучение моделей" subtitle="YOLO fine-tuning на размеченных датасетах. MLflow-трекинг включён." icon="bi-mortarboard" %}
+{% include "_partials/page_header.html" with title=_("Дообучение моделей") subtitle=_("YOLO fine-tuning на размеченных датасетах. MLflow-трекинг включён.") icon="bi-mortarboard" %}
 
 <div class="card mb-3">
   <div class="card-body">
     <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newJobModal">
-      <i class="bi bi-plus-lg"></i> Новая задача дообучения
+      <i class="bi bi-plus-lg"></i> {% translate "Новая задача дообучения" %}
     </button>
   </div>
 </div>
@@ -19,13 +20,13 @@
       <table class="table table-hover m-0">
         <thead>
           <tr>
-            <th>Базовая модель</th>
-            <th>Датасет</th>
-            <th>Эпох</th>
-            <th>Статус</th>
-            <th>Прогресс</th>
-            <th>Результат</th>
-            <th>Создана</th>
+            <th>{% translate "Базовая модель" %}</th>
+            <th>{% translate "Датасет" %}</th>
+            <th>{% translate "Эпох" %}</th>
+            <th>{% translate "Статус" %}</th>
+            <th>{% translate "Прогресс" %}</th>
+            <th>{% translate "Результат" %}</th>
+            <th>{% translate "Создана" %}</th>
           </tr>
         </thead>
         <tbody>
@@ -48,7 +49,7 @@
         </tbody>
       </table>
     {% else %}
-      {% include "_partials/empty_state.html" with icon="bi-mortarboard" title="Задач дообучения нет" text="Создайте первую — выберите базовую модель и размеченный датасет." %}
+      {% include "_partials/empty_state.html" with icon="bi-mortarboard" title=_("Задач дообучения нет") text=_("Создайте первую — выберите базовую модель и размеченный датасет.") %}
     {% endif %}
   </div>
 </div>
@@ -59,12 +60,12 @@
     <div class="modal-content">
       <form id="createJobForm">
         <div class="modal-header">
-          <h5 class="modal-title">Новая задача дообучения</h5>
+          <h5 class="modal-title">{% translate "Новая задача дообучения" %}</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
           <div class="mb-2">
-            <label class="form-label">Сессия лаборатории</label>
+            <label class="form-label">{% translate "Сессия лаборатории" %}</label>
             <select name="lab_session" class="form-select" required>
               {% for s in lab_sessions %}
                 <option value="{{ s.id }}">{{ s.name }}</option>
@@ -72,21 +73,21 @@
             </select>
           </div>
           <div class="mb-2">
-            <label class="form-label">Датасет</label>
+            <label class="form-label">{% translate "Датасет" %}</label>
             <select name="dataset" class="form-select" required>
               {% for d in datasets %}
-                <option value="{{ d.id }}">{{ d.name }} ({{ d.num_items }} кадров, {{ d.num_annotations }} bbox)</option>
+                <option value="{{ d.id }}">{% blocktranslate with name=d.name num_items=d.num_items num_annotations=d.num_annotations %}{{ name }} ({{ num_items }} кадров, {{ num_annotations }} bbox){% endblocktranslate %}</option>
               {% endfor %}
             </select>
           </div>
           <div class="mb-2">
-            <label class="form-label">Базовая модель (UUID ModelVersion)</label>
+            <label class="form-label">{% translate "Базовая модель (UUID ModelVersion)" %}</label>
             <input type="text" name="base_model_version" class="form-control" required>
-            <div class="form-text">Найти UUID можно в /admin/cv/modelversion/. Моделей в реестре: {{ models_count }}.</div>
+            <div class="form-text">{% blocktranslate with models_count=models_count %}Найти UUID можно в /admin/cv/modelversion/. Моделей в реестре: {{ models_count }}.{% endblocktranslate %}</div>
           </div>
           <div class="row g-2">
             <div class="col-4">
-              <label class="form-label small">Эпох</label>
+              <label class="form-label small">{% translate "Эпох" %}</label>
               <input type="number" name="epochs" class="form-control form-control-sm" value="5" min="1" max="500">
             </div>
             <div class="col-4">
@@ -100,13 +101,13 @@
           </div>
           <div class="form-check mt-2">
             <input type="checkbox" name="augment" class="form-check-input" id="augChk" checked>
-            <label class="form-check-label small" for="augChk">Включить аугментации</label>
+            <label class="form-check-label small" for="augChk">{% translate "Включить аугментации" %}</label>
           </div>
           <div id="createJobError" class="alert alert-danger d-none mt-2"></div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
-          <button type="submit" class="btn btn-primary">Создать и запустить</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{% translate "Отмена" %}</button>
+          <button type="submit" class="btn btn-primary">{% translate "Создать и запустить" %}</button>
         </div>
       </form>
     </div>
@@ -145,7 +146,7 @@
         body: JSON.stringify(payload),
       });
       if (!resp.ok) {
-        errBox.textContent = 'Ошибка: ' + await resp.text();
+        errBox.textContent = '{{ _("Ошибка:")|escapejs }} ' + await resp.text();
         errBox.classList.remove('d-none');
         return;
       }
@@ -155,7 +156,7 @@
       });
       window.location = '/cv/lab/training/' + obj.id + '/';
     } catch (e) {
-      errBox.textContent = 'Сетевая ошибка: ' + e.message;
+      errBox.textContent = '{{ _("Сетевая ошибка:")|escapejs }} ' + e.message;
       errBox.classList.remove('d-none');
     }
   });

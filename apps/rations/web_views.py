@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from apps.accounts.decorators import permission_required
 from apps.accounts.services import log_action
@@ -31,12 +32,12 @@ def ration_list(request):
 def ration_create(request):
     tenant = request.user.tenant
     if not tenant:
-        messages.error(request, "Нет хозяйства.")
+        messages.error(request, gettext("Нет хозяйства."))
         return redirect("ration_list")
     if request.method == "POST":
         name = request.POST.get("name", "").strip()
         if not name:
-            messages.error(request, "Название обязательно.")
+            messages.error(request, gettext("Название обязательно."))
             return redirect("ration_create")
         species_id = request.POST.get("target_species") or None
         target_status = request.POST.get("target_status", Ration.TargetStatus.MAINTENANCE)
@@ -47,7 +48,7 @@ def ration_create(request):
             description=request.POST.get("description", "")[:500],
             tenant=tenant,
         )
-        messages.success(request, f"Рацион «{name}» создан.")
+        messages.success(request, gettext('Рацион «{name}» создан.').format(name=name))
         return redirect("ration_list")
     return render(request, "rations/form.html", {
         "species_list": Species.objects.all(),
@@ -83,7 +84,7 @@ def ration_line_add(request, pk):
         if qty < 0:
             raise InvalidOperation
     except (InvalidOperation, ValueError):
-        messages.error(request, "Некорректное количество.")
+        messages.error(request, gettext("Некорректное количество."))
         return redirect("ration_detail", pk=pk)
 
     RationLine.objects.update_or_create(
@@ -95,7 +96,7 @@ def ration_line_add(request, pk):
             "note": request.POST.get("note", "")[:200],
         },
     )
-    messages.success(request, "Строка рациона сохранена.")
+    messages.success(request, gettext("Строка рациона сохранена."))
     return redirect("ration_detail", pk=pk)
 
 
@@ -103,7 +104,7 @@ def ration_line_add(request, pk):
 def ration_assign(request):
     tenant = request.user.tenant
     if not tenant:
-        messages.error(request, "Нет хозяйства.")
+        messages.error(request, gettext("Нет хозяйства."))
         return redirect("ration_list")
     if request.method == "POST":
         try:
@@ -130,10 +131,10 @@ def ration_assign(request):
                 object_type="RationAssignment", object_id=assign.id,
                 ip_address=request.META.get("REMOTE_ADDR"),
             )
-            messages.success(request, f"Рацион «{ration.name}» назначен группе «{group.name}».")
+            messages.success(request, gettext('Рацион «{name}» назначен группе «{name2}».').format(name=ration.name, name2=group.name))
             return redirect("ration_assign_list")
         except (ValidationError, ValueError) as exc:
-            messages.error(request, f"Ошибка: {exc}")
+            messages.error(request, gettext('Ошибка: {exc}').format(exc=exc))
     return render(request, "rations/assign_form.html", {
         "rations": Ration.objects.filter(tenant=tenant, is_active=True),
         "groups": HousingGroup.objects.filter(tenant=tenant),
@@ -191,14 +192,13 @@ def feeding_create(request, assignment_pk):
             )
             messages.success(
                 request,
-                f"Выдача оформлена. Факт: {feeding.actual_cost} {feeding.currency}, "
-                f"план: {feeding.expected_cost} {feeding.currency}.",
+                gettext('Выдача оформлена. Факт: {actual_cost} {currency}, план: {expected_cost} {currency}.').format(actual_cost=feeding.actual_cost, currency=feeding.currency, expected_cost=feeding.expected_cost),
             )
             return redirect("ration_assign_list")
         except ValidationError as exc:
-            messages.error(request, f"Ошибка: {exc}")
+            messages.error(request, gettext('Ошибка: {exc}').format(exc=exc))
         except Exception as exc:  # noqa: BLE001
-            messages.error(request, f"Ошибка: {exc}")
+            messages.error(request, gettext('Ошибка: {exc}').format(exc=exc))
     return render(request, "rations/feeding_form.html", {
         "assignment": assignment,
         "warehouses": FeedWarehouse.objects.filter(tenant=tenant, is_active=True),

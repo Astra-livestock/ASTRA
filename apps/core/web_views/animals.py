@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from apps.accounts.decorators import permission_required
 from apps.accounts.services import get_client_ip, log_action
@@ -154,7 +155,7 @@ def attachment_upload(request, animal_pk):
                 object_type="Attachment", object_id=attachment.id,
                 ip_address=get_client_ip(request),
             )
-            messages.success(request, "Файл загружен.")
+            messages.success(request, gettext("Файл загружен."))
         except DjangoValidationError as exc:
             errors = exc.message_dict if hasattr(exc, "message_dict") else {"file": exc.messages}
             for field, errs in errors.items():
@@ -179,7 +180,7 @@ def attachment_delete(request, pk):
             object_type="Attachment", object_id=pk,
             ip_address=get_client_ip(request),
         )
-        messages.success(request, "Файл удалён.")
+        messages.success(request, gettext("Файл удалён."))
     if animal_pk:
         return redirect("animal_detail", pk=animal_pk)
     return redirect("animal_list")
@@ -215,7 +216,7 @@ def identifier_create(request, animal_pk):
                 object_type="AnimalIdentifier", object_id=identifier.id,
                 ip_address=get_client_ip(request),
             )
-            messages.success(request, "Идентификатор добавлен.")
+            messages.success(request, gettext("Идентификатор добавлен."))
         except DjangoValidationError as exc:
             errors = exc.message_dict if hasattr(exc, "message_dict") else {"_": exc.messages}
             for field, errs in errors.items():
@@ -243,7 +244,7 @@ def identifier_deactivate(request, pk):
             object_type="AnimalIdentifier", object_id=identifier.id,
             ip_address=get_client_ip(request),
         )
-        messages.success(request, "Идентификатор снят.")
+        messages.success(request, gettext("Идентификатор снят."))
     return redirect("animal_detail", pk=identifier.animal_id)
 
 
@@ -261,7 +262,7 @@ def animal_create(request):
                 object_type="Animal", object_id=animal.id,
                 ip_address=get_client_ip(request),
             )
-            messages.success(request, f"Животное {animal} создано.")
+            messages.success(request, gettext('Животное {animal} создано.').format(animal=animal))
             return redirect("animal_detail", pk=animal.pk)
     else:
         form = AnimalForm(tenant=tenant)
@@ -288,7 +289,7 @@ def animal_edit(request, pk):
                 object_type="Animal", object_id=animal.id,
                 ip_address=get_client_ip(request),
             )
-            messages.success(request, f"Животное {animal} обновлено.")
+            messages.success(request, gettext('Животное {animal} обновлено.').format(animal=animal))
             return redirect("animal_detail", pk=animal.pk)
     else:
         form = AnimalForm(instance=animal, tenant=tenant)

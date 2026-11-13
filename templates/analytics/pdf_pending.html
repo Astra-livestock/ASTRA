@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ title|default:"Подготовка PDF" }} — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with title=title|default:_("Подготовка PDF") %}{{ title }} — АСТРА{% endblocktranslate %}{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
@@ -9,30 +10,30 @@
         <div class="alert alert-danger mb-3">
           <i class="bi bi-exclamation-triangle"></i> {{ error }}
         </div>
-        <a href="{{ back_url|default:'/' }}" class="btn btn-secondary">← Назад</a>
+        <a href="{{ back_url|default:'/' }}" class="btn btn-secondary">{% translate "← Назад" %}</a>
       {% else %}
-        <h5 class="mb-3">{{ title|default:"Подготовка PDF" }}</h5>
+        <h5 class="mb-3">{{ title|default:_("Подготовка PDF") }}</h5>
 
         <div id="pdf-status" class="my-4">
           <div class="spinner-border text-primary mb-3" role="status">
-            <span class="visually-hidden">Загрузка...</span>
+            <span class="visually-hidden">{% translate "Загрузка..." %}</span>
           </div>
-          <p class="text-muted mb-0" id="pdf-status-text">Файл готовится…</p>
+          <p class="text-muted mb-0" id="pdf-status-text">{% translate "Файл готовится…" %}</p>
         </div>
 
         <div id="pdf-error" class="alert alert-danger d-none"></div>
 
         <div id="pdf-ready" class="d-none">
           <div class="alert alert-success mb-3">
-            <i class="bi bi-check-circle"></i> Файл готов!
+            <i class="bi bi-check-circle"></i> {% translate "Файл готов!" %}
           </div>
           <a id="pdf-download" href="#" class="btn btn-primary" download>
-            <i class="bi bi-download"></i> Скачать PDF
+            <i class="bi bi-download"></i> {% translate "Скачать PDF" %}
           </a>
         </div>
 
         <div class="mt-4">
-          <a href="{{ back_url|default:'/' }}" class="text-muted small">← Назад</a>
+          <a href="{{ back_url|default:'/' }}" class="text-muted small">{% translate "← Назад" %}</a>
         </div>
       {% endif %}
     </div>
@@ -57,7 +58,7 @@
     attempts += 1;
     if (attempts > maxAttempts) {
       statusEl.classList.add("d-none");
-      errorEl.textContent = "Слишком долго. Попробуйте обновить страницу.";
+      errorEl.textContent = "{{ _("Слишком долго. Попробуйте обновить страницу.")|escapejs }}";
       errorEl.classList.remove("d-none");
       return;
     }
@@ -72,7 +73,7 @@
       }
       if (data.status === "error") {
         statusEl.classList.add("d-none");
-        errorEl.textContent = data.error || "Не удалось сгенерировать PDF.";
+        errorEl.textContent = data.error || "{{ _("Не удалось сгенерировать PDF.")|escapejs }}";
         errorEl.classList.remove("d-none");
         return;
       }

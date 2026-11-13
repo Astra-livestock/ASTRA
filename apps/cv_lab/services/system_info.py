@@ -24,6 +24,7 @@ from collections.abc import Callable
 from typing import Any
 
 import psutil
+from django.utils.translation import gettext
 
 # Версия схемы snapshot — растёт при изменении набора ключей. Помогает UI/API и тестам
 # понимать, что структура была расширена (1 — исходная, 2 — добавлены environment/
@@ -122,14 +123,12 @@ def _environment_snapshot() -> dict[str, Any]:
 
     note: str | None = None
     if container["in_container"]:
-        suffix = " (виртуальная машина WSL2)" if is_wsl else ""
+        suffix = gettext(" (виртуальная машина WSL2)") if is_wsl else ""
         note = (
-            f"Показатели CPU/RAM/GPU относятся к контейнеру{suffix}, а не к физическому "
-            "хосту. Чтобы увидеть железо хоста, запустите `manage.py cv_hardware_report` "
-            "непосредственно на хосте."
+            gettext('Показатели CPU/RAM/GPU относятся к контейнеру{suffix}, а не к физическому хосту. Чтобы увидеть железо хоста, запустите `manage.py cv_hardware_report` непосредственно на хосте.').format(suffix=suffix)
         )
     elif is_wsl:
-        note = "Окружение WSL2: показатели могут отличаться от физического хоста."
+        note = gettext("Окружение WSL2: показатели могут отличаться от физического хоста.")
 
     return {
         "os": _safe_call(platform.system),
@@ -172,7 +171,7 @@ def _gpu_snapshot() -> dict[str, Any]:
         return {
             "available": False,
             "status": "no_library",
-            "reason": "NVIDIA-библиотека (pynvml/nvidia-ml-py) не установлена",
+            "reason": gettext("NVIDIA-библиотека (pynvml/nvidia-ml-py) не установлена"),
         }
 
     try:
@@ -182,8 +181,7 @@ def _gpu_snapshot() -> dict[str, Any]:
             "available": False,
             "status": "no_driver_or_gpu",
             "reason": (
-                f"NVML недоступен ({type(exc).__name__}): нет NVIDIA-GPU/драйвера "
-                "либо GPU не проброшен в контейнер"
+                gettext('NVML недоступен ({type}): нет NVIDIA-GPU/драйвера либо GPU не проброшен в контейнер').format(type=type(exc).__name__)
             ),
         }
 
@@ -219,13 +217,13 @@ def _gpu_snapshot() -> dict[str, Any]:
             "status": "no_driver_or_gpu",
             "count": 0,
             "devices": [],
-            "reason": "NVML инициализирован, но ни одного GPU не обнаружено",
+            "reason": gettext("NVML инициализирован, но ни одного GPU не обнаружено"),
         }
     except Exception as exc:  # noqa: BLE001
         return {
             "available": False,
             "status": "query_error",
-            "reason": f"Ошибка запроса GPU: {type(exc).__name__}",
+            "reason": gettext('Ошибка запроса GPU: {type}').format(type=type(exc).__name__),
         }
     finally:
         with contextlib.suppress(Exception):  # noqa: BLE001
@@ -264,8 +262,8 @@ def _torch_snapshot() -> dict[str, Any]:
 
     if is_cpu_build:
         info["note"] = (
-            "PyTorch установлен в CPU-сборке (+cpu): ускорение через CUDA недоступно "
-            "даже при наличии GPU. Для GPU нужна CUDA-сборка torch."
+            gettext("PyTorch установлен в CPU-сборке (+cpu): ускорение через CUDA недоступно "
+            "даже при наличии GPU. Для GPU нужна CUDA-сборка torch.")
         )
     return info
 
@@ -334,13 +332,13 @@ def get_system_snapshot() -> dict[str, Any]:
     env = _safe_section(_environment_snapshot, {"in_container": False})
     gpu = _safe_section(
         _gpu_snapshot,
-        {"available": False, "status": "error", "reason": "сбор GPU-инфо не удался"},
+        {"available": False, "status": "error", "reason": gettext("сбор GPU-инфо не удался")},
     )
     # Если GPU не виден и мы в контейнере — подсказываем причину (passthrough/CUDA-сборка).
     if not gpu.get("available") and env.get("in_container") and "note" not in gpu:
         gpu["note"] = (
-            "GPU не виден внутри контейнера. Для доступа нужны NVIDIA Container Toolkit "
-            "(GPU passthrough) и CUDA-сборка torch."
+            gettext("GPU не виден внутри контейнера. Для доступа нужны NVIDIA Container Toolkit "
+            "(GPU passthrough) и CUDA-сборка torch.")
         )
 
     return {

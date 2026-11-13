@@ -1,3 +1,4 @@
+from django.utils.translation import gettext
 from rest_framework import serializers
 
 from apps.core.mixins import TenantFilteredSerializerMixin
@@ -50,7 +51,7 @@ class TransferRecordSerializer(TenantFilteredSerializerMixin, serializers.ModelS
         if not attrs.get("from_group") and attrs.get("animal") is not None:
             attrs["from_group"] = attrs["animal"].current_group
         if attrs.get("from_group") and attrs.get("to_group") and attrs["from_group"] == attrs["to_group"]:
-            raise serializers.ValidationError({"to_group": "Животное уже в этой группе."})
+            raise serializers.ValidationError({"to_group": gettext("Животное уже в этой группе.")})
         return attrs
 
 

@@ -1,10 +1,10 @@
-{% load static %}
+{% load static i18n %}
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="{{ LANGUAGE_CODE|default:'ru' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}АСТРА{% endblock %}</title>
+  <title>{% block title %}{% translate "АСТРА" %}{% endblock %}</title>
   <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
   <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
   <style>
@@ -97,6 +97,14 @@
       .card.p-3 { padding: .75rem !important; }
       h4 { font-size: 1.1rem; }
     }
+    .lang-switch { display: inline-flex; gap: .25rem; margin: 0; }
+    .lang-switch-btn {
+      border: 1px solid currentColor; background: transparent; color: inherit;
+      border-radius: .35rem; padding: .1rem .5rem; font-size: .75rem; font-weight: 600;
+      opacity: .7; cursor: pointer; line-height: 1.4;
+    }
+    .lang-switch-btn.active { opacity: 1; background: rgba(255,255,255,.15); }
+    .lang-switch-btn:hover, .lang-switch-btn:focus-visible { opacity: 1; }
   </style>
   {% block extra_css %}{% endblock %}
 </head>
@@ -104,161 +112,161 @@
 
 <!-- Sidebar -->
 <nav class="sidebar" id="sidebar">
-  <div class="brand"><i class="bi bi-flower3"></i> АСТРА</div>
-  <div class="nav-section">Основное</div>
+  <div class="brand"><i class="bi bi-flower3"></i> {% translate "АСТРА" %}</div>
+  <div class="nav-section">{% translate "Основное" %}</div>
   {% if 'animal:read' in rbac %}
   <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
-    <i class="bi bi-speedometer2"></i> Дашборд
+    <i class="bi bi-speedometer2"></i> {% translate "Дашборд" %}
   </a>
   <a href="{% url 'animal_list' %}" class="nav-link {% if 'animal' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-heart-pulse"></i> Животные
+    <i class="bi bi-heart-pulse"></i> {% translate "Животные" %}
   </a>
   <a href="{% url 'pwa_scan' %}" class="nav-link {% if request.resolver_match.url_name == 'pwa_scan' %}active{% endif %}" target="_blank" rel="noopener">
-    <i class="bi bi-qr-code-scan"></i> Сканер (PWA)
+    <i class="bi bi-qr-code-scan"></i> {% translate "Сканер (PWA)" %}
   </a>
   {% endif %}
   {% if 'animal:read' in rbac %}
-  <div class="nav-section">Справочники</div>
+  <div class="nav-section">{% translate "Справочники" %}</div>
   <a href="{% url 'group_list' %}" class="nav-link {% if 'group' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-collection"></i> Группы
+    <i class="bi bi-collection"></i> {% translate "Группы" %}
   </a>
   <a href="{% url 'breed_list' %}" class="nav-link {% if 'breed' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-tags"></i> Породы
+    <i class="bi bi-tags"></i> {% translate "Породы" %}
   </a>
-  <div class="nav-section">События</div>
+  <div class="nav-section">{% translate "События" %}</div>
   <a href="{% url 'weighing_list' %}" class="nav-link {% if 'weighing' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-speedometer"></i> Взвешивания
+    <i class="bi bi-speedometer"></i> {% translate "Взвешивания" %}
   </a>
   <a href="{% url 'transfer_list' %}" class="nav-link {% if 'transfer' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-arrow-left-right"></i> Перемещения
+    <i class="bi bi-arrow-left-right"></i> {% translate "Перемещения" %}
   </a>
   {% endif %}
   {% if 'vet:read' in rbac %}
-  <div class="nav-section">Ветеринария</div>
+  <div class="nav-section">{% translate "Ветеринария" %}</div>
   <a href="{% url 'vet_action_list' %}" class="nav-link {% if 'vet_action' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-clipboard2-pulse"></i> Вет. действия
+    <i class="bi bi-clipboard2-pulse"></i> {% translate "Вет. действия" %}
   </a>
   <a href="{% url 'drug_list' %}" class="nav-link {% if 'drug' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-capsule"></i> Препараты
+    <i class="bi bi-capsule"></i> {% translate "Препараты" %}
   </a>
   <a href="{% url 'schedule_list' %}" class="nav-link {% if 'schedule' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-calendar-check"></i> Вет. план
+    <i class="bi bi-calendar-check"></i> {% translate "Вет. план" %}
   </a>
   {% endif %}
   {% if 'camera:read' in rbac or 'cv:read' in rbac %}
-  <div class="nav-section">Камеры и CV</div>
+  <div class="nav-section">{% translate "Камеры и CV" %}</div>
   {% if 'camera:read' in rbac %}
   <a href="{% url 'cameras:list' %}" class="nav-link {% if request.resolver_match.namespace == 'cameras' %}active{% endif %}">
-    <i class="bi bi-camera-video"></i> Камеры
+    <i class="bi bi-camera-video"></i> {% translate "Камеры" %}
   </a>
   {% endif %}
   {% if 'cv:read' in rbac %}
   <a href="{% url 'cv:counting' %}" class="nav-link {% if request.resolver_match.namespace == 'cv' and 'counting' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-people"></i> Подсчёт поголовья
+    <i class="bi bi-people"></i> {% translate "Подсчёт поголовья" %}
   </a>
   <a href="{% url 'cv:video_upload' %}" class="nav-link {% if request.resolver_match.namespace == 'cv' and 'video' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-film"></i> Обработка видео
+    <i class="bi bi-film"></i> {% translate "Обработка видео" %}
   </a>
   <a href="{% url 'cv:health' %}" class="nav-link {% if request.resolver_match.namespace == 'cv' and request.resolver_match.url_name == 'health' %}active{% endif %}">
-    <i class="bi bi-heart-pulse"></i> Состояние по камерам
+    <i class="bi bi-heart-pulse"></i> {% translate "Состояние по камерам" %}
   </a>
   {% endif %}
   {% if 'cv_lab:read' in rbac %}
   <a href="{% url 'cv_lab:home' %}" class="nav-link {% if request.resolver_match.namespace == 'cv_lab' %}active{% endif %}">
-    <i class="bi bi-cpu"></i> Лаборатория CV
+    <i class="bi bi-cpu"></i> {% translate "Лаборатория CV" %}
   </a>
   {% endif %}
   {% endif %}
   {% if 'iot:read' in rbac %}
   <a href="{% url 'iot_device_list' %}" class="nav-link {% if request.resolver_match.url_name and request.resolver_match.url_name|slice:':4' == 'iot_' %}active{% endif %}">
-    <i class="bi bi-broadcast"></i> Датчики IoT
+    <i class="bi bi-broadcast"></i> {% translate "Датчики IoT" %}
   </a>
   {% endif %}
 
   {% if 'feed:read' in rbac or 'ration:read' in rbac %}
-  <div class="nav-section">Кормление</div>
+  <div class="nav-section">{% translate "Кормление" %}</div>
   {% if 'feed:read' in rbac %}
   <a href="{% url 'feed_dashboard' %}" class="nav-link {% if request.resolver_match.url_name and request.resolver_match.url_name|slice:':5' == 'feed_' %}active{% endif %}">
-    <i class="bi bi-basket3"></i> Склад кормов
+    <i class="bi bi-basket3"></i> {% translate "Склад кормов" %}
   </a>
   {% endif %}
   {% if 'ration:read' in rbac %}
   <a href="{% url 'ration_list' %}" class="nav-link {% if 'ration' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-list-check"></i> Рационы
+    <i class="bi bi-list-check"></i> {% translate "Рационы" %}
   </a>
   <a href="{% url 'feeding_report' %}" class="nav-link {% if request.resolver_match.url_name == 'feeding_report' %}active{% endif %}">
-    <i class="bi bi-clipboard-data"></i> Отчёт по кормлению
+    <i class="bi bi-clipboard-data"></i> {% translate "Отчёт по кормлению" %}
   </a>
   {% endif %}
   {% endif %}
 
   {% if 'finance:read' in rbac %}
-  <div class="nav-section">Финансы</div>
+  <div class="nav-section">{% translate "Финансы" %}</div>
   <a href="{% url 'finance_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'finance_dashboard' %}active{% endif %}">
-    <i class="bi bi-cash-coin"></i> Обзор
+    <i class="bi bi-cash-coin"></i> {% translate "Обзор" %}
   </a>
   <a href="{% url 'cost_entry_list' %}" class="nav-link {% if 'cost_' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-receipt"></i> Затраты
+    <i class="bi bi-receipt"></i> {% translate "Затраты" %}
   </a>
   <a href="{% url 'revenue_entry_list' %}" class="nav-link {% if 'revenue' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-graph-up-arrow"></i> Доходы
+    <i class="bi bi-graph-up-arrow"></i> {% translate "Доходы" %}
   </a>
   <a href="{% url 'batch_list' %}" class="nav-link {% if request.resolver_match.url_name and request.resolver_match.url_name|slice:':6' == 'batch_' %}active{% endif %}">
-    <i class="bi bi-box-seam"></i> Партии производства
+    <i class="bi bi-box-seam"></i> {% translate "Партии производства" %}
   </a>
   {% endif %}
 
   {% if 'cis:read' in rbac %}
-  <div class="nav-section">Госотчётность</div>
+  <div class="nav-section">{% translate "Госотчётность" %}</div>
   <a href="{% url 'cis_dashboard' %}" class="nav-link {% if 'cis_' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-building-check"></i> Выгрузки в гос-системы
+    <i class="bi bi-building-check"></i> {% translate "Выгрузки в гос-системы" %}
   </a>
   {% endif %}
 
   {% if 'report:read' in rbac %}
-  <div class="nav-section">Аналитика</div>
+  <div class="nav-section">{% translate "Аналитика" %}</div>
   <a href="{% url 'farm_health_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'farm_health_dashboard' %}active{% endif %}">
-    <i class="bi bi-heart-pulse"></i> Здоровье стада
+    <i class="bi bi-heart-pulse"></i> {% translate "Здоровье стада" %}
   </a>
   <a href="{% url 'analytics_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'analytics_dashboard' %}active{% endif %}">
-    <i class="bi bi-graph-up"></i> Аналитика
+    <i class="bi bi-graph-up"></i> {% translate "Аналитика" %}
   </a>
   {% endif %}
   {% if 'import:excel' in rbac or 'report:export' in rbac %}
-  <div class="nav-section">Данные</div>
+  <div class="nav-section">{% translate "Данные" %}</div>
   {% if 'import:excel' in rbac %}
   <a href="{% url 'import_animals' %}" class="nav-link {% if 'import' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-upload"></i> Импорт
+    <i class="bi bi-upload"></i> {% translate "Импорт" %}
   </a>
   {% endif %}
   {% if 'report:export' in rbac %}
   <a href="{% url 'export_animals' %}" class="nav-link {% if 'export' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-download"></i> Экспорт
+    <i class="bi bi-download"></i> {% translate "Экспорт" %}
   </a>
   {% endif %}
   {% endif %}
-  <div class="nav-section">Система</div>
+  <div class="nav-section">{% translate "Система" %}</div>
   <a href="{% url 'notification_list' %}" class="nav-link {% if 'notification' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-bell"></i> Уведомления
+    <i class="bi bi-bell"></i> {% translate "Уведомления" %}
   </a>
   {% if 'sync:read' in rbac %}
   <a href="{% url 'outbox_list' %}" class="nav-link {% if 'outbox' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-arrow-left-right"></i> Обмен с ВетИС
+    <i class="bi bi-arrow-left-right"></i> {% translate "Обмен с ВетИС" %}
   </a>
   <a href="{% url 'conflict_list' %}" class="nav-link {% if 'conflict' in request.resolver_match.url_name %}active{% endif %}">
-    <i class="bi bi-exclamation-diamond"></i> Конфликты данных
+    <i class="bi bi-exclamation-diamond"></i> {% translate "Конфликты данных" %}
   </a>
   {% endif %}
   {% if 'user:manage' in rbac %}
-  <div class="nav-section">Управление</div>
+  <div class="nav-section">{% translate "Управление" %}</div>
   <a href="{% url 'pending_users' %}" class="nav-link {% if request.resolver_match.url_name == 'pending_users' %}active{% endif %}">
-    <i class="bi bi-person-check"></i> Заявки
+    <i class="bi bi-person-check"></i> {% translate "Заявки" %}
   </a>
   <a href="{% url 'admin_users' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_users' %}active{% endif %}">
-    <i class="bi bi-people"></i> Пользователи
+    <i class="bi bi-people"></i> {% translate "Пользователи" %}
   </a>
   <a href="{% url 'admin_settings' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_settings' %}active{% endif %}">
-    <i class="bi bi-gear"></i> Настройки
+    <i class="bi bi-gear"></i> {% translate "Настройки" %}
   </a>
   {% endif %}
   <hr style="border-color: rgba(255,255,255,.1); margin: 1rem .8rem;">
@@ -267,12 +275,15 @@
     <div style="color: var(--clr-sidebar-muted); font-size: .75rem;">{{ request.user.get_role_display }}</div>
   </div>
   <a href="{% url 'password_change' %}" class="nav-link">
-    <i class="bi bi-key"></i> Сменить пароль
+    <i class="bi bi-key"></i> {% translate "Сменить пароль" %}
   </a>
+  <div class="nav-link" style="cursor: default;"><i class="bi bi-translate"></i>
+    {% include "_partials/language_switcher.html" %}
+  </div>
   <form method="post" action="{% url 'web_logout' %}" class="m-0">
     {% csrf_token %}
     <button type="submit" class="nav-link border-0 bg-transparent w-100 text-start" style="color: #e57373;">
-      <i class="bi bi-box-arrow-left"></i> Выйти
+      <i class="bi bi-box-arrow-left"></i> {% translate "Выйти" %}
     </button>
   </form>
 </nav>
@@ -280,10 +291,11 @@
 <!-- Mobile header -->
 <div class="mobile-header">
   <button class="btn-menu" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
-  <span class="brand"><i class="bi bi-flower3"></i> АСТРА</span>
+  <span class="brand"><i class="bi bi-flower3"></i> {% translate "АСТРА" %}</span>
+  {% include "_partials/language_switcher.html" with switch_class="ms-auto me-2" %}
   <form method="post" action="{% url 'web_logout' %}" class="m-0">
     {% csrf_token %}
-    <button type="submit" class="btn-menu" title="Выйти"><i class="bi bi-box-arrow-left"></i></button>
+    <button type="submit" class="btn-menu" title="{% translate "Выйти" %}"><i class="bi bi-box-arrow-left"></i></button>
   </form>
 </div>
 

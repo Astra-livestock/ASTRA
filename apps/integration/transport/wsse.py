@@ -21,6 +21,8 @@ import os
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from django.utils.translation import gettext
+
 WSSE_NS = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd"
 WSU_NS = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd"
 PASSWORD_DIGEST_TYPE = (
@@ -66,7 +68,7 @@ def build_username_token(
     nonce_bytes / created — для детерминированных тестов; в проде передавать None.
     """
     if not username or not password:
-        raise ValueError("WS-Security UsernameToken требует username и password")
+        raise ValueError(gettext("WS-Security UsernameToken требует username и password"))
 
     if nonce_bytes is None:
         nonce_bytes = os.urandom(16)

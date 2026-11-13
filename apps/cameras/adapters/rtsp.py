@@ -36,6 +36,8 @@ import time
 from datetime import UTC, datetime
 from urllib.parse import urlparse, urlunparse
 
+from django.utils.translation import gettext
+
 from .base import (
     BaseCameraAdapter,
     CameraError,
@@ -84,8 +86,7 @@ def _validate_source_url(url: str) -> None:
     scheme = (urlparse(url).scheme or "").lower()
     if scheme not in _ALLOWED_URL_SCHEMES:
         raise CameraError(
-            f"Недопустимая схема URL источника: '{scheme or '∅'}'. "
-            f"Разрешены только {', '.join(_ALLOWED_URL_SCHEMES)}."
+            gettext("Недопустимая схема URL источника: '{scheme_or}'. Разрешены только {join}.").format(scheme_or=scheme or '∅', join=', '.join(_ALLOWED_URL_SCHEMES))
         )
 
 
@@ -162,7 +163,7 @@ class RTSPCameraAdapter(BaseCameraAdapter):
         cv2 = self._cv2
         url = self.config.get("url")
         if not url:
-            raise CameraError("config['url'] обязателен для RTSP-камеры.")
+            raise CameraError(gettext("config['url'] обязателен для RTSP-камеры."))
         _validate_source_url(url)
         # Применяем ffmpeg-опции через env.
         _apply_ffmpeg_options(cv2, self.config.get("extra_options", {}), self.config.get("transport", "tcp"))
@@ -179,8 +180,8 @@ class RTSPCameraAdapter(BaseCameraAdapter):
         cv2 = _try_import_cv2()
         if cv2 is None:
             raise SdkUnavailableError(
-                "OpenCV (cv2) с FFMPEG-поддержкой не установлен. "
-                "Добавьте `opencv-python-headless` в requirements."
+                gettext("OpenCV (cv2) с FFMPEG-поддержкой не установлен. "
+                "Добавьте `opencv-python-headless` в requirements.")
             )
         self._cv2 = cv2
         url_safe = _safe_url_for_log(self.config.get("url", ""))
@@ -211,7 +212,7 @@ class RTSPCameraAdapter(BaseCameraAdapter):
                     time.sleep(0.1)
                 if not ok or frame is None:
                     cap.release()
-                    raise CameraError("RTSP open: первый кадр не получен в течение timeout.")
+                    raise CameraError(gettext("RTSP open: первый кадр не получен в течение timeout."))
 
                 # Успех.
                 try:
@@ -239,7 +240,7 @@ class RTSPCameraAdapter(BaseCameraAdapter):
         # Все попытки исчерпаны.
         err = str(last_exc) if last_exc else "unknown"
         self._last_error = err
-        raise CameraError(f"RTSP camera {url_safe} недоступна после {attempts} попыток: {err}")
+        raise CameraError(gettext('RTSP camera {url_safe} недоступна после {attempts} попыток: {err}').format(url_safe=url_safe, attempts=attempts, err=err))
 
     def close_camera(self) -> None:
         if not self._is_open:
@@ -292,7 +293,7 @@ class RTSPCameraAdapter(BaseCameraAdapter):
             self.open_camera()
         bgr = self._read_frame()
         if bgr is None or bgr.size == 0:
-            raise CameraError("RTSP вернул пустой кадр.")
+            raise CameraError(gettext("RTSP вернул пустой кадр."))
         if bgr.ndim == 3 and bgr.shape[2] == 3:
             rgb = bgr[:, :, ::-1].copy()
         elif bgr.ndim == 3 and bgr.shape[2] == 4:
@@ -300,7 +301,7 @@ class RTSPCameraAdapter(BaseCameraAdapter):
         elif bgr.ndim == 2:
             rgb = np.stack([bgr, bgr, bgr], axis=-1)
         else:
-            raise CameraError(f"Неожиданная форма RTSP-кадра: {bgr.shape}")
+            raise CameraError(gettext('Неожиданная форма RTSP-кадра: {shape}').format(shape=bgr.shape))
 
         h, w = int(rgb.shape[0]), int(rgb.shape[1])
         return Frame(
@@ -320,12 +321,12 @@ class RTSPCameraAdapter(BaseCameraAdapter):
         )
 
     def capture_depth(self) -> Frame:
-        raise NotSupportedError("RTSP — поток только RGB, depth недоступен.")
+        raise NotSupportedError(gettext("RTSP — поток только RGB, depth недоступен."))
 
     def capture_point_map(self) -> Frame:
-        raise NotSupportedError("RTSP — поток только RGB, point_map недоступен.")
+        raise NotSupportedError(gettext("RTSP — поток только RGB, point_map недоступен."))
 
     def capture_point_cloud_raw(self) -> Frame:
-        raise NotSupportedError("RTSP — поток только RGB, point_cloud недоступен.")
+        raise NotSupportedError(gettext("RTSP — поток только RGB, point_cloud недоступен."))
 
     # recording реализован в BaseCameraAdapter через GenericRecordingWorker.

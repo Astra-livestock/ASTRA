@@ -9,6 +9,8 @@ import logging
 import threading
 from contextlib import contextmanager
 
+from django.utils.translation import gettext
+
 from apps.cameras.models import CameraDevice
 
 logger = logging.getLogger(__name__)
@@ -42,7 +44,7 @@ def open_capture(camera: CameraDevice):
     cap = cv2.VideoCapture(source)
     if not cap.isOpened():
         cap.release()
-        raise RuntimeError(f"Не удалось открыть камеру {camera}: source={source}")
+        raise RuntimeError(gettext('Не удалось открыть камеру {camera}: source={source}').format(camera=camera, source=source))
     try:
         yield cap
     finally:

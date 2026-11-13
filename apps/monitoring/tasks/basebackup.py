@@ -20,6 +20,7 @@ import structlog
 from celery import shared_task
 from django.conf import settings
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from .backup import BackupError, encrypt_if_configured, notify_backup_failure
 
@@ -64,11 +65,11 @@ def take_base_backup(backup_dir: str, timestamp: str) -> Path:
     result = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=6 * 3600)
     if result.returncode != 0:
         shutil.rmtree(tmp, ignore_errors=True)
-        raise BackupError(f"pg_basebackup завершился с кодом {result.returncode}: {result.stderr.strip()[:500]}")
+        raise BackupError(gettext('pg_basebackup завершился с кодом {returncode}: {strip}').format(returncode=result.returncode, strip=result.stderr.strip()[:500]))
     start_wal = _start_wal(tmp, result.stderr)
     if not start_wal or not (tmp / "base.tar.gz").exists():
         shutil.rmtree(tmp, ignore_errors=True)
-        raise BackupError("pg_basebackup не создал base.tar.gz или не удалось определить начальный WAL")
+        raise BackupError(gettext("pg_basebackup не создал base.tar.gz или не удалось определить начальный WAL"))
     (tmp / "START_WAL").write_text(start_wal)
     for archive in tmp.glob("*.tar.gz"):
         encrypt_if_configured(archive)

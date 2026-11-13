@@ -30,6 +30,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+from django.utils.translation import gettext
 from lxml import etree
 
 from .wsse import UsernameToken
@@ -131,7 +132,7 @@ def _parse_xml(xml_bytes: bytes):
         return safe_fromstring(xml_bytes)
     except etree.XMLSyntaxError as exc:
         snippet = (xml_bytes or b"")[:200].decode("utf-8", errors="replace")
-        raise VetisTransportError(f"Ответ ВетИС не является XML: {exc}; начало ответа: {snippet!r}") from exc
+        raise VetisTransportError(gettext('Ответ ВетИС не является XML: {exc}; начало ответа: {snippet!r}').format(exc=exc, snippet=snippet)) from exc
 
 
 def parse_submit_response(xml_bytes: bytes) -> dict:
@@ -155,7 +156,7 @@ def parse_submit_response(xml_bytes: bytes) -> dict:
     app_id_nodes = root.xpath("//*[local-name()='applicationId']")
     if not app_id_nodes or not app_id_nodes[0].text:
         raise VetisFault(
-            "submitApplicationResponse не содержит applicationId",
+            gettext("submitApplicationResponse не содержит applicationId"),
             details={"xml": xml_bytes.decode("utf-8", errors="replace")[:1000]},
         )
 
@@ -192,7 +193,7 @@ def parse_receive_response(xml_bytes: bytes) -> dict:
     if not status_nodes or not status_nodes[0].text:
         # раньше — «UNKNOWN» и 3 дня бесполезного опроса до EXPIRED (M9)
         raise VetisFault(
-            "receiveApplicationResultResponse не содержит applicationStatus",
+            gettext("receiveApplicationResultResponse не содержит applicationStatus"),
             details={"xml": xml_bytes.decode("utf-8", errors="replace")[:1000]},
         )
     state = status_nodes[0].text.strip()

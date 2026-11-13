@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Ветеринарный план — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Ветеринарный план — АСТРА" %}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -19,25 +20,25 @@
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0">Ветеринарный план</h4>
+  <h4 class="mb-0">{% translate "Ветеринарный план" %}</h4>
   {% if 'vet:write' in rbac %}
-  <a href="{% url 'schedule_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Новое мероприятие</a>
+  <a href="{% url 'schedule_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> {% translate "Новое мероприятие" %}</a>
   {% endif %}
 </div>
 
 <div class="card p-3 mb-3">
   <form method="get" class="row g-2 align-items-end">
     <div class="col-auto">
-      <label class="form-label form-label-sm">Статус</label>
+      <label class="form-label form-label-sm">{% translate "Статус" %}</label>
       <select name="status" class="form-select form-select-sm">
-        <option value="">Все</option>
+        <option value="">{% translate "Все" %}</option>
         {% for val, label in statuses %}
         <option value="{{ val }}" {% if request.GET.status == val %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
       </select>
     </div>
     <div class="col-auto">
-      <button class="btn btn-sm btn-outline-primary">Фильтр</button>
+      <button class="btn btn-sm btn-outline-primary">{% translate "Фильтр" %}</button>
     </div>
   </form>
 </div>
@@ -47,12 +48,12 @@
     <table class="table table-hover mb-0">
       <thead>
         <tr>
-          <th>Дата</th>
-          <th>Тип</th>
-          <th>Животное / Группа</th>
-          <th>Препарат</th>
-          <th>Статус</th>
-          <th>Примечание</th>
+          <th>{% translate "Дата" %}</th>
+          <th>{% translate "Тип" %}</th>
+          <th>{% translate "Животное / Группа" %}</th>
+          <th>{% translate "Препарат" %}</th>
+          <th>{% translate "Статус" %}</th>
+          <th>{% translate "Примечание" %}</th>
         </tr>
       </thead>
       <tbody>
@@ -63,15 +64,15 @@
           <td>{{ s.animal|default:s.housing_group|default:"—" }}</td>
           <td>{{ s.drug.name|default:"—" }}</td>
           <td>
-            {% if s.status == "planned" %}<span class="badge bg-primary">Запланировано</span>
-            {% elif s.status == "completed" %}<span class="badge bg-success">Выполнено</span>
-            {% elif s.status == "overdue" %}<span class="badge bg-danger">Просрочено</span>
-            {% else %}<span class="badge bg-secondary">Отменено</span>{% endif %}
+            {% if s.status == "planned" %}<span class="badge bg-primary">{% translate "Запланировано" %}</span>
+            {% elif s.status == "completed" %}<span class="badge bg-success">{% translate "Выполнено" %}</span>
+            {% elif s.status == "overdue" %}<span class="badge bg-danger">{% translate "Просрочено" %}</span>
+            {% else %}<span class="badge bg-secondary">{% translate "Отменено" %}</span>{% endif %}
           </td>
           <td>{{ s.note|truncatewords:6|default:"—" }}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="text-muted text-center py-4">Нет запланированных мероприятий</td></tr>
+        <tr><td colspan="6" class="text-muted text-center py-4">{% translate "Нет запланированных мероприятий" %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
@@ -83,18 +84,18 @@
   <div class="event-card">
     <div class="d-flex justify-content-between align-items-center mb-1">
       <strong>{{ s.get_action_type_display }}</strong>
-      {% if s.status == "planned" %}<span class="badge bg-primary">Запланировано</span>
-      {% elif s.status == "completed" %}<span class="badge bg-success">Выполнено</span>
-      {% elif s.status == "overdue" %}<span class="badge bg-danger">Просрочено</span>
-      {% else %}<span class="badge bg-secondary">Отменено</span>{% endif %}
+      {% if s.status == "planned" %}<span class="badge bg-primary">{% translate "Запланировано" %}</span>
+      {% elif s.status == "completed" %}<span class="badge bg-success">{% translate "Выполнено" %}</span>
+      {% elif s.status == "overdue" %}<span class="badge bg-danger">{% translate "Просрочено" %}</span>
+      {% else %}<span class="badge bg-secondary">{% translate "Отменено" %}</span>{% endif %}
     </div>
-    <div class="row-detail"><span class="label">Дата</span><span>{{ s.scheduled_date|date:"d.m.Y" }}</span></div>
-    <div class="row-detail"><span class="label">Объект</span><span>{{ s.animal|default:s.housing_group|default:"—" }}</span></div>
-    <div class="row-detail"><span class="label">Препарат</span><span>{{ s.drug.name|default:"—" }}</span></div>
-    {% if s.note %}<div class="row-detail"><span class="label">Прим.</span><span>{{ s.note|truncatewords:6 }}</span></div>{% endif %}
+    <div class="row-detail"><span class="label">{% translate "Дата" %}</span><span>{{ s.scheduled_date|date:"d.m.Y" }}</span></div>
+    <div class="row-detail"><span class="label">{% translate "Объект" %}</span><span>{{ s.animal|default:s.housing_group|default:"—" }}</span></div>
+    <div class="row-detail"><span class="label">{% translate "Препарат" %}</span><span>{{ s.drug.name|default:"—" }}</span></div>
+    {% if s.note %}<div class="row-detail"><span class="label">{% translate "Прим." %}</span><span>{{ s.note|truncatewords:6 }}</span></div>{% endif %}
   </div>
   {% empty %}
-  <div class="text-center text-muted py-4">Нет запланированных мероприятий</div>
+  <div class="text-center text-muted py-4">{% translate "Нет запланированных мероприятий" %}</div>
   {% endfor %}
 </div>
 {% endblock %}

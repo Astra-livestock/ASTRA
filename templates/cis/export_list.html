@@ -1,14 +1,15 @@
 {% extends "base.html" %}
-{% block title %}Журнал выгрузок — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Журнал выгрузок — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
-    <h1 class="page-header__title"><i class="bi bi-list-ul"></i> Журнал выгрузок</h1>
-    <div class="page-header__subtitle">Файлы для подачи в государственные системы учёта (последние 100).</div>
+    <h1 class="page-header__title"><i class="bi bi-list-ul"></i> {% translate "Журнал выгрузок" %}</h1>
+    <div class="page-header__subtitle">{% translate "Файлы для подачи в государственные системы учёта (последние 100)." %}</div>
   </div>
   <div class="page-header__actions">
-    <a href="{% url 'cis_dashboard' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> Госотчётность</a>
+    <a href="{% url 'cis_dashboard' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> {% translate "Госотчётность" %}</a>
   </div>
 </div>
 
@@ -17,7 +18,7 @@
   <div class="table-responsive">
     <table class="table table-striped mb-0">
       <thead>
-        <tr><th>Создана</th><th>Страна / система</th><th>Тип</th><th>Период</th><th>Записей</th><th>Статус</th><th></th></tr>
+        <tr><th>{% translate "Создана" %}</th><th>{% translate "Страна / система" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Период" %}</th><th>{% translate "Записей" %}</th><th>{% translate "Статус" %}</th><th></th></tr>
       </thead>
       <tbody>
         {% for job in jobs %}
@@ -30,16 +31,16 @@
           <td>
             {{ job.get_status_display }}
             {% if job.error %}<div class="text-small text-danger">{{ job.error|truncatechars:120 }}</div>{% endif %}
-            {% if job.submitted_at %}<div class="text-small text-muted">подано {{ job.submitted_at|date:"d.m.Y" }}</div>{% endif %}
+            {% if job.submitted_at %}<div class="text-small text-muted">{% blocktranslate with submitted_at=job.submitted_at|date:"d.m.Y" %}подано {{ submitted_at }}{% endblocktranslate %}</div>{% endif %}
           </td>
           <td class="text-nowrap">
             {% if job.file_path %}
-            <a href="{% url 'cis_export_download' job.pk %}" class="btn btn-sm btn-secondary"><i class="bi bi-download"></i> Скачать</a>
+            <a href="{% url 'cis_export_download' job.pk %}" class="btn btn-sm btn-secondary"><i class="bi bi-download"></i> {% translate "Скачать" %}</a>
             {% endif %}
             {% if job.status == 'ready' and 'cis:write' in rbac %}
             <form method="post" action="{% url 'cis_export_submitted' job.pk %}" class="d-inline">
               {% csrf_token %}
-              <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-check2"></i> Подано</button>
+              <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-check2"></i> {% translate "Подано" %}</button>
             </form>
             {% endif %}
           </td>
@@ -50,7 +51,7 @@
   </div>
   {% else %}
   <div class="card-body">
-    {% include "_partials/empty_state.html" with icon="bi-inbox" title="Выгрузок пока нет" text="Подготовьте выгрузку на странице «Госотчётность»." %}
+    {% include "_partials/empty_state.html" with icon="bi-inbox" title=_("Выгрузок пока нет") text=_("Подготовьте выгрузку на странице «Госотчётность».") %}
   </div>
   {% endif %}
 </div>

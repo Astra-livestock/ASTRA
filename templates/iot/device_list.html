@@ -1,16 +1,17 @@
 {% extends "base.html" %}
-{% block title %}IoT-устройства — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "IoT-устройства — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
-    <h1 class="page-header__title"><i class="bi bi-cpu"></i> IoT-устройства</h1>
-    <div class="page-header__subtitle">Датчики, контроллеры, болюсы и прочее оборудование фермы.</div>
+    <h1 class="page-header__title"><i class="bi bi-cpu"></i> {% translate "IoT-устройства" %}</h1>
+    <div class="page-header__subtitle">{% translate "Датчики, контроллеры, болюсы и прочее оборудование фермы." %}</div>
   </div>
   <div class="page-header__actions">
     {% if silent_count %}
-      <span class="badge bg-warning text-dark" title="Устройства, не выходившие на связь более часа">
-        <i class="bi bi-exclamation-triangle"></i> Молчат: {{ silent_count }}
+      <span class="badge bg-warning text-dark" title="{% translate "Устройства, не выходившие на связь более часа" %}">
+        <i class="bi bi-exclamation-triangle"></i> {% blocktranslate with silent_count=silent_count %}Молчат: {{ silent_count }}{% endblocktranslate %}
       </span>
     {% endif %}
   </div>
@@ -20,29 +21,29 @@
   <div class="card-body">
     <div class="row g-2 align-items-end">
       <div class="col-md-4">
-        <label class="form-label">Поиск</label>
-        <input type="text" name="q" class="form-control" placeholder="Название или внешний ID…" value="{{ q }}">
+        <label class="form-label">{% translate "Поиск" %}</label>
+        <input type="text" name="q" class="form-control" placeholder="{% translate "Название или внешний ID…" %}" value="{{ q }}">
       </div>
       <div class="col-md-3">
-        <label class="form-label">Тип</label>
+        <label class="form-label">{% translate "Тип" %}</label>
         <select name="type" class="form-select">
-          <option value="">— Все —</option>
+          <option value="">{% translate "— Все —" %}</option>
           {% for code, label in device_types %}
             <option value="{{ code }}" {% if request.GET.type == code %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>
       </div>
       <div class="col-md-3">
-        <label class="form-label">Статус</label>
+        <label class="form-label">{% translate "Статус" %}</label>
         <select name="status" class="form-select">
-          <option value="">— Все —</option>
+          <option value="">{% translate "— Все —" %}</option>
           {% for code, label in statuses %}
             <option value="{{ code }}" {% if request.GET.status == code %}selected{% endif %}>{{ label }}</option>
           {% endfor %}
         </select>
       </div>
       <div class="col-md-2">
-        <button type="submit" class="btn btn-secondary w-100"><i class="bi bi-funnel"></i> Применить</button>
+        <button type="submit" class="btn btn-secondary w-100"><i class="bi bi-funnel"></i> {% translate "Применить" %}</button>
       </div>
     </div>
   </div>
@@ -53,13 +54,13 @@
   <table class="table table-striped align-middle">
     <thead>
       <tr>
-        <th>Название</th>
-        <th>Тип</th>
-        <th>Внешний ID</th>
-        <th>Локация</th>
-        <th>Статус</th>
-        <th>Прошивка</th>
-        <th>Последняя связь</th>
+        <th>{% translate "Название" %}</th>
+        <th>{% translate "Тип" %}</th>
+        <th>{% translate "Внешний ID" %}</th>
+        <th>{% translate "Локация" %}</th>
+        <th>{% translate "Статус" %}</th>
+        <th>{% translate "Прошивка" %}</th>
+        <th>{% translate "Последняя связь" %}</th>
       </tr>
     </thead>
     <tbody>
@@ -91,7 +92,7 @@
 </div>
 
 {% if page_obj.has_other_pages %}
-<nav aria-label="Пагинация" class="mt-3">
+<nav aria-label="{% translate "Пагинация" %}" class="mt-3">
   <ul class="pagination justify-content-center mb-0">
     {% if page_obj.has_previous %}
       <li class="page-item">
@@ -113,6 +114,6 @@
 {% endif %}
 
 {% else %}
-{% include "_partials/empty_state.html" with icon="bi-cpu" title="Нет IoT-устройств" text="Устройства появятся здесь, когда они зарегистрируются через MQTT-провижининг или будут добавлены администратором через API." %}
+{% include "_partials/empty_state.html" with icon="bi-cpu" title=_("Нет IoT-устройств") text=_("Устройства появятся здесь, когда они зарегистрируются через MQTT-провижининг или будут добавлены администратором через API.") %}
 {% endif %}
 {% endblock %}

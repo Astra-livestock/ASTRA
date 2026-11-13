@@ -21,6 +21,7 @@ from __future__ import annotations
 import threading
 
 from django.conf import settings
+from django.utils.translation import gettext
 
 from .base import VetisClient
 from .mock_client import MockVetisClient
@@ -89,8 +90,7 @@ def _build_client(env: str) -> VetisClient:
     ]
     if missing:
         raise RuntimeError(
-            f"VETIS_ENV={env}, но не заданы: {', '.join(missing)}. "
-            f"Заполните .env или используйте VETIS_ENV=mock."
+            gettext('VETIS_ENV={env}, но не заданы: {join}. Заполните .env или используйте VETIS_ENV=mock.').format(env=env, join=', '.join(missing))
         )
 
     return SoapVetisClient(

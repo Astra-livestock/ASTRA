@@ -1,6 +1,7 @@
 import uuid
 
 from django.db import models
+from django.utils.translation import gettext_lazy
 from simple_history.models import HistoricalRecords
 
 from apps.core.models import BaseEvent
@@ -14,25 +15,25 @@ class EquinePassport(models.Model):
         "core.Animal",
         on_delete=models.PROTECT,
         related_name="equine_passport",
-        verbose_name="Животное",
+        verbose_name=gettext_lazy("Животное"),
     )
     fei_id = models.CharField("FEI ID", max_length=50, blank=True)
-    microchip = models.CharField("Микрочип", max_length=50, blank=True)
-    color = models.CharField("Масть", max_length=100, blank=True)
-    markings = models.TextField("Приметы", blank=True)
-    passport_country = models.CharField("Страна паспорта", max_length=50, blank=True)
+    microchip = models.CharField(gettext_lazy("Микрочип"), max_length=50, blank=True)
+    color = models.CharField(gettext_lazy("Масть"), max_length=100, blank=True)
+    markings = models.TextField(gettext_lazy("Приметы"), blank=True)
+    passport_country = models.CharField(gettext_lazy("Страна паспорта"), max_length=50, blank=True)
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="equine_passports",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = "Паспорт лошади"
-        verbose_name_plural = "Паспорта лошадей"
+        verbose_name = gettext_lazy("Паспорт лошади")
+        verbose_name_plural = gettext_lazy("Паспорта лошадей")
 
     def __str__(self):
         return f"Паспорт {self.animal}"
@@ -47,16 +48,16 @@ class HoofCareRecord(BaseEvent):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="hoof_cares",
-        verbose_name="Кузнец",
+        verbose_name=gettext_lazy("Кузнец"),
     )
-    treatment_type = models.CharField("Тип обработки", max_length=100)
-    notes = models.TextField("Заметки", blank=True)
+    treatment_type = models.CharField(gettext_lazy("Тип обработки"), max_length=100)
+    notes = models.TextField(gettext_lazy("Заметки"), blank=True)
 
     history = HistoricalRecords()
 
     class Meta(BaseEvent.Meta):
-        verbose_name = "Ковка/Расчистка"
-        verbose_name_plural = "Ковки/Расчистки"
+        verbose_name = gettext_lazy("Ковка/Расчистка")
+        verbose_name_plural = gettext_lazy("Ковки/Расчистки")
 
     def __str__(self):
         return f"{self.animal} — {self.treatment_type} ({self.event_date})"
@@ -65,14 +66,14 @@ class HoofCareRecord(BaseEvent):
 class TrainingRecord(BaseEvent):
     """Запись тренировки (§4.4)."""
 
-    discipline = models.CharField("Дисциплина", max_length=100)
-    session_duration_min = models.PositiveIntegerField("Длительность (мин)")
+    discipline = models.CharField(gettext_lazy("Дисциплина"), max_length=100)
+    session_duration_min = models.PositiveIntegerField(gettext_lazy("Длительность (мин)"))
     class Intensity(models.TextChoices):
-        LOW = "low", "Низкая"
-        MEDIUM = "medium", "Средняя"
-        HIGH = "high", "Высокая"
+        LOW = "low", gettext_lazy("Низкая")
+        MEDIUM = "medium", gettext_lazy("Средняя")
+        HIGH = "high", gettext_lazy("Высокая")
 
-    intensity = models.CharField("Интенсивность", max_length=20, choices=Intensity.choices,
+    intensity = models.CharField(gettext_lazy("Интенсивность"), max_length=20, choices=Intensity.choices,
                                  default=Intensity.MEDIUM)
     trainer = models.ForeignKey(
         "accounts.User",
@@ -80,14 +81,14 @@ class TrainingRecord(BaseEvent):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="trainings",
-        verbose_name="Тренер",
+        verbose_name=gettext_lazy("Тренер"),
     )
 
     history = HistoricalRecords()
 
     class Meta(BaseEvent.Meta):
-        verbose_name = "Тренировка"
-        verbose_name_plural = "Тренировки"
+        verbose_name = gettext_lazy("Тренировка")
+        verbose_name_plural = gettext_lazy("Тренировки")
 
     def __str__(self):
         return f"{self.animal} — {self.discipline} ({self.event_date})"

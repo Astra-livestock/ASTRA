@@ -23,6 +23,7 @@ from dataclasses import dataclass
 import structlog
 from django.conf import settings
 from django.db import transaction
+from django.utils.translation import gettext
 
 from apps.integration.models import VetisDictionaryEntry
 
@@ -141,9 +142,9 @@ class SoapDictionaryClient(DictionaryServiceClient):
 
     def fetch(self, dict_name: str) -> Iterable[DictionaryEntry]:
         raise NotImplementedError(
-            "SoapDictionaryClient.fetch будет реализован после получения доступа "
+            gettext("SoapDictionaryClient.fetch будет реализован после получения доступа "
             "к T2 (требует отладки реальных ответов Цербера). Сейчас в dev-режиме "
-            "используйте VETIS_ENV=mock."
+            "используйте VETIS_ENV=mock.")
         )
 
 

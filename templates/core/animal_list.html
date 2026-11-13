@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Животные — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Животные — АСТРА" %}{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -23,9 +24,9 @@
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0">Животные</h4>
+  <h4 class="mb-0">{% translate "Животные" %}</h4>
   {% if 'animal:write' in rbac %}
-  <a href="{% url 'animal_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Добавить</a>
+  <a href="{% url 'animal_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> {% translate "Добавить" %}</a>
   {% endif %}
 </div>
 
@@ -33,40 +34,40 @@
 <div class="card p-3 mb-3">
   <form method="get" class="row g-2 align-items-end">
     <div class="col-md-2">
-      <label class="form-label form-label-sm">Вид</label>
+      <label class="form-label form-label-sm">{% translate "Вид" %}</label>
       <select name="species" class="form-select form-select-sm">
-        <option value="">Все</option>
+        <option value="">{% translate "Все" %}</option>
         {% for s in species_list %}
         <option value="{{ s.id }}" {% if request.GET.species == s.id|slugify %}selected{% endif %}>{{ s.name }}</option>
         {% endfor %}
       </select>
     </div>
     <div class="col-md-2">
-      <label class="form-label form-label-sm">Статус</label>
+      <label class="form-label form-label-sm">{% translate "Статус" %}</label>
       <select name="status" class="form-select form-select-sm">
-        <option value="">Все</option>
-        <option value="active" {% if request.GET.status == "active" %}selected{% endif %}>Активен</option>
-        <option value="quarantine" {% if request.GET.status == "quarantine" %}selected{% endif %}>Карантин</option>
-        <option value="sick" {% if request.GET.status == "sick" %}selected{% endif %}>Болен</option>
-        <option value="culled" {% if request.GET.status == "culled" %}selected{% endif %}>Выбракован</option>
-        <option value="deceased" {% if request.GET.status == "deceased" %}selected{% endif %}>Погиб</option>
+        <option value="">{% translate "Все" %}</option>
+        <option value="active" {% if request.GET.status == "active" %}selected{% endif %}>{% translate "Активен" %}</option>
+        <option value="quarantine" {% if request.GET.status == "quarantine" %}selected{% endif %}>{% translate "Карантин" %}</option>
+        <option value="sick" {% if request.GET.status == "sick" %}selected{% endif %}>{% translate "Болен" %}</option>
+        <option value="culled" {% if request.GET.status == "culled" %}selected{% endif %}>{% translate "Выбракован" %}</option>
+        <option value="deceased" {% if request.GET.status == "deceased" %}selected{% endif %}>{% translate "Погиб" %}</option>
       </select>
     </div>
     <div class="col-md-2">
-      <label class="form-label form-label-sm">Группа</label>
+      <label class="form-label form-label-sm">{% translate "Группа" %}</label>
       <select name="group" class="form-select form-select-sm">
-        <option value="">Все</option>
+        <option value="">{% translate "Все" %}</option>
         {% for g in groups_list %}
         <option value="{{ g.id }}" {% if request.GET.group == g.id|slugify %}selected{% endif %}>{{ g.name }}</option>
         {% endfor %}
       </select>
     </div>
     <div class="col-md-3">
-      <label class="form-label form-label-sm">Поиск</label>
-      <input type="text" name="q" class="form-control form-control-sm" placeholder="Номер, кличка, RFID..." value="{{ request.GET.q }}">
+      <label class="form-label form-label-sm">{% translate "Поиск" %}</label>
+      <input type="text" name="q" class="form-control form-control-sm" placeholder="{% translate "Номер, кличка, RFID..." %}" value="{{ request.GET.q }}">
     </div>
     <div class="col-md-1">
-      <button type="submit" class="btn btn-sm btn-outline-primary w-100">Найти</button>
+      <button type="submit" class="btn btn-sm btn-outline-primary w-100">{% translate "Найти" %}</button>
     </div>
   </form>
 </div>
@@ -77,15 +78,15 @@
     <table class="table table-hover mb-0">
       <thead>
         <tr>
-          <th>Инв. номер</th>
-          <th>Кличка</th>
-          <th>Вид</th>
-          <th>Порода</th>
-          <th>Пол</th>
-          <th>Дата рожд.</th>
-          <th>Группа</th>
-          <th>Вес</th>
-          <th>Статус</th>
+          <th>{% translate "Инв. номер" %}</th>
+          <th>{% translate "Кличка" %}</th>
+          <th>{% translate "Вид" %}</th>
+          <th>{% translate "Порода" %}</th>
+          <th>{% translate "Пол" %}</th>
+          <th>{% translate "Дата рожд." %}</th>
+          <th>{% translate "Группа" %}</th>
+          <th>{% translate "Вес" %}</th>
+          <th>{% translate "Статус" %}</th>
           <th></th>
         </tr>
       </thead>
@@ -99,18 +100,18 @@
           <td>{{ animal.get_sex_display }}</td>
           <td>{{ animal.date_of_birth|date:"d.m.Y" }}</td>
           <td>{{ animal.current_group.name|default:"—" }}</td>
-          <td>{% if animal.last_weight %}{{ animal.last_weight }} кг{% else %}—{% endif %}</td>
+          <td>{% if animal.last_weight %}{% blocktranslate with last_weight=animal.last_weight %}{{ last_weight }} кг{% endblocktranslate %}{% else %}—{% endif %}</td>
           <td>
             {% if animal.status == "active" %}
-            <span class="badge bg-success badge-status">Активен</span>
+            <span class="badge bg-success badge-status">{% translate "Активен" %}</span>
             {% elif animal.status == "quarantine" %}
-            <span class="badge bg-warning text-dark badge-status">Карантин</span>
+            <span class="badge bg-warning text-dark badge-status">{% translate "Карантин" %}</span>
             {% elif animal.status == "sick" %}
-            <span class="badge bg-danger badge-status">Болен</span>
+            <span class="badge bg-danger badge-status">{% translate "Болен" %}</span>
             {% elif animal.status == "culled" %}
-            <span class="badge bg-secondary badge-status">Выбракован</span>
+            <span class="badge bg-secondary badge-status">{% translate "Выбракован" %}</span>
             {% elif animal.status == "deceased" %}
-            <span class="badge bg-dark badge-status">Погиб</span>
+            <span class="badge bg-dark badge-status">{% translate "Погиб" %}</span>
             {% else %}
             <span class="badge bg-light text-dark badge-status">{{ animal.get_status_display }}</span>
             {% endif %}
@@ -125,7 +126,7 @@
         <tr>
           <td colspan="10" class="text-center text-muted py-4">
             {% if 'animal:write' in rbac and 'import:excel' in rbac %}
-            Животных пока нет. <a href="{% url 'animal_create' %}">Добавьте первое</a> или <a href="{% url 'import_animals' %}">импортируйте из Excel</a>.
+            {% translate "Животных пока нет." %} <a href="{% url 'animal_create' %}">{% translate "Добавьте первое" %}</a> {% translate "или" %} <a href="{% url 'import_animals' %}">{% translate "импортируйте из Excel" %}</a>.
             {% endif %}
           </td>
         </tr>
@@ -145,23 +146,23 @@
         <span class="ms-2">{{ animal.name|default:"" }}</span>
       </div>
       {% if animal.status == "active" %}
-      <span class="badge bg-success badge-status">Активен</span>
+      <span class="badge bg-success badge-status">{% translate "Активен" %}</span>
       {% elif animal.status == "quarantine" %}
-      <span class="badge bg-warning text-dark badge-status">Карантин</span>
+      <span class="badge bg-warning text-dark badge-status">{% translate "Карантин" %}</span>
       {% elif animal.status == "sick" %}
-      <span class="badge bg-danger badge-status">Болен</span>
+      <span class="badge bg-danger badge-status">{% translate "Болен" %}</span>
       {% elif animal.status == "culled" %}
-      <span class="badge bg-secondary badge-status">Выбракован</span>
+      <span class="badge bg-secondary badge-status">{% translate "Выбракован" %}</span>
       {% else %}
       <span class="badge bg-light text-dark badge-status">{{ animal.get_status_display }}</span>
       {% endif %}
     </div>
-    <div class="card-detail"><span class="label">Вид / Порода</span><span>{{ animal.species.name }} — {{ animal.breed.name }}</span></div>
-    <div class="card-detail"><span class="label">Пол</span><span>{{ animal.get_sex_display }}</span></div>
-    <div class="card-detail"><span class="label">Группа</span><span>{{ animal.current_group.name|default:"—" }}</span></div>
-    <div class="card-detail"><span class="label">Вес</span><span>{% if animal.last_weight %}{{ animal.last_weight }} кг{% else %}—{% endif %}</span></div>
+    <div class="card-detail"><span class="label">{% translate "Вид / Порода" %}</span><span>{{ animal.species.name }} — {{ animal.breed.name }}</span></div>
+    <div class="card-detail"><span class="label">{% translate "Пол" %}</span><span>{{ animal.get_sex_display }}</span></div>
+    <div class="card-detail"><span class="label">{% translate "Группа" %}</span><span>{{ animal.current_group.name|default:"—" }}</span></div>
+    <div class="card-detail"><span class="label">{% translate "Вес" %}</span><span>{% if animal.last_weight %}{% blocktranslate with last_weight=animal.last_weight %}{{ last_weight }} кг{% endblocktranslate %}{% else %}—{% endif %}</span></div>
     <div class="d-flex gap-2 mt-2">
-      <a href="{% url 'animal_detail' animal.pk %}" class="btn btn-sm btn-outline-primary flex-fill">Подробнее</a>
+      <a href="{% url 'animal_detail' animal.pk %}" class="btn btn-sm btn-outline-primary flex-fill">{% translate "Подробнее" %}</a>
       {% if 'animal:write' in rbac %}
       <a href="{% url 'animal_edit' animal.pk %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil"></i></a>
       {% endif %}
@@ -170,7 +171,7 @@
   {% empty %}
   <div class="text-center text-muted py-4">
     {% if 'animal:write' in rbac %}
-    Животных пока нет. <a href="{% url 'animal_create' %}">Добавьте первое</a>.
+    {% translate "Животных пока нет." %} <a href="{% url 'animal_create' %}">{% translate "Добавьте первое" %}</a>.
     {% endif %}
   </div>
   {% endfor %}

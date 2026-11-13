@@ -6,6 +6,7 @@ Celery-задачи приложения core (FIX P1-5).
 import structlog
 from celery import shared_task
 from django.core.files.storage import default_storage
+from django.utils.translation import gettext
 
 logger = structlog.get_logger(__name__)
 
@@ -32,41 +33,40 @@ def import_animals_task(self, file_path: str, user_id: str, tenant_id: str, task
         user = User.objects.select_related("tenant").get(pk=user_id)
         tenant = user.tenant
         if not tenant or str(tenant.pk) != str(tenant_id):
-            _save_result(task_key, "danger", "Нет привязки к хозяйству.", [], user_id)
+            _save_result(task_key, "danger", gettext("Нет привязки к хозяйству."), [], user_id)
             return
 
-        _progress(task_key, user_id, "Чтение файла...")
+        _progress(task_key, user_id, gettext("Чтение файла..."))
         with default_storage.open(file_path, "rb") as fh:
             raw = fh.read()
         rows = (parse_seleks if fmt == "seleks" else parse_excel)(raw)
         if not rows:
-            _save_result(task_key, "warning", "Файл пуст: нет строк с данными.", [], user_id)
+            _save_result(task_key, "warning", gettext("Файл пуст: нет строк с данными."), [], user_id)
             return
 
         total = len(rows)
-        _progress(task_key, user_id, f"Обработка {total} строк...", total=total, processed=0)
+        _progress(task_key, user_id, gettext('Обработка {total} строк...').format(total=total), total=total, processed=0)
         created, errors = import_rows(
             rows, tenant,
-            progress=lambda n, t: _progress(task_key, user_id, f"Обработано {n} из {t}...", total=t, processed=n),
+            progress=lambda n, t: _progress(task_key, user_id, gettext('Обработано {n} из {t}...').format(n=n, t=t), total=t, processed=n),
         )
         status = "success" if not errors else ("warning" if created else "danger")
-        message = f"Импортировано: {created}. Ошибок: {len(errors)}."
+        message = gettext('Импортировано: {created}. Ошибок: {len}.').format(created=created, len=len(errors))
         if len(errors) > 50:
-            message += f" Показаны первые 50 ошибок из {len(errors)}."  # M11
+            message += gettext(' Показаны первые 50 ошибок из {len}.').format(len=len(errors))  # M11
         _save_result(task_key, status, message, errors[:50], user_id)
         create_notification(
-            user=user, title="Импорт завершён", message=message,
+            user=user, title=gettext("Импорт завершён"), message=message,
             notification_type="import_complete", tenant=tenant,
         )
         logger.info("import_completed", fmt=fmt, created=created, errors=len(errors), user=str(user))
     except ImportFormatError as exc:
         _save_result(task_key, "danger", str(exc), [], user_id)
     except User.DoesNotExist:
-        _save_result(task_key, "danger", "Пользователь не найден.", [], user_id)
+        _save_result(task_key, "danger", gettext("Пользователь не найден."), [], user_id)
     except Exception as exc:
         logger.error("import_failed", fmt=fmt, task_key=task_key, error=str(exc), exc_info=True)
-        _save_result(task_key, "danger", f"Импорт прерван из-за внутренней ошибки: {type(exc).__name__}. "
-                                         f"Попробуйте ещё раз или обратитесь к администратору.", [], user_id)
+        _save_result(task_key, "danger", gettext('Импорт прерван из-за внутренней ошибки: {type}. Попробуйте ещё раз или обратитесь к администратору.').format(type=type(exc).__name__), [], user_id)
     finally:
         _delete_upload(file_path)
 

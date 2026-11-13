@@ -3,6 +3,7 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from apps.accounts.decorators import permission_required
 
@@ -45,8 +46,8 @@ def conflict_resolve(request, pk):
             conflict.resolved_by = request.user
             conflict.resolved_at = timezone.now()
             conflict.save(update_fields=["resolution", "resolved_by", "resolved_at"])
-            labels = {"local": "локальная версия", "remote": "удалённая версия", "manual": "ручное решение"}
-            messages.success(request, f"Конфликт разрешён: {labels[resolution]}")
+            labels = {"local": gettext("локальная версия"), "remote": gettext("удалённая версия"), "manual": gettext("ручное решение")}
+            messages.success(request, gettext('Конфликт разрешён: {labels}').format(labels=labels[resolution]))
 
     return redirect("conflict_list")
 
@@ -102,7 +103,7 @@ def outbox_retry_view(request, pk):
     if request.method == "POST":
         try:
             outcome = retry_outbox_event(event)
-            messages.success(request, f"Событие «{event.event_type}»: {outcome}.")
+            messages.success(request, gettext('Событие «{event_type}»: {outcome}.').format(event_type=event.event_type, outcome=outcome))
         except OutboxRetryError as exc:
             messages.warning(request, str(exc))
     return redirect("outbox_list")
@@ -121,7 +122,7 @@ def outbox_resolve_manual_view(request, pk):
 
         form = ManualOutboxResolutionForm(request.POST)
         if not form.is_valid():
-            messages.error(request, "Примечание длиннее 500 символов.")
+            messages.error(request, gettext("Примечание длиннее 500 символов."))
             return redirect("outbox_list")
         note = form.cleaned_data["note"]
         event.result_payload = {
@@ -131,7 +132,7 @@ def outbox_resolve_manual_view(request, pk):
             "note": note,
         }
         event.mark_sent(result=event.result_payload)
-        messages.success(request, "Событие отмечено как внесённое в ВетИС вручную.")
+        messages.success(request, gettext("Событие отмечено как внесённое в ВетИС вручную."))
     return redirect("outbox_list")
 
 
@@ -153,5 +154,5 @@ def reconciliation_resolve_view(request, pk):
             conflict.resolved_at = timezone.now()
             conflict.resolution_note = form.cleaned_data["note"]
             conflict.save(update_fields=["status", "resolved_by", "resolved_at", "resolution_note"])
-            messages.success(request, f"Конфликт сверки: {conflict.get_status_display().lower()}.")
+            messages.success(request, gettext('Конфликт сверки: {get_status_display}.').format(get_status_display=conflict.get_status_display().lower()))
     return redirect("outbox_list")

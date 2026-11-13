@@ -14,6 +14,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils.translation import gettext, gettext_lazy
 from simple_history.models import HistoricalRecords
 
 from apps.core.mixins import TenantFKValidationMixin
@@ -28,36 +29,36 @@ class Ration(models.Model):
     """
 
     class TargetStatus(models.TextChoices):
-        GROWING = "growing", "Растущие"
-        LACTATING = "lactating", "Лактирующие"
-        DRY = "dry", "Сухостой"
-        BREEDING = "breeding", "Племенные"
-        FATTENING = "fattening", "Откорм"
-        MAINTENANCE = "maintenance", "Поддержание"
-        OTHER = "other", "Другое"
+        GROWING = "growing", gettext_lazy("Растущие")
+        LACTATING = "lactating", gettext_lazy("Лактирующие")
+        DRY = "dry", gettext_lazy("Сухостой")
+        BREEDING = "breeding", gettext_lazy("Племенные")
+        FATTENING = "fattening", gettext_lazy("Откорм")
+        MAINTENANCE = "maintenance", gettext_lazy("Поддержание")
+        OTHER = "other", gettext_lazy("Другое")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    name = models.CharField("Название", max_length=200)
+    name = models.CharField(gettext_lazy("Название"), max_length=200)
     target_species = models.ForeignKey(
         "core.Species",
         null=True, blank=True,
         on_delete=models.PROTECT,
         related_name="rations",
-        verbose_name="Целевой вид",
+        verbose_name=gettext_lazy("Целевой вид"),
     )
     target_status = models.CharField(
-        "Стадия продуктивности",
+        gettext_lazy("Стадия продуктивности"),
         max_length=20,
         choices=TargetStatus.choices,
         default=TargetStatus.MAINTENANCE,
     )
-    description = models.TextField("Описание / комментарий", blank=True)
-    is_active = models.BooleanField("Активен", default=True)
+    description = models.TextField(gettext_lazy("Описание / комментарий"), blank=True)
+    is_active = models.BooleanField(gettext_lazy("Активен"), default=True)
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="rations",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -65,8 +66,8 @@ class Ration(models.Model):
     history = HistoricalRecords()
 
     class Meta:
-        verbose_name = "Рацион"
-        verbose_name_plural = "Рационы"
+        verbose_name = gettext_lazy("Рацион")
+        verbose_name_plural = gettext_lazy("Рационы")
         ordering = ["name"]
         constraints = [
             models.UniqueConstraint(
@@ -99,34 +100,34 @@ class RationLine(TenantFKValidationMixin, models.Model):
         Ration,
         on_delete=models.CASCADE,
         related_name="lines",
-        verbose_name="Рацион",
+        verbose_name=gettext_lazy("Рацион"),
     )
     feed_item = models.ForeignKey(
         "feed.FeedItem",
         on_delete=models.PROTECT,
         related_name="ration_lines",
-        verbose_name="Корм",
+        verbose_name=gettext_lazy("Корм"),
     )
     quantity_per_head_per_day = models.DecimalField(
-        "Норма на голову в день",
+        gettext_lazy("Норма на голову в день"),
         max_digits=12, decimal_places=3,
     )
     unit = models.CharField(
-        "Единица измерения",
+        gettext_lazy("Единица измерения"),
         max_length=10,
         default="kg",
     )
-    note = models.CharField("Примечание", max_length=200, blank=True)
+    note = models.CharField(gettext_lazy("Примечание"), max_length=200, blank=True)
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="ration_lines",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
 
     class Meta:
-        verbose_name = "Строка рациона"
-        verbose_name_plural = "Строки рационов"
+        verbose_name = gettext_lazy("Строка рациона")
+        verbose_name_plural = gettext_lazy("Строки рационов")
         ordering = ["ration", "feed_item__name"]
         constraints = [
             models.UniqueConstraint(
@@ -141,7 +142,7 @@ class RationLine(TenantFKValidationMixin, models.Model):
     def clean(self):
         super().clean()
         if self.quantity_per_head_per_day is not None and self.quantity_per_head_per_day < 0:
-            raise ValidationError({"quantity_per_head_per_day": "Норма не может быть отрицательной."})
+            raise ValidationError({"quantity_per_head_per_day": gettext("Норма не может быть отрицательной.")})
 
     def daily_cost_per_head(self) -> Decimal:
         """
@@ -177,36 +178,36 @@ class RationAssignment(TenantFKValidationMixin, models.Model):
         Ration,
         on_delete=models.PROTECT,
         related_name="assignments",
-        verbose_name="Рацион",
+        verbose_name=gettext_lazy("Рацион"),
     )
     housing_group = models.ForeignKey(
         "core.HousingGroup",
         on_delete=models.PROTECT,
         related_name="ration_assignments",
-        verbose_name="Группа",
+        verbose_name=gettext_lazy("Группа"),
     )
-    start_date = models.DateField("Дата начала")
-    end_date = models.DateField("Дата окончания", null=True, blank=True)
+    start_date = models.DateField(gettext_lazy("Дата начала"))
+    end_date = models.DateField(gettext_lazy("Дата окончания"), null=True, blank=True)
     head_count_override = models.PositiveIntegerField(
-        "Поголовье (override)",
+        gettext_lazy("Поголовье (override)"),
         null=True, blank=True,
-        help_text="Если не задано — берём текущее число животных в группе.",
+        help_text=gettext_lazy("Если не задано — берём текущее число животных в группе."),
     )
-    is_active = models.BooleanField("Активно", default=True)
-    note = models.TextField("Примечание", blank=True)
+    is_active = models.BooleanField(gettext_lazy("Активно"), default=True)
+    note = models.TextField(gettext_lazy("Примечание"), blank=True)
 
     assigned_by = models.ForeignKey(
         "accounts.User",
         null=True,
         on_delete=models.SET_NULL,
         related_name="ration_assignments_made",
-        verbose_name="Назначил",
+        verbose_name=gettext_lazy("Назначил"),
     )
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="ration_assignments",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -214,8 +215,8 @@ class RationAssignment(TenantFKValidationMixin, models.Model):
     history = HistoricalRecords()
 
     class Meta:
-        verbose_name = "Назначение рациона"
-        verbose_name_plural = "Назначения рационов"
+        verbose_name = gettext_lazy("Назначение рациона")
+        verbose_name_plural = gettext_lazy("Назначения рационов")
         ordering = ["-start_date"]
         indexes = [
             models.Index(
@@ -230,7 +231,7 @@ class RationAssignment(TenantFKValidationMixin, models.Model):
     def clean(self):
         super().clean()
         if self.end_date and self.end_date < self.start_date:
-            raise ValidationError({"end_date": "Дата окончания не может быть раньше даты начала."})
+            raise ValidationError({"end_date": gettext("Дата окончания не может быть раньше даты начала.")})
 
     def head_count(self) -> int:
         if self.head_count_override is not None:
@@ -257,46 +258,46 @@ class FeedingRecord(TenantFKValidationMixin, models.Model):
         null=True, blank=True,
         on_delete=models.SET_NULL,
         related_name="feedings",
-        verbose_name="Назначение рациона",
+        verbose_name=gettext_lazy("Назначение рациона"),
     )
     housing_group = models.ForeignKey(
         "core.HousingGroup",
         on_delete=models.PROTECT,
         related_name="feedings",
-        verbose_name="Группа",
+        verbose_name=gettext_lazy("Группа"),
     )
-    fed_at = models.DateField("Дата выдачи")
-    head_count = models.PositiveIntegerField("Голов")
+    fed_at = models.DateField(gettext_lazy("Дата выдачи"))
+    head_count = models.PositiveIntegerField(gettext_lazy("Голов"))
     expected_cost = models.DecimalField(
-        "Плановая стоимость",
+        gettext_lazy("Плановая стоимость"),
         max_digits=14, decimal_places=2,
         default=Decimal("0"),
     )
     actual_cost = models.DecimalField(
-        "Фактическая стоимость",
+        gettext_lazy("Фактическая стоимость"),
         max_digits=14, decimal_places=2,
         default=Decimal("0"),
     )
-    currency = models.CharField("Валюта", max_length=3, default="RUB")
-    note = models.TextField("Примечание", blank=True)
+    currency = models.CharField(gettext_lazy("Валюта"), max_length=3, default="RUB")
+    note = models.TextField(gettext_lazy("Примечание"), blank=True)
     recorded_by = models.ForeignKey(
         "accounts.User",
         null=True,
         on_delete=models.SET_NULL,
         related_name="feedings_recorded",
-        verbose_name="Записал",
+        verbose_name=gettext_lazy("Записал"),
     )
     tenant = models.ForeignKey(
         "accounts.Tenant",
         on_delete=models.PROTECT,
         related_name="feedings",
-        verbose_name="Хозяйство",
+        verbose_name=gettext_lazy("Хозяйство"),
     )
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
-        verbose_name = "Выдача рациона"
-        verbose_name_plural = "Выдачи рационов"
+        verbose_name = gettext_lazy("Выдача рациона")
+        verbose_name_plural = gettext_lazy("Выдачи рационов")
         ordering = ["-fed_at", "-created_at"]
         indexes = [
             models.Index(fields=["tenant", "housing_group", "-fed_at"], name="feeding_grp_date_idx"),

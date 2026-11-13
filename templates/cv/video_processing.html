@@ -1,22 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Обработка видео — {{ video.original_name|default:video.id }}{% endblock %}
+{% load i18n %}
+{% block title %}{% blocktranslate with original_name=video.original_name|default:video.id %}Обработка видео — {{ original_name }}{% endblocktranslate %}{% endblock %}
 {% block content %}
 <div class="page-header">
     <div>
-        <h1 class="page-header__title">Live-обработка видео</h1>
+        <h1 class="page-header__title">{% translate "Live-обработка видео" %}</h1>
         <p class="page-header__subtitle">
             <code>{{ video.original_name|default:video.id }}</code> · {{ video.size_bytes|filesizeformat }}
-            {% if video.duration_sec %} · {{ video.duration_sec|floatformat:1 }} с{% endif %}
+            {% if video.duration_sec %} {% blocktranslate with duration_sec=video.duration_sec|floatformat:1 %}· {{ duration_sec }} с{% endblocktranslate %}{% endif %}
             {% if video.fps %} · {{ video.fps|floatformat:1 }} FPS{% endif %}
             {% if video.width %} · {{ video.width }}x{{ video.height }}{% endif %}
         </p>
     </div>
     <div class="page-header__actions">
         <button id="cancelBtn" class="btn btn-outline-danger" type="button">
-            <i class="bi bi-stop-circle"></i> Остановить
+            <i class="bi bi-stop-circle"></i> {% translate "Остановить" %}
         </button>
         <a href="{% url 'cv:video_upload' %}" class="btn btn-outline-secondary">
-            <i class="bi bi-arrow-left"></i> К списку
+            <i class="bi bi-arrow-left"></i> {% translate "К списку" %}
         </a>
     </div>
 </div>
@@ -43,8 +44,8 @@
                 />
                 <div id="previewPlaceholder" style="color:#888; padding:60px 20px; text-align:center; display:flex; flex-direction:column; align-items:center;">
                     <i class="bi bi-camera-video" style="font-size: 3rem;"></i>
-                    <div class="mt-2">Ожидание первого кадра…</div>
-                    <div class="small mt-1">Если страница только что открыта — нажмите «Запустить» на странице загрузки.</div>
+                    <div class="mt-2">{% translate "Ожидание первого кадра…" %}</div>
+                    <div class="small mt-1">{% translate "Если страница только что открыта — нажмите «Запустить» на странице загрузки." %}</div>
                 </div>
             </div>
 
@@ -60,7 +61,7 @@
 
             {% if video.error_message %}
             <div class="alert alert-danger m-3">
-                <strong>Ошибка:</strong> {{ video.error_message }}
+                <strong>{% translate "Ошибка:" %}</strong> {{ video.error_message }}
             </div>
             {% endif %}
         </div>
@@ -69,25 +70,25 @@
         <div class="row g-3 mt-3">
             <div class="col-6 col-md-3">
                 <div class="stat-card stat-card--primary">
-                    <div class="stat-card__label">Вошло (IN)</div>
+                    <div class="stat-card__label">{% translate "Вошло (IN)" %}</div>
                     <div class="stat-card__value" id="cntIn">{{ video.result_json.count_in|default:"0" }}</div>
                 </div>
             </div>
             <div class="col-6 col-md-3">
                 <div class="stat-card stat-card--ochre">
-                    <div class="stat-card__label">Вышло (OUT)</div>
+                    <div class="stat-card__label">{% translate "Вышло (OUT)" %}</div>
                     <div class="stat-card__value" id="cntOut">{{ video.result_json.count_out|default:"0" }}</div>
                 </div>
             </div>
             <div class="col-6 col-md-3">
                 <div class="stat-card stat-card--success">
-                    <div class="stat-card__label">В загоне (IN−OUT)</div>
+                    <div class="stat-card__label">{% translate "В загоне (IN−OUT)" %}</div>
                     <div class="stat-card__value" id="cntInside">{{ video.result_json.inside|default:"0" }}</div>
                 </div>
             </div>
             <div class="col-6 col-md-3">
                 <div class="stat-card">
-                    <div class="stat-card__label">Событий (всего)</div>
+                    <div class="stat-card__label">{% translate "Событий (всего)" %}</div>
                     <div class="stat-card__value" id="cntEvents">{{ video.result_json.events_total|default:"0" }}</div>
                 </div>
             </div>
@@ -97,39 +98,39 @@
     {# ============ RIGHT COLUMN ============ #}
     <div class="col-12 col-xl-4">
         <div class="page-section">
-            <h2 class="page-section__title">Последние события (live)</h2>
+            <h2 class="page-section__title">{% translate "Последние события (live)" %}</h2>
         </div>
         <div class="table-responsive" style="max-height: 260px; overflow-y: auto;">
             <table class="table table-sm table-striped mb-0" id="recentEventsTable">
-                <thead><tr><th>frame</th><th>track</th><th>напр.</th><th>conf</th></tr></thead>
+                <thead><tr><th>frame</th><th>track</th><th>{% translate "напр." %}</th><th>conf</th></tr></thead>
                 <tbody id="recentEventsBody">
-                    <tr><td colspan="4" class="text-center text-muted py-3"><em>Ожидание событий…</em></td></tr>
+                    <tr><td colspan="4" class="text-center text-muted py-3"><em>{% translate "Ожидание событий…" %}</em></td></tr>
                 </tbody>
             </table>
         </div>
 
         <div class="page-section mt-4">
-            <h2 class="page-section__title">Параметры обработки</h2>
+            <h2 class="page-section__title">{% translate "Параметры обработки" %}</h2>
         </div>
         <dl class="row mb-0 small">
-            <dt class="col-sm-5">Модель</dt>
+            <dt class="col-sm-5">{% translate "Модель" %}</dt>
             <dd class="col-sm-7">
                 {% if video.model_version %}{{ video.model_version.name }}@{{ video.model_version.version }}
                 {% else %}<span class="badge badge-soft">baseline (heuristic)</span>{% endif %}
             </dd>
-            <dt class="col-sm-5">Режим</dt><dd class="col-sm-7">{{ video.get_mode_display }} · skip={{ video.frame_skip }}</dd>
-            <dt class="col-sm-5">Направление</dt><dd class="col-sm-7">{{ video.get_direction_display }}</dd>
-            <dt class="col-sm-5">Зона</dt><dd class="col-sm-7"><code style="font-size:0.7rem">{{ video.zone_config|default:"—" }}</code></dd>
-            <dt class="col-sm-5">Создано</dt><dd class="col-sm-7">{{ video.created_at|date:"d.m.Y H:i:s" }}</dd>
-            <dt class="col-sm-5">Завершено</dt><dd class="col-sm-7">{{ video.finished_at|date:"d.m.Y H:i:s"|default:"—" }}</dd>
+            <dt class="col-sm-5">{% translate "Режим" %}</dt><dd class="col-sm-7">{{ video.get_mode_display }} · skip={{ video.frame_skip }}</dd>
+            <dt class="col-sm-5">{% translate "Направление" %}</dt><dd class="col-sm-7">{{ video.get_direction_display }}</dd>
+            <dt class="col-sm-5">{% translate "Зона" %}</dt><dd class="col-sm-7"><code style="font-size:0.7rem">{{ video.zone_config|default:"—" }}</code></dd>
+            <dt class="col-sm-5">{% translate "Создано" %}</dt><dd class="col-sm-7">{{ video.created_at|date:"d.m.Y H:i:s" }}</dd>
+            <dt class="col-sm-5">{% translate "Завершено" %}</dt><dd class="col-sm-7">{{ video.finished_at|date:"d.m.Y H:i:s"|default:"—" }}</dd>
         </dl>
 
         <div class="page-section mt-4">
-            <h2 class="page-section__title">Файлы</h2>
+            <h2 class="page-section__title">{% translate "Файлы" %}</h2>
         </div>
         <div class="d-flex gap-2 flex-wrap">
             <a class="btn btn-sm btn-outline-success" href="{{ video.file.url }}" target="_blank">
-                <i class="bi bi-file-earmark-play"></i> Исходное видео
+                <i class="bi bi-file-earmark-play"></i> {% translate "Исходное видео" %}
             </a>
             {% if video.report_csv_path %}
                 <a class="btn btn-sm btn-outline-success" href="{{ MEDIA_URL }}{{ video.report_csv_path }}" target="_blank">
@@ -145,7 +146,7 @@
 
         {% if difficult %}
         <div class="page-section mt-4">
-            <h2 class="page-section__title">Спорные кадры (для разметки)</h2>
+            <h2 class="page-section__title">{% translate "Спорные кадры (для разметки)" %}</h2>
         </div>
         <div class="row g-2">
             {% for df in difficult %}
@@ -162,7 +163,7 @@
             </div>
             {% endfor %}
         </div>
-        <a href="{% url 'cv:difficult_frames' %}" class="btn btn-sm btn-outline-secondary mt-2">Все спорные кадры →</a>
+        <a href="{% url 'cv:difficult_frames' %}" class="btn btn-sm btn-outline-secondary mt-2">{% translate "Все спорные кадры →" %}</a>
         {% endif %}
     </div>
 </div>
@@ -204,7 +205,7 @@
     }
     function renderEvents(arr){
         if (!arr || !arr.length){
-            elBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3"><em>Ожидание событий…</em></td></tr>';
+            elBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3"><em>{{ _("Ожидание событий…")|escapejs }}</em></td></tr>';
             return;
         }
         // Свежие сверху.
@@ -240,7 +241,7 @@
             const live = d.live || {};
             elStage.innerText = live.stage ? '· ' + live.stage : '';
             elExtra.innerText = (live.frame !== undefined)
-                ? 'кадр ' + live.frame
+                ? '{{ _("кадр")|escapejs }} ' + live.frame
                 : '';
 
             // Счётчики — приоритет live progress, fallback на result_json (для completed).
@@ -256,7 +257,7 @@
 
             // FPS из live (если есть) или из result.
             const fpsNow = (live.frame !== undefined && result.fps_processed) ? result.fps_processed : (result.fps_processed || '—');
-            elFps.innerText = (typeof fpsNow === 'number') ? ('FPS обработки: ' + fpsNow.toFixed(1)) : 'FPS обработки: ' + fpsNow;
+            elFps.innerText = (typeof fpsNow === 'number') ? ('{{ _("FPS обработки:")|escapejs }} ' + fpsNow.toFixed(1)) : '{{ _("FPS обработки:")|escapejs }} ' + fpsNow;
 
             renderEvents(d.recent_events || live.recent_events || []);
             refreshPreview();
@@ -275,7 +276,7 @@
     }
 
     elCancel.addEventListener('click', async () => {
-        if (!confirm('Остановить обработку?')) return;
+        if (!confirm('{{ _("Остановить обработку?")|escapejs }}')) return;
         try {
             await fetch('/api/uploaded-videos/' + VIDEO_ID + '/cancel/', {
                 method: 'POST',

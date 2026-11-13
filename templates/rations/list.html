@@ -1,15 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Рационы — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Рационы — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
-  <div><h1 class="page-header__title"><i class="bi bi-clipboard-data"></i> Рационы</h1>
-    <div class="page-header__subtitle">Рецепты суточных норм. Назначаются группам животных.</div>
+  <div><h1 class="page-header__title"><i class="bi bi-clipboard-data"></i> {% translate "Рационы" %}</h1>
+    <div class="page-header__subtitle">{% translate "Рецепты суточных норм. Назначаются группам животных." %}</div>
   </div>
   <div class="page-header__actions">
-    <a href="{% url 'ration_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Новый рацион</a>
-    <a href="{% url 'ration_assign_list' %}" class="btn btn-secondary"><i class="bi bi-link-45deg"></i> Назначения</a>
-    <a href="{% url 'feeding_report' %}" class="btn btn-secondary"><i class="bi bi-file-bar-graph"></i> Отчёт план/факт</a>
+    <a href="{% url 'ration_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> {% translate "Новый рацион" %}</a>
+    <a href="{% url 'ration_assign_list' %}" class="btn btn-secondary"><i class="bi bi-link-45deg"></i> {% translate "Назначения" %}</a>
+    <a href="{% url 'feeding_report' %}" class="btn btn-secondary"><i class="bi bi-file-bar-graph"></i> {% translate "Отчёт план/факт" %}</a>
   </div>
 </div>
 
@@ -21,14 +22,14 @@
       <div class="card-body">
         <div class="d-flex justify-content-between align-items-start mb-2">
           <h5 class="mb-0"><a href="{% url 'ration_detail' r.pk %}">{{ r.name }}</a></h5>
-          {% if r.is_active %}<span class="badge bg-success">Активен</span>{% else %}<span class="badge bg-secondary">Архив</span>{% endif %}
+          {% if r.is_active %}<span class="badge bg-success">{% translate "Активен" %}</span>{% else %}<span class="badge bg-secondary">{% translate "Архив" %}</span>{% endif %}
         </div>
         <div class="text-small text-muted mb-3">
           {% if r.target_species %}{{ r.target_species.name }} · {% endif %}{{ r.get_target_status_display }}
         </div>
         {% if r.description %}<p class="text-small">{{ r.description|truncatewords:18 }}</p>{% endif %}
         <div class="d-flex justify-content-between border-top pt-2 mt-2">
-          <span class="text-small text-muted">Стоимость/гол/день</span>
+          <span class="text-small text-muted">{% translate "Стоимость/гол/день" %}</span>
           <strong>{{ r.total_cost_per_head_per_day|default:"0"|floatformat:2 }}</strong>
         </div>
       </div>
@@ -37,6 +38,6 @@
   {% endfor %}
 </div>
 {% else %}
-{% include "_partials/empty_state.html" with icon="bi-clipboard-data" title="Нет рационов" text="Создайте первый рацион для группы животных." cta_url="/rations/create/" cta_text="Создать рацион" %}
+{% include "_partials/empty_state.html" with icon="bi-clipboard-data" title=_("Нет рационов") text=_("Создайте первый рацион для группы животных.") cta_url="/rations/create/" cta_text=_("Создать рацион") %}
 {% endif %}
 {% endblock %}

@@ -1,23 +1,24 @@
 {% extends "base.html" %}
-{% block title %}Камеры — АСТРА{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Камеры — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0"><i class="bi bi-camera-video"></i> Камеры</h4>
+  <h4 class="mb-0"><i class="bi bi-camera-video"></i> {% translate "Камеры" %}</h4>
   <div class="d-flex gap-2 flex-wrap">
     {# DEMO: одна кнопка чтобы получить готовую video_file-камеру для показа. #}
     <form method="post" action="{% url 'cameras:ensure_demo' %}" class="d-inline">
       {% csrf_token %}
-      <button type="submit" class="btn btn-success" {% if not demo_video_available %}disabled title="Файл media/cv_demo/sample.mp4 не найден. См. инструкцию по генерации."{% endif %}>
-        <i class="bi bi-play-circle"></i> Создать demo-камеру
+      <button type="submit" class="btn btn-success" {% if not demo_video_available %}disabled title="{% translate "Файл media/cv_demo/sample.mp4 не найден. См. инструкцию по генерации." %}"{% endif %}>
+        <i class="bi bi-play-circle"></i> {% translate "Создать demo-камеру" %}
       </button>
     </form>
     <button class="btn btn-outline-primary" onclick="discoverDevices()">
-      <i class="bi bi-search"></i> Поиск камер
+      <i class="bi bi-search"></i> {% translate "Поиск камер" %}
     </button>
     {% if request.user.role == 'admin' or request.user.role == 'temp_admin' %}
     <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addCameraModal">
-      <i class="bi bi-plus-lg"></i> Добавить
+      <i class="bi bi-plus-lg"></i> {% translate "Добавить" %}
     </button>
     {% endif %}
   </div>
@@ -26,10 +27,10 @@
 {% if not demo_video_available %}
 <div class="alert alert-warning small">
   <i class="bi bi-info-circle"></i>
-  Демо-источник <code>{{ demo_video_path|default:"media/cv_demo/sample.mp4" }}</code> не найден.
-  Сгенерируйте его командой:
+  {% translate "Демо-источник" %} <code>{{ demo_video_path|default:"media/cv_demo/sample.mp4" }}</code> {% blocktranslate trimmed %}не найден.
+  Сгенерируйте его командой:{% endblocktranslate %}
   <code>docker compose exec web python scripts/generate_sample_video.py</code>
-  — после этого нажмите «Создать demo-камеру».
+  {% translate "— после этого нажмите «Создать demo-камеру»." %}
 </div>
 {% endif %}
 
@@ -38,11 +39,11 @@
     <table class="table table-hover align-middle">
       <thead>
         <tr>
-          <th>Название</th>
-          <th>Тип</th>
-          <th>Серийник</th>
-          <th>Статус</th>
-          <th>Возможности</th>
+          <th>{% translate "Название" %}</th>
+          <th>{% translate "Тип" %}</th>
+          <th>{% translate "Серийник" %}</th>
+          <th>{% translate "Статус" %}</th>
+          <th>{% translate "Возможности" %}</th>
           <th>Heartbeat</th>
           <th></th>
         </tr>
@@ -70,13 +71,13 @@
           <td class="text-muted">{% if cam.last_heartbeat_at %}{{ cam.last_heartbeat_at|date:"d.m.Y H:i:s" }}{% else %}—{% endif %}</td>
           <td>
             <div class="d-flex gap-1">
-              <button class="btn btn-sm btn-outline-secondary" onclick="checkHealth('{{ cam.id }}')" title="Проверить подключение">
+              <button class="btn btn-sm btn-outline-secondary" onclick="checkHealth('{{ cam.id }}')" title="{% translate "Проверить подключение" %}">
                 <i class="bi bi-activity"></i>
               </button>
-              <a class="btn btn-sm btn-outline-success" href="{% url 'cameras:capture' %}?camera={{ cam.id }}" title="Открыть поток">
+              <a class="btn btn-sm btn-outline-success" href="{% url 'cameras:capture' %}?camera={{ cam.id }}" title="{% translate "Открыть поток" %}">
                 <i class="bi bi-play-fill"></i>
               </a>
-              <button class="btn btn-sm btn-outline-primary" onclick="openPreview('{{ cam.id }}')" title="Превью в модалке">
+              <button class="btn btn-sm btn-outline-primary" onclick="openPreview('{{ cam.id }}')" title="{% translate "Превью в модалке" %}">
                 <i class="bi bi-eye"></i>
               </button>
             </div>
@@ -84,8 +85,8 @@
         </tr>
         {% empty %}
         <tr><td colspan="7" class="text-center text-muted py-4">
-          Камер пока нет. Для быстрого демо нажмите <strong>«Создать demo-камеру»</strong> — система подключит локальный видеофайл как «виртуальную камеру».
-          Для реального оборудования — «Поиск камер» (USB / RealSense / ZED) или «Добавить» (RTSP/IP вручную).
+          {% translate "Камер пока нет. Для быстрого демо нажмите" %} <strong>{% translate "«Создать demo-камеру»" %}</strong> {% blocktranslate trimmed %}— система подключит локальный видеофайл как «виртуальную камеру».
+          Для реального оборудования — «Поиск камер» (USB / RealSense / ZED) или «Добавить» (RTSP/IP вручную).{% endblocktranslate %}
         </td></tr>
         {% endfor %}
       </tbody>
@@ -94,8 +95,8 @@
 </div>
 
 <div class="card p-3" id="discoveryCard" style="display:none">
-  <h5>Обнаруженные устройства</h5>
-  <div id="discoveryResults" class="small">Загрузка…</div>
+  <h5>{% translate "Обнаруженные устройства" %}</h5>
+  <div id="discoveryResults" class="small">{% translate "Загрузка…" %}</div>
 </div>
 
 <!-- Add modal -->
@@ -104,17 +105,17 @@
   <div class="modal-dialog">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">Добавить камеру</h5>
+        <h5 class="modal-title">{% translate "Добавить камеру" %}</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
         <form id="addCameraForm">
           <div class="mb-3">
-            <label class="form-label">Название</label>
+            <label class="form-label">{% translate "Название" %}</label>
             <input class="form-control" name="name" required>
           </div>
           <div class="mb-3">
-            <label class="form-label">Тип</label>
+            <label class="form-label">{% translate "Тип" %}</label>
             <select class="form-select" name="kind" required>
               {% for value, label in kind_choices %}
               <option value="{{ value }}">{{ label }}</option>
@@ -122,12 +123,12 @@
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">Серийный номер</label>
-            <input class="form-control" name="serial_number" placeholder="Узнать через discovery">
+            <label class="form-label">{% translate "Серийный номер" %}</label>
+            <input class="form-control" name="serial_number" placeholder="{% translate "Узнать через discovery" %}">
           </div>
           <div class="mb-3">
             <label class="form-label">Agent ID</label>
-            <input class="form-control" name="agent_id" placeholder="Напр. farm-01-edge">
+            <input class="form-control" name="agent_id" placeholder="{% translate "Напр. farm-01-edge" %}">
           </div>
           <div class="row">
             <div class="col-md-6 form-check ms-2">
@@ -151,8 +152,8 @@
         </form>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Отмена</button>
-        <button class="btn btn-primary" onclick="submitAddCamera()">Сохранить</button>
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">{% translate "Отмена" %}</button>
+        <button class="btn btn-primary" onclick="submitAddCamera()">{% translate "Сохранить" %}</button>
       </div>
     </div>
   </div>
@@ -178,13 +179,13 @@ function showNotice(text, kind){
   const div = document.createElement('div');
   div.className = 'alert alert-' + (kind || 'info') + ' alert-dismissible fade show';
   div.textContent = text;
-  div.innerHTML += '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Закрыть"></button>';
+  div.innerHTML += '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{ _("Закрыть")|escapejs }}"></button>';
   (document.querySelector('.main-content') || document.body).prepend(div);
 }
 // DRF-ошибки → читаемый текст вместо сырого JSON.
 function formatApiErrors(d){
   if (!d || typeof d !== 'object' || !Object.keys(d).length) {
-    return 'Не удалось сохранить. Попробуйте ещё раз.';
+    return '{{ _("Не удалось сохранить. Попробуйте ещё раз.")|escapejs }}';
   }
   return Object.entries(d).map(([k, v]) =>
     (k === 'detail' || k === 'non_field_errors' ? '' : k + ': ') +
@@ -195,19 +196,19 @@ async function discoverDevices(){
   const card = document.getElementById('discoveryCard');
   const target = document.getElementById('discoveryResults');
   card.style.display = 'block';
-  target.innerHTML = 'Поиск…';
+  target.innerHTML = '{{ _("Поиск…")|escapejs }}';
   try {
     const r = await api('/api/cameras/discovery/');
     const d = await r.json();
     if (!d.devices || !d.devices.length){
-      target.innerHTML = '<div class="text-muted">Устройств не найдено. Mock-камера должна быть доступна по умолчанию. RealSense/ZED — нужно установить SDK на машине с web/camera-agent.</div>';
+      target.innerHTML = '<div class="text-muted">{{ _("Устройств не найдено. Mock-камера должна быть доступна по умолчанию. RealSense/ZED — нужно установить SDK на машине с web/camera-agent.")|escapejs }}</div>';
       return;
     }
     target.innerHTML = d.devices.map(x => `
       <div class="border-bottom py-2">
         <strong>${x.model_name || x.kind}</strong>
         <code>${x.serial || '—'}</code>
-        <span class="badge bg-${x.sdk_available ? 'success' : 'secondary'}">SDK ${x.sdk_available ? 'есть' : 'нет'}</span>
+        <span class="badge bg-${x.sdk_available ? 'success' : 'secondary'}">SDK ${x.sdk_available ? '{{ _("есть")|escapejs }}' : '{{ _("нет")|escapejs }}'}</span>
         ${x.supports_rgb ? '<span class="badge bg-light text-dark">RGB</span>' : ''}
         ${x.supports_depth ? '<span class="badge bg-light text-dark">Depth</span>' : ''}
         ${x.supports_point_cloud ? '<span class="badge bg-light text-dark">PCL</span>' : ''}
@@ -215,36 +216,36 @@ async function discoverDevices(){
       </div>
     `).join('');
   } catch (e){
-    target.innerHTML = '<div class="text-danger">Ошибка: '+e+'</div>';
+    target.innerHTML = '<div class="text-danger">{{ _("Ошибка:")|escapejs }} '+e+'</div>';
   }
 }
 async function checkHealth(id){
   try {
     const r = await api('/api/cameras/'+id+'/health/');
     if (!r.ok){
-      showNotice('HTTP '+r.status+' — проверка камеры не удалась.', 'danger');
+      showNotice('HTTP '+r.status+' {{ _("— проверка камеры не удалась.")|escapejs }}', 'danger');
       return;
     }
     const d = await r.json();
-    let txt = 'Статус: '+(d.status || '—');
-    if (d.last_error) txt += ' · Ошибка: '+d.last_error;
+    let txt = '{{ _("Статус:")|escapejs }} '+(d.status || '—');
+    if (d.last_error) txt += ' {{ _("· Ошибка:")|escapejs }} '+d.last_error;
     if (d.last_heartbeat_at) txt += ' · Heartbeat: '+d.last_heartbeat_at;
     showNotice(txt, d.status === 'online' ? 'success' : 'warning');
   } catch (e){
-    showNotice('Сетевая ошибка: '+e, 'danger');
+    showNotice('{{ _("Сетевая ошибка:")|escapejs }} '+e, 'danger');
   }
 }
 function openPreview(id){
   // Простая модалка с MJPEG. Если камера недоступна — сервер вернёт error JPEG.
   const url = '/api/cameras/'+id+'/preview-mjpeg/?fps=8&quality=70&max_duration=120';
   const w = window.open('', '_blank', 'width=720,height=520');
-  if (!w){ showNotice('Браузер заблокировал всплывающее окно — разрешите pop-up для предпросмотра.', 'warning'); return; }
+  if (!w){ showNotice('{{ _("Браузер заблокировал всплывающее окно — разрешите pop-up для предпросмотра.")|escapejs }}', 'warning'); return; }
   w.document.write(
     '<title>Preview camera</title>'+
     '<body style="margin:0;background:#111;color:#fff;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;">'+
-    '<div style="padding:8px;">MJPEG preview · закройте окно для остановки</div>'+
+    '<div style="padding:8px;">{{ _("MJPEG preview · закройте окно для остановки")|escapejs }}</div>'+
     '<img src="'+url+'" style="max-width:100%;height:auto;background:#000;" '+
-    'onerror="document.body.innerHTML=`<div style=&quot;padding:24px;color:#f88;&quot;>Не удалось получить поток. Проверьте, что камера в статусе ONLINE и видеофайл существует.</div>`">'+
+    'onerror="document.body.innerHTML=`<div style=&quot;padding:24px;color:#f88;&quot;>{{ _("Не удалось получить поток. Проверьте, что камера в статусе ONLINE и видеофайл существует.")|escapejs }}</div>`">'+
     '</body>'
   );
 }

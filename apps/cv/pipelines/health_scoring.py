@@ -22,6 +22,8 @@ from __future__ import annotations
 import dataclasses
 from typing import Any
 
+from django.utils.translation import gettext
+
 
 @dataclasses.dataclass
 class HealthScoreResult:
@@ -187,8 +189,8 @@ class ModelBackedScorer:
     def score(self, rgb=None, depth=None, points=None) -> HealthScoreResult:
         if self.backend is None:
             raise RuntimeError(
-                "Backend для модели health-scoring не загружен. "
-                "Проверьте ModelVersion.weights_path и framework.",
+                gettext("Backend для модели health-scoring не загружен. "
+                "Проверьте ModelVersion.weights_path и framework."),
             )
         result_dict = self.backend.score(rgb=rgb, depth=depth, points=points)
         return HealthScoreResult(

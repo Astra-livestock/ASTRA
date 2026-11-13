@@ -1,3 +1,4 @@
+{% load i18n %}
 {% load static %}
 <!DOCTYPE html>
 <html lang="ru">
@@ -5,7 +6,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#1B3A26">
-  <title>АСТРА — Сканер</title>
+  <title>{% translate "АСТРА — Сканер" %}</title>
   <link rel="manifest" href="{% static 'pwa/manifest.webmanifest' %}">
   <link rel="icon" type="image/svg+xml" href="{% static 'pwa/icon-192.svg' %}">
   <link rel="apple-touch-icon" href="{% static 'pwa/icon-192.svg' %}">
@@ -88,9 +89,9 @@
 <body>
 
 <div class="topbar">
-  <a href="{% url 'dashboard' %}" title="К дашборду"><i class="bi bi-arrow-left"></i></a>
-  <span class="brand"><i class="bi bi-flower3"></i> АСТРА · Сканер</span>
-  <button type="button" id="btn-flash" class="toggle-flash d-none" title="Вспышка">
+  <a href="{% url 'dashboard' %}" title="{% translate "К дашборду" %}"><i class="bi bi-arrow-left"></i></a>
+  <span class="brand"><i class="bi bi-flower3"></i> {% translate "АСТРА · Сканер" %}</span>
+  <button type="button" id="btn-flash" class="toggle-flash d-none" title="{% translate "Вспышка" %}">
     <i class="bi bi-lightning-fill"></i>
   </button>
 </div>
@@ -98,16 +99,16 @@
 <div class="panel">
   <div id="reader" style="position: relative;">
     <div class="status-text" id="reader-placeholder">
-      <i class="bi bi-camera-video"></i> Нажмите «Запустить» для старта камеры
+      <i class="bi bi-camera-video"></i> {% translate "Нажмите «Запустить» для старта камеры" %}
     </div>
   </div>
 
   <div class="d-flex gap-2 mt-3">
     <button id="btn-start" class="btn btn-pwa flex-grow-1">
-      <i class="bi bi-camera"></i> Запустить камеру
+      <i class="bi bi-camera"></i> {% translate "Запустить камеру" %}
     </button>
     <button id="btn-stop" class="btn btn-outline-light d-none">
-      <i class="bi bi-stop-circle"></i> Стоп
+      <i class="bi bi-stop-circle"></i> {% translate "Стоп" %}
     </button>
   </div>
 
@@ -115,7 +116,7 @@
 
   <form id="manual-form" class="d-flex gap-2">
     <input type="text" id="manual-value" class="form-control manual-input"
-           placeholder="Ввести значение вручную (бирка / RFID / QR)"
+           placeholder="{% translate "Ввести значение вручную (бирка / RFID / QR)" %}"
            autocomplete="off" inputmode="text">
     <button type="submit" class="btn btn-pwa">
       <i class="bi bi-search"></i>
@@ -188,7 +189,7 @@
             </div>
           </div>
           <a href="${e(url)}" class="btn btn-pwa">
-            <i class="bi bi-arrow-right-circle"></i> Открыть
+            <i class="bi bi-arrow-right-circle"></i> {{ _("Открыть")|escapejs }}
           </a>
         </div>
       </div>
@@ -197,7 +198,7 @@
 
   async function lookup(value) {
     showError("");
-    setStatus("Поиск животного…");
+    setStatus("{{ _("Поиск животного…")|escapejs }}");
     try {
       const url = LOOKUP_URL + "?value=" + encodeURIComponent(value);
       const resp = await fetch(url, {
@@ -210,21 +211,21 @@
       // а не отвечает JSON — раньше это выглядело как «Сеть недоступна» (L-2)
       const isJson = (resp.headers.get("Content-Type") || "").includes("application/json");
       if (resp.status === 401 || resp.status === 403 || resp.redirected || !isJson) {
-        showError("Сессия истекла. Войдите снова: " + window.location.origin + "/accounts/login/");
+        showError("{{ _("Сессия истекла. Войдите снова:")|escapejs }} " + window.location.origin + "/accounts/login/");
         setStatus("");
         return;
       }
       const data = await resp.json();
       if (!resp.ok) {
-        showError(data.detail || "Ошибка поиска.");
+        showError(data.detail || "{{ _("Ошибка поиска.")|escapejs }}");
         setStatus("");
         return;
       }
       vibrate(80);
-      setStatus("Найдено: " + data.animal.inventory_number);
+      setStatus("{{ _("Найдено:")|escapejs }} " + data.animal.inventory_number);
       renderResult(data);
     } catch (e) {
-      showError("Сеть недоступна. Проверьте подключение.");
+      showError("{{ _("Сеть недоступна. Проверьте подключение.")|escapejs }}");
       setStatus("");
     }
   }
@@ -241,11 +242,11 @@
   async function startScanner() {
     showError("");
     if (!window.Html5Qrcode) {
-      showError("Библиотека сканера не загружена. Проверьте сеть.");
+      showError("{{ _("Библиотека сканера не загружена. Проверьте сеть.")|escapejs }}");
       return;
     }
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      showError("Камера недоступна на этом устройстве/браузере.");
+      showError("{{ _("Камера недоступна на этом устройстве/браузере.")|escapejs }}");
       return;
     }
     if (placeholderEl) placeholderEl.style.display = "none";
@@ -284,9 +285,9 @@
           btnFlash.classList.remove("d-none");
         }
       } catch (e) {}
-      setStatus("Наведите камеру на код…");
+      setStatus("{{ _("Наведите камеру на код…")|escapejs }}");
     } catch (err) {
-      showError("Не удалось запустить камеру: " + (err && err.message ? err.message : err));
+      showError("{{ _("Не удалось запустить камеру:")|escapejs }} " + (err && err.message ? err.message : err));
       if (placeholderEl) placeholderEl.style.display = "";
     }
   }
@@ -316,7 +317,7 @@
       btnFlash.style.background = torchOn ? "rgba(184,132,58,.4)" : "rgba(255,255,255,.1)";
     } catch (e) {
       torchOn = !torchOn;
-      showError("Вспышка не поддерживается.");
+      showError("{{ _("Вспышка не поддерживается.")|escapejs }}");
     }
   });
 

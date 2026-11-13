@@ -15,6 +15,8 @@ import contextlib
 import threading
 from collections.abc import Iterable
 
+from django.utils.translation import gettext
+
 from .base import (
     BaseCameraAdapter,
     CameraError,
@@ -58,7 +60,7 @@ def get_adapter_class(kind: str) -> type[BaseCameraAdapter]:
     """Класс адаптера по строковому коду kind."""
     cls = KIND_TO_ADAPTER.get(kind)
     if cls is None:
-        raise NotSupportedError(f"Нет адаптера для типа камеры '{kind}'.")
+        raise NotSupportedError(gettext("Нет адаптера для типа камеры '{kind}'.").format(kind=kind))
     return cls
 
 
@@ -207,7 +209,7 @@ class CameraManager:
         with self._slots_lock:
             slot = self._slots.get(key)
             if slot is None:
-                raise CameraError(f"Камера {key} не открыта.")
+                raise CameraError(gettext('Камера {key} не открыта.').format(key=key))
             return slot.lock
 
     def acquire(self, kind: str, serial: str = "", timeout: float | None = None):
@@ -229,7 +231,7 @@ class CameraManager:
                 if not acquired:
                     from .base import CameraBusyError
 
-                    raise CameraBusyError(f"Камера {kind}/{serial} занята.")
+                    raise CameraBusyError(gettext('Камера {kind}/{serial} занята.').format(kind=kind, serial=serial))
                 return adapter
 
             def __exit__(self_inner, exc_type, exc, tb):  # noqa: N805

@@ -4,6 +4,7 @@ import structlog
 from django.contrib import messages
 from django.shortcuts import redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext
 
 from apps.accounts.decorators import permission_required
 from apps.events.models import WeighingRecord
@@ -43,7 +44,7 @@ def weighing_create(request):
             w.recorded_by = request.user
             w.save()
             after_event_created(w, request)
-            messages.success(request, f"Взвешивание записано: {w.animal} — {w.weight} кг")
+            messages.success(request, gettext('Взвешивание записано: {animal} — {weight} кг').format(animal=w.animal, weight=w.weight))
             return redirect("weighing_list")
     else:
         from apps.events.forms import WeighingForm
