@@ -163,3 +163,6 @@ def lab_import_dataset_task(self, dataset_id: str, file_path: str, kind: str) ->
         logger.exception("Dataset import failed for %s (kind=%s)", dataset_id, kind)
         report_dataset_progress(dataset_id, pct=100, stage="failed", extra={"error": str(exc)})
         raise
+    finally:
+        # API кладёт загруженный файл во временный каталог: после импорта он не нужен.
+        Path(file_path).unlink(missing_ok=True)

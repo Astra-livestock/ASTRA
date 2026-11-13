@@ -81,11 +81,11 @@ def _png_from_confidence_hist(beh: dict) -> str:
     ch = beh.get("confidence_histogram") or {}
     edges = ch.get("edges", [])
     counts = ch.get("counts", [])
-    if not edges or not counts:
-        return ""
+    if not counts or len(edges) != len(counts) + 1:
+        return ""  # у гистограммы из N столбцов N + 1 границ
     fig, ax = plt.subplots(figsize=(5, 3), dpi=120)
     centers = [(edges[i] + edges[i + 1]) / 2 for i in range(len(counts))]
-    ax.bar(centers, counts, width=(edges[1] - edges[0]) if len(edges) > 1 else 0.05, color="#fb8c00")
+    ax.bar(centers, counts, width=edges[1] - edges[0], color="#fb8c00")
     ax.set_xlabel("Confidence")
     ax.set_ylabel(gettext("# детекций"))
     ax.set_title("Confidence histogram")
@@ -126,8 +126,6 @@ def render_run_pdf(run_id) -> str:
 
     run.refresh_from_db()
     # Сохраним путь в summary
-    if run.summary_json is None:
-        run.summary_json = {}
     run.summary_json["report_pdf_path"] = rel_path
     run.save(update_fields=["summary_json", "updated_at"])
     return rel_path
