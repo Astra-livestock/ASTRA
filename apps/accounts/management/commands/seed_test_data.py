@@ -152,6 +152,20 @@ class Command(BaseCommand):
                 "is_staff": False,
             },
             {
+                "email": "owner@astra.local",
+                "role": User.Role.OWNER,
+                "first_name": "Алексей",
+                "last_name": "Фермеров",
+                "is_staff": False,
+            },
+            {
+                "email": "accountant@astra.local",
+                "role": User.Role.ACCOUNTANT,
+                "first_name": "Ольга",
+                "last_name": "Счётова",
+                "is_staff": False,
+            },
+            {
                 "email": "viewer@astra.local",
                 "role": User.Role.VIEWER,
                 "first_name": "Дмитрий",
@@ -445,7 +459,7 @@ class Command(BaseCommand):
             self.stdout.write("  Взвешивания уже существуют, пропуск")
             return
 
-        zootech = users.get(User.Role.ZOOTECH) or users.get(User.Role.ADMIN)
+        zootech = users[User.Role.ZOOTECH] or users[User.Role.ADMIN]
 
         # Диапазоны весов по виду
         weight_ranges = {
@@ -506,7 +520,7 @@ class Command(BaseCommand):
             self.stdout.write("  Перемещения уже существуют, пропуск")
             return
 
-        zootech = users.get(User.Role.ZOOTECH) or users.get(User.Role.ADMIN)
+        zootech = users[User.Role.ZOOTECH] or users[User.Role.ADMIN]
 
         group_list = list(groups.values())
         count = 0
@@ -618,7 +632,7 @@ class Command(BaseCommand):
             self.stdout.write("  Вет. действия уже существуют, пропуск")
             return
 
-        vet_user = users.get(User.Role.VET) or users.get(User.Role.ADMIN)
+        vet_user = users[User.Role.VET] or users[User.Role.ADMIN]
         active_animals = [a for a in animals if a.status in ("active", "quarantine", "sick")]
 
         action_templates = [
@@ -757,7 +771,7 @@ class Command(BaseCommand):
             self.stdout.write("  Планы уже существуют, пропуск")
             return
 
-        vet_user = users.get(User.Role.VET) or users.get(User.Role.ADMIN)
+        vet_user = users[User.Role.VET] or users[User.Role.ADMIN]
         active_animals = [a for a in animals if a.status in ("active", "quarantine")]
 
         schedule_defs = [
@@ -871,9 +885,9 @@ class Command(BaseCommand):
             self.stdout.write("  Уведомления уже существуют, пропуск")
             return
 
-        admin = users.get(User.Role.ADMIN)
-        vet = users.get(User.Role.VET)
-        zootech = users.get(User.Role.ZOOTECH)
+        admin = users[User.Role.ADMIN]
+        vet = users[User.Role.VET]
+        zootech = users[User.Role.ZOOTECH]
 
         notif_defs = [
             {
@@ -948,8 +962,6 @@ class Command(BaseCommand):
 
         count = 0
         for nd in notif_defs:
-            if nd["user"] is None:
-                continue
             Notification.objects.create(
                 user=nd["user"],
                 title=nd["title"],
@@ -1150,7 +1162,7 @@ class Command(BaseCommand):
             self.stdout.write("  Конфликты уже существуют, пропуск")
             return
 
-        admin = users.get(User.Role.ADMIN)
+        admin = users[User.Role.ADMIN]
 
         # Конфликт 1: разрешён (автоматически — приоритет локальной версии)
         SyncConflictLog.objects.create(
@@ -1225,6 +1237,8 @@ class Command(BaseCommand):
         test_emails = [
             "vet@astra.local",
             "zootech@astra.local",
+            "owner@astra.local",
+            "accountant@astra.local",
             "viewer@astra.local",
             "support@astra.local",
         ]

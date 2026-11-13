@@ -7,8 +7,8 @@ from django.core.checks import Warning, register
 from django.db import DatabaseError
 
 DEFAULT_SECRETS = {"astra_db_password", "astra_redis_password", "astra_mqtt_password", "change-me-strong-password"}
-DEMO_EMAILS = ("admin@astra.local", "vet@astra.local", "zootech@astra.local",
-               "viewer@astra.local", "support@astra.local")
+DEMO_EMAILS = ("admin@astra.local", "vet@astra.local", "zootech@astra.local", "owner@astra.local",
+               "accountant@astra.local", "viewer@astra.local", "support@astra.local")
 
 
 def insecure_defaults() -> list[str]:
