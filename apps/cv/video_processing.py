@@ -475,7 +475,7 @@ def write_live_preview_atomic(media_root, uploaded_video_id, bgr, jpeg_quality: 
     """
     Атомарно записать BGR-кадр как JPEG в `<MEDIA>/cv_live/<id>/latest.jpg`.
 
-    Атомарность: пишем в `latest.jpg.tmp`, затем os.replace → читатель никогда
+    Атомарность: пишем в `latest.tmp.jpg`, затем os.replace → читатель никогда
     не увидит «полу-готовый» файл (тривиальная защита от read-during-write).
 
     Возвращает относительный путь от MEDIA_ROOT (или None при ошибке).
@@ -486,7 +486,9 @@ def write_live_preview_atomic(media_root, uploaded_video_id, bgr, jpeg_quality: 
         return None
     try:
         d = _live_preview_dir(media_root, uploaded_video_id)
-        tmp_path = d / "latest.jpg.tmp"
+        # Расширение .jpg обязательно в конце: по нему OpenCV выбирает кодировщик
+        # (с «latest.jpg.tmp» imwrite падал, и превью не обновлялось вовсе).
+        tmp_path = d / "latest.tmp.jpg"
         final_path = d / "latest.jpg"
         ok = cv2.imwrite(
             str(tmp_path), bgr,
