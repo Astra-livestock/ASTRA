@@ -28,7 +28,7 @@ class Capture:
         self.reads = list(b.get("reads", [(True, BGR)]))
         self.released = False
 
-    def isOpened(self):
+    def isOpened(self):  # noqa: N802 — имя из API cv2
         return self.b.get("opened", True)
 
     def read(self):
