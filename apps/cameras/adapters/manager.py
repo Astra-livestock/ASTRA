@@ -180,6 +180,10 @@ class CameraManager:
                 adapter = adapter_cls(serial=serial, config=config or {})
                 slot = _Slot(adapter, kind=kind, key=key)
                 self._slots[key] = slot
+        # Уже открытая камера: не ждём slot.lock — его может держать запись или
+        # снимок, а таймаут ожидания задаёт вызывающий (acquire(timeout=...)).
+        if slot.adapter.is_open():
+            return slot.adapter
         # Открытие выполняем под slot.lock — потенциально долгая операция.
         with slot.lock:
             if not slot.adapter.is_open():

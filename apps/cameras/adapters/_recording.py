@@ -64,6 +64,7 @@ class RecordingResult:
     manifest_path: str
     backend: str  # 'opencv-mp4' | 'imageio-mp4' | 'png-sequence'
     files: dict
+    partial_errors: list[str] = dataclasses.field(default_factory=list)
 
 
 class _BaseRgbWriter:
@@ -440,12 +441,8 @@ class GenericRecordingWorker:
         else:
             status_value = "completed"
 
-        rgb_rel: str | None = None
-        if self._rgb_writer is not None:
-            if isinstance(self._rgb_writer, _OpenCvMp4Writer):
-                rgb_rel = str(Path(self._rgb_writer.target_path).name)
-            else:
-                rgb_rel = str(Path(self._rgb_writer.target_path).name)
+        # Имя файла (mp4) или папки (PNG-последовательность) внутри каталога записи.
+        rgb_rel = Path(self._rgb_writer.target_path).name if self._rgb_writer is not None else None
         depth_rel: str | None = None
         if self._depth_writer is not None:
             depth_rel = "depth_frames"
@@ -473,6 +470,7 @@ class GenericRecordingWorker:
             manifest_path="manifest.json",
             backend=self._rgb_writer.backend_name if self._rgb_writer else "depth-only",
             files=files,
+            partial_errors=list(self._partial_errors),
         )
         self._write_manifest(status=status_value, result=result)
         return result

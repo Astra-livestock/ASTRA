@@ -95,6 +95,7 @@ class OpenCVCameraAdapter(BaseCameraAdapter):
     """
 
     KIND = "webcam"
+    SUPPORTS_DEPTH = False  # только RGB: запись с глубиной идёт как rgb_video
 
     DEFAULT_CONFIG = {
         "device_index": 0,

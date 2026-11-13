@@ -120,6 +120,7 @@ class RTSPCameraAdapter(BaseCameraAdapter):
     """
 
     KIND = "rtsp"
+    SUPPORTS_DEPTH = False  # только RGB: запись с глубиной идёт как rgb_video
 
     DEFAULT_CONFIG = {
         "url": "",

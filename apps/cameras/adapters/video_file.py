@@ -86,6 +86,7 @@ class VideoFileCameraAdapter(BaseCameraAdapter):
     """
 
     KIND = "video_file"
+    SUPPORTS_DEPTH = False  # только RGB: запись с глубиной идёт как rgb_video
 
     DEFAULT_CONFIG = {
         "file_path": "",

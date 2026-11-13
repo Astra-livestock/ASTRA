@@ -135,6 +135,8 @@ class BaseCameraAdapter(abc.ABC):
 
     # Должно быть определено в подклассе: значение из CameraDevice.Kind.
     KIND: str = "base"
+    # Есть ли датчик глубины. False — запись depth_video / rgb_plus_depth идёт как rgb_video.
+    SUPPORTS_DEPTH: bool = True
 
     def __init__(self, serial: str = "", config: dict | None = None):
         self.serial = serial
@@ -272,18 +274,9 @@ class BaseCameraAdapter(abc.ABC):
         if not storage_root:
             raise ValueError(gettext("params['storage_root'] обязателен для start_recording."))
         kind = p.get("kind", "rgb_video")
-        # Проверяем capability: если адаптер не умеет depth — депт-режимы недоступны.
-        if kind in {"depth_video", "rgb_plus_depth"}:
-            try:
-                # Пробное чтение depth: если бросает NotSupportedError, fallback.
-                # Дешевле проверить через has_method, но depth есть всегда — отличается
-                # лишь поведение. Делаем мягкую проверку перед стартом.
-                # Здесь мы не выполняем capture — только проверяем что метод не дефолтный.
-                # Адаптеры, не поддерживающие depth, оставляют дефолтный capture_depth
-                # (raise NotSupportedError).
-                pass
-            except NotSupportedError:
-                kind = "rgb_video"
+        # Камера без датчика глубины: режимы с глубиной деградируют до записи RGB.
+        if kind in {"depth_video", "rgb_plus_depth"} and not self.SUPPORTS_DEPTH:
+            kind = "rgb_video"
         worker = GenericRecordingWorker(
             adapter=self,
             storage_root=storage_root,
