@@ -69,6 +69,16 @@ class TestCvPages:
         missing = reverse("cv:video_processing", args=["00000000-0000-0000-0000-000000000000"])
         assert user_client.get(missing).status_code == 404
 
+    def test_result_links_are_absolute(self, user_client, tenant):
+        """Ссылки на CSV и видео с разметкой ведут в /media/, а не относительно страницы."""
+        video = UploadedVideo.objects.create(tenant=tenant, original_name="a.mp4", size_bytes=1,
+                                             file="cv_uploaded_videos/a.mp4",
+                                             report_csv_path="cv_reports/x/events.csv",
+                                             overlay_video_path="cv_reports/x/overlay.mp4")
+        html = user_client.get(reverse("cv:video_processing", args=[video.pk])).content.decode()
+        assert 'href="/media/cv_reports/x/events.csv"' in html
+        assert 'href="/media/cv_reports/x/overlay.mp4"' in html
+
     def test_difficult_frames_filters(self, user_client, tenant):
         DifficultFrame.objects.create(tenant=tenant, reason=DifficultFrame.Reason.LOW_CONFIDENCE,
                                       frame_index=1)
