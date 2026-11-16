@@ -15,7 +15,11 @@ PDF-отчёты любого хозяйства скачивались по п�
 Правила владения:
   attachments/...           — запись Attachment того же хозяйства
   animals/photos/...        — Animal.photo того же хозяйства
-  pdfs/exports/<tenant>/... — префикс с id хозяйства пользователя
+  pdfs/exports/<tenant>/..., cv_uploaded_videos/<tenant>/..., cv_reports/<tenant>/...,
+  cv_difficult_frames/<tenant>/..., cv_lab/datasets/<tenant>/...
+                            — префикс с id хозяйства пользователя
+  cv_live/<видео>/..., recordings/<запись>/..., cv_lab/reports/<прогон>/...
+                            — хозяйство того объекта, чей id в пути
   всё остальное (imports/, старые PDF без префикса) — 404
 """
 import mimetypes
@@ -30,6 +34,37 @@ from django.http import FileResponse, Http404, HttpResponse
 from .models import Animal, Attachment
 
 PDF_PREFIX = "pdfs/exports/"
+# Каталоги вида <префикс><id хозяйства>/... — владелец виден из самого пути
+TENANT_PREFIXES = (
+    PDF_PREFIX,
+    "cv_uploaded_videos/",
+    "cv_reports/",
+    "cv_difficult_frames/",
+    "cv_lab/datasets/",
+)
+
+
+def _owner_of_object(path: str):
+    """id хозяйства для каталогов вида <префикс><id объекта>/..., иначе None."""
+    from django.core.exceptions import ValidationError
+
+    from apps.cameras.models import RecordingSession
+    from apps.cv.models import UploadedVideo
+    from apps.cv_lab.models import LabRun
+
+    lookups = {
+        "cv_live/": lambda pk: UploadedVideo.objects.filter(pk=pk).values_list("tenant_id", flat=True),
+        "recordings/": lambda pk: RecordingSession.objects.filter(pk=pk).values_list("tenant_id", flat=True),
+        "cv_lab/reports/": lambda pk: LabRun.objects.filter(pk=pk).values_list(
+            "lab_session__tenant_id", flat=True),
+    }
+    for prefix, query in lookups.items():
+        if path.startswith(prefix):
+            try:
+                return query(path[len(prefix):].split("/", 1)[0]).first()
+            except (ValueError, ValidationError):
+                return None
+    return None
 
 
 def _normalize(path: str) -> str:
@@ -47,10 +82,11 @@ def user_can_access(user, path: str) -> bool:
         return Attachment.objects.filter(file=path, tenant_id=tenant_id).exists()
     if path.startswith("animals/photos/"):
         return Animal.objects.filter(photo=path, tenant_id=tenant_id).exists()
-    if path.startswith(PDF_PREFIX):
-        owner = path[len(PDF_PREFIX):].split("/", 1)[0]
-        return owner == str(tenant_id)
-    return False
+    for prefix in TENANT_PREFIXES:
+        if path.startswith(prefix):
+            return path[len(prefix):].split("/", 1)[0] == str(tenant_id)
+    owner = _owner_of_object(path)
+    return owner is not None and str(owner) == str(tenant_id)
 
 
 @login_required

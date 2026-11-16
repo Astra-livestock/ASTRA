@@ -76,6 +76,34 @@ class TestProtectedMedia:
         finally:
             default_storage.delete(path)
 
+    def test_cv_files_visible_only_to_own_tenant(self):
+        """Видео, отчёты и превью CV открываются своему хозяйству, чужому — 404."""
+        from apps.cameras.tests.factories import CameraDeviceFactory, RecordingSessionFactory
+        from apps.cv.models import UploadedVideo
+
+        owner = UserFactory(role="admin")
+        stranger = UserFactory(role="admin", tenant=TenantFactory())
+        video = UploadedVideo.objects.create(tenant=owner.tenant, original_name="a.mp4", size_bytes=1)
+        recording = RecordingSessionFactory(camera=CameraDeviceFactory(tenant=owner.tenant), tenant=owner.tenant)
+        paths = [default_storage.save(name, ContentFile(b"data")) for name in (
+            f"cv_reports/{owner.tenant_id}/{video.pk}/events.csv",
+            f"cv_live/{video.pk}/latest.jpg",
+            f"recordings/{recording.pk}/rgb.mp4",
+            "cv_live/не-uuid/latest.jpg",
+            "cv_lab/reports/00000000-0000-0000-0000-000000000000/report.pdf",
+        )]
+        try:
+            for path in paths[:3]:
+                resp = _login(owner).get(f"/media/{path}")
+                assert resp.status_code == 200, path
+                resp.close()
+                assert _login(stranger).get(f"/media/{path}").status_code == 404, path
+            for path in paths[3:]:
+                assert _login(owner).get(f"/media/{path}").status_code == 404, path
+        finally:
+            for path in paths:
+                default_storage.delete(path)
+
     def test_deleting_attachment_removes_file(self, attachment):
         _, att = attachment
         name = att.file.name
