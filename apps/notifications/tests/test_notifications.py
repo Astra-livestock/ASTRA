@@ -98,7 +98,7 @@ class TestNotificationAPI:
 
 @pytest.mark.django_db
 class TestNotificationRBACFixes:
-    """C-2: NotificationViewSet под RBACPermission, PUT запрещён, PATCH whitelist."""
+    """NotificationViewSet под RBACPermission, PUT запрещён, PATCH whitelist."""
 
     def setup_method(self):
         self.client = APIClient()
@@ -164,7 +164,7 @@ class TestNotificationRBACFixes:
 
 @pytest.mark.django_db
 class TestNotificationRulesRBAC:
-    """C-2: NotificationRuleViewSet под RBACPermission (notification_rule:write)."""
+    """NotificationRuleViewSet под RBACPermission (notification_rule:write)."""
 
     def setup_method(self):
         self.client = APIClient()

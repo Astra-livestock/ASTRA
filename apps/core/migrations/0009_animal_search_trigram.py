@@ -1,4 +1,4 @@
-"""Поиск по животным (icontains → UPPER(col) LIKE) по триграммным GIN-индексам (P-L7)."""
+"""Поиск по животным (icontains → UPPER(col) LIKE) по триграммным GIN-индексам."""
 from django.contrib.postgres.indexes import GinIndex, OpClass
 from django.contrib.postgres.operations import TrigramExtension
 from django.db import migrations

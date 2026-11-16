@@ -6,7 +6,7 @@ from apps.core.models import BaseEvent
 
 
 class MilkRecord(BaseEvent):
-    """Запись надоя (§4.4). Immutable."""
+    """Запись надоя. Immutable."""
 
     yield_morning = models.DecimalField(
         gettext_lazy("Утренний надой (л)"), max_digits=6, decimal_places=2, null=True, blank=True,
@@ -33,7 +33,7 @@ class MilkRecord(BaseEvent):
 
 
 class LactationCurve(models.Model):
-    """Лактационная кривая (§4.4). Не событие — вычисляемая сущность."""
+    """Лактационная кривая. Не событие — вычисляемая сущность."""
 
     import uuid
 
@@ -67,7 +67,7 @@ class LactationCurve(models.Model):
 
 
 class InseminationRecord(BaseEvent):
-    """Запись осеменения (§4.4)."""
+    """Запись осеменения."""
 
     class Method(models.TextChoices):
         AI = "ai", gettext_lazy("Искусственное")

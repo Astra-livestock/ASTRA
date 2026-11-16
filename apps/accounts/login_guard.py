@@ -1,5 +1,5 @@
 """
-Защита входа от подбора паролей (.full-review S-H4).
+Защита входа от подбора паролей.
 
 Работает на уровне backend аутентификации, поэтому одинаково защищает
 веб-вход, /admin/ и API (/api/auth/login/):
@@ -110,7 +110,7 @@ def on_login_success(sender, request, user, **kwargs):
     except Exception:  # счётчик неудач истечёт сам; вход не должен падать из-за кэша
         logger.warning("login_guard_reset_failed", exc_info=True)
     if request is not None and not request.path.startswith("/api/"):
-        # API-вход пишет аудит сам (LoginView); здесь — веб и /admin/ (M-9)
+        # API-вход пишет аудит сам (LoginView); здесь — веб и /admin/
         from .services import log_action
 
         log_action(user=user, action="login", ip_address=_ip(request) if _ip(request) != "unknown" else None,

@@ -11,7 +11,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 env = environ.Env(
     DEBUG=(bool, False),
-    # Безопасное умолчание — пусто; dev.py разрешает localhost (F-L1)
+    # Безопасное умолчание — пусто; dev.py разрешает localhost
     ALLOWED_HOSTS=(list, []),
     MINIO_ENABLED=(bool, False),
     MQTT_ENABLED=(bool, False),
@@ -24,8 +24,8 @@ if env_file.exists():
 
 def env_secret(name: str, default: str = "") -> str:
     """
-    Секрет из переменной NAME или из файла NAME_FILE (Docker secrets,
-    .full-review OPS-M10): значения в файлах не видны в `docker inspect`
+    Секрет из переменной NAME или из файла NAME_FILE (Docker secrets):
+    значения в файлах не видны в `docker inspect`
     и /proc/*/environ. Переменная окружения имеет приоритет.
     """
     value = env(name, default="")
@@ -68,7 +68,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "django.contrib.postgres",  # pg_trgm-индексы поиска (P-L7)
+    "django.contrib.postgres",  # pg_trgm-индексы поиска
     # Third-party
     "rest_framework",
     "rest_framework_simplejwt.token_blacklist",
@@ -81,14 +81,14 @@ INSTALLED_APPS = [
     "apps.accounts",
     "apps.licensing",
     "apps.monitoring",
-    # Local — Phase 1
+    # Local — ядро
     "apps.core",
     "apps.events",
     "apps.species_mrs",
     "apps.species_cattle_dairy",
     "apps.species_cattle_beef",
     "apps.species_equine",
-    # Local — Phase 2
+    # Local — модули
     "apps.veterinary",
     "apps.integration",
     # Камеры и компьютерное зрение: подсчёт, оценка состояния, лаборатория CV
@@ -158,9 +158,9 @@ DATABASES = {
         "HOST": env("DB_HOST", default="db"),
         "PORT": env("DB_PORT", default="5432"),
         # Каждый HTTP-запрос — одна транзакция: событие учёта, outbox-запись
-        # и аудит сохраняются вместе или не сохраняются вовсе (.full-review A-H4).
+        # и аудит сохраняются вместе или не сохраняются вовсе.
         "ATOMIC_REQUESTS": True,
-        # Переиспользование соединений между запросами (P2: без пула каждое
+        # Переиспользование соединений между запросами (без пула каждое
         # обращение открывало новое соединение); health-check соединения.
         "CONN_MAX_AGE": env.int("DB_CONN_MAX_AGE", default=60),
         "CONN_HEALTH_CHECKS": True,
@@ -250,7 +250,7 @@ REST_FRAMEWORK = {
         "rest_framework.throttling.UserRateThrottle",
     ),
     # За nginx ровно один прокси: клиентский IP — последний в X-Forwarded-For.
-    # Без этого лимит API обходился подменой заголовка (.full-review S-H4).
+    # Без этого лимит API обходился подменой заголовка.
     "NUM_PROXIES": 1,
     "DEFAULT_THROTTLE_RATES": {
         "anon": "30/minute",
@@ -263,7 +263,7 @@ REST_FRAMEWORK = {
 # ---------------------------------------------------------------------------
 SIMPLE_JWT = {
     # Короткий access: после выхода/кражи токен живёт не дольше 15 минут;
-    # клиент обновляет его через refresh (.full-review M-7)
+    # клиент обновляет его через refresh
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=env.int("JWT_ACCESS_MINUTES", default=15)),
     "REFRESH_TOKEN_LIFETIME": timedelta(days=7),
     "ROTATE_REFRESH_TOKENS": True,
@@ -273,7 +273,7 @@ SIMPLE_JWT = {
     "USER_ID_CLAIM": "user_id",
 }
 
-# OpenAPI (.full-review D-M2): /api/schema/ и /api/docs/ — только после входа
+# OpenAPI: /api/schema/ и /api/docs/ — только после входа
 SPECTACULAR_SETTINGS = {
     "TITLE": "АСТРА API",
     "DESCRIPTION": (
@@ -319,7 +319,7 @@ CELERY_TIMEZONE = TIME_ZONE
 # никто не слушает → PDF, импорт, письма, бэкапы и outbox ВетИС не выполняются.
 CELERY_TASK_DEFAULT_QUEUE = "default"
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
-# Надёжная доставка (.full-review OPS-H5, F-M7): задача подтверждается после
+# Надёжная доставка: задача подтверждается после
 # выполнения, а не при получении — при перезапуске/падении воркера она
 # вернётся в очередь; по одной задаче на процесс (длинные PDF не блокируют
 # очередь ВетИС); результаты не храним — статусы задач идут через кэш.
@@ -341,7 +341,7 @@ CELERY_TASK_ROUTES = {
     "apps.cv_lab.tasks.*": {"queue": "cv_lab"},
 }
 # Логи воркера и beat — через LOGGING Django (JSON в prod, время в UTC), а не
-# собственным форматтером Celery с местным временем (.full-review OPS-M5, OPS-L5)
+# собственным форматтером Celery с местным временем
 CELERY_WORKER_HIJACK_ROOT_LOGGER = False
 
 from celery.schedules import crontab  # noqa: E402
@@ -353,7 +353,7 @@ CELERY_BEAT_SCHEDULE = {
     },
     "outbox-retry": {
         # раз в минуту (с бюджетом 120 с на запуск): до ~3000 событий в час
-        # вместо 600 при запуске раз в 5 минут (P-M6)
+        # вместо 600 при запуске раз в 5 минут
         "task": "apps.integration.tasks.outbox_retry",
         "schedule": crontab(minute="*"),
     },
@@ -421,7 +421,7 @@ VETIS_ISSUER_ID = env("VETIS_ISSUER_ID", default="")
 VETIS_TIMEOUT = env.int("VETIS_TIMEOUT", default=30)
 VETIS_MOCK_SCENARIO = env("VETIS_MOCK_SCENARIO", default="happy")
 
-# Legacy HERRIOT_* (обратная совместимость с .env-файлами Phase 1.5)
+# Legacy HERRIOT_* (обратная совместимость со старыми .env)
 HERRIOT_API_URL = env("HERRIOT_API_URL", default="")
 HERRIOT_BASE_URL = env("HERRIOT_BASE_URL", default="")
 HERRIOT_API_KEY = env("HERRIOT_API_KEY", default="")
@@ -447,7 +447,7 @@ def build_log_formatter(json: bool) -> dict:
     """
     Формат логов: JSON в production (сбор и поиск), читаемый — в разработке.
     format_exc_info/dict_tracebacks: исключения попадают в лог целиком
-    (раньше JSONRenderer терял traceback — .full-review Q-H11).
+    (раньше JSONRenderer терял traceback).
     """
     renderer = structlog.processors.JSONRenderer(ensure_ascii=False) if json else structlog.dev.ConsoleRenderer()
     exc = structlog.processors.dict_tracebacks if json else structlog.processors.format_exc_info
@@ -525,7 +525,7 @@ MQTT_CA_PATH = env.str("MQTT_CA_PATH", default="")
 MQTT_AUTH_DIR = Path(env.str("MQTT_AUTH_DIR", default=str(BASE_DIR / "mqtt_auth")))
 
 # ---------------------------------------------------------------------------
-# Support JWT signing key (separate from SECRET_KEY per arch doc §5.3)
+# Support JWT signing key (separate from SECRET_KEY)
 # ---------------------------------------------------------------------------
 SUPPORT_JWT_SIGNING_KEY = env("SUPPORT_JWT_SIGNING_KEY", default="")
 _support_key_file = Path(env("SUPPORT_JWT_SIGNING_KEY_FILE", default="/var/lib/astra/support_jwt_key"))
@@ -591,7 +591,7 @@ CV_LAB_TRAINING_QUEUE_NAME = env.str("CV_LAB_TRAINING_QUEUE_NAME", default="cv_l
 BACKUP_DIR = env("BACKUP_DIR", default=str(BASE_DIR / "backups"))
 BACKUP_KEEP_DAYS = env.int("BACKUP_KEEP_DAYS", default=7)
 # Пароль шифрования бэкапов (пусто — без шифрования). ХРАНИТЕ ОТДЕЛЬНО от
-# бэкапов: без него восстановление невозможно (.full-review L-7)
+# бэкапов: без него восстановление невозможно
 BACKUP_PASSPHRASE = env_secret("BACKUP_PASSPHRASE")
 # Сколько еженедельных базовых копий (pg_basebackup) хранить
 BASE_BACKUP_KEEP = env.int("BASE_BACKUP_KEEP", default=2)
@@ -603,7 +603,7 @@ OUTBOX_RETENTION_DAYS = env.int("OUTBOX_RETENTION_DAYS", default=365)
 AUDIT_RETENTION_DAYS = env.int("AUDIT_RETENTION_DAYS", default=1095)
 
 # ---------------------------------------------------------------------------
-# Email (Phase 2 — Notifications)
+# Email (Notifications)
 # ---------------------------------------------------------------------------
 EMAIL_BACKEND = env("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
 EMAIL_HOST = env("EMAIL_HOST", default="localhost")
@@ -614,7 +614,7 @@ EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="farmtrack@localhost")
 
 # ---------------------------------------------------------------------------
-# Объектное хранилище — SeaweedFS S3 gateway (v4.5 §11.1).
+# Объектное хранилище — SeaweedFS S3 gateway.
 # MinIO-ветка мертва с 12/2025 → переход на SeaweedFS (Apache 2.0).
 # Старые ключи MINIO_* оставлены как алиасы для обратной совместимости .env.
 # ---------------------------------------------------------------------------
@@ -631,7 +631,7 @@ MINIO_SECRET_KEY = S3_SECRET_KEY
 MINIO_BUCKET = S3_BUCKET
 MINIO_USE_SSL = S3_USE_SSL
 
-# Django 5.1+ не читает DEFAULT_FILE_STORAGE — только STORAGES (.full-review A-H6)
+# Django 5.1+ не читает DEFAULT_FILE_STORAGE — только STORAGES
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},

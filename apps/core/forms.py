@@ -41,7 +41,7 @@ class AnimalForm(TenantScopedFormMixin, forms.ModelForm):
         if self.tenant:
             from apps.licensing.services import species_queryset_for
 
-            # только виды включённых модулей хозяйства (A-16)
+            # только виды включённых модулей хозяйства
             self.fields["species"].queryset = species_queryset_for(self.tenant)
 
     class Meta:
@@ -99,7 +99,7 @@ class LocationForm(TenantScopedFormMixin, forms.ModelForm):
 
 
 class AnimalIdentifierForm(forms.ModelForm):
-    """Добавление идентификатора с карточки животного (F-M6): дата и обязательные
+    """Добавление идентификатора с карточки животного: дата и обязательные
     поля проверяются формой, правило «один основной» — в AnimalIdentifier.save()."""
 
     applied_at = forms.DateField(label=gettext_lazy("Дата установки"), required=False)

@@ -1,5 +1,5 @@
 """
-Phase 3 §B IoT — модели + API: regressions.
+IoT — модели и API: регрессии.
 
 Покрывает архитектурные инварианты:
     1. TelemetryRecord immutable (Model.save raises на update, delete всегда raises).
@@ -43,7 +43,7 @@ class TestTelemetryImmutability:
 
     def test_queryset_update_blocked_by_db_trigger(self):
         """
-        Phase 3 (P1): после установки PostgreSQL-триггера в миграции
+        После установки PostgreSQL-триггера в миграции
         iot/0002_appendonly_triggers даже QuerySet.update() блокируется на
         DB-уровне. Этот тест документирует усиление защиты по сравнению с
         предыдущим Python-only enforcement.

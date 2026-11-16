@@ -1,5 +1,5 @@
 """
-MQTT-слой Phase 3.
+MQTT-слой IoT.
 
 `consumer`  — paho-mqtt 2.x loop_forever() демон: подписан на farm/+/devices/+/telemetry/+,
               парсит payload, сохраняет TelemetryRecord, пушит в Channel layer.

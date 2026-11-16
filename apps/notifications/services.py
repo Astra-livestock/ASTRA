@@ -1,5 +1,5 @@
 """
-Сервис уведомлений — email (async Celery) + in-app (§6.1).
+Сервис уведомлений — email (async Celery) + in-app.
 """
 
 import structlog
@@ -58,7 +58,7 @@ def _queue_email(notification: Notification):
     from .tasks import send_email_task
 
     # После коммита: иначе воркер может не найти уведомление (транзакция ещё
-    # не зафиксирована) или отправить письмо по откатившейся операции (M-19)
+    # не зафиксирована) или отправить письмо по откатившейся операции
     notification_id = str(notification.id)
     transaction.on_commit(lambda: send_email_task.delay(notification_id))
     logger.info("email_queued", notification_id=str(notification.id), user=str(notification.user))

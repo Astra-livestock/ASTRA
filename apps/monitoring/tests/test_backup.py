@@ -1,5 +1,5 @@
 """
-Бэкапы (.full-review Q-C4, OPS-C1, T-C2): битый дамп не выдаёт себя за
+Бэкапы: битый дамп не выдаёт себя за
 удачный, сбой не теряется, старые копии не удаляются при сбое.
 """
 import os
@@ -95,7 +95,7 @@ def test_cleanup_keeps_recent_and_removes_old(tmp_path):
 
 @pytest.mark.skipif(not __import__("shutil").which("openssl"), reason="нужен openssl")
 def test_backup_encryption_roundtrip(tmp_path, settings):
-    """L-7: с BACKUP_PASSPHRASE бэкап шифруется и расшифровывается тем же паролем."""
+    """с BACKUP_PASSPHRASE бэкап шифруется и расшифровывается тем же паролем."""
     import os
     import subprocess
 

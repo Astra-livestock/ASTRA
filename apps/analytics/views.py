@@ -1,5 +1,5 @@
 """
-API-эндпоинты для аналитики — данные для Chart.js (§6.1, TABLE 16).
+API-эндпоинты для аналитики — данные для Chart.js.
 """
 
 from datetime import timedelta

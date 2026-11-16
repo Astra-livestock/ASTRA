@@ -6,7 +6,7 @@ from apps.core.models import BaseEvent
 
 
 class FeedingRecord(BaseEvent):
-    """Запись кормления (§4.4). Immutable."""
+    """Запись кормления. Immutable."""
 
     feed_type = models.CharField(gettext_lazy("Тип корма"), max_length=100)
     amount_kg = models.DecimalField(gettext_lazy("Количество (кг)"), max_digits=8, decimal_places=2)
@@ -25,7 +25,7 @@ class FeedingRecord(BaseEvent):
 
 
 class CarcassEvaluation(models.Model):
-    """Оценка туши (§4.4). Не событие — результат убоя."""
+    """Оценка туши. Не событие — результат убоя."""
 
     import uuid
 

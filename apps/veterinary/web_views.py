@@ -1,4 +1,4 @@
-"""Web views для ветеринарии (Phase 2)."""
+"""Web views для ветеринарии."""
 
 
 from django.contrib import messages

@@ -1,4 +1,4 @@
-"""Формы раздела «Синхронизация» (.full-review F-M6)."""
+"""Формы раздела «Синхронизация»."""
 from django import forms
 from django.utils.translation import gettext_lazy
 

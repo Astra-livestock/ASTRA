@@ -17,7 +17,7 @@ logger = structlog.get_logger(__name__)
                summary="Состояние сервисов (без входа)", auth=[])
 class HealthCheckView(APIView):
     """
-    Проверка состояния сервисов (§10.1): база, кэш, Celery (+ S3 при MINIO_ENABLED).
+    Проверка состояния сервисов: база, кэш, Celery (+ S3 при MINIO_ENABLED).
     GET /api/health/ — проверяет все активные сервисы.
     Публичный endpoint для мониторинга и load balancer.
     """
@@ -85,7 +85,7 @@ class HealthCheckView(APIView):
         """
         inspect().ping() ждёт ответа воркеров до 3 с и занимает sync-воркер
         gunicorn. Публичный endpoint без кэша позволял положить сайт частыми
-        запросами (.full-review S-H5): результат кэшируется на 30 с.
+        запросами: результат кэшируется на 30 с.
         """
         cached = cache.get("health:celery")
         if cached is not None:

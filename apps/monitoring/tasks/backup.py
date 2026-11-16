@@ -1,7 +1,7 @@
 """
 Ежедневный бэкап (Celery Beat, 02:00): база PostgreSQL + пользовательские файлы.
 
-Гарантии (.full-review Q-C4, OPS-C1, T-C2):
+Гарантии:
   * дамп пишется во временный файл, проверяется `pg_restore --list` и только
     потом получает рабочее имя farmdb_*.dump — обрезанный/битый файл никогда
     не выглядит как удачный бэкап;
@@ -42,7 +42,7 @@ def _pg_env():
 
 def encrypt_if_configured(path: Path) -> Path:
     """
-    Шифрование бэкапа (.full-review L-7): при заданном BACKUP_PASSPHRASE файл
+    Шифрование бэкапа: при заданном BACKUP_PASSPHRASE файл
     шифруется AES-256-CBC (openssl, PBKDF2) в <имя>.enc, исходник удаляется.
     Расшифровка: scripts/restore.sh (сам) или вручную
         openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BACKUP_PASSPHRASE -in X.enc -out X

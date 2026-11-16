@@ -69,7 +69,7 @@ class LoginView(APIView):
 class LogoutView(APIView):
     """
     POST /api/auth/logout/ — выход: отзываются refresh-токен и текущий
-    access-токен (иначе украденный access работал бы до истечения — M-7).
+    access-токен (иначе украденный access работал бы до истечения).
     """
 
     def post(self, request):
@@ -120,7 +120,7 @@ class MeView(generics.RetrieveAPIView):
 
 
 class UserViewSet(viewsets.ModelViewSet):
-    """CRUD пользователей — только admin (§5.2)."""
+    """CRUD пользователей — только admin."""
 
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
     read_permission = "user:manage"
@@ -152,7 +152,7 @@ class UserViewSet(viewsets.ModelViewSet):
         if instance.pk == self.request.user.pk:
             from rest_framework.exceptions import ValidationError
 
-            # как и в web-панели: администратор не может отключить сам себя (M-14)
+            # как и в web-панели: администратор не может отключить сам себя
             raise ValidationError({"detail": gettext("Нельзя деактивировать собственную учётную запись.")})
         log_action(
             user=self.request.user,
@@ -178,7 +178,7 @@ class TenantDetailView(generics.RetrieveUpdateAPIView):
 
 
 class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
-    """GET /api/audit-log/ — только admin (§5.2)."""
+    """GET /api/audit-log/ — только admin."""
 
     serializer_class = UserActionLogSerializer
     queryset = UserActionLog.objects.none()  # модель для OpenAPI; данные — get_queryset()

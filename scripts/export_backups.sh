@@ -1,7 +1,7 @@
 #!/bin/bash
 # Копирование бэкапов С СЕРВЕРА на внешний носитель / другой диск (запускать
 # на хосте, в папке проекта). Бэкапы внутри Docker-тома лежат на том же диске,
-# что и база: при отказе диска пропадут оба (.full-review OPS-C1).
+# что и база: при отказе диска пропадут оба.
 #
 #   bash scripts/export_backups.sh /mnt/usb/astra-backups        # Linux
 #   bash scripts/export_backups.sh /d/astra-backups              # Windows (Git Bash), диск D:
@@ -39,7 +39,7 @@ done
 [ -f .env ] && cp .env "$DEST/env.backup"
 [ -d nginx/certs ] && mkdir -p "$DEST/certs" && cp -r nginx/certs/. "$DEST/certs/"
 # Ключи из тома app_secrets (SECRET_KEY, ключ токенов поддержки): без них после
-# восстановления на новом сервере все сессии и токены станут недействительны (OPS-L7)
+# восстановления на новом сервере все сессии и токены станут недействительны
 mkdir -p "$DEST/app_secrets"
 docker compose cp web:/var/lib/astra/. "$DEST/app_secrets/" >/dev/null 2>&1 || true
 chmod 700 "$DEST/app_secrets" 2>/dev/null || true

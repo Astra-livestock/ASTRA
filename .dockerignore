@@ -16,7 +16,6 @@ htmlcov
 # Не нужны в образе: тесты/отчёты/CI, локальные окружения и данные
 venv/
 .venv/
-.full-review/
 .github/
 docs/
 *.log

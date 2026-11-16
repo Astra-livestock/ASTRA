@@ -1,4 +1,4 @@
-"""Жизненный цикл ветплана (.full-review Q-H7)."""
+"""Жизненный цикл ветплана."""
 from datetime import timedelta
 
 import pytest

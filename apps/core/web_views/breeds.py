@@ -21,7 +21,7 @@ logger = structlog.get_logger(__name__)
 @permission_required("breed:read")
 def breed_list(request):
     # Справочник общий, но счётчик — только по животным своего хозяйства
-    # (раньше показывались животные всех хозяйств — P-L8)
+    # (раньше показывались животные всех хозяйств)
     breeds = Breed.objects.select_related("species").annotate(
         animal_count=Count("animals", filter=Q(animals__tenant=request.user.tenant)),
     ).order_by("species__name", "name")

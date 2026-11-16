@@ -1,5 +1,5 @@
 """
-Мониторинг и оповещения (.full-review OPS-H4, OPS-L8).
+Мониторинг и оповещения.
 
 Раньше сбой бэкапа, WAL-архивации, остановка Celery или переполнение диска
 проходили незамеченными. Задача system_health_check (каждые 15 минут)
@@ -70,7 +70,7 @@ def check_backup_freshness(backup_dir: str, max_age_hours: int) -> str | None:
 
 
 def check_base_backup_freshness(backup_dir: str, max_age_days: int = 8) -> str | None:
-    """Еженедельная базовая копия (PITR, OPS-M9): без неё WAL-архив бесполезен."""
+    """Еженедельная базовая копия (PITR): без неё WAL-архив бесполезен."""
     bases = sorted(p for p in Path(backup_dir).glob("base_*") if p.is_dir() and not p.name.endswith(".tmp"))
     if not bases:
         return ("Нет базовой копии pg_basebackup — восстановление на момент времени недоступно. "

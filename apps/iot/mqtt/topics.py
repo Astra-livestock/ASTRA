@@ -1,5 +1,5 @@
 """
-Топ-таксономия Phase 3.
+Структура MQTT-топиков IoT.
 
 Формат:
     farm/<tenant_uuid>/devices/<device_external_id>/telemetry/<metric>

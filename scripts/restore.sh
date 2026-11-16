@@ -1,5 +1,5 @@
 #!/bin/bash
-# Восстановление базы из pg_dump-бэкапа (§9).
+# Восстановление базы из pg_dump-бэкапа.
 #
 #   docker compose exec web bash scripts/restore.sh /backups/farmdb_YYYYMMDD_HHMMSS.dump
 #   docker compose exec web bash scripts/restore.sh /backups/farmdb_....dump --yes   # без вопроса

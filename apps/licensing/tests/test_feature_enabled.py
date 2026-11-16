@@ -10,7 +10,7 @@ from apps.licensing.services import feature_enabled, get_enabled_features
 
 @pytest.mark.django_db
 class TestFeatureEnabled:
-    """Двухуровневый feature-gating (§3.1)."""
+    """Двухуровневый feature-gating."""
 
     def setup_method(self):
         self.tenant = TenantFactory(

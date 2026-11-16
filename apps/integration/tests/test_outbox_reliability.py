@@ -1,5 +1,5 @@
 """
-Надёжность обмена с ВетИС (.full-review: Q-C2, Q-C3, Q-H8, Q-H9, A-H2, P-H1, T-H1, D-C1).
+Надёжность обмена с ВетИС.
 """
 from datetime import date
 

@@ -6,7 +6,7 @@ from apps.core.models import BaseEvent
 
 
 class WeighingRecord(BaseEvent):
-    """Запись взвешивания (§4.2, §4.3)."""
+    """Запись взвешивания."""
 
     tenant_fk_fields = ["animal"]
 
@@ -23,7 +23,7 @@ class WeighingRecord(BaseEvent):
 
 
 class TransferRecord(BaseEvent):
-    """Перемещение между группами (§4.2)."""
+    """Перемещение между группами."""
 
     tenant_fk_fields = ["animal", "from_group", "to_group"]
 
@@ -53,7 +53,7 @@ class TransferRecord(BaseEvent):
 
 
 class CullingDecision(BaseEvent):
-    """Решение о выбраковке (§4.2)."""
+    """Решение о выбраковке."""
 
     tenant_fk_fields = ["animal"]
 
@@ -85,7 +85,7 @@ class CullingDecision(BaseEvent):
         verbose_name_plural = gettext_lazy("Выбраковки")
 
     def save(self, *args, **kwargs):
-        # запоминаем статус до выбраковки — отмена вернёт именно его (M-2)
+        # запоминаем статус до выбраковки — отмена вернёт именно его
         if self._state.adding and not self.previous_status and self.animal_id:
             from apps.core.models import Animal
 

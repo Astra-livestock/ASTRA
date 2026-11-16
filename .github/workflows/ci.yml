@@ -4,7 +4,7 @@ on:
   push:
   pull_request:
 
-# Минимальные права по умолчанию (OPS-L3)
+# Минимальные права по умолчанию
 permissions:
   contents: read
 
@@ -217,7 +217,7 @@ jobs:
   # Уязвимости (Trivy): зависимости, образ приложения, сторонние образы
   # ---------------------------------------------------------------------------
   security-scan:
-    name: Trivy vulnerability scan (§12.1)
+    name: Trivy vulnerability scan
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

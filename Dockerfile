@@ -43,7 +43,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/venv/bin:$PATH"
 
-# Non-root user (§12.3)
+# Non-root user
 RUN groupadd -r django && useradd -r -g django -d /app -s /sbin/nologin django && \
     groupadd -g 1883 mqtt && usermod -aG mqtt django
 # gid 1883 — группа брокера Mosquitto: общий том mqtt_auth (профиль iot)
@@ -51,7 +51,7 @@ RUN groupadd -r django && useradd -r -g django -d /app -s /sbin/nologin django &
 # Системные пакеты: PostgreSQL client (pg_dump/pg_restore), curl (healthcheck),
 # openssl (TLS-сертификат для nginx, сервис certs), библиотеки WeasyPrint,
 # libmagic (проверка типа загружаемых видео по содержимому), libglib (OpenCV).
-# upgrade: security-обновления пакетов базового образа (Trivy, §12.1) — осознанно
+# upgrade: security-обновления пакетов базового образа (Trivy) — осознанно
 # в ущерб побитовой воспроизводимости слоя ОС (Python-зависимости закреплены).
 RUN apt-get update && \
     apt-get upgrade -y --no-install-recommends && \

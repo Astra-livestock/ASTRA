@@ -1,5 +1,5 @@
 """
-P0 тесты: EffectiveStateService — пересчёт состояния из event chain (§4.2).
+Тесты: EffectiveStateService — пересчёт состояния из event chain.
 Проверяем: last_weight, current_group, status корректно вычисляются
 из effective событий, а не из прямых обновлений.
 """

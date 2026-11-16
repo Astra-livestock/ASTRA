@@ -1,5 +1,5 @@
 """
-Отозвать ранее выданный support / temp_admin / emergency JWT (§5.3).
+Отозвать ранее выданный support / temp_admin / emergency JWT.
 
 Запись кладётся в TokenBlacklist — сигнал кешит статус в Redis,
 BlacklistAwareJWTAuthentication отвергает такой токен немедленно.
@@ -20,7 +20,7 @@ ALLOWED_TYPES = {"support", "temp_admin", "emergency"}
 
 
 class Command(BaseCommand):
-    help = "Добавить jti в TokenBlacklist — моментальный revoke (§5.3)."
+    help = "Добавить jti в TokenBlacklist — моментальный revoke."
 
     def add_arguments(self, parser):
         parser.add_argument("--jti", required=True, help="UUID из поля jti выданного токена")

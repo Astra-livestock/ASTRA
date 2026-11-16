@@ -6,7 +6,7 @@ from apps.core.models import BaseEvent
 
 
 class ReproductionEvent(BaseEvent):
-    """Репродуктивное событие МРС (§4.4)."""
+    """Репродуктивное событие МРС."""
 
     class EventType(models.TextChoices):
         MATING = "mating", gettext_lazy("Случка")
@@ -40,7 +40,7 @@ class ReproductionEvent(BaseEvent):
 
 
 class ShearingRecord(BaseEvent):
-    """Запись стрижки (§4.4). Immutable."""
+    """Запись стрижки. Immutable."""
 
     wool_weight_kg = models.DecimalField(gettext_lazy("Вес шерсти (кг)"), max_digits=6, decimal_places=2)
     wool_quality = models.CharField(gettext_lazy("Качество шерсти"), max_length=50, blank=True)
@@ -61,7 +61,7 @@ class ShearingRecord(BaseEvent):
 
 
 class BoniteringResult(BaseEvent):
-    """Результат бонитировки МРС (§4.4)."""
+    """Результат бонитировки МРС."""
 
     class_code = models.CharField(gettext_lazy("Класс"), max_length=20)
     exterior_score = models.PositiveSmallIntegerField(gettext_lazy("Экстерьер (балл)"), null=True, blank=True)

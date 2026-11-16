@@ -323,7 +323,7 @@ def start_multi_camera_session(
 
     Camera-стороне используется один и тот же kind/fps/duration для простоты.
     Если какая-то камера не открывается — она помечается FAILED, но multi-session
-    продолжает работу с остальными (как требует ТЗ §7).
+    продолжает работу с остальными.
     """
     cameras = list(cameras)
     if not cameras:

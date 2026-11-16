@@ -6,7 +6,7 @@ set -e
 # SECRET_KEY: если не задан в .env — генерируется один раз и хранится в томе
 # app_secrets, общем для web и Celery. Ключ переживает пересоздание контейнеров.
 # ---------------------------------------------------------------------------
-# Ключи читаются только владельцем (.full-review OPS-L7). Том app_secrets
+# Ключи читаются только владельцем. Том app_secrets
 # входит в docs/RUNBOOK.md §10: при `docker compose down -v` ключ меняется,
 # и все сессии и токены становятся недействительны.
 SECRET_FILE="/var/lib/astra/secret_key"
@@ -36,7 +36,7 @@ if [ -z "${SUPPORT_JWT_SIGNING_KEY:-}" ]; then
     chmod 600 "$SUPPORT_KEY_FILE" 2>/dev/null || true
 fi
 
-# Только web-контейнер выполняет migrate + collectstatic (FIX P1: migration stampede).
+# Только web-контейнер выполняет migrate + collectstatic (иначе параллельные migrate мешают друг другу).
 # Celery-сервисы стартуют после того, как web стал healthy (depends_on).
 if [ "$1" = "gunicorn" ]; then
     echo "=== Applying database migrations ==="

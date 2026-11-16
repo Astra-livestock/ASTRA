@@ -116,7 +116,7 @@ def build_receive_envelope(
 
 
 # Ответы ВетИС разбираются парсером без внешних сущностей и сети (XXE,
-# «billion laughs»): защита задана явно, а не умолчаниями lxml (.full-review D-M10)
+# «billion laughs»): защита задана явно, а не умолчаниями lxml
 SAFE_PARSER = etree.XMLParser(resolve_entities=False, no_network=True, huge_tree=False, load_dtd=False)
 
 

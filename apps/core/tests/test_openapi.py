@@ -1,4 +1,4 @@
-"""OpenAPI-схема и Swagger UI (.full-review D-M2): только после входа, схема актуальна."""
+"""OpenAPI-схема и Swagger UI: только после входа, схема актуальна."""
 from pathlib import Path
 
 import pytest

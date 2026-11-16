@@ -46,7 +46,7 @@ validate_attachment_size = AttachmentSizeValidator()
 
 
 # Сигнатуры (magic bytes) по расширению: заголовок Content-Type задаёт клиент,
-# поэтому тип проверяется по содержимому файла (.full-review L-6, CWE-434).
+# поэтому тип проверяется по содержимому файла.
 _ZIP = (b"PK\x03\x04",)
 _OLE = (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1",)
 ATTACHMENT_SIGNATURES = {

@@ -10,7 +10,7 @@ markers = [
 ]
 filterwarnings = [
     # Чужие библиотеки — не валим тесты; собственный код проверяем строго:
-    # устаревшее API Django (удаляется в 6.0) — ошибка (.full-review F-M2)
+    # устаревшее API Django (удаляется в 6.0) — ошибка
     "ignore::DeprecationWarning",
     "error::django.utils.deprecation.RemovedInDjango60Warning",
 ]
@@ -20,8 +20,8 @@ target-version = "py312"
 line-length = 120
 
 [tool.ruff.lint]
-# DTZ — «сегодня/сейчас» только с часовым поясом (M-15); B — типичные ошибки
-# (raise без from и т.п.); S110 — молчаливое except/pass; DJ — идиомы Django (F-M8).
+# DTZ — «сегодня/сейчас» только с часовым поясом; B — типичные ошибки
+# (raise без from и т.п.); S110 — молчаливое except/pass; DJ — идиомы Django.
 select = ["E", "F", "I", "N", "W", "UP", "DTZ", "B", "S110", "DJ"]
 # N818: публичные имена исключений VetisFault/VetisTTLExpired — часть API транспорта.
 # RUF012 не включён: permission_classes = [...] и т.п. — соглашение DRF/Django;
@@ -38,7 +38,7 @@ ignore = ["E501", "N818"]
 [tool.ruff.lint.isort]
 known-first-party = ["apps", "config"]
 
-# Типизация (.full-review F-M8): mypy + django-stubs по всему коду (CI).
+# Типизация: mypy + django-stubs по всему коду (CI).
 # check_untyped_defs выключен: тела функций без аннотаций не проверяются —
 # код переводится на аннотации постепенно (новый код — с аннотациями).
 [tool.mypy]

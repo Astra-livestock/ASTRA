@@ -1,5 +1,5 @@
 """
-RBAC-тесты Phase 5: viewer/worker не должны видеть finance:read,
+RBAC-тесты финансов: viewer/worker не должны видеть finance:read,
 zootech не имеет finance:write, owner/accountant имеют полный доступ.
 """
 import pytest

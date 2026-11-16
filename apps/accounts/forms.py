@@ -62,7 +62,7 @@ class RegistrationForm(forms.Form):
 
 
 # ---------------------------------------------------------------------------
-# Админ-панель хозяйства (.full-review F-M6)
+# Админ-панель хозяйства
 # ---------------------------------------------------------------------------
 def _assignable_roles():
     from .serializers import ASSIGNABLE_ROLE_CHOICES

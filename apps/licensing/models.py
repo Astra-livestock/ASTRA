@@ -6,7 +6,7 @@ from django.utils.translation import gettext_lazy
 
 class License(models.Model):
     """
-    Единственный источник прав клиента (§3.1, §13.1).
+    Единственный источник прав клиента.
     Один tenant — одна лицензия.
     """
 
@@ -51,7 +51,7 @@ class License(models.Model):
 
 class TokenBlacklist(models.Model):
     """
-    Немедленный отзыв support/temp_admin JWT (§5.3).
+    Немедленный отзыв support/temp_admin JWT.
     Проверяется через Redis кеш при каждом запросе.
     """
 

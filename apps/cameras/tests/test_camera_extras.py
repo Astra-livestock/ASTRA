@@ -1,5 +1,5 @@
 """
-Tests for Phase 6 additions:
+Дополнительные функции камер:
     - OpenCVCameraAdapter & RTSPCameraAdapter (graceful without cv2).
     - GenericRecordingWorker (mock camera).
     - RecordingSession / MultiCameraSession models.

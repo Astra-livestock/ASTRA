@@ -1,4 +1,4 @@
-"""Мониторинг и оповещения (.full-review OPS-H4)."""
+"""Мониторинг и оповещения."""
 import os
 import time
 from collections import namedtuple

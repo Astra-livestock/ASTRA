@@ -1,5 +1,5 @@
 """
-Тесты Herriot mapper-слоя (H-1/H-2/C-5).
+Тесты Herriot mapper-слоя.
 
 Проверяем:
 - ORM → Pydantic-payload (Animal, Identifier, Weighing, Transfer, Culling, VetAction)

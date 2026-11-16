@@ -11,7 +11,7 @@ from .serializers import VetDrugSerializer, VeterinaryActionSerializer, VetSched
 class VeterinaryActionViewSet(ImmutableEventViewSet):
     """
     Immutable ViewSet для ветеринарных действий.
-    RBAC: создание/коррекция — admin, vet (TABLE 14).
+    RBAC: создание/коррекция — admin, vet.
     """
 
     serializer_class = VeterinaryActionSerializer
@@ -63,7 +63,7 @@ class VeterinaryActionViewSet(ImmutableEventViewSet):
 class VetDrugViewSet(viewsets.ModelViewSet):
     """
     Справочник ветпрепаратов.
-    RBAC: admin, vet (TABLE 14).
+    RBAC: admin, vet.
     """
 
     serializer_class = VetDrugSerializer

@@ -1,5 +1,5 @@
 """
-Импорт Excel и СЕЛЭКС (.full-review Q-H4, Q-H5, P-H2, T-H6).
+Импорт Excel и СЕЛЭКС.
 """
 import io
 

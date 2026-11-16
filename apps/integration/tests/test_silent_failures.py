@@ -1,5 +1,5 @@
 """
-Ошибки не проглатываются (.full-review 01c: M1–M5, M8–M11).
+Ошибки не проглатываются.
 """
 import ast
 import glob
@@ -162,7 +162,7 @@ def test_mock_warns_when_cache_down(monkeypatch):
 
 
 def test_vetis_xml_parser_does_not_expand_external_entities(tmp_path):
-    """D-M10: внешние сущности (XXE) в ответе ВетИС не раскрываются."""
+    """внешние сущности (XXE) в ответе ВетИС не раскрываются."""
     from apps.integration.transport.envelope import safe_fromstring
 
     secret = tmp_path / "secret.txt"

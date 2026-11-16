@@ -15,14 +15,14 @@ urlpatterns = [
     # OpenAPI-схема и Swagger UI (после входа)
     path("api/schema/", SpectacularAPIView.as_view(), name="api-schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="api-schema"), name="api-docs"),
-    # API — Phase 0
+    # API — учёт
     path("api/", include("apps.accounts.urls")),
     path("api/", include("apps.licensing.urls")),
     path("api/", include("apps.monitoring.urls")),
-    # API — Phase 1
+    # API — интеграции
     path("api/", include("apps.core.urls")),
     path("api/", include("apps.events.urls")),
-    # API — Phase 2
+    # API — аналитика
     path("api/", include("apps.veterinary.urls")),
     path("api/", include("apps.integration.urls")),
     path("api/", include("apps.notifications.urls")),

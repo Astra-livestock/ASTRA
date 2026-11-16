@@ -112,7 +112,7 @@ class VetisOutboxProcessor:
 
     def submit_event(self, event: OutboxEvent) -> SubmitResult | None:
         """
-        Phase 1: отправить заявку в ВетИС.
+        Шаг 1: отправить заявку в ВетИС.
 
         Возвращает SubmitResult при успехе либо None если событие уже в
         терминальном состоянии (двойной вызов из retry-таска).
@@ -183,7 +183,7 @@ class VetisOutboxProcessor:
 
     def poll_event(self, event: OutboxEvent) -> PollResult | None:
         """
-        Phase 2: опросить статус заявки в ВетИС.
+        Шаг 2: опросить статус заявки в ВетИС.
 
         При терминальном COMPLETED — вызывает on_complete-handler операции
         (например, сохраняет GUID/UUID в VetisEntityRef).
@@ -350,7 +350,7 @@ def process_outbox_event(event: OutboxEvent):
 
     Если HERRIOT_ENABLED=False — событие НЕ трогается и остаётся PENDING:
     события копятся и уйдут после включения интеграции (раньше они
-    необратимо помечались SENT — .full-review Q-C3/D-C1).
+    необратимо помечались SENT).
     """
     if not getattr(settings, "HERRIOT_ENABLED", False):
         return

@@ -8,7 +8,7 @@ logger = structlog.get_logger(__name__)
 
 def feature_enabled(tenant, feature: str) -> bool:
     """
-    Двухуровневый feature-gating (§3.1).
+    Двухуровневый feature-gating.
 
     Модуль доступен ТОЛЬКО если он одновременно:
     1. Разрешён лицензией (License.features)
@@ -55,7 +55,7 @@ MODULE_SPECIES = {
 
 def enabled_species_modules(tenant) -> list[str] | None:
     """
-    Модули, доступные хозяйству (.full-review A-16, D-M4):
+    Модули, доступные хозяйству:
       * лицензия есть → пересечение License.features и Tenant.species_modules;
       * лицензии нет (самостоятельная установка) → Tenant.species_modules;
       * модули не выбраны → None (без ограничений, как до введения модулей).

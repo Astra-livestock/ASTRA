@@ -10,7 +10,7 @@ from .serializers import OutboxEventSerializer, SyncConflictLogSerializer, SyncL
 class OutboxEventViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, viewsets.GenericViewSet):
     """
     Просмотр Outbox-событий.
-    RBAC: admin, support (TABLE 14, строка OutboxEvent / SyncLog).
+    RBAC: admin, support.
     """
 
     serializer_class = OutboxEventSerializer

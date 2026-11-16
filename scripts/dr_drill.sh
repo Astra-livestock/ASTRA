@@ -1,5 +1,5 @@
 #!/bin/bash
-# DR Drill — автоматическая проверка backup + restore (§9, TABLE 23)
+# DR Drill — автоматическая проверка backup + restore
 # Запускать раз в неделю / перед релизом.
 # Использование: ./scripts/dr_drill.sh
 #

@@ -13,7 +13,7 @@ from .validators import validate_attachment_signature, validate_attachment_size
 
 
 class Species(models.Model):
-    """Вид животного (§4.3)."""
+    """Вид животного."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(gettext_lazy("Название"), max_length=100)
@@ -34,7 +34,7 @@ class Species(models.Model):
 
 
 class Breed(models.Model):
-    """Порода (§4.3)."""
+    """Порода."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(gettext_lazy("Название"), max_length=200)
@@ -58,7 +58,7 @@ class Breed(models.Model):
 
 
 class Location(TenantFKValidationMixin, models.Model):
-    """Локация на ферме (§4.3)."""
+    """Локация на ферме."""
 
     class LocationType(models.TextChoices):
         BUILDING = "building", gettext_lazy("Здание")
@@ -98,7 +98,7 @@ class Location(TenantFKValidationMixin, models.Model):
 
 
 class HousingGroup(TenantFKValidationMixin, models.Model):
-    """Группа содержания (§4.3)."""
+    """Группа содержания."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(gettext_lazy("Название"), max_length=200)
@@ -132,7 +132,7 @@ class HousingGroup(TenantFKValidationMixin, models.Model):
 
 
 class Animal(TenantFKValidationMixin, models.Model):
-    """Животное (§4.1). Основная сущность платформы."""
+    """Животное. Основная сущность платформы."""
 
     class Sex(models.TextChoices):
         MALE = "male", gettext_lazy("Самец")
@@ -240,7 +240,7 @@ class Animal(TenantFKValidationMixin, models.Model):
                 condition=models.Q(rfid_tag__gt=""),
             ),
         ]
-        # Поиск по подстроке (icontains → UPPER(col) LIKE) — триграммные индексы (P-L7)
+        # Поиск по подстроке (icontains → UPPER(col) LIKE) — триграммные индексы
         indexes = [
             GinIndex(OpClass(Upper("inventory_number"), name="gin_trgm_ops"), name="animal_inv_trgm"),
             GinIndex(OpClass(Upper("name"), name="gin_trgm_ops"), name="animal_name_trgm"),
@@ -253,7 +253,7 @@ class Animal(TenantFKValidationMixin, models.Model):
 
 
 class AnimalGroupHistory(models.Model):
-    """Immutable история перемещений между группами (§4.3)."""
+    """Immutable история перемещений между группами."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     animal = models.ForeignKey(
@@ -309,7 +309,7 @@ class AnimalGroupHistory(models.Model):
 
 class Attachment(TenantFKValidationMixin, models.Model):
     """
-    Вложения с явными nullable FK + CheckConstraint (§3.2).
+    Вложения с явными nullable FK + CheckConstraint.
     Текущая схема (Фазы 0–3): ровно один FK не NULL.
     При 6+ типах → миграция на AttachmentBinding (Фаза 4+).
     """
@@ -429,7 +429,7 @@ class Attachment(TenantFKValidationMixin, models.Model):
 
 class AnimalIdentifier(TenantFKValidationMixin, models.Model):
     """
-    Средства маркирования животного (§4.2 v4.5).
+    Средства маркирования животного.
     Поддерживает множественные идентификаторы (ушная бирка, RFID, УИН Хорриот и т.д.).
     """
 
@@ -481,7 +481,7 @@ class AnimalIdentifier(TenantFKValidationMixin, models.Model):
                 fields=["tenant", "identifier_type", "value"],
                 name="unique_identifier_per_tenant",
             ),
-            # У животного не больше одного основного идентификатора (M-7)
+            # У животного не больше одного основного идентификатора
             models.UniqueConstraint(
                 fields=["animal"], condition=models.Q(is_primary=True),
                 name="one_primary_identifier_per_animal",
@@ -494,7 +494,7 @@ class AnimalIdentifier(TenantFKValidationMixin, models.Model):
     def save(self, *args, **kwargs):
         """
         Новый основной идентификатор снимает флаг с прежнего — одинаково для
-        web, API и импорта (раньше правило было только в web — M-7).
+        web, API и импорта (раньше правило было только в web).
         Снятый (неактивный) идентификатор основным быть не может.
         """
         if not self.is_active:
@@ -514,7 +514,7 @@ class EventQuerySet(models.QuerySet):
 
 class BaseEvent(TenantFKValidationMixin, models.Model):
     """
-    Абстрактная модель для всех событий учёта (ARCHITECTURE §3.2).
+    Абстрактная модель для всех событий учёта.
 
     Неизменяемость: после создания событие не редактируется и не удаляется.
     Исправление — новое событие-коррекция (correction_of → исходное), отмена —
@@ -609,12 +609,12 @@ class BaseEvent(TenantFKValidationMixin, models.Model):
         abstract = True
         ordering = ["-event_date", "-created_at"]
         # Индексы под фактические запросы: списки/аналитика хозяйства и
-        # пересчёт состояния животного по «действующим» событиям (P-M3, A-22)
+        # пересчёт состояния животного по «действующим» событиям
         indexes = [
             models.Index(fields=["tenant", "is_effective", "event_date"], name="%(class)s_t_eff"),
             models.Index(fields=["animal", "is_effective", "event_date"], name="%(class)s_a_eff"),
         ]
-        # Инвариант цепочки на уровне БД: событие либо коррекция, либо отмена (A-12)
+        # Инвариант цепочки на уровне БД: событие либо коррекция, либо отмена
         constraints = [
             models.CheckConstraint(
                 condition=~(models.Q(correction_of__isnull=False) & models.Q(cancels__isnull=False)),

@@ -8,7 +8,7 @@ from apps.core.models import BaseEvent
 
 
 class EquinePassport(models.Model):
-    """Паспорт лошади (§4.4). Не событие."""
+    """Паспорт лошади. Не событие."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     animal = models.OneToOneField(
@@ -40,7 +40,7 @@ class EquinePassport(models.Model):
 
 
 class HoofCareRecord(BaseEvent):
-    """Запись ковки/расчистки (§4.4)."""
+    """Запись ковки/расчистки."""
 
     farrier = models.ForeignKey(
         "accounts.User",
@@ -64,7 +64,7 @@ class HoofCareRecord(BaseEvent):
 
 
 class TrainingRecord(BaseEvent):
-    """Запись тренировки (§4.4)."""
+    """Запись тренировки."""
 
     discipline = models.CharField(gettext_lazy("Дисциплина"), max_length=100)
     session_duration_min = models.PositiveIntegerField(gettext_lazy("Длительность (мин)"))

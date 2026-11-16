@@ -20,7 +20,7 @@ class TestOutboxEvent:
         assert event.status == "pending"
         assert event.attempts == 0
         assert event.payload == {"animal_id": "123", "action_type": "vaccination"}
-        # ключ идемпотентности уникален для каждого события (T-M5)
+        # ключ идемпотентности уникален для каждого события
         other = create_outbox_event(tenant=self.tenant, event_type="vet_action.created",
                                     payload={"animal_id": "123", "action_type": "vaccination"})
         assert event.idempotency_key and other.idempotency_key

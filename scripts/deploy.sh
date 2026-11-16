@@ -1,5 +1,5 @@
 #!/bin/bash
-# Обновление АСТРА до новой версии с автоматическим откатом (.full-review OPS-H1).
+# Обновление АСТРА до новой версии с автоматическим откатом.
 #
 #   bash scripts/deploy.sh            # обновить до текущего origin/main
 #   bash scripts/deploy.sh v1.2.0     # до тега/коммита
@@ -7,7 +7,7 @@
 #
 # Шаги:
 #   0. проверка CI: ставится только коммит, для которого GitHub Actions
-#      завершился успешно (.full-review OPS-H2; нужен `gh auth login`);
+#      завершился успешно;
 #   1. страховочный бэкап базы (до миграций новой версии);
 #   2. git checkout нужной версии, сборка образа astra-app:<git-sha>;
 #   3. перезапуск со сменой APP_VERSION, ожидание healthcheck web;
@@ -74,7 +74,7 @@ for _ in $(seq 1 60); do
   STATUS=$(docker inspect --format '{{.State.Health.Status}}' "$(docker compose ps -q web)" 2>/dev/null || echo starting)
   if [ "$STATUS" = "healthy" ]; then
     echo "$NEW_VERSION" > "$STATE_FILE"
-    # Место на диске (OPS-L4): оставляем текущий и предыдущий образ для отката
+    # Место на диске: оставляем текущий и предыдущий образ для отката
     docker images astra-app --format '{{.Tag}}' | grep -vxE "$NEW_VERSION|$PREV_VERSION|latest" \
       | xargs -r -I{} docker rmi "astra-app:{}" >/dev/null 2>&1 || true
     docker image prune -f >/dev/null

@@ -1,6 +1,6 @@
 """
 Проверки небезопасных значений по умолчанию на рабочем сервере
-(.full-review S-H3, L-7): manage.py check --deploy и мониторинг.
+: manage.py check --deploy и мониторинг.
 """
 from django.conf import settings
 from django.core.checks import Warning, register
@@ -48,7 +48,7 @@ def insecure_defaults_check(app_configs, **kwargs):
 
 def dev_settings_in_prod() -> list[str]:
     """
-    Значения из dev-файла .env, попавшие на рабочий сервер (.full-review OPS-M5).
+    Значения из dev-файла .env, попавшие на рабочий сервер.
     Не блокируют запуск (демо-стенд — законный сценарий), но видны в
     `manage.py check --deploy` при каждом старте web.
     """

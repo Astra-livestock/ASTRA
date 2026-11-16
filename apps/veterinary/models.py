@@ -9,7 +9,7 @@ from apps.core.models import BaseEvent
 
 
 class VetDrug(models.Model):
-    """Справочник ветеринарных препаратов (§6.1, TABLE 14)."""
+    """Справочник ветеринарных препаратов."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(gettext_lazy("Название"), max_length=255)
@@ -52,7 +52,7 @@ class VetDrug(models.Model):
 
 class VeterinaryAction(BaseEvent):
     """
-    Ветеринарное действие (§6.1, TABLE 14).
+    Ветеринарное действие.
     Расширяет BaseEvent — immutable + correction policy.
     RBAC: создание и коррекция — admin, vet.
     """

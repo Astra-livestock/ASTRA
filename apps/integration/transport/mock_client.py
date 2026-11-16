@@ -113,7 +113,7 @@ class MockVetisClient(VetisClient):
     # Сколько секунд "обработка" в happy-сценарии
     HAPPY_DELAY_SEC = 2.0
     SLOW_DELAY_SEC = 30.0
-    # Источник времени: тесты подменяют его, а не ждут через sleep (T-M7)
+    # Источник времени: тесты подменяют его, а не ждут через sleep
     clock = staticmethod(time.time)
 
     def __init__(self, *, scenario: str = "happy"):

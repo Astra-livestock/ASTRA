@@ -21,7 +21,7 @@ from .web_views import (
 class WebLogoutView(View):
     """
     Выход только POST-запросом с CSRF-токеном: по GET любая сторонняя
-    страница могла разлогинить пользователя картинкой <img src=...> (M-7).
+    страница могла разлогинить пользователя картинкой <img src=...>.
     """
 
     http_method_names = ["post"]
@@ -43,7 +43,7 @@ class RateLimitedLoginView(LoginView):
 
 urlpatterns = [
     path("accounts/login/", RateLimitedLoginView.as_view(), name="web_login"),
-    # Смена и сброс пароля пользователем (раньше — только через shell, M-7)
+    # Смена и сброс пароля пользователем (раньше — только через shell)
     path("accounts/password/change/", auth_views.PasswordChangeView.as_view(
         template_name="accounts/password_form.html", success_url="/accounts/password/change/done/",
     ), name="password_change"),

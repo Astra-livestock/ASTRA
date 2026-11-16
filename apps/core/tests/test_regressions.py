@@ -1,5 +1,5 @@
 """
-Регрессионные тесты на баги, найденные при ревью и запуске проекта (11.2026).
+Регрессионные тесты на баги, найденные при эксплуатации проекта.
 
 Каждый тест воспроизводит конкретный дефект, который раньше приводил
 к HTTP 500, тихой потере данных или нарушению изоляции хозяйств.
@@ -220,7 +220,7 @@ def test_every_beat_task_is_registered():
 @pytest.mark.django_db
 def test_approve_user_sends_notification_and_email(django_capture_on_commit_callbacks):
     """send_email_task вызывался с несуществующими kwargs → письмо не уходило.
-    Письмо ставится в очередь после коммита транзакции (M-19)."""
+    Письмо ставится в очередь после коммита транзакции."""
     from apps.accounts.models import User
     from apps.notifications.models import Notification
 
@@ -529,7 +529,7 @@ def test_dead_letter_notify_retries_when_delivery_fails(monkeypatch):
 def test_admin_settings_rejects_unknown_modules():
     """
     В настройках хозяйства были модули без приложений (species_horse/pig/poultry).
-    Неизвестный модуль — ошибка формы, настройки не меняются (F-M6: раньше
+    Неизвестный модуль — ошибка формы, настройки не меняются (раньше
     неизвестные значения молча отбрасывались).
     """
     admin = UserFactory(role="admin")
@@ -550,7 +550,7 @@ def test_prod_settings_reject_placeholder_secret_key():
     """
     prod.py: пустой или шаблонный SECRET_KEY — явная ошибка конфигурации.
     Импорт настроек — в отдельном процессе: перезагрузка config.settings.base
-    в этом процессе меняла бы глобальное состояние для остальных тестов (T-M7).
+    в этом процессе меняла бы глобальное состояние для остальных тестов.
     """
     import os
     import subprocess

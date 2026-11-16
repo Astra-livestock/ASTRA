@@ -1,5 +1,5 @@
 """
-P0 тесты: immutability событий (§4.2).
+Тесты: immutability событий.
 BaseEvent.save() запрещает update, BaseEvent.delete() запрещает удаление.
 AnimalGroupHistory тоже immutable.
 """
@@ -84,7 +84,7 @@ class TestEventImmutability:
         """
         Обход save() (bulk_update/update) допустим только для служебных полей
         цепочки в apps/core/services.mark_corrected; данные события (вес, дата,
-        животное) после создания не меняются ни одним путём кода (.full-review T-H2).
+        животное) после создания не меняются ни одним путём кода.
         """
         import ast
         from pathlib import Path

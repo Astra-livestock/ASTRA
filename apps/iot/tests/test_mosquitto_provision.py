@@ -1,5 +1,5 @@
 """
-Phase 3 (P0) — тесты для management-команды mosquitto_provision.
+тесты для management-команды mosquitto_provision.
 
 Покрываем:
     1. Создание новой записи в passwd + ACL для существующего устройства

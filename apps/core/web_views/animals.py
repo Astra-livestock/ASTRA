@@ -71,7 +71,7 @@ def animal_detail(request, pk):
         pk=pk, tenant=tenant,
     )
 
-    # только действующие записи, как у перемещений (A-23); история — в карточке события
+    # только действующие записи, как у перемещений; история — в карточке события
     weighings = WeighingRecord.objects.filter(
         animal=animal, is_effective=True,
     ).select_related("recorded_by").order_by("-event_date")[:20]
@@ -308,7 +308,7 @@ def animal_edit(request, pk):
 def animal_autocomplete(request):
     """
     Подсказки для выбора животного в формах: до 20 активных животных
-    хозяйства по инв. номеру, кличке или RFID (P-M11). Индексы — pg_trgm.
+    хозяйства по инв. номеру, кличке или RFID. Индексы — pg_trgm.
     """
     q = (request.GET.get("q") or "").strip()
     tenant = request.user.tenant

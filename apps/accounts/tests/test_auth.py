@@ -63,7 +63,7 @@ class TestAuthEndpoints:
         self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
         resp = self.client.post("/api/auth/logout/", {"refresh": refresh})
         assert resp.status_code == 205
-        # refresh после выхода больше не выдаёт новых токенов (T-M5)
+        # refresh после выхода больше не выдаёт новых токенов
         self.client.credentials()
         assert self.client.post("/api/auth/refresh/", {"refresh": refresh}).status_code == 401
 

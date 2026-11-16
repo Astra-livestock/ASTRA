@@ -1,5 +1,5 @@
 """
-Аналитика (.full-review T-M5): проверяются значения, а не только наличие
+Аналитика: проверяются значения, а не только наличие
 ответа — средний вес, состав стада, учёт отменённых событий и чужих хозяйств.
 """
 from datetime import timedelta
@@ -66,7 +66,7 @@ class TestAnalyticsAPI:
         ]
 
     def test_corrected_weighing_counts_once_with_new_value(self):
-        """Q-H1: исходное (заменённое) событие не попадает в аналитику."""
+        """исходное (заменённое) событие не попадает в аналитику."""
         animal = self._animal()
         original = self._weigh(animal, 40, self.this_month)
         resp = self.client.post(f"/api/weighings/{original.pk}/correct/", {"weight": "44.0"}, format="json")

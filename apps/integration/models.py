@@ -244,7 +244,7 @@ class OutboxEvent(models.Model):
         ])
 
     def mark_dead_letter(self, reason: str):
-        """Финальная неудача без автоповтора (единый переход вместо ручной смены статуса — L-4)."""
+        """Финальная неудача без автоповтора (единый переход вместо ручной смены статуса)."""
         self.status = self.EventStatus.DEAD_LETTER
         self.error = reason
         self.next_retry_at = None

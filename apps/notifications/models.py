@@ -5,7 +5,7 @@ from django.utils.translation import gettext_lazy
 
 
 class Notification(models.Model):
-    """Уведомление пользователя — email + in-app (§6.1, TABLE 16)."""
+    """Уведомление пользователя — email + in-app."""
 
     class NotificationType(models.TextChoices):
         VET_SCHEDULE = "vet_schedule", gettext_lazy("Ветеринарный план")
@@ -55,7 +55,7 @@ class Notification(models.Model):
 class NotificationRule(models.Model):
     """
     Правила уведомлений — какие типы событий генерируют уведомления
-    и по какому каналу (TABLE 16).
+    и по какому каналу.
     """
 
     class Channel(models.TextChoices):

@@ -4,9 +4,10 @@
 #   docker compose up -d --build        # первый запуск (сборка ~3–5 мин)
 #   https://localhost                    # самоподписанный сертификат
 #
-# Файл .env необязателен: все параметры имеют рабочие значения по умолчанию,
-# SECRET_KEY и TLS-сертификат генерируются автоматически. Для реального
-# развёртывания скопируйте .env.example → .env и задайте пароли (см. README).
+# Файл .env необязателен: без него поднимается демо-стенд (демо-хозяйство,
+# пароль testpass123), SECRET_KEY и TLS-сертификат генерируются автоматически.
+# Для реального хозяйства скопируйте .env.example → .env и задайте пароли
+# (см. docs/DEPLOYMENT.md).
 # =============================================================================
 
 # Ротация логов Docker для всех сервисов (иначе json-логи растут без предела)
@@ -36,7 +37,7 @@ x-app: &app
     DB_USER: ${DB_USER:-farmuser}
     DB_PASSWORD: ${DB_PASSWORD:-astra_db_password}
     # Пароль Redis: кэш Django сериализуется pickle — запись в Redis без
-    # пароля означала бы выполнение кода в приложении (.full-review L-7)
+    # пароля означала бы выполнение кода в приложении
     CELERY_BROKER_URL: redis://:${REDIS_PASSWORD:-astra_redis_password}@redis:6379/0
     CELERY_RESULT_BACKEND: redis://:${REDIS_PASSWORD:-astra_redis_password}@redis:6379/0
     REDIS_URL: redis://:${REDIS_PASSWORD:-astra_redis_password}@redis:6379/1
@@ -63,11 +64,11 @@ services:
     restart: "no"
 
   # ---------------------------------------------------------------------------
-  # Nginx — reverse proxy + TLS (§12.2)
+  # Nginx — reverse proxy + TLS
   # Образы закреплены по digest (тег@sha256): обновление — scripts/update-image-pins.sh.
   # ---------------------------------------------------------------------------
   nginx:
-    # Актуальная stable-ветка nginx (1.24 и 1.28 сняты с поддержки) — OPS-H3
+    # Актуальная stable-ветка nginx (1.24 и 1.28 сняты с поддержки)
     image: ${NGINX_IMAGE:-nginx:1.30-alpine@sha256:583b7f2fce1cdb8da5ad5c39ebd3c33b98b87d493190e548bdee1fa8c619c311}
     logging: *logging
     ports:
@@ -101,14 +102,16 @@ services:
     restart: unless-stopped
 
   # ---------------------------------------------------------------------------
-  # Django — Gunicorn WSGI (§15). При старте: migrate, collectstatic и
+  # Django — Gunicorn WSGI. При старте: migrate, collectstatic и
   # (если DEMO_DATA=true) демо-данные — см. scripts/entrypoint.sh.
+  # Без .env демо включено: `docker compose up` сразу даёт рабочий стенд.
+  # В .env.example для реального хозяйства — DEMO_DATA=false.
   # ---------------------------------------------------------------------------
   web:
     <<: *app
     environment:
       <<: *app-env
-      DEMO_DATA: ${DEMO_DATA:-false}
+      DEMO_DATA: ${DEMO_DATA:-true}
     volumes:
       - static_files:/app/staticfiles
       - media_files:/app/media
@@ -131,7 +134,7 @@ services:
           memory: 1G
 
   # ---------------------------------------------------------------------------
-  # PostgreSQL 17 (§15). Порт наружу не публикуется — доступ:
+  # PostgreSQL 17. Порт наружу не публикуется — доступ:
   #   docker compose exec db psql -U farmuser farmdb
   # ---------------------------------------------------------------------------
   db:
@@ -163,13 +166,13 @@ services:
     restart: unless-stopped
 
   # ---------------------------------------------------------------------------
-  # Redis 7 — Celery broker + cache (§15). Порт наружу не публикуется.
+  # Redis 7 — Celery broker + cache. Порт наружу не публикуется.
   # ---------------------------------------------------------------------------
   redis:
     image: ${REDIS_IMAGE:-redis:7-alpine@sha256:7b1753b4c5ad8458906c272a8132b8c15f5557b000379eb115fb239706a384b7}
     logging: *logging
     # noeviction: Redis — брокер Celery; при allkeys-lru под нехваткой памяти
-    # он молча удалял бы задачи из очереди (OPS-H5). Ключи кэша имеют TTL.
+    # он молча удалял бы задачи из очереди. Ключи кэша имеют TTL.
     command: >
       redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy noeviction
       --requirepass ${REDIS_PASSWORD:-astra_redis_password}
@@ -188,7 +191,7 @@ services:
     restart: unless-stopped
 
   # ---------------------------------------------------------------------------
-  # SeaweedFS — S3-совместимое объектное хранилище (v4.5 §11.1), опционально:
+  # SeaweedFS — S3-совместимое объектное хранилище, опционально:
   #   docker compose --profile storage up -d
   # ---------------------------------------------------------------------------
   seaweedfs:
@@ -220,7 +223,7 @@ services:
     restart: unless-stopped
 
   # ---------------------------------------------------------------------------
-  # Celery worker — outbox ВетИС, уведомления, PDF, импорт, бэкапы (§15).
+  # Celery worker — outbox ВетИС, уведомления, PDF, импорт, бэкапы.
   # Стартует после web: к этому моменту миграции уже применены.
   # ---------------------------------------------------------------------------
   celery-default:
@@ -252,7 +255,7 @@ services:
         condition: service_healthy
 
   # ---------------------------------------------------------------------------
-  # Celery Beat — планировщик (pg_dump, retry outbox, напоминания) (§15).
+  # Celery Beat — планировщик (pg_dump, retry outbox, напоминания).
   # DatabaseScheduler требует применённых миграций → стартует после web.
   # ---------------------------------------------------------------------------
   celery-beat:

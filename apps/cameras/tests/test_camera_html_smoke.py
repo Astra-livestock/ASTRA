@@ -49,7 +49,7 @@ class TestCamerasListHtml:
         assert "Cam-Alpha" in body
 
     def test_list_page_has_action_buttons(self):
-        """3 экшен-кнопки Phase 6: healthcheck / capture / preview."""
+        """3 кнопки действий: healthcheck / capture / preview."""
         cam = CameraDeviceFactory(kind=CameraDevice.Kind.MOCK)
         user = UserFactory(tenant=cam.tenant, role="admin")
         client = Client()

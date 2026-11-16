@@ -8,7 +8,7 @@ from .factories import TenantFactory, UserFactory
 
 @pytest.mark.django_db
 class TestRBACMatrix:
-    """Тесты RBAC-матрицы (§5.2)."""
+    """Тесты RBAC-матрицы."""
 
     def test_admin_has_all_permissions(self):
         user = UserFactory(role="admin")

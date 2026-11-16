@@ -7,7 +7,7 @@
 Django==5.2.17
 djangorestframework==3.18.2
 djangorestframework-simplejwt==5.5.1
-# OpenAPI-схема и Swagger UI без CDN (.full-review D-M2)
+# OpenAPI-схема и Swagger UI без CDN
 drf-spectacular==0.30.0
 drf-spectacular-sidecar==2026.10.1
 django-environ==0.14.0
@@ -19,7 +19,7 @@ psycopg[binary]==3.3.8
 # Async tasks
 celery==5.7.0
 # kombu и redis-py обновляются вместе: kombu 5.7 требует redis>=6.4,<9
-# (со старым redis==5.2.1 worker падал с VersionMismatch — .full-review F-M5).
+# (со старым redis==5.2.1 worker падал с VersionMismatch).
 # Экстра [redis] обязательна: транспорт Redis импортирует packaging.
 kombu[redis]==5.7.0
 redis==8.1.0
@@ -35,10 +35,10 @@ Pillow==13.0.0
 # Import/Export
 openpyxl==3.1.5
 
-# PDF Export (Phase 2)
+# PDF Export
 weasyprint==70.0
 
-# S3/MinIO storage (Phase 2)
+# S3/MinIO storage
 boto3==1.44.0
 django-storages==1.14.6
 

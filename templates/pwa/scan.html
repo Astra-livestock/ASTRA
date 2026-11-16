@@ -208,7 +208,7 @@
         cache: "no-store",
       });
       // Истёкшая сессия: сервер перенаправляет на страницу входа (HTML),
-      // а не отвечает JSON — раньше это выглядело как «Сеть недоступна» (L-2)
+      // а не отвечает JSON — раньше это выглядело как «Сеть недоступна»
       const isJson = (resp.headers.get("Content-Type") || "").includes("application/json");
       if (resp.status === 401 || resp.status === 403 || resp.redirected || !isJson) {
         showError("{{ _("Сессия истекла. Войдите снова:")|escapejs }} " + window.location.origin + "/accounts/login/");

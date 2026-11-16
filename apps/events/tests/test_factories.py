@@ -1,4 +1,4 @@
-"""Фабрики (T-L2) создают согласованные по хозяйству записи."""
+"""Фабрики создают согласованные по хозяйству записи."""
 import pytest
 
 from apps.events.tests.factories import CullingDecisionFactory, TransferRecordFactory, WeighingRecordFactory

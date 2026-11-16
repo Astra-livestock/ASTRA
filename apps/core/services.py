@@ -29,7 +29,7 @@ class EffectiveStateService:
 
         # Блокировка строки животного: два одновременных события по одному
         # животному иначе пересчитывали бы состояние наперегонки, и победил бы
-        # тот, кто записал последним, а не самое свежее событие (P-M2)
+        # тот, кто записал последним, а не самое свежее событие
         caller_instance = animal
         animal = Animal.objects.select_for_update().get(pk=animal.pk)
 
@@ -67,7 +67,7 @@ class EffectiveStateService:
         if effective_culling:
             animal.status = Animal.Status.CULLED
         elif animal.status == Animal.Status.CULLED:
-            # отмена выбраковки: вернуть статус, который был до неё (M-2)
+            # отмена выбраковки: вернуть статус, который был до неё
             last_cancelled = CullingDecision.objects.filter(
                 animal=animal, cancels__isnull=True, is_effective=False,
             ).order_by("-event_date", "-created_at").first()
@@ -96,7 +96,7 @@ class EffectiveStateService:
 def after_event_created(event, request=None):
     """
     Единый шаг после записи события учёта — и для REST API, и для web-форм
-    (раньше web не писал аудит и иначе заполнял from_group — .full-review A-H4):
+    (раньше web не писал аудит и иначе заполнял from_group):
     пересчёт состояния животного, история перемещений, журнал аудита.
     """
     from apps.events.models import TransferRecord
@@ -127,7 +127,7 @@ def _supersede(event, new_event):
     Пометить событие недействующим со ссылкой на заменившее его.
     bulk_update не вызывает BaseEvent.save() (иммутабельность), а
     bulk_update_with_history при этом пишет запись в историю изменений —
-    раньше queryset.update() проходил мимо simple_history (.full-review A-15).
+    раньше queryset.update() проходил мимо simple_history.
     """
     from simple_history.utils import bulk_update_with_history
 
@@ -150,7 +150,7 @@ def find_animal_by_identifier(tenant, value, *, identifier_type=None, include_in
     """
     Найти животное хозяйства по метке — ЕДИНОЕ правило для PWA-сканера и
     API /api/animals/by-identifier/ (раньше две реализации с разным
-    поведением — .full-review M-6).
+    поведением).
 
     Порядок: активный идентификатор (основной, затем самый свежий) →
     (по желанию) снятые → устаревшее поле Animal.rfid_tag.

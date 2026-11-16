@@ -1,5 +1,5 @@
 """
-Безопасные значения по умолчанию (.full-review S-H3, S-H4, S-H5, A-H7, D-H1, F-M1).
+Безопасные значения по умолчанию.
 """
 import pytest
 from django.core.cache import cache

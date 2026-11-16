@@ -20,7 +20,7 @@ CostAllocation  — распределение косвенных затрат �
   (vet_action / feeding_record / culling_decision / external_doc),
   чтобы можно было трассировать происхождение строки в дашборде.
 
-Модели не используют GenericForeignKey: проект v4.5 явно отказался от него.
+Модели не используют GenericForeignKey: явные FK проще проверять и индексировать.
 Вместо этого хранится строка source_type + UUID source_id, lookup идёт
 явно из сервисов.
 """

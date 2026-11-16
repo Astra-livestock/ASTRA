@@ -209,7 +209,7 @@ class AnimalIdentifierSerializer(TenantFilteredSerializerMixin, serializers.Mode
         )
         read_only_fields = ("created_at", "tenant")
         # Автовалидаторы ограничений отключены: уникальность значения проверяет
-        # validate(), а «один основной» обеспечивает AnimalIdentifier.save() (M-7)
+        # validate(), а «один основной» обеспечивает AnimalIdentifier.save()
         validators: list = []
 
     def validate(self, attrs):

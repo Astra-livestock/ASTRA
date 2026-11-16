@@ -4,7 +4,7 @@ from apps.accounts.models import Tenant
 
 
 class Command(BaseCommand):
-    help = "Включить/выключить maintenance_mode для хозяйства (§9.2)"
+    help = "Включить/выключить maintenance_mode для хозяйства"
 
     def add_arguments(self, parser):
         parser.add_argument("--tenant", required=True, help="UUID тенанта")

@@ -18,7 +18,7 @@ class VetDrugFactory(factory.django.DjangoModelFactory):
 
 
 class VeterinaryActionFactory(factory.django.DjangoModelFactory):
-    """Ветеринарное действие (T-L2): животное, препарат и запись — одного хозяйства."""
+    """Ветеринарное действие: животное, препарат и запись — одного хозяйства."""
 
     class Meta:
         model = "veterinary.VeterinaryAction"

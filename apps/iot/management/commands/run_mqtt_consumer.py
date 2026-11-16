@@ -1,5 +1,5 @@
 """
-Запуск MQTT-консьюмера (Phase 3 §B).
+Запуск MQTT-консьюмера.
 
 Поднимается отдельным контейнером `mqtt-consumer` в docker-compose.
 SIGTERM от Docker → graceful shutdown → mqtt.disconnect().
@@ -23,7 +23,7 @@ logger = structlog.get_logger(__name__)
 
 
 class Command(BaseCommand):
-    help = "Запустить MQTT-консьюмер для приёма телеметрии (Phase 3 §B)."
+    help = "Запустить MQTT-консьюмер для приёма телеметрии."
 
     def add_arguments(self, parser):
         parser.add_argument(

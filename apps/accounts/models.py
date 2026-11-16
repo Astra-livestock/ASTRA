@@ -56,7 +56,7 @@ class Tenant(models.Model):
 
 
 class User(AbstractBaseUser, PermissionsMixin):
-    """Пользователь с UUID PK и 6 ролями (§5.1)."""
+    """Пользователь с UUID PK и 6 ролями."""
 
     class Role(models.TextChoices):
         ADMIN = "admin", gettext_lazy("Администратор")
@@ -105,7 +105,7 @@ class User(AbstractBaseUser, PermissionsMixin):
 
 
 class UserActionLog(models.Model):
-    """Immutable аудит-лог всех значимых действий (§12.4)."""
+    """Immutable аудит-лог всех значимых действий."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(

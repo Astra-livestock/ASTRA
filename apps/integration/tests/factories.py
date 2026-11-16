@@ -1,4 +1,4 @@
-"""Фабрики интеграции (T-L2)."""
+"""Фабрики интеграции."""
 import factory
 
 from apps.accounts.tests.factories import TenantFactory

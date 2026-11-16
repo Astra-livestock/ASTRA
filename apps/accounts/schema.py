@@ -1,4 +1,4 @@
-"""Описание аутентификации API для OpenAPI-схемы (drf-spectacular, D-M2)."""
+"""Описание аутентификации API для OpenAPI-схемы (drf-spectacular)."""
 from drf_spectacular.contrib.rest_framework_simplejwt import SimpleJWTScheme
 
 

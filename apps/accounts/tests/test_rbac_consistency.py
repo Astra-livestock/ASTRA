@@ -1,5 +1,5 @@
 """
-Единая модель прав (.full-review A-H5): web и API проверяют одну RBAC-матрицу.
+Единая модель прав: web и API проверяют одну RBAC-матрицу.
 """
 import pytest
 from django.test import Client

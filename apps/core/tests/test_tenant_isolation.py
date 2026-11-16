@@ -1,6 +1,6 @@
 """
-Изоляция хозяйств на путях ЗАПИСИ REST API (.full-review: A-C1, Q-C1, S-H6, T-C1)
-и правила записи животного (Q-H3, A-H3, Q-H2).
+Изоляция хозяйств на путях ЗАПИСИ REST API
+и правила записи животного.
 
 Сценарий атаки: сотрудник хозяйства A знает UUID объекта хозяйства B и
 подставляет его в запрос. Ожидание: 400/404, чужой объект не меняется.
@@ -224,7 +224,7 @@ def test_vet_action_detail_shows_full_chain_of_own_tenant_only():
 
 @pytest.mark.django_db
 def test_cancelled_weighing_excluded_from_analytics(own):
-    """Событие-отмена недействующее: ни оно, ни отменённое не считаются (Q-H1)."""
+    """Событие-отмена недействующее: ни оно, ни отменённое не считаются."""
     user, client = own
     animal = AnimalFactory(tenant=user.tenant)
     keep = _weighing(animal, user, weight=50)
@@ -239,7 +239,7 @@ def test_cancelled_weighing_excluded_from_analytics(own):
 
 @pytest.mark.django_db
 def test_web_and_api_events_follow_same_rules(own):
-    """Web-форма пишет аудит; API берёт from_group из текущей группы (A-H4)."""
+    """Web-форма пишет аудит; API берёт from_group из текущей группы."""
     from django.test import Client
 
     from apps.accounts.models import UserActionLog
@@ -266,7 +266,7 @@ def test_web_and_api_events_follow_same_rules(own):
 
 @pytest.mark.django_db
 def test_shared_breeds_cannot_be_renamed_by_tenant_admin(own):
-    """Порода общая для хозяйств: переименование только суперпользователем (S-M2)."""
+    """Порода общая для хозяйств: переименование только суперпользователем."""
     from apps.core.models import Breed
 
     _, client = own
@@ -280,7 +280,7 @@ def test_shared_breeds_cannot_be_renamed_by_tenant_admin(own):
 
 @pytest.mark.django_db
 def test_chain_rules_history_and_group_timeline(own):
-    """A-11: коррекция не меняет животное; A-15: история; отмена перемещения в timeline."""
+    """коррекция не меняет животное; история; отмена перемещения в timeline."""
     from apps.core.models import AnimalGroupHistory
     from apps.events.models import TransferRecord
 
@@ -309,7 +309,7 @@ def test_chain_rules_history_and_group_timeline(own):
 
 @pytest.mark.django_db
 def test_cancel_culling_restores_previous_status(own):
-    """M-2: больной → выбракован → отмена → снова «болен», а не «активен»."""
+    """больной → выбракован → отмена → снова «болен», а не «активен»."""
     user, client = own
     animal = AnimalFactory(tenant=user.tenant, status=Animal.Status.SICK)
     resp = client.post("/api/cullings/", {"animal": str(animal.id), "event_date": str(date.today()),
@@ -321,7 +321,7 @@ def test_cancel_culling_restores_previous_status(own):
 
 @pytest.mark.django_db
 def test_only_one_primary_identifier_via_api(own):
-    """M-7: правило «один основной» работает и в API."""
+    """правило «один основной» работает и в API."""
     from apps.core.models import AnimalIdentifier
 
     user, client = own
@@ -337,7 +337,7 @@ def test_only_one_primary_identifier_via_api(own):
 
 @pytest.mark.django_db
 def test_admin_cannot_deactivate_self_via_api(own):
-    """M-14: как и в web."""
+    """как и в web."""
     user, client = own
     assert client.delete(f"/api/users/{user.id}/").status_code == 400
     user.refresh_from_db()
@@ -354,7 +354,7 @@ def test_api_user_create_uses_password_validators(own):
 
 @pytest.mark.django_db
 def test_reconciliation_ignores_other_tenants_refs():
-    """M-12: изменения для хозяйства A не трогают ссылку хозяйства B."""
+    """изменения для хозяйства A не трогают ссылку хозяйства B."""
     from django.utils import timezone
 
     from apps.accounts.tests.factories import TenantFactory
@@ -380,7 +380,7 @@ def test_reconciliation_ignores_other_tenants_refs():
 
 @pytest.mark.django_db
 def test_pwa_and_api_lookup_agree_on_legacy_rfid(own):
-    """M-6: RFID только в Animal.rfid_tag находят и PWA, и API."""
+    """RFID только в Animal.rfid_tag находят и PWA, и API."""
     from django.test import Client
 
     user, api = own
@@ -394,7 +394,7 @@ def test_pwa_and_api_lookup_agree_on_legacy_rfid(own):
 
 @pytest.mark.django_db
 def test_orm_save_rejects_cross_tenant_links():
-    """A-12: изоляция на уровне модели — для любого кода, не только форм/API."""
+    """изоляция на уровне модели — для любого кода, не только форм/API."""
     from django.core.exceptions import ValidationError
 
     from apps.accounts.tests.factories import TenantFactory
@@ -414,7 +414,7 @@ def test_orm_save_rejects_cross_tenant_links():
 
 @pytest.mark.django_db
 def test_animal_autocomplete_is_tenant_scoped():
-    """P-M11: подсказки вместо <select> со всем стадом — только своё хозяйство."""
+    """подсказки вместо <select> со всем стадом — только своё хозяйство."""
     from django.test import Client
 
     from apps.accounts.tests.factories import TenantFactory

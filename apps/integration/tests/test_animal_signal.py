@@ -1,5 +1,5 @@
 """
-Тесты для post_save(Animal) → Outbox (v4.5 §3.4, §6.1).
+Тесты для post_save(Animal) → Outbox.
 Закрывает ранее отсутствующую ветку: HerriotAdapter ждал 'animal.created',
 но никакой сигнал её не создавал.
 """

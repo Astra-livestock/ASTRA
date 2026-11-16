@@ -21,7 +21,7 @@ def register_view(request):
 
     # Самостоятельная регистрация — только при одном хозяйстве на сервере
     # (типовая установка «один сервер на ферму»). Иначе неизвестно, к какому
-    # хозяйству привязать заявку (раньше — случайное: Tenant.first(), A-H7).
+    # хозяйству привязать заявку (раньше — случайное: Tenant.first()).
     tenants = list(Tenant.objects.all()[:2])
     if len(tenants) != 1:
         return render(request, "accounts/register.html", {"registration_closed": True})

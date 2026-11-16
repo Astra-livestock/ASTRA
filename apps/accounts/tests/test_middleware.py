@@ -19,7 +19,7 @@ class TestTenantMiddleware:
         assert resp.json()["status"] == "healthy"
 
     def test_maintenance_mode_blocks_writes(self):
-        """Maintenance mode — POST/PUT/PATCH/DELETE возвращают 503 (§9.2)."""
+        """Maintenance mode — POST/PUT/PATCH/DELETE возвращают 503."""
         tenant = TenantFactory(maintenance_mode=True)
         user = UserFactory(role="admin", tenant=tenant)
         self.client.force_authenticate(user=user)

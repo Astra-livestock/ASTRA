@@ -23,9 +23,9 @@ class TenantSerializer(serializers.ModelSerializer):
 
 
 # Роли, которые admin может назначать через API. support/temp_admin выдаются
-# только management-командой issue_support_token (§5.3).
+# только management-командой issue_support_token.
 ASSIGNABLE_ROLES = [r for r, _ in User.Role.choices if r not in ("support", "temp_admin")]
-# То же с подписями — для web-панели (единый источник, M-14)
+# То же с подписями — для web-панели (единый источник)
 ASSIGNABLE_ROLE_CHOICES = [(r, label) for r, label in User.Role.choices if r in ASSIGNABLE_ROLES]
 
 
@@ -54,7 +54,7 @@ class UserSerializer(serializers.ModelSerializer):
 class UserCreateSerializer(serializers.ModelSerializer):
     """
     Создание пользователя администратором хозяйства — ОДИН путь для API и
-    web-панели (раньше правила расходились — .full-review M-14).
+    web-панели (раньше правила расходились).
     """
 
     password = serializers.CharField(write_only=True)

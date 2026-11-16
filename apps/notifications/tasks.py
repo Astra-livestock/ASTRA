@@ -1,5 +1,5 @@
 """
-Celery-задачи для уведомлений (§6.1).
+Celery-задачи для уведомлений.
 - send_email_task: асинхронная отправка email
 - send_overdue_vet_reminders: ежедневная проверка просроченных вет. процедур
 """
@@ -75,7 +75,7 @@ def send_overdue_vet_reminders():
     from .services import notify_by_event
 
     # Уведомляем только о НОВЫХ просрочках: план переходит в overdue один
-    # раз, поэтому одно и то же напоминание не повторяется каждый день (Q-H7).
+    # раз, поэтому одно и то же напоминание не повторяется каждый день.
     today = timezone.localdate()
     overdue_schedules = mark_overdue(today)
 

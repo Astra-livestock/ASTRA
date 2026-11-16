@@ -66,7 +66,7 @@ class Command(BaseCommand):
         from apps.accounts.models import Tenant
 
         # Демо-учётки с общеизвестным паролем на рабочем сервере — дыра
-        # (.full-review S-H3): в production только по явному флагу.
+        #: в production только по явному флагу.
         if not settings.DEBUG and not options["allow_demo_passwords"]:
             raise CommandError(
                 "Демо-данные создают пользователей с паролем testpass123. На рабочем сервере "
@@ -74,7 +74,7 @@ class Command(BaseCommand):
                 "(или DEMO_DATA=true в .env)."
             )
         # Автозагрузка при старте: только в пустую базу — удалённые
-        # администратором демо-учётки не воскресают при перезапуске (D-H1).
+        # администратором демо-учётки не воскресают при перезапуске.
         if options["only_if_empty"] and Tenant.objects.exists():
             self.stdout.write("В базе уже есть данные — демо-данные не загружаются.")
             return

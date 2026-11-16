@@ -1,5 +1,5 @@
 """
-Phase 3 §B — MQTT consumer regressions.
+MQTT-консьюмер: регрессии.
 
 Тестируем _handle_message напрямую (минуя сетевой paho-loop):
     - валидный topic + valid payload → TelemetryRecord создан, last_seen_at обновлён

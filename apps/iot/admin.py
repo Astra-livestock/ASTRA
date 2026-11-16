@@ -1,5 +1,5 @@
 """
-Phase 3 (P2) — Django admin для IoT-моделей.
+Django admin для IoT-моделей.
 
 Раньше IoTDevice/TelemetryRecord не были видны в /admin/ — это блокировало
 support-инженеру быструю диагностику без ручного SQL. Теперь:

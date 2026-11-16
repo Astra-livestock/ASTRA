@@ -1,5 +1,5 @@
 """
-Celery-задачи приложения core (FIX P1-5).
+Celery-задачи приложения core.
 - import_animals_task: асинхронный импорт животных из Excel.
 """
 
@@ -21,7 +21,7 @@ def import_animals_task(self, file_path: str, user_id: str, tenant_id: str, task
     Прогресс и результат — в кэше по task_key (опрос со страницы импорта).
     Любой исход, включая непредвиденную ошибку, завершается финальным
     статусом и удалением загруженного файла (раньше статус мог навсегда
-    остаться «processing» — .full-review Q-H5).
+    остаться «processing»).
     """
     from apps.accounts.models import User
     from apps.notifications.services import create_notification
@@ -98,7 +98,7 @@ def cleanup_temporary_media(max_age_hours: int = 24):
     """
     Удалить временные файлы старше max_age_hours: PDF-экспорты (ссылка на них
     живёт в кэше статуса задачи 1 час) и необработанные загрузки импорта.
-    Без этого media росла бесконечно (.full-review P2: «PDF не удаляются»).
+    Без этого media росла бесконечно.
     """
     from datetime import timedelta
 

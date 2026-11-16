@@ -1,5 +1,5 @@
 """
-Базовый ViewSet для неизменяемых событий учёта (ARCHITECTURE §3.2, BaseEvent).
+Базовый ViewSet для неизменяемых событий учёта (BaseEvent).
 
 Только create + read. Коррекция и отмена — ИСКЛЮЧИТЕЛЬНО через actions
 POST /{id}/correct/ и POST /{id}/cancel/: поля correction_of/cancels в
@@ -41,7 +41,7 @@ class ImmutableEventViewSet(
         """
         Заблокировать исходное событие до конца транзакции: два параллельных
         /correct/ (или /cancel/) иначе оба проходят проверку is_effective и
-        ветвят цепочку (.full-review T-M4). Второй запрос ждёт первый и
+        ветвят цепочку. Второй запрос ждёт первый и
         получает 400 «уже скорректировано».
         """
         return type(original).objects.select_for_update().get(pk=original.pk)
@@ -105,7 +105,7 @@ class ImmutableEventViewSet(
         payload = self._chain_payload(original)
         if str(payload.get("animal")) != str(original.animal_id):
             # коррекция исправляет данные события, а не переносит его на другое
-            # животное (иначе состояние исходного животного не пересчитывалось — A-11)
+            # животное (иначе состояние исходного животного не пересчитывалось)
             raise ValidationError({"animal": gettext("Коррекция не может менять животное. Отмените событие и создайте новое.")})
         serializer = self.get_serializer(data=payload)
         serializer.is_valid(raise_exception=True)
@@ -139,7 +139,7 @@ class ImmutableEventViewSet(
         serializer.is_valid(raise_exception=True)
         # Событие-отмена — служебная запись, а не измерение/факт: она сразу
         # «недействующая», поэтому не попадает ни в аналитику, ни в списки
-        # действующих событий, ни в пересчёт состояния (.full-review Q-H1).
+        # действующих событий, ни в пересчёт состояния.
         cancel_event = serializer.save(
             is_effective=False,
             cancels=original,

@@ -1,5 +1,5 @@
 """
-DRF-сериализаторы для IoT-домена (Phase 3).
+DRF-сериализаторы для IoT-домена.
 
 Принципы:
     - IoTDevice — full CRUD через API (admin/zootech).

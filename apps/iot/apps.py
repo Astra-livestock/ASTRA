@@ -4,4 +4,4 @@ from django.apps import AppConfig
 class IoTConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "apps.iot"
-    verbose_name = "IoT (Phase 3)"
+    verbose_name = "IoT"

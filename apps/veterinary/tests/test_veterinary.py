@@ -61,7 +61,7 @@ class TestVeterinaryActionAPI:
         assert original.is_effective is False
 
     def test_zootech_cannot_create_vet_action(self):
-        """RBAC: zootech не может создавать вет. действия (TABLE 14)."""
+        """RBAC: zootech не может создавать вет. действия."""
         zootech = UserFactory(role="zootech", tenant=self.tenant)
         self.client.force_authenticate(user=zootech)
         resp = self.client.post("/api/vet-actions/", {

@@ -9,7 +9,7 @@ logger = structlog.get_logger(__name__)
 
 class TenantMiddleware:
     """
-    Tenant isolation + maintenance_mode (§9.2).
+    Tenant isolation + maintenance_mode.
 
     Для session-based auth (Django admin): загружает tenant из request.user.
     Для JWT/DRF: устанавливает request.tenant = None, дальнейшая загрузка

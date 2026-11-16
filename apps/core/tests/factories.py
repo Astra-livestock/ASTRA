@@ -39,7 +39,7 @@ class HousingGroupFactory(factory.django.DjangoModelFactory):
     name = factory.Sequence(lambda n: f"Группа {n}")
     species = factory.SubFactory(SpeciesFactory)
     # tenant и location согласуются в _create: локация и группа — одного
-    # хозяйства (модель это проверяет, .full-review A-12)
+    # хозяйства (модель это проверяет)
     tenant = None
     location = None
 

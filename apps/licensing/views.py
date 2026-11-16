@@ -13,7 +13,7 @@ from .services import get_enabled_features
 
 
 class LicenseDetailView(generics.RetrieveAPIView):
-    """GET /api/license/ — только admin (§5.2)."""
+    """GET /api/license/ — только admin."""
 
     serializer_class = LicenseSerializer
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]

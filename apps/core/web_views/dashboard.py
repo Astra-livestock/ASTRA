@@ -37,7 +37,7 @@ def dashboard(request):
     role = request.user.role
 
     # Агрегаты дашборда кэшируются на минуту на хозяйство: главная страница
-    # открывается чаще всего, а счётчики не обязаны быть точными до секунды (P-L9)
+    # открывается чаще всего, а счётчики не обязаны быть точными до секунды
     from django.core.cache import cache
 
     cache_key = f"dashboard:{tenant.pk}:{today.isoformat()}"

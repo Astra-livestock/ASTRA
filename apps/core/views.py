@@ -56,7 +56,7 @@ class BreedViewSet(viewsets.ModelViewSet):
     def check_permissions(self, request):
         super().check_permissions(request)
         # Справочник пород общий для всех хозяйств: переименование/удаление
-        # затронуло бы чужие хозяйства (.full-review S-M2) — только суперпользователь.
+        # затронуло бы чужие хозяйства — только суперпользователь.
         if request.method in ("PUT", "PATCH", "DELETE") and not request.user.is_superuser:
             self.permission_denied(request, message=gettext("Изменять общий справочник пород может только суперпользователь."))
 
@@ -122,7 +122,7 @@ class AnimalViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
     read_permission = "animal:read"
     write_permission = "animal:write"
-    delete_permission = "animal:delete"  # удаление — только администратор (§5.2)
+    delete_permission = "animal:delete"  # удаление — только администратор
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ["inventory_number", "name", "rfid_tag"]
     ordering_fields = ["inventory_number", "name", "date_of_birth", "status", "created_at"]
@@ -192,7 +192,7 @@ class AnimalViewSet(viewsets.ModelViewSet):
         return self._paginated(attachments, AttachmentSerializer)
 
     def _paginated(self, queryset, serializer_class):
-        """Вложенные списки пагинируются так же, как основные (A-23; пагинация включена глобально)."""
+        """Вложенные списки пагинируются так же, как основные (пагинация включена глобально)."""
         page = self.paginate_queryset(queryset)
         context = self.get_serializer_context()
         return self.get_paginated_response(serializer_class(page, many=True, context=context).data)

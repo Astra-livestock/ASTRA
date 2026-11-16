@@ -1,5 +1,5 @@
 """
-Выдать support / temp_admin / emergency JWT-токен (§5.3).
+Выдать support / temp_admin / emergency JWT-токен.
 
 Use cases:
     - Разработчику нужен временный доступ к серверу клиента для диагностики.
@@ -31,7 +31,7 @@ MAX_HOURS = 72
 
 
 class Command(BaseCommand):
-    help = "Выдать short-lived JWT для support / temp_admin / emergency (§5.3)."
+    help = "Выдать short-lived JWT для support / temp_admin / emergency."
 
     def add_arguments(self, parser):
         parser.add_argument("--email", required=True)

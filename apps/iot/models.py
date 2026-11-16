@@ -1,5 +1,5 @@
 """
-IoT-домен (Phase 3 §B архитектуры v4.5).
+IoT-домен.
 
 Две сущности:
     IoTDevice         — справочник устройств фермы (датчики, контроллеры, болюсы).
@@ -263,7 +263,7 @@ class TelemetryRecord(TenantFKValidationMixin, models.Model):
         val = self.value_numeric if self.value_numeric is not None else self.value_text
         return f"{self.device} · {self.metric}={val} @ {self.measured_at:%Y-%m-%d %H:%M}"
 
-    # ----- Immutability enforcement (§3.2 архитектуры — append-only event log) -----
+    # ----- Immutability enforcement (append-only event log) -----
 
     def save(self, *args, **kwargs):
         # _state.adding=True для свежих инстансов, False — для подгруженных.

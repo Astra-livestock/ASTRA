@@ -1,5 +1,5 @@
 """
-Тесты TokenBlacklist-пути отзыва (v4.5 §5.3).
+Тесты TokenBlacklist-пути отзыва.
 
 Что закрывается:
     - BlacklistAwareJWTAuthentication отвергает jti из TokenBlacklist;

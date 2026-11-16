@@ -1,6 +1,6 @@
 """
 Доступ к пользовательским файлам (/media/) и XSS в шаблонах
-(.full-review: S-H1, S-H2, T-H4, M-5).
+.
 """
 import pytest
 from django.core.files.base import ContentFile
@@ -198,7 +198,7 @@ def test_logs_include_tracebacks_in_json():
 
 @pytest.mark.django_db
 def test_pdf_page_refresh_reuses_running_task(monkeypatch):
-    """M-18: обновление страницы не ставит новую PDF-задачу, пока прежняя актуальна."""
+    """обновление страницы не ставит новую PDF-задачу, пока прежняя актуальна."""
     from apps.analytics import web_views
 
     calls = []
@@ -213,7 +213,7 @@ def test_pdf_page_refresh_reuses_running_task(monkeypatch):
 
 @pytest.mark.django_db
 def test_invalid_upload_leaves_no_file(tmp_path, settings):
-    """A-21: проверка до сохранения — отклонённый файл не остаётся на диске."""
+    """проверка до сохранения — отклонённый файл не остаётся на диске."""
     from django.core.files.uploadedfile import SimpleUploadedFile
     from rest_framework.test import APIClient
 

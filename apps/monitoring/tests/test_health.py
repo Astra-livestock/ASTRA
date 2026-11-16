@@ -1,5 +1,5 @@
 """
-/api/health/ (.full-review T-M3): точные коды ответа, ответ не раскрывает
+/api/health/: точные коды ответа, ответ не раскрывает
 детали ошибок, медленный брокер не держит воркер gunicorn.
 """
 import time
@@ -21,7 +21,7 @@ def _no_cached_celery_status():
 
 @pytest.mark.django_db
 def test_healthy_when_db_redis_and_heartbeat_ok():
-    """Доступен без входа (§10.1); при свежем heartbeat — 200 и все проверки ok."""
+    """Доступен без входа; при свежем heartbeat — 200 и все проверки ok."""
     health_tasks.heartbeat()
     resp = APIClient().get("/api/health/")
     assert resp.status_code == 200
@@ -34,7 +34,7 @@ def test_healthy_when_db_redis_and_heartbeat_ok():
 
 @pytest.mark.django_db
 def test_celery_down_gives_503_fast_and_hides_exception(monkeypatch):
-    """Брокер недоступен: 503 без ожидания и без текста исключения (S-H5)."""
+    """Брокер недоступен: 503 без ожидания и без текста исключения."""
     monkeypatch.setattr("apps.monitoring.tasks.health.heartbeat_age_seconds", lambda: None)
 
     def broker_down(*args, **kwargs):
@@ -52,7 +52,7 @@ def test_celery_down_gives_503_fast_and_hides_exception(monkeypatch):
 
 @pytest.mark.django_db
 def test_celery_result_is_cached_between_requests(monkeypatch):
-    """Частые запросы к публичному endpoint не вызывают ping каждый раз (S-H5)."""
+    """Частые запросы к публичному endpoint не вызывают ping каждый раз."""
     calls = []
     monkeypatch.setattr(HealthCheckView, "_ping_celery", lambda self: calls.append(1) or {"status": "ok"})
     client = APIClient()

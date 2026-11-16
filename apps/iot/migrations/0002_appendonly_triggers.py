@@ -1,5 +1,5 @@
 """
-Phase 3 (P1) — DB-уровневая защита TelemetryRecord от UPDATE/DELETE.
+DB-уровневая защита TelemetryRecord от UPDATE/DELETE.
 
 Python-уровень (TelemetryRecord.save/delete) уже блокирует save() и delete()
 для TelemetryRecord, но raw SQL/dbshell/restore-стрим могут это обойти.
@@ -60,7 +60,7 @@ class Migration(migrations.Migration):
 
     operations = [
         # Создаём триггер только на PostgreSQL — для других backend'ов SQLite/MySQL
-        # пропускаем (защиту даёт Python-уровень). Тесты Phase 3 запускаются на
+        # пропускаем (защиту даёт Python-уровень). Тесты IoT запускаются на
         # PostgreSQL (config.settings.test → PG), так что покрытие сохраняется.
         migrations.RunSQL(
             sql=_TRIGGER_FN_SQL + _TRIGGER_INSTALL_SQL,

@@ -23,7 +23,7 @@ def vetis_mock_in_production(app_configs, **kwargs):
 @register(deploy=True)
 def vetis_url_matches_env(app_configs, **kwargs):
     """VETIS_BASE_URL не выводится из VETIS_ENV: prod с адресом тестового контура
-    молча отправлял бы данные в T2 (.full-review D-M11)."""
+    молча отправлял бы данные в T2."""
     env = (getattr(settings, "VETIS_ENV", "mock") or "mock").lower()
     url = getattr(settings, "VETIS_BASE_URL", "") or ""
     if env == "prod" and "api2.vetrf.ru" in url:

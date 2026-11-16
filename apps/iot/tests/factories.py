@@ -1,4 +1,4 @@
-"""factory_boy фабрики для IoT-тестов (Phase 3)."""
+"""factory_boy фабрики для IoT-тестов."""
 import uuid
 from datetime import UTC, datetime
 

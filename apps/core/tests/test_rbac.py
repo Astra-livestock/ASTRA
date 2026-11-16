@@ -1,5 +1,5 @@
 """
-P0 тесты: RBAC enforcement на write-paths (§5.2).
+Тесты: RBAC enforcement на write-paths.
 Проверяем: каждая роль видит только то, что ей разрешено.
 """
 

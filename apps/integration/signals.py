@@ -1,10 +1,10 @@
 """
-Сигналы для автоматического создания Outbox-событий (docs/INTEGRATION_VETIS.md, §2).
+Сигналы для автоматического создания Outbox-событий (docs/INTEGRATION_VETIS.md).
 
 При создании события учёта (WeighingRecord, TransferRecord, …) в той же
 транзакции создаётся OutboxEvent для отправки в ВетИС (Хорриот).
 
-Гарантии (.full-review Q-C2, A-H2):
+Гарантии:
   * событие учёта НЕ сохраняется без записи в outbox: ошибка БД при создании
     outbox-записи пробрасывается и откатывает всю операцию — пользователь
     видит ошибку, а не тихую потерю синхронизации;
@@ -174,7 +174,7 @@ def on_identifier_created(sender, instance, created, **kwargs):
         _on_created(instance, base="identifier", entity_type="identifier", mapper=map_identifier_to_herriot)
 
 
-# Поля карточки, изменение которых должно попасть в ВетИС (A-20)
+# Поля карточки, изменение которых должно попасть в ВетИС
 ANIMAL_TRACKED_FIELDS = ("name", "sex", "date_of_birth", "breed_id", "species_id")
 # Что умеет операция ModifyAnimalRegistration (operations/herriot.py)
 ANIMAL_AUTO_UPDATABLE = {"name"}
@@ -224,7 +224,7 @@ def on_animal_created(sender, instance, created, **kwargs):
 
 @receiver(post_save, sender="core.AnimalIdentifier")
 def on_identifier_removed(sender, instance, created, update_fields=None, **kwargs):
-    """Снятие зарегистрированного в ВетИС идентификатора — задача оператору (A-20)."""
+    """Снятие зарегистрированного в ВетИС идентификатора — задача оператору."""
     if created or instance.is_active or (update_fields and "is_active" not in update_fields):
         return
     ref = _vetis_ref("identifier", instance.pk)

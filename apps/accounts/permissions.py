@@ -15,7 +15,7 @@ class MaintenanceMode(APIException):
 
 class TenantPermission(BasePermission):
     """
-    Загружает tenant для DRF views (JWT auth) и проверяет maintenance_mode (§9.2).
+    Загружает tenant для DRF views (JWT auth) и проверяет maintenance_mode.
     Добавлен в DEFAULT_PERMISSION_CLASSES — работает для всех API endpoints.
     """
 
@@ -37,12 +37,12 @@ class TenantPermission(BasePermission):
 
 
 # ---------------------------------------------------------------------------
-# RBAC matrix (§5.2 архитектуры v4.5)
+# RBAC matrix
 # ---------------------------------------------------------------------------
 # Права — строки «ресурс:действие»: read — GET/HEAD/OPTIONS; write — POST/PUT/
 # PATCH/DELETE; correct — POST /{id}/correct/ и /{id}/cancel/ событий;
-# manage/settings/export — отдельные функции. Таблица ролей и сопоставление с
-# документом — docs/ARCHITECTURE.md, «Роли и права».
+# manage/settings/export — отдельные функции. Таблица ролей — README,
+# раздел «Роли и права».
 # Права модулей хозяйства: камеры и CV, IoT, корма, рационы, финансы, гос-системы СНГ
 _CAMERA_CV = {"camera:read", "camera:write", "cv:read", "cv:write"}
 # Регистрация камер, реестр моделей, лаборатория CV (датасеты, обучение, дообучение)
@@ -75,7 +75,7 @@ _ADMIN_CORE = {
 RBAC_MATRIX: dict[str, set[str] | None] = {
     # ЕДИНСТВЕННЫЙ источник прав: им пользуются и API (RBACPermission), и
     # web (@permission_required), и меню (контекст rbac). Раньше web проверял
-    # роли отдельным списком, и модели разошлись (.full-review A-H5).
+    # роли отдельным списком, и модели разошлись.
     "admin": _ADMIN_CORE | _CAMERA_CV | _CV_ADMIN | _IOT | _FARM_ECONOMY,
     # Владелец хозяйства: все функции, кроме технической поддержки сервера
     "owner": (_ADMIN_CORE - {"health:read", "outbox:read", "sync:write"})
@@ -165,7 +165,7 @@ def user_has_permission(user, permission: str) -> bool:
 
 class RBACPermission(BasePermission):
     """
-    RBAC enforcement для ViewSets (§5.2).
+    RBAC enforcement для ViewSets.
 
     Использование:
         class AnimalViewSet(ModelViewSet):

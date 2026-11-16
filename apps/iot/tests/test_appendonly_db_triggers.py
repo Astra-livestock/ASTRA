@@ -1,5 +1,5 @@
 """
-Phase 3 (P1) — тесты DB-уровневых триггеров для TelemetryRecord.
+тесты DB-уровневых триггеров для TelemetryRecord.
 
 Закрывает security finding S-4: предыдущий аудит выявил, что append-only
 enforcement только Python-level. Эти тесты проверяют, что raw SQL (обход ORM)

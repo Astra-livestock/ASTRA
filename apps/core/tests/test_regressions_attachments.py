@@ -1,11 +1,11 @@
 """
-Тесты на фиксы аудита (Phase 1.6).
+Регрессионные тесты.
 
 Покрытие:
-- C-1: cross-FK validation на Attachment + AnimalIdentifier через clean()
-- C-6: GET /api/animals/by-identifier/
-- C-7/C-8: web-views attachment_upload, identifier_create
-- C-9: PWA web-view pwa_lookup
+- cross-FK validation на Attachment + AnimalIdentifier через clean()
+- GET /api/animals/by-identifier/
+- web-views attachment_upload, identifier_create
+- PWA web-view pwa_lookup
 - Attachment validation: размер, расширение, exactly-one-FK
 """
 from datetime import date
@@ -21,7 +21,7 @@ from apps.core.models import AnimalIdentifier, Attachment
 from apps.core.tests.factories import AnimalFactory, SpeciesFactory
 
 # ----------------------------------------------------------------------
-# C-1 — cross-FK validation
+# cross-FK validation
 # ----------------------------------------------------------------------
 
 @pytest.mark.django_db
@@ -106,7 +106,7 @@ class TestAttachmentValidation:
 
 
 # ----------------------------------------------------------------------
-# C-6 — GET /api/animals/by-identifier/
+# GET /api/animals/by-identifier/
 # ----------------------------------------------------------------------
 
 @pytest.mark.django_db
@@ -166,7 +166,7 @@ class TestByIdentifierEndpoint:
 
 
 # ----------------------------------------------------------------------
-# C-9 — PWA web lookup
+# PWA web lookup
 # ----------------------------------------------------------------------
 
 @pytest.mark.django_db

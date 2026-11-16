@@ -10,7 +10,7 @@ KNOWN_DEFAULT_PASSWORDS = frozenset({
 
 
 class KnownDefaultPasswordValidator:
-    """Запрещает пароли, опубликованные в репозитории (.full-review S-H3)."""
+    """Запрещает пароли, опубликованные в репозитории."""
 
     def validate(self, password, user=None):
         if password.strip().lower() in KNOWN_DEFAULT_PASSWORDS:

@@ -101,7 +101,7 @@ def _resolve_dict(dict_name: str, code: str, *, strict: bool = True) -> str | No
 
 def _contract(model, payload: dict):
     """
-    Строгий контракт маппер → builder (.full-review 1A M-9): payload разбирается
+    Строгий контракт маппер → builder: payload разбирается
     той же Pydantic-моделью, что его создала, — без угадывания ключей. Посторонние
     служебные ключи (record_uuid, changed_fields и т.п.) отбрасываются.
     """

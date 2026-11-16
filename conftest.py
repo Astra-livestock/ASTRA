@@ -9,7 +9,7 @@ import pytest  # noqa: E402
 @pytest.fixture(autouse=True)
 def _isolated_cache():
     """
-    Каждый тест начинается с пустого кэша (.full-review T-M7): ключи
+    Каждый тест начинается с пустого кэша: ключи
     предыдущих тестов и прерванных прогонов (лимиты входа, статусы задач,
     vetis_mock:ltx:*) не влияют на результат. Кэш тестов — отдельная база
     Redis (TEST_REDIS_URL), брокер Celery — другая (TEST_BROKER_URL), поэтому
@@ -36,7 +36,7 @@ def _default_language():
     translation.activate(settings.LANGUAGE_CODE)
 
 
-# Общие фикстуры (.full-review T-L2) вместо setup_method в каждом классе
+# Общие фикстуры вместо setup_method в каждом классе
 @pytest.fixture
 def admin_user(db):
     from apps.accounts.tests.factories import UserFactory

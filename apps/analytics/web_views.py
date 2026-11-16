@@ -1,4 +1,4 @@
-"""Web views для аналитики — Chart.js дашборд + PDF-экспорт (Phase 2).
+"""Web views для аналитики — Chart.js дашборд + PDF-экспорт.
 
 PDF-генерация переведена на async-flow через Celery:
 1. POST/GET → создаём task → возвращаем страницу с polling'ом по task_key
@@ -37,7 +37,7 @@ def analytics_dashboard(request):
 @permission_required("report:read")
 def farm_health_dashboard(request):
     """
-    Операционный дашборд здоровья стада (C-11).
+    Операционный дашборд здоровья стада.
     8 метрик, которые отвечают на вопрос "что прямо сейчас не так":
         1. Животных без взвешивания > 90 дней
         2. Животных без идентификатора (any active)
@@ -105,7 +105,7 @@ def farm_health_dashboard(request):
     # ADG = (последний вес − первый вес) / интервал в днях, на животное.
     # Группируем по current_group; берём среднее по животным группы.
     # Один запрос на все взвешивания хозяйства (раньше — запрос на каждую
-    # группу и загрузка моделей целиком, P-M8); только нужные поля.
+    # группу и загрузка моделей целиком); только нужные поля.
     groups = {g.id: g for g in HousingGroup.objects.filter(tenant=tenant).select_related("species")}
     series_by_animal = {}
     animal_group = {}
@@ -221,7 +221,7 @@ def pdf_animal_card(request, pk):
             "error": gettext("Пользователь не привязан к хозяйству."),
         })
 
-    # Обновление страницы не ставит новую задачу, пока прежняя актуальна (M-18)
+    # Обновление страницы не ставит новую задачу, пока прежняя актуальна
     reuse_key = f"pdf_active:{request.user.pk}:animal:{pk}"
     task_key = cache.get(reuse_key)
     status = get_status(task_key) if task_key else None

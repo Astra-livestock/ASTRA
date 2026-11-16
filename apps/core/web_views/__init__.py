@@ -1,5 +1,5 @@
 """
-Web-интерфейс ядра (Django views), разбит по разделам (.full-review 1A M-16, A-13).
+Web-интерфейс ядра (Django views), разбит по разделам.
 Модули: dashboard, pwa, animals, groups, breeds, weighings, transfers, imports, exports.
 Реэкспорт сохраняет прежний путь apps.core.web_views.<view> для URL-конфигурации.
 """

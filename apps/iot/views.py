@@ -1,5 +1,5 @@
 """
-DRF ViewSets для IoT-домена (Phase 3).
+DRF ViewSets для IoT-домена.
 
 IoTDeviceViewSet     — full CRUD для admin/zootech.
 TelemetryRecordViewSet — read-only список/детали; write идёт ТОЛЬКО через MQTT.
@@ -21,7 +21,7 @@ from .serializers import IoTDeviceSerializer, TelemetryRecordSerializer
 
 class IoTDeviceViewSet(viewsets.ModelViewSet):
     """
-    Управление устройствами фермы (Phase 3 §B).
+    Управление устройствами фермы.
 
     Не immutable: оператор может переименовать датчик, поменять локацию,
     перевести в обслуживание. Удаление физически разрешено только если
@@ -68,7 +68,7 @@ class TelemetryRecordViewSet(
     Write-операций НЕТ намеренно: телеметрия попадает в систему только через
     MQTT-консьюмер (apps.iot.mqtt.consumer). Любая возможность создавать запись
     через API дала бы оператору фальсифицировать измерения, что разрушает
-    audit trail в духе immutability §3.2.
+    audit trail в духе неизменяемости событий.
     """
 
     serializer_class = TelemetryRecordSerializer

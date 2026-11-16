@@ -1,4 +1,4 @@
-# Phase 5 — bootstrap CountryProfile для 5 стран СНГ.
+# bootstrap CountryProfile для 5 стран СНГ.
 from django.db import migrations
 
 COUNTRIES = [

@@ -1,5 +1,5 @@
 """
-Сигналы licensing: моментальная инвалидация кеша TokenBlacklist (§5.3).
+Сигналы licensing: моментальная инвалидация кеша TokenBlacklist.
 
 Без инвалидации новый jti ждёт 5 минут до истечения Redis-TTL — это окно
 уязвимости для support/temp_admin токенов. Сигнал закрывает его.
@@ -8,7 +8,7 @@ from django.core.cache import cache
 from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 
-from apps.accounts.authentication import _BLACKLIST_CACHE_PREFIX  # единый префикс (A-23)
+from apps.accounts.authentication import _BLACKLIST_CACHE_PREFIX  # единый префикс
 
 from .models import TokenBlacklist
 

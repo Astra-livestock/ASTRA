@@ -1,5 +1,5 @@
 """
-Тестовые настройки (v4.5 §9.1).
+Тестовые настройки.
 
 Обязательно PostgreSQL + Redis — как в production.
 SQLite-fallback удалён: расхождения (JSONB, GIN-индексы, SELECT FOR UPDATE SKIP LOCKED,
@@ -19,7 +19,7 @@ from .base import *  # noqa: F401,F403
 DEBUG = False
 
 # ---------------------------------------------------------------------------
-# Database — PostgreSQL only (v4.5 §9.1)
+# Database — PostgreSQL only
 # ---------------------------------------------------------------------------
 DATABASES = {
     "default": {
@@ -48,7 +48,7 @@ CACHES = {
 }
 
 # ---------------------------------------------------------------------------
-# Celery (v4.5 §9.2)
+# Celery
 # ---------------------------------------------------------------------------
 # EAGER=1 (дефолт) — задачи выполняются синхронно in-process, не трогая broker.
 # EAGER=0 — используется реальный Redis-broker; обязательно для integration-тестов
@@ -56,7 +56,7 @@ CACHES = {
 _celery_eager = os.environ.get("CELERY_EAGER", "1") == "1"
 CELERY_TASK_ALWAYS_EAGER = _celery_eager
 CELERY_TASK_EAGER_PROPAGATES = True
-# Отдельная база Redis: cache.clear() в тестах (FLUSHDB) не должен стирать очередь (T-M7)
+# Отдельная база Redis: cache.clear() в тестах (FLUSHDB) не должен стирать очередь
 CELERY_BROKER_URL = os.environ.get("TEST_BROKER_URL", "redis://localhost:6379/3")
 
 # Быстрый хешер для тестов
