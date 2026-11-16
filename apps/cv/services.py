@@ -455,14 +455,22 @@ def process_uploaded_video(
         cs = uv.counting_session
         if cs is None:
             from apps.cameras.models import CameraDevice
-            # camera обязателен по схеме; если нет реальной — берём любую mock-камеру тенанта.
+            # camera обязателен по схеме: берём последнюю камеру хозяйства, а если
+            # камер ещё нет (свежая установка) — неактивную виртуальную «камеру»
+            # для загруженных файлов, одну на хозяйство.
             camera = (
                 CameraDevice.objects.filter(tenant=uv.tenant).order_by("-created_at").first()
             )
             if camera is None:
-                raise RuntimeError(
-                    gettext("Не найдено ни одной CameraDevice для tenant. "
-                    "Создайте mock-камеру через UI/API перед обработкой видео."),
+                camera, _ = CameraDevice.objects.get_or_create(
+                    tenant=uv.tenant,
+                    serial_number="uploaded-videos",
+                    defaults={
+                        "name": gettext("Загруженные видео"),
+                        "kind": CameraDevice.Kind.VIDEO_FILE,
+                        "status": CameraDevice.Status.OFFLINE,
+                        "is_active": False,
+                    },
                 )
             cs = CountingSession.objects.create(
                 tenant=uv.tenant,

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ASTRA\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-13 19:04+0000\n"
+"POT-Creation-Date: 2026-11-16 22:43+0000\n"
 "PO-Revision-Date: 2026-11-13 00:00+0000\n"
 "Last-Translator: ASTRA team\n"
 "Language-Team: English\n"
@@ -2488,7 +2488,7 @@ msgid "Фоновая обработка временно недоступна. 
 msgstr ""
 "Background processing is temporarily unavailable. Try uploading again later."
 
-#: apps/core/web_views/imports.py
+#: apps/core/web_views/imports.py templates/core/_import_progress.html
 msgid "Задача не найдена."
 msgstr "Task not found."
 
@@ -3069,7 +3069,7 @@ msgstr "CSV report"
 msgid "Загруженное видео"
 msgstr "Uploaded video"
 
-#: apps/cv/models.py
+#: apps/cv/models.py apps/cv/services.py
 msgid "Загруженные видео"
 msgstr "Uploaded videos"
 
@@ -3217,14 +3217,6 @@ msgstr "score must be 1..5."
 #: apps/cv/services.py
 msgid "Чужое хозяйство."
 msgstr "Foreign farm."
-
-#: apps/cv/services.py
-msgid ""
-"Не найдено ни одной CameraDevice для tenant. Создайте mock-камеру через UI/"
-"API перед обработкой видео."
-msgstr ""
-"No CameraDevice found for the tenant. Create a mock camera via the UI/API "
-"before processing video."
 
 #: apps/cv/video_processing.py
 msgid "OpenCV (cv2) недоступен — нельзя обработать видео."
@@ -6824,8 +6816,8 @@ msgid "Статусы животных"
 msgstr "Animal statuses"
 
 #: templates/analytics/dashboard.html
-msgid "Средний вес по месяцам"
-msgstr "Average weight by month"
+msgid "Средний вес по месяцам и видам"
+msgstr "Average weight by month and species"
 
 #: templates/analytics/dashboard.html
 msgid "События за 6 мес."
@@ -6836,8 +6828,12 @@ msgid "Заполненность групп"
 msgstr "Group occupancy"
 
 #: templates/analytics/dashboard.html
-msgid "Ср. вес (кг)"
-msgstr "Avg. weight (kg)"
+msgid "Не удалось загрузить данные. Обновите страницу."
+msgstr "Could not load data. Refresh the page."
+
+#: templates/analytics/dashboard.html
+msgid "кг"
+msgstr "kg"
 
 #: templates/analytics/dashboard.html
 msgid "Взвешиваний"
@@ -8051,6 +8047,14 @@ msgid "Обработка..."
 msgstr "Processing..."
 
 #: templates/core/_import_progress.html
+msgid ""
+"Импорт идёт слишком долго. Проверьте журнал животных и при необходимости "
+"повторите загрузку."
+msgstr ""
+"The import is taking too long. Check the animal list and upload the file "
+"again if needed."
+
+#: templates/core/_import_progress.html
 msgid "Строка"
 msgstr "Row"
 
@@ -9099,6 +9103,14 @@ msgstr "Uploading the file…"
 #: templates/cv_lab/datasets/detail.html
 msgid "Запуск извлечения…"
 msgstr "Starting extraction…"
+
+#: templates/cv_lab/datasets/detail.html
+msgid ""
+"Задача не началась за 1,5 минуты: проверьте, что запущен воркер фоновых "
+"задач (celery-default), и обновите страницу."
+msgstr ""
+"The task has not started within 1.5 minutes: make sure the background task "
+"worker (celery-default) is running, then refresh the page."
 
 #: templates/cv_lab/datasets/list.html
 msgid "Датасеты — Лаборатория CV"

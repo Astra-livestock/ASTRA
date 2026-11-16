@@ -69,7 +69,10 @@
 </div>
 
 <script>
-function csrfToken(){ return document.cookie.split('; ').find(r=>r.startsWith('csrftoken='))?.split('=')[1] || ''; }
+function csrfToken() {
+    // cookie csrftoken — HttpOnly; токен отдаёт <meta name="csrf-token"> в base.html
+    return document.querySelector('meta[name="csrf-token"]')?.content || '';
+  }
 function api(url){ return fetch(url, {credentials:'same-origin', headers:{'Accept':'application/json'}}); }
 
 async function reload(){
@@ -90,7 +93,7 @@ async function reload(){
   }
   body.innerHTML = list.map(rec => `
     <tr>
-      <td><small>${new Date(rec.created_at).toLocaleString('ru-RU')}</small></td>
+      <td><small>${new Date(rec.created_at).toLocaleString(document.documentElement.lang || 'ru')}</small></td>
       <td><small>${(rec.camera || '').substring(0,8)}</small></td>
       <td><span class="badge bg-secondary">${rec.kind}</span></td>
       <td><span class="badge ${badgeFor(rec.status)}">${rec.status}</span></td>

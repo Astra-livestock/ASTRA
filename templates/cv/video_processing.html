@@ -187,10 +187,10 @@
     const elBody = $('recentEventsBody');
     const elCancel = $('cancelBtn');
 
-    function csrfToken(){
-        const m = document.cookie.match(/csrftoken=([^;]+)/);
-        return m ? m[1] : '';
-    }
+    function csrfToken() {
+    // cookie csrftoken — HttpOnly; токен отдаёт <meta name="csrf-token"> в base.html
+    return document.querySelector('meta[name="csrf-token"]')?.content || '';
+  }
     function setBadge(status){
         elStatus.innerText = status;
         elStatus.className = 'badge ' + (

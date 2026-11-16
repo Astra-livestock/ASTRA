@@ -51,7 +51,10 @@
 </div>
 
 <script>
-function csrf(){return document.cookie.split('; ').find(r=>r.startsWith('csrftoken='))?.split('=')[1] || '';}
+function csrf() {
+    // cookie csrftoken — HttpOnly; токен отдаёт <meta name="csrf-token"> в base.html
+    return document.querySelector('meta[name="csrf-token"]')?.content || '';
+  }
 async function reconstruct(id){
   if (!confirm('{{ _("Запустить реконструкцию (voxel 0.01м, фильтр шума)?")|escapejs }}')) return;
   const r = await fetch('/api/point-clouds/'+id+'/reconstruct/', {

@@ -231,7 +231,10 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # ---------------------------------------------------------------------------
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
+        # JWT первым: анонимный запрос получает 401 с WWW-Authenticate: Bearer.
+        # Сессия — для fetch() со страниц сайта; CSRF при этом проверяет DRF.
         "apps.accounts.authentication.BlacklistAwareJWTAuthentication",
+        "rest_framework.authentication.SessionAuthentication",
     ),
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",

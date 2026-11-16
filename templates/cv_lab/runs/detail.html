@@ -228,23 +228,28 @@
   }
 
   // Polling прогресса, если run в running
-  function csrf(){
-    const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
-    return m ? decodeURIComponent(m[1]) : '';
+  function csrf() {
+    // cookie csrftoken — HttpOnly; токен отдаёт <meta name="csrf-token"> в base.html
+    return document.querySelector('meta[name="csrf-token"]')?.content || '';
   }
   const runId = "{{ run.id }}";
   const isRunning = "{{ run.status }}" === "running" || "{{ run.status }}" === "pending";
   if (isRunning) {
     pollProgress();
   }
+  const FINAL = ['completed', 'failed', 'cancelled'];
   async function pollProgress(){
-    const r = await fetch('/api/cv/lab/runs/' + runId + '/progress/', {credentials: 'same-origin'});
-    if (!r.ok) return;
-    const data = await r.json();
+    let data;
+    try {
+      const r = await fetch('/api/cv/lab/runs/' + runId + '/progress/', {credentials: 'same-origin'});
+      if (!r.ok) { setTimeout(pollProgress, 5000); return; }
+      data = await r.json();
+    } catch (e) { setTimeout(pollProgress, 5000); return; }
     const pct = data.pct || 0;
     document.getElementById('runProgressBar').style.width = pct + '%';
     document.getElementById('runProgressText').textContent = pct + '% · ' + (data.stage || '...');
-    if (pct >= 100 || data.stage === 'completed' || data.stage === 'failed') {
+    // статус прогона из БД — на случай, когда запись прогресса в кэше уже истекла
+    if (pct >= 100 || FINAL.includes(data.stage) || FINAL.includes(data.status)) {
       setTimeout(() => window.location.reload(), 1500);
       return;
     }

@@ -25,11 +25,27 @@ document.addEventListener("DOMContentLoaded", function() {
   progressEl.style.display = "block";
   btnEl.disabled = true;
 
+  // Задача потеряна (статус истёк, воркер перезапущен) или идёт слишком долго —
+  // показываем ошибку и разблокируем форму, а не опрашиваем бесконечно
+  const deadline = Date.now() + 15 * 60 * 1000;
+  function fail(message) {
+    progressEl.style.display = "none";
+    btnEl.disabled = false;
+    resultEl.innerHTML = `<div class="alert alert-danger">${escapeHtml(message)}</div>`;
+    resultEl.style.display = "block";
+  }
+
   function poll() {
+    if (Date.now() > deadline) {
+      fail("{{ _("Импорт идёт слишком долго. Проверьте журнал животных и при необходимости повторите загрузку.")|escapejs }}");
+      return;
+    }
     fetch(`/import/status/${taskKey}/`, {credentials: "same-origin"})
       .then(r => r.json())
       .then(data => {
-        if (data.done) {
+        if (data.status === "unknown") {
+          fail(data.message || "{{ _("Задача не найдена.")|escapejs }}");
+        } else if (data.done) {
           progressEl.style.display = "none";
           btnEl.disabled = false;
 

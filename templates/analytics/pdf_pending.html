@@ -71,9 +71,9 @@
         readyEl.classList.remove("d-none");
         return;
       }
-      if (data.status === "error") {
+      if (data.status === "error" || data.status === "unknown") {
         statusEl.classList.add("d-none");
-        errorEl.textContent = data.error || "{{ _("Не удалось сгенерировать PDF.")|escapejs }}";
+        errorEl.textContent = data.error || data.message || "{{ _("Не удалось сгенерировать PDF.")|escapejs }}";
         errorEl.classList.remove("d-none");
         return;
       }

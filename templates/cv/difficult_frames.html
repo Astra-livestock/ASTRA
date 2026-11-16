@@ -66,9 +66,9 @@
 <script>
 (function () {
     function csrfToken() {
-        const m = document.cookie.match(/csrftoken=([^;]+)/);
-        return m ? m[1] : '';
-    }
+    // cookie csrftoken — HttpOnly; токен отдаёт <meta name="csrf-token"> в base.html
+    return document.querySelector('meta[name="csrf-token"]')?.content || '';
+  }
     document.querySelectorAll('.markBtn').forEach(btn => {
         btn.addEventListener('click', async () => {
             const card = btn.closest('[data-id]');

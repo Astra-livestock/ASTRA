@@ -130,9 +130,9 @@
 
 <script>
 (function(){
-  function csrf(){
-    const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
-    return m ? decodeURIComponent(m[1]) : '';
+  function csrf() {
+    // cookie csrftoken — HttpOnly; токен отдаёт <meta name="csrf-token"> в base.html
+    return document.querySelector('meta[name="csrf-token"]')?.content || '';
   }
   const datasetId = "{{ dataset.id }}";
 
@@ -186,13 +186,25 @@
     pollProgress();
   });
 
+  // Задача ещё не написала прогресс: ждём, но не бесконечно — без воркера
+  // фоновых задач она не начнётся никогда
+  let waitedForStart = 0;
   async function pollProgress(){
-    const r = await fetch('/api/cv/lab/datasets/' + datasetId + '/progress/', {credentials: 'same-origin'});
-    const data = await r.json();
+    let data = null;
+    try {
+      const r = await fetch('/api/cv/lab/datasets/' + datasetId + '/progress/', {credentials: 'same-origin'});
+      data = r.ok ? await r.json() : null;
+    } catch (e) { /* сеть — повторим */ }
     if (!data || !data.stage) {
+      waitedForStart += 1;
+      if (waitedForStart > 90) {
+        stage.textContent = '{{ _("Задача не началась за 1,5 минуты: проверьте, что запущен воркер фоновых задач (celery-default), и обновите страницу.")|escapejs }}';
+        return;
+      }
       setTimeout(pollProgress, 1000);
       return;
     }
+    waitedForStart = 0;
     bar.style.width = (data.pct || 0) + '%';
     stage.textContent = data.stage;
     if (data.pct >= 100 || data.stage === 'failed' || data.stage === 'completed') {

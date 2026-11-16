@@ -161,9 +161,10 @@
 {% endif %}
 
 <script>
-function csrfToken(){
-  return document.cookie.split('; ').find(r=>r.startsWith('csrftoken='))?.split('=')[1] || '';
-}
+function csrfToken() {
+    // cookie csrftoken — HttpOnly; токен отдаёт <meta name="csrf-token"> в base.html
+    return document.querySelector('meta[name="csrf-token"]')?.content || '';
+  }
 function api(url, opts){
   opts = opts || {};
   opts.headers = Object.assign({

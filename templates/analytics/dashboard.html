@@ -28,16 +28,16 @@
 </div>
 
 <div class="row g-3 mb-4">
-  <div class="col-md-8">
+  <div class="col-lg-8">
     <div class="card p-3">
-      <h6 class="mb-3">{% translate "Средний вес по месяцам" %}</h6>
+      <h6 class="mb-3">{% translate "Средний вес по месяцам и видам" %}</h6>
       <canvas id="weightChart" height="250"></canvas>
     </div>
   </div>
-  <div class="col-md-4">
+  <div class="col-lg-4">
     <div class="card p-3">
       <h6 class="mb-3">{% translate "События за 6 мес." %}</h6>
-      <div id="eventsSummary" class="text-center py-3">
+      <div id="eventsSummary" class="py-1">
         <div class="spinner-border spinner-border-sm text-muted" role="status"></div>
       </div>
     </div>
@@ -60,14 +60,23 @@
 const STATUS_LABELS = {active:'{{ _("Активен")|escapejs }}',quarantine:'{{ _("Карантин")|escapejs }}',sick:'{{ _("Болен")|escapejs }}',culled:'{{ _("Выбракован")|escapejs }}',deceased:'{{ _("Погиб")|escapejs }}',archived:'{{ _("Архив")|escapejs }}'};
 const COLORS = ['#2F6B3B','#B8843A','#5A9E6F','#D4A85C','#1B3A26','#8FBC8F','#C9956B','#3E8E53'];
 
-async function fetchJSON(url) {
-  const resp = await fetch(url, {headers: {'Authorization': 'Bearer ' + (document.cookie.match(/access_token=([^;]+)/)||['',''])[1]}});
-  if (!resp.ok) return null;
-  return resp.json();
+const LANG = document.documentElement.lang || 'ru';
+const LOAD_ERROR = '{{ _("Не удалось загрузить данные. Обновите страницу.")|escapejs }}';
+
+function getJSON(url) {
+  return fetch(url, {credentials: 'same-origin'}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+}
+// Ошибка загрузки — текст на месте графика, а не пустая карточка или вечный спиннер
+function showError(elementId) {
+  const el = document.getElementById(elementId);
+  const box = document.createElement('div');
+  box.className = 'text-muted small py-4 text-center';
+  box.textContent = LOAD_ERROR;
+  el.replaceWith(box);
 }
 
 // Состав стада
-fetch('/api/analytics/herd/', {credentials: 'same-origin'}).then(r=>r.json()).then(data => {
+getJSON('/api/analytics/herd/').then(data => {
   const labels = data.by_species.map(s => s.species__name);
   const values = data.by_species.map(s => s.count);
   new Chart(document.getElementById('speciesChart'), {
@@ -83,36 +92,45 @@ fetch('/api/analytics/herd/', {credentials: 'same-origin'}).then(r=>r.json()).th
     data: {labels: sLabels, datasets: [{data: sValues, backgroundColor: COLORS}]},
     options: {plugins: {legend: {position: 'right'}}}
   });
-}).catch(()=>{});
+}).catch(() => { showError('speciesChart'); showError('statusChart'); });
 
 // Привесы
-fetch('/api/analytics/weights/?months=12', {credentials: 'same-origin'}).then(r=>r.json()).then(data => {
-  const labels = data.monthly.map(m => {
-    const d = new Date(m.month);
-    return d.toLocaleDateString('ru', {month:'short', year:'2-digit'});
+getJSON('/api/analytics/weights/?months=12').then(data => {
+  // Линия на каждый вид: у овец и КРС разный порядок веса
+  const months = [...new Set(data.monthly_by_species.flatMap(s => s.points.map(p => p.month)))].sort();
+  const labels = months.map(m => new Date(m).toLocaleDateString(LANG, {month: 'short', year: '2-digit'}));
+  const datasets = data.monthly_by_species.map((s, i) => {
+    const byMonth = Object.fromEntries(s.points.map(p => [p.month, p.avg_weight]));
+    return {label: s.species, data: months.map(m => byMonth[m] ?? null), spanGaps: true,
+            borderColor: COLORS[i % COLORS.length], backgroundColor: COLORS[i % COLORS.length], tension: 0.3};
   });
-  const values = data.monthly.map(m => m.avg_weight);
   new Chart(document.getElementById('weightChart'), {
     type: 'line',
-    data: {labels, datasets: [{label: '{{ _("Ср. вес (кг)")|escapejs }}', data: values, borderColor: '#2F6B3B', backgroundColor: 'rgba(47,107,59,.1)', tension: 0.3, fill: true}]},
-    options: {scales: {y: {beginAtZero: false}}, plugins: {legend: {display: false}}}
+    data: {labels, datasets},
+    options: {scales: {y: {beginAtZero: true, title: {display: true, text: '{{ _("кг")|escapejs }}'}}},
+              plugins: {legend: {position: 'top'}}}
   });
-}).catch(()=>{});
+}).catch(() => showError('weightChart'));
 
 // События
-fetch('/api/analytics/events/?months=6', {credentials: 'same-origin'}).then(r=>r.json()).then(data => {
+getJSON('/api/analytics/events/?months=6').then(data => {
   const s = data.summary;
-  document.getElementById('eventsSummary').innerHTML =
-    `<div class="row text-center">
-      <div class="col-6 mb-3"><div class="fs-3 fw-bold" style="color:#2F6B3B">${Number(s.weighings)||0}</div><small class="text-muted">{{ _("Взвешиваний")|escapejs }}</small></div>
-      <div class="col-6 mb-3"><div class="fs-3 fw-bold" style="color:#B8843A">${Number(s.transfers)||0}</div><small class="text-muted">{{ _("Перемещений")|escapejs }}</small></div>
-      <div class="col-6"><div class="fs-3 fw-bold" style="color:#5A9E6F">${Number(s.vet_actions)||0}</div><small class="text-muted">{{ _("Вет. действий")|escapejs }}</small></div>
-      <div class="col-6"><div class="fs-3 fw-bold" style="color:#C0392B">${Number(s.cullings)||0}</div><small class="text-muted">{{ _("Выбраковок")|escapejs }}</small></div>
-    </div>`;
-}).catch(()=>{});
+  const rows = [
+    ['{{ _("Взвешиваний")|escapejs }}', s.weighings, '#2F6B3B'],
+    ['{{ _("Перемещений")|escapejs }}', s.transfers, '#B8843A'],
+    ['{{ _("Вет. действий")|escapejs }}', s.vet_actions, '#5A9E6F'],
+    ['{{ _("Выбраковок")|escapejs }}', s.cullings, '#C0392B'],
+  ];
+  // Строка «подпись — число»: подпись не переносится посреди слова в узкой колонке
+  document.getElementById('eventsSummary').innerHTML = rows.map(([label, value, color]) =>
+    `<div class="d-flex justify-content-between align-items-baseline py-2 border-bottom">
+       <span class="text-muted">${label}</span>
+       <span class="fs-4 fw-bold" style="color:${color}">${Number(value) || 0}</span>
+     </div>`).join('');
+}).catch(() => { document.getElementById('eventsSummary').textContent = LOAD_ERROR; });
 
 // Заполненность групп
-fetch('/api/analytics/groups/', {credentials: 'same-origin'}).then(r=>r.json()).then(data => {
+getJSON('/api/analytics/groups/').then(data => {
   const groups = data.groups.filter(g => g.capacity);
   new Chart(document.getElementById('groupChart'), {
     type: 'bar',
@@ -125,6 +143,6 @@ fetch('/api/analytics/groups/', {credentials: 'same-origin'}).then(r=>r.json()).
     },
     options: {scales: {y: {beginAtZero: true}}, plugins: {legend: {position: 'top'}}}
   });
-}).catch(()=>{});
+}).catch(() => showError('groupChart'));
 </script>
 {% endblock %}

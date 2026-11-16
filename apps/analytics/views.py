@@ -76,7 +76,7 @@ class WeightAnalyticsView(APIView):
     def get(self, request):
         tenant = request.user.tenant
         if not tenant:
-            return Response({"monthly": [], "by_species": []})
+            return Response({"monthly": [], "monthly_by_species": [], "by_species": []})
 
         months = _months_param(request, 12)
         since = timezone.localdate() - timedelta(days=months * 30)
@@ -95,6 +95,19 @@ class WeightAnalyticsView(APIView):
             item["month"] = item["month"].isoformat()
             item["avg_weight"] = float(item["avg_weight"])
 
+        # Средний вес по видам отдельно: общий средний овец (~50 кг) и КРС (~500 кг)
+        # зависит от того, кого больше взвешивали в месяце, и смысла не имеет.
+        monthly_by_species: dict[str, list[dict]] = {}
+        for row in (
+            weighings.annotate(month=TruncMonth("event_date"))
+            .values("animal__species__name", "month")
+            .annotate(avg_weight=Avg("weight"), count=Count("id"))
+            .order_by("animal__species__name", "month")
+        ):
+            monthly_by_species.setdefault(row["animal__species__name"], []).append(
+                {"month": row["month"].isoformat(), "avg_weight": float(row["avg_weight"]), "count": row["count"]},
+            )
+
         by_species = list(
             weighings.values("animal__species__name")
             .annotate(avg_weight=Avg("weight"), count=Count("id"))
@@ -103,7 +116,11 @@ class WeightAnalyticsView(APIView):
         for item in by_species:
             item["avg_weight"] = float(item["avg_weight"])
 
-        return Response({"monthly": monthly, "by_species": by_species})
+        return Response({
+            "monthly": monthly,
+            "monthly_by_species": [{"species": name, "points": points} for name, points in monthly_by_species.items()],
+            "by_species": by_species,
+        })
 
 
 @extend_schema(responses=OpenApiTypes.OBJECT, summary="Число действующих событий за период (?months=6)")

@@ -178,6 +178,7 @@ paths:
       - animals
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -204,6 +205,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -227,6 +229,7 @@ paths:
       - animals
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -261,6 +264,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -294,6 +298,7 @@ paths:
               $ref: '#/components/schemas/PatchedAnimalDetailRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -316,6 +321,7 @@ paths:
       - animals
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -335,6 +341,7 @@ paths:
       - animals
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -358,6 +365,7 @@ paths:
       - animals
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -385,6 +393,7 @@ paths:
       - animals
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -407,6 +416,7 @@ paths:
       - attachments
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -433,6 +443,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -456,6 +467,7 @@ paths:
       - attachments
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -490,6 +502,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -523,6 +536,7 @@ paths:
               $ref: '#/components/schemas/PatchedAttachmentRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -545,6 +559,7 @@ paths:
       - attachments
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -563,6 +578,7 @@ paths:
       - audit-log
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -586,6 +602,7 @@ paths:
       - audit-log
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -614,6 +631,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       - {}
       responses:
         '200':
@@ -666,6 +684,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '205':
           description: No response body
@@ -684,6 +703,7 @@ paths:
       - auth
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -895,6 +915,7 @@ paths:
       - breeds
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -921,6 +942,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -944,6 +966,7 @@ paths:
       - breeds
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -978,6 +1001,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1011,6 +1035,7 @@ paths:
               $ref: '#/components/schemas/PatchedBreedRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1033,6 +1058,7 @@ paths:
       - breeds
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -1050,6 +1076,7 @@ paths:
       - camera-sessions
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1075,6 +1102,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -1097,6 +1125,7 @@ paths:
       - camera-sessions
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1129,6 +1158,7 @@ paths:
               $ref: '#/components/schemas/PatchedCameraSessionRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1163,6 +1193,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1197,6 +1228,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1231,6 +1263,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1265,6 +1298,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1299,6 +1333,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1321,6 +1356,7 @@ paths:
       - camera-sessions
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1355,6 +1391,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1381,6 +1418,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1403,6 +1441,7 @@ paths:
       - cameras
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1429,6 +1468,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -1459,6 +1499,7 @@ paths:
       - cameras
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1487,6 +1528,7 @@ paths:
       - cameras
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1510,6 +1552,7 @@ paths:
       - cameras
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1544,6 +1587,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1577,6 +1621,7 @@ paths:
               $ref: '#/components/schemas/PatchedCameraDeviceRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1599,6 +1644,7 @@ paths:
       - cameras
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -1618,6 +1664,7 @@ paths:
       - cameras
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1637,6 +1684,7 @@ paths:
       - cameras
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1659,6 +1707,7 @@ paths:
       - captures
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -1682,6 +1731,7 @@ paths:
       - captures
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -2427,6 +2477,7 @@ paths:
       - counting-sessions
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -2452,6 +2503,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -2474,6 +2526,7 @@ paths:
       - counting-sessions
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -2506,6 +2559,7 @@ paths:
               $ref: '#/components/schemas/PatchedCountingSessionRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -2540,6 +2594,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -2562,6 +2617,7 @@ paths:
       - counting-sessions
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -2596,6 +2652,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -2668,6 +2725,7 @@ paths:
       - cullings
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -2694,6 +2752,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -2717,6 +2776,7 @@ paths:
       - cullings
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -2752,6 +2812,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -2787,6 +2848,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -2809,6 +2871,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -2835,6 +2898,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -2858,6 +2922,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -2892,6 +2957,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -2925,6 +2991,7 @@ paths:
               $ref: '#/components/schemas/PatchedLabAnnotationRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -2947,6 +3014,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -2964,6 +3032,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -2989,6 +3058,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -3011,6 +3081,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3044,6 +3115,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3076,6 +3148,7 @@ paths:
               $ref: '#/components/schemas/PatchedLabCountingGTRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3097,6 +3170,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -3115,6 +3189,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3138,6 +3213,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3160,6 +3236,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3186,6 +3263,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -3209,6 +3287,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3243,6 +3322,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3276,6 +3356,7 @@ paths:
               $ref: '#/components/schemas/PatchedLabDatasetRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3298,6 +3379,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -3329,6 +3411,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3361,6 +3444,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3396,6 +3480,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3419,6 +3504,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3441,6 +3527,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3467,6 +3554,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -3490,6 +3578,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3524,6 +3613,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3557,6 +3647,7 @@ paths:
               $ref: '#/components/schemas/PatchedLabSessionRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3579,6 +3670,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -3610,6 +3702,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3632,6 +3725,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3658,6 +3752,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -3681,6 +3776,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3715,6 +3811,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3748,6 +3845,7 @@ paths:
               $ref: '#/components/schemas/PatchedLabLiveSessionRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3770,6 +3868,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -3801,6 +3900,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3836,6 +3936,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3859,6 +3960,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3880,6 +3982,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3902,6 +4005,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3924,6 +4028,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -3950,6 +4055,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -3973,6 +4079,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4007,6 +4114,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4040,6 +4148,7 @@ paths:
               $ref: '#/components/schemas/PatchedLabRunRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4062,6 +4171,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -4093,6 +4203,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4128,6 +4239,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4151,6 +4263,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4174,6 +4287,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4197,6 +4311,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4233,6 +4348,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4268,6 +4384,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4288,6 +4405,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4311,6 +4429,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4337,6 +4456,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -4360,6 +4480,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4394,6 +4515,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4427,6 +4549,7 @@ paths:
               $ref: '#/components/schemas/PatchedLabTrainingJobRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4449,6 +4572,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -4480,6 +4604,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4503,6 +4628,7 @@ paths:
       - cv
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4538,6 +4664,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4573,6 +4700,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4594,6 +4722,7 @@ paths:
       - difficult-frames
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4616,6 +4745,7 @@ paths:
       - difficult-frames
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -4638,6 +4768,7 @@ paths:
       - difficult-frames
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -5467,6 +5598,7 @@ paths:
       - groups
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -5493,6 +5625,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -5516,6 +5649,7 @@ paths:
       - groups
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -5550,6 +5684,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -5583,6 +5718,7 @@ paths:
               $ref: '#/components/schemas/PatchedHousingGroupRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -5605,6 +5741,7 @@ paths:
       - groups
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -5647,6 +5784,7 @@ paths:
       - health-assessments
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -5669,6 +5807,7 @@ paths:
       - health-assessments
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -5691,6 +5830,7 @@ paths:
       - health-assessments
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -5705,6 +5845,7 @@ paths:
       - health-assessments
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -5727,6 +5868,7 @@ paths:
       - identifiers
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -5753,6 +5895,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -5776,6 +5919,7 @@ paths:
       - identifiers
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -5810,6 +5954,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -5843,6 +5988,7 @@ paths:
               $ref: '#/components/schemas/PatchedAnimalIdentifierRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -5865,6 +6011,7 @@ paths:
       - identifiers
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -5882,6 +6029,7 @@ paths:
       - inference-runs
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -5904,6 +6052,7 @@ paths:
       - inference-runs
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -5932,6 +6081,7 @@ paths:
       - iot
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -5964,6 +6114,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -5993,6 +6144,7 @@ paths:
       - iot
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6033,6 +6185,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6072,6 +6225,7 @@ paths:
               $ref: '#/components/schemas/PatchedIoTDeviceRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6100,6 +6254,7 @@ paths:
       - iot
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -6124,6 +6279,7 @@ paths:
       - iot
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6153,6 +6309,7 @@ paths:
       - iot
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6168,6 +6325,7 @@ paths:
       - license
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6184,6 +6342,7 @@ paths:
       - license
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6224,6 +6383,7 @@ paths:
       - locations
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6250,6 +6410,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -6273,6 +6434,7 @@ paths:
       - locations
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6307,6 +6469,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6340,6 +6503,7 @@ paths:
               $ref: '#/components/schemas/PatchedLocationRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6362,6 +6526,7 @@ paths:
       - locations
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -6382,6 +6547,7 @@ paths:
       - models
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6410,6 +6576,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -6435,6 +6602,7 @@ paths:
       - models
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6471,6 +6639,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6506,6 +6675,7 @@ paths:
               $ref: '#/components/schemas/PatchedModelVersionRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6530,6 +6700,7 @@ paths:
       - models
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -6547,6 +6718,7 @@ paths:
       - multi-camera-sessions
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6571,6 +6743,7 @@ paths:
       - multi-camera-sessions
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6593,6 +6766,7 @@ paths:
       - multi-camera-sessions
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6626,6 +6800,7 @@ paths:
               $ref: '#/components/schemas/MultiCameraSessionRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6651,6 +6826,7 @@ paths:
               $ref: '#/components/schemas/MultiCameraSessionRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6673,6 +6849,7 @@ paths:
       - notification-rules
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6699,6 +6876,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -6722,6 +6900,7 @@ paths:
       - notification-rules
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6756,6 +6935,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6789,6 +6969,7 @@ paths:
               $ref: '#/components/schemas/PatchedNotificationRuleRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6811,6 +6992,7 @@ paths:
       - notification-rules
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -6831,6 +7013,7 @@ paths:
       - notifications
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6856,6 +7039,7 @@ paths:
       - notifications
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6891,6 +7075,7 @@ paths:
               $ref: '#/components/schemas/NotificationRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6924,6 +7109,7 @@ paths:
               $ref: '#/components/schemas/PatchedNotificationRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6950,6 +7136,7 @@ paths:
               $ref: '#/components/schemas/NotificationRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6965,6 +7152,7 @@ paths:
       - notifications
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -6989,6 +7177,7 @@ paths:
       - outbox
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -7014,6 +7203,7 @@ paths:
       - outbox
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -7035,6 +7225,7 @@ paths:
       - point-clouds
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -7057,6 +7248,7 @@ paths:
       - point-clouds
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -7079,6 +7271,7 @@ paths:
       - point-clouds
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -7728,6 +7921,7 @@ paths:
       - recordings
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -7754,6 +7948,7 @@ paths:
       - recordings
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -7780,6 +7975,7 @@ paths:
       - recordings
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -7806,6 +8002,7 @@ paths:
       - recordings
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -7833,6 +8030,7 @@ paths:
       - recordings
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -7919,6 +8117,7 @@ paths:
       - species
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -7944,6 +8143,7 @@ paths:
       - species
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -7968,6 +8168,7 @@ paths:
       - sync-conflicts
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -7995,6 +8196,7 @@ paths:
               $ref: '#/components/schemas/SyncConflictLogRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -8020,6 +8222,7 @@ paths:
       - sync-conflicts
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8055,6 +8258,7 @@ paths:
               $ref: '#/components/schemas/SyncConflictLogRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8090,6 +8294,7 @@ paths:
               $ref: '#/components/schemas/PatchedSyncConflictLogRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8114,6 +8319,7 @@ paths:
       - sync-conflicts
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -8132,6 +8338,7 @@ paths:
       - sync-logs
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8155,6 +8362,7 @@ paths:
       - sync-logs
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8170,6 +8378,7 @@ paths:
       - tenant
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8196,6 +8405,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8221,6 +8431,7 @@ paths:
               $ref: '#/components/schemas/PatchedTenantRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8243,6 +8454,7 @@ paths:
       - transfers
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8269,6 +8481,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -8292,6 +8505,7 @@ paths:
       - transfers
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8327,6 +8541,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8362,6 +8577,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8394,6 +8610,7 @@ paths:
       - uploaded-videos
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8418,6 +8635,9 @@ paths:
       - uploaded-videos
       requestBody:
         content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadedVideoRequest'
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/UploadedVideoRequest'
@@ -8427,6 +8647,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -8460,6 +8681,7 @@ paths:
       - uploaded-videos
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8492,6 +8714,7 @@ paths:
       - uploaded-videos
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -8521,6 +8744,9 @@ paths:
       - uploaded-videos
       requestBody:
         content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadedVideoRequest'
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/UploadedVideoRequest'
@@ -8530,6 +8756,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8563,6 +8790,7 @@ paths:
       - uploaded-videos
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8592,6 +8820,7 @@ paths:
       - uploaded-videos
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8625,6 +8854,7 @@ paths:
       - uploaded-videos
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8658,6 +8888,9 @@ paths:
       - uploaded-videos
       requestBody:
         content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadedVideoRequest'
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/UploadedVideoRequest'
@@ -8667,6 +8900,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8689,6 +8923,9 @@ paths:
       - uploaded-videos
       requestBody:
         content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadedVideoRequest'
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/UploadedVideoRequest'
@@ -8698,6 +8935,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8720,6 +8958,7 @@ paths:
       - users
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8746,6 +8985,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -8769,6 +9009,7 @@ paths:
       - users
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8803,6 +9044,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8836,6 +9078,7 @@ paths:
               $ref: '#/components/schemas/PatchedUserRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8858,6 +9101,7 @@ paths:
       - users
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -8878,6 +9122,7 @@ paths:
       - vet-actions
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8906,6 +9151,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -8931,6 +9177,7 @@ paths:
       - vet-actions
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -8966,6 +9213,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -9001,6 +9249,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -9025,6 +9274,7 @@ paths:
       - vet-drugs
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -9053,6 +9303,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -9078,6 +9329,7 @@ paths:
       - vet-drugs
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -9114,6 +9366,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -9149,6 +9402,7 @@ paths:
               $ref: '#/components/schemas/PatchedVetDrugRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -9173,6 +9427,7 @@ paths:
       - vet-drugs
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -9191,6 +9446,7 @@ paths:
       - vet-schedules
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -9217,6 +9473,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -9240,6 +9497,7 @@ paths:
       - vet-schedules
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -9274,6 +9532,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -9307,6 +9566,7 @@ paths:
               $ref: '#/components/schemas/PatchedVetScheduleRequest'
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -9329,6 +9589,7 @@ paths:
       - vet-schedules
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '204':
           description: No response body
@@ -9347,6 +9608,7 @@ paths:
       - weighings
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -9373,6 +9635,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '201':
           content:
@@ -9396,6 +9659,7 @@ paths:
       - weighings
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -9431,6 +9695,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:
@@ -9466,6 +9731,7 @@ paths:
         required: true
       security:
       - jwtAuth: []
+      - cookieAuth: []
       responses:
         '200':
           content:

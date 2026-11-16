@@ -119,9 +119,9 @@
   const form = document.getElementById('createJobForm');
   if (!form) return;
   const errBox = document.getElementById('createJobError');
-  function csrf(){
-    const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
-    return m ? decodeURIComponent(m[1]) : '';
+  function csrf() {
+    // cookie csrftoken — HttpOnly; токен отдаёт <meta name="csrf-token"> в base.html
+    return document.querySelector('meta[name="csrf-token"]')?.content || '';
   }
   form.addEventListener('submit', async function(ev){
     ev.preventDefault();

@@ -99,3 +99,17 @@ def test_api_without_tenant():
     api.force_authenticate(UserFactory(role="admin", tenant=None))
     for path, key in [("herd", "by_species"), ("weights", "monthly"), ("events", "summary"), ("groups", "groups")]:
         assert key in api.get(f"/api/analytics/{path}/").json()
+
+
+def test_weights_split_by_species():
+    """Средний вес овец и КРС не смешивается в одну линию."""
+    from apps.core.tests.factories import SpeciesFactory
+
+    sheep = AnimalFactory(species=SpeciesFactory(code="sheep", name="Овца"))
+    cow = AnimalFactory(tenant=sheep.tenant, species=SpeciesFactory(code="cattle_dairy", name="Корова"))
+    WeighingRecordFactory(animal=sheep, weight=50)
+    WeighingRecordFactory(animal=cow, weight=500)
+    api = APIClient()
+    api.force_authenticate(UserFactory(role="admin", tenant=sheep.tenant))
+    series = {s["species"]: s["points"] for s in api.get("/api/analytics/weights/").json()["monthly_by_species"]}
+    assert series["Овца"][0]["avg_weight"] == 50 and series["Корова"][0]["avg_weight"] == 500

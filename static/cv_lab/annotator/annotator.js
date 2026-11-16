@@ -26,8 +26,8 @@
   // CSRF + REST helpers
   // ------------------------------------------------------------------
   function csrf() {
-    const m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
-    return m ? decodeURIComponent(m[1]) : "";
+    // cookie csrftoken — HttpOnly; токен отдаёт <meta name="csrf-token"> в base.html
+    return document.querySelector('meta[name="csrf-token"]')?.content || '';
   }
 
   async function api(method, url, body) {

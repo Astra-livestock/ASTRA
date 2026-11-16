@@ -163,6 +163,16 @@ class TestUploadLifecycle:
         UploadedVideo.objects.filter(pk=uv.pk).update(status=UploadedVideo.Status.COMPLETED)
         assert api.post(url).status_code == 409
 
+    def test_start_and_demo_accept_json(self, api, tenant):
+        """Страница загрузки шлёт JSON: раньше viewset понимал только multipart (415)."""
+        uv = _video(tenant)
+        with mock.patch("apps.cv.tasks.process_uploaded_video_task.delay",
+                        return_value=mock.Mock(id="task-2")) as delay:
+            resp = api.post(f"{VIDEOS}{uv.id}/start/", {"render_overlay": True}, format="json")
+        assert resp.status_code == 202
+        assert delay.call_args.kwargs["render_overlay"] is True
+        assert api.post(VIDEOS + "from-demo/", {"demo_id": "нет-такого"}, format="json").status_code != 415
+
     def test_cancel(self, api, tenant):
         uv = _video(tenant)
         url = f"{VIDEOS}{uv.id}/cancel/"

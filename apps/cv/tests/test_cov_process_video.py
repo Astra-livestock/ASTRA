@@ -95,9 +95,20 @@ class TestProcessUploadedVideo:
 
     def test_failures_become_status(self, tenant, media, clip):
         uv = _uploaded(tenant, media, clip)
-        result = services.process_uploaded_video(uploaded_video_id=uv.id)  # нет ни одной камеры
+        with mock.patch("apps.cv.video_processing.probe_video", side_effect=RuntimeError("битый файл")):
+            result = services.process_uploaded_video(uploaded_video_id=uv.id)
         assert result.status == UploadedVideo.Status.FAILED
-        assert "CameraDevice" in result.error_message
+        assert "битый файл" in result.error_message
+
+    def test_without_cameras_uses_virtual_camera(self, tenant, media, clip):
+        """На свежей установке камер нет — видео всё равно обрабатывается."""
+        for _ in range(2):
+            uv = _uploaded(tenant, media, clip)
+            with mock.patch.object(counting, "get_detector", return_value=BrightBlobDetector()):
+                uv = services.process_uploaded_video(uploaded_video_id=uv.id, save_difficult_frames=False)
+            assert uv.status == UploadedVideo.Status.COMPLETED, uv.error_message
+        camera = CameraDevice.objects.get(tenant=tenant)
+        assert camera.kind == CameraDevice.Kind.VIDEO_FILE and not camera.is_active
 
     def test_overlay_and_csv_errors_are_not_fatal(self, tenant, media, clip):
         CameraDevice.objects.create(tenant=tenant, name="Cam", kind=CameraDevice.Kind.MOCK)
