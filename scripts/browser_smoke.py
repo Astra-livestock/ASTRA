@@ -19,15 +19,14 @@ critical/serious. Отчет — в --report (JSON).
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import os
 import re
 import sys
 from collections import Counter, deque
+from pathlib import Path
 from urllib.parse import urljoin, urlsplit
-
-from axe_playwright_python.sync_playwright import Axe
-from playwright.sync_api import sync_playwright
 
 # Не открывать: выход, служебная админка, API, файлы, скачивания и экспорт
 SKIP = re.compile(r"^/(admin|api|media|static|i18n|jsi18n|sw\.js|manifest)|logout|/download/|/export|/pdf/"
@@ -48,6 +47,15 @@ def _norm(base: str, href: str) -> str | None:
     return None if SKIP.search(path) else path
 
 
+def seed_password() -> str:
+    """Пароль демо-пользователей — константа DEFAULT_PASSWORD в seed_test_data (без запуска Django)."""
+    src = Path(__file__).resolve().parent.parent / "apps/accounts/management/commands/seed_test_data.py"
+    for node in ast.parse(src.read_text(encoding="utf-8")).body:
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", None) == "DEFAULT_PASSWORD":
+            return node.value.value  # type: ignore[attr-defined]
+    raise SystemExit("DEFAULT_PASSWORD не найден в seed_test_data.py")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--base-url", default="http://127.0.0.1:8000")
@@ -57,7 +65,15 @@ def main() -> int:
     ap.add_argument("--report", default="browser-smoke-report.json")
     ap.add_argument("--no-axe", action="store_true", help="только ошибки JavaScript")
     ap.add_argument("--insecure", action="store_true", help="принять самоподписанный сертификат (стенд)")
+    ap.add_argument("--print-seed-password", action="store_true", help="вывести пароль демо-пользователей и выйти")
     args = ap.parse_args()
+    if args.print_seed_password:
+        print(seed_password())
+        return 0
+    # Playwright нужен только для обхода (не для --print-seed-password)
+    from axe_playwright_python.sync_playwright import Axe
+    from playwright.sync_api import sync_playwright
+
     password = os.environ.get("SMOKE_PASSWORD")
     if not password:
         print("Задайте пароль в переменной SMOKE_PASSWORD", file=sys.stderr)
@@ -69,7 +85,10 @@ def main() -> int:
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         ctx = browser.new_context(locale="ru-RU" if args.lang == "ru" else "en-US",
-                                  ignore_https_errors=args.insecure)
+                                  ignore_https_errors=args.insecure,
+                                  # Chromium не регистрирует service worker с самоподписанным
+                                  # сертификатом стенда (ignore_https_errors на него не действует)
+                                  service_workers="block" if args.insecure else "allow")
         ctx.add_cookies([{"name": "django_language", "value": args.lang, "url": base}])
         page = ctx.new_page()
         current: dict = {}  # ошибки текущей страницы (заполняют обработчики событий)
@@ -110,8 +129,9 @@ def main() -> int:
         page.fill("#password", password)
         page.click("form:has(#username) button[type=submit]")
         page.wait_for_load_state("networkidle")
-        if "/accounts/login" in page.url:
-            print("Вход не выполнен: проверьте SMOKE_EMAIL и SMOKE_PASSWORD", file=sys.stderr)
+        if "/accounts/login" in page.url or page.locator("#username").count():
+            alerts = page.locator(".alert, .errorlist, .invalid-feedback").all_inner_texts()
+            print(f"Вход не выполнен ({page.url}, «{page.title()}»): {alerts}", file=sys.stderr)
             return 2
 
         queue, seen = deque(["/"]), set()

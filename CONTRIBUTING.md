@@ -72,6 +72,11 @@ python manage.py seed_test_data
   — с контрастом не меньше 4,5:1. Шаблоны проверяет
   `apps/core/tests/test_cov_a11y_templates.py`, страницы в браузере —
   `scripts/browser_smoke.py` (axe-core) в CI.
+- **Скрипты и CSP.** Встроенный скрипт — только `<script nonce="{{ csp_nonce }}">`;
+  обработчики `onclick="…"` и ссылки `javascript:` браузер не выполнит. События —
+  атрибутами `data-action="fn"` (+ `data-args='[…]'`), `data-change-action`,
+  `data-autosubmit`, `data-confirm` (`static/js/actions.js`). Проверяет
+  `apps/core/tests/test_cov_csp.py`.
 - **Тексты интерфейса** — через `gettext` / `{% translate %}`; русский текст
   вне тегов перевода не пройдёт `apps/core/tests/test_i18n.py`. Исходный язык
   интерфейса — русский; у каждой строки должен быть английский перевод в

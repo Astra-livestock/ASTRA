@@ -12,7 +12,7 @@
   </div>
 
 {% if task_key %}
-<script>
+<script nonce="{{ csp_nonce }}">
 // Скрипт стоит до формы — запускаем после загрузки документа
 document.addEventListener("DOMContentLoaded", function() {
   const taskKey = "{{ task_key }}";

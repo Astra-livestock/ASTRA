@@ -11,7 +11,7 @@
     <form method="get" class="row g-2 align-items-end">
       <div class="col-md-3">
         <label for="f_kind" class="form-label small">{% translate "Тип" %}</label>
-        <select id="f_kind" name="kind" class="form-select form-select-sm" onchange="this.form.submit()">
+        <select id="f_kind" name="kind" class="form-select form-select-sm" data-autosubmit>
           <option value="">{% translate "Все типы" %}</option>
           {% for v, label in session_kinds %}
             <option value="{{ v }}" {% if filter_kind == v %}selected{% endif %}>{{ label }}</option>
@@ -20,7 +20,7 @@
       </div>
       <div class="col-md-3">
         <label for="f_status" class="form-label small">{% translate "Статус" %}</label>
-        <select id="f_status" name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+        <select id="f_status" name="status" class="form-select form-select-sm" data-autosubmit>
           <option value="">{% translate "Все статусы" %}</option>
           {% for v, label in session_statuses %}
             <option value="{{ v }}" {% if filter_status == v %}selected{% endif %}>{{ label }}</option>
@@ -108,7 +108,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce }}">
 (function(){
   const form = document.getElementById('createSessionForm');
   if (!form) return;

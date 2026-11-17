@@ -11,7 +11,7 @@
   <div class="row g-2 mb-3">
     <div class="col-md-3">
       <label for="filterCamera" class="form-label small">{% translate "Камера" %}</label>
-      <select class="form-select form-select-sm" id="filterCamera" onchange="reload()">
+      <select class="form-select form-select-sm" id="filterCamera" data-change-action="reload">
         <option value="">{% translate "— все —" %}</option>
         {% for cam in cameras %}
         <option value="{{ cam.id }}">{{ cam.name }}</option>
@@ -20,7 +20,7 @@
     </div>
     <div class="col-md-3">
       <label for="filterStatus" class="form-label small">{% translate "Статус" %}</label>
-      <select class="form-select form-select-sm" id="filterStatus" onchange="reload()">
+      <select class="form-select form-select-sm" id="filterStatus" data-change-action="reload">
         <option value="">{% translate "— все —" %}</option>
         <option value="running">{% translate "Идёт запись" %}</option>
         <option value="completed">{% translate "Завершена" %}</option>
@@ -31,7 +31,7 @@
     </div>
     <div class="col-md-3">
       <label for="filterKind" class="form-label small">{% translate "Тип" %}</label>
-      <select class="form-select form-select-sm" id="filterKind" onchange="reload()">
+      <select class="form-select form-select-sm" id="filterKind" data-change-action="reload">
         <option value="">{% translate "— все —" %}</option>
         <option value="rgb_video">{% translate "Цветное видео" %}</option>
         <option value="depth_video">{% translate "Видео глубины" %}</option>
@@ -39,7 +39,7 @@
       </select>
     </div>
     <div class="col-md-3 d-flex align-items-end">
-      <button class="btn btn-sm btn-outline-secondary w-100" onclick="reload()">
+      <button class="btn btn-sm btn-outline-secondary w-100" data-action="reload">
         <i class="bi bi-arrow-clockwise"></i> {% translate "Обновить" %}
       </button>
     </div>
@@ -68,7 +68,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce }}">
 function csrfToken() {
     // cookie csrftoken — HttpOnly; токен отдаёт <meta name="csrf-token"> в base.html
     return document.querySelector('meta[name="csrf-token"]')?.content || '';
@@ -103,7 +103,7 @@ async function reload(){
       <td>${humanSize(rec.size_bytes)}</td>
       <td>${rec.is_mock ? '<span class="badge bg-warning text-dark">{{ _("имитация")|escapejs }}</span>' : ''}</td>
       <td>
-        ${rec.status === 'running' ? `<button class="btn btn-sm btn-outline-danger" onclick="stopRec('${rec.id}')" aria-label="{% translate "Остановить запись" %}" title="{% translate "Остановить запись" %}"><i class="bi bi-stop-circle"></i></button>` : ''}
+        ${rec.status === 'running' ? `<button class="btn btn-sm btn-outline-danger" data-action="stopRec" data-args='["${rec.id}"]' aria-label="{% translate "Остановить запись" %}" title="{% translate "Остановить запись" %}"><i class="bi bi-stop-circle"></i></button>` : ''}
       </td>
     </tr>
   `).join('');

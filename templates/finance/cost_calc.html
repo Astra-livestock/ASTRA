@@ -14,7 +14,7 @@
     <div class="row g-3 align-items-end">
       <div class="col-md-3">
         <label for="f_target_type" class="form-label">{% translate "Объект" %}</label>
-        <select id="f_target_type" name="target_type" class="form-select" onchange="this.form.submit()">
+        <select id="f_target_type" name="target_type" class="form-select" data-autosubmit>
           <option value="animal" {% if target_type == 'animal' %}selected{% endif %}>{% translate "Животное" %}</option>
           <option value="group" {% if target_type == 'group' %}selected{% endif %}>{% translate "Группа" %}</option>
           <option value="batch" {% if target_type == 'batch' %}selected{% endif %}>{% translate "Партия" %}</option>

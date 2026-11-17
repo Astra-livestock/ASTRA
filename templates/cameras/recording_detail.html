@@ -92,7 +92,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce }}">
 const recId = "{{ recording.id }}";
 const recStatus = "{{ recording.status }}";
 const live = document.getElementById('liveStatus');
@@ -103,7 +103,7 @@ if (['pending', 'running', 'stopping'].indexOf(recStatus) >= 0){
   es.addEventListener('status_changed', e => render(JSON.parse(e.data)));
   es.addEventListener('finished', e => { render(JSON.parse(e.data)); es.close(); });
 } else {
-  live.innerHTML = '{{ _("Запись завершена.")|escapejs }} <a href="javascript:location.reload()">{{ _("Обновить страницу")|escapejs }}</a>';
+  live.innerHTML = '{{ _("Запись завершена.")|escapejs }} <a href="">{{ _("Обновить страницу")|escapejs }}</a>';
 }
 function render(d){
   live.innerHTML = `

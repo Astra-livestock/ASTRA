@@ -44,7 +44,7 @@
   <h6>{% translate "Действия" %}</h6>
   <div class="d-flex flex-wrap gap-2 mb-3">
     {% if session.status == 'draft' or session.status == 'running' %}
-    <button class="btn btn-outline-primary btn-sm" onclick="runPipeline()">
+    <button class="btn btn-outline-primary btn-sm" data-action="runPipeline">
       <i class="bi bi-play-fill"></i> {% translate "Запустить подсчёт по кадрам съёмки" %}
     </button>
     {% endif %}
@@ -137,13 +137,13 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-outline-secondary" data-bs-dismiss="modal">{% translate "Отмена" %}</button>
-        <button class="btn btn-primary" onclick="submitCorrection()">{% translate "Сохранить" %}</button>
+        <button class="btn btn-primary" data-action="submitCorrection">{% translate "Сохранить" %}</button>
       </div>
     </div>
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce }}">
 function csrf() {
     // cookie csrftoken — HttpOnly; токен отдаёт <meta name="csrf-token"> в base.html
     return document.querySelector('meta[name="csrf-token"]')?.content || '';

@@ -342,7 +342,7 @@
 
 <!-- Mobile header -->
 <div class="mobile-header">
-  <button class="btn-menu" onclick="toggleSidebar()" aria-label="{% translate "Меню" %}" title="{% translate "Меню" %}"><i class="bi bi-list"></i></button>
+  <button class="btn-menu" data-action="toggleSidebar" aria-label="{% translate "Меню" %}" title="{% translate "Меню" %}"><i class="bi bi-list"></i></button>
   <span class="brand"><i class="bi bi-flower3"></i> {% translate "АСТРА" %}</span>
   {% include "_partials/language_switcher.html" with switch_class="ms-auto me-2" %}
   <form method="post" action="{% url 'web_logout' %}" class="m-0">
@@ -352,7 +352,7 @@
 </div>
 
 <!-- Sidebar overlay -->
-<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+<div class="sidebar-overlay" id="sidebarOverlay" data-action="toggleSidebar"></div>
 
 <!-- Main content -->
 <main class="main-content" id="main-content" tabindex="-1">
@@ -372,7 +372,8 @@
 </main>
 
 <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
-<script>
+<script src="{% static 'js/actions.js' %}"></script>
+<script nonce="{{ csp_nonce }}">
 // Экранирование данных сервера перед вставкой в HTML (защита от XSS).
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => (

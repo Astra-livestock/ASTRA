@@ -42,10 +42,10 @@
         <label for="sessionComment" class="form-label small">{% translate "Комментарий" %}</label>
         <textarea class="form-control form-control-sm" id="sessionComment" rows="2"></textarea>
       </div>
-      <button id="btnStartSession" class="btn btn-primary w-100" onclick="startSession()">
+      <button id="btnStartSession" class="btn btn-primary w-100" data-action="startSession">
         <i class="bi bi-play-circle"></i> {% translate "Начать сессию" %}
       </button>
-      <button id="btnFinishSession" class="btn btn-outline-secondary w-100 mt-2" onclick="finishSession()" disabled>
+      <button id="btnFinishSession" class="btn btn-outline-secondary w-100 mt-2" data-action="finishSession" disabled>
         <i class="bi bi-stop-circle"></i> {% translate "Завершить" %}
       </button>
       <div id="sessionInfo" class="small text-muted mt-2"></div>
@@ -64,7 +64,7 @@
         <div class="d-flex justify-content-between align-items-center mb-2">
           <strong class="small">{% translate "Просмотр в реальном времени (MJPEG)" %}</strong>
           <div>
-            <button class="btn btn-sm btn-outline-secondary" id="btnPreviewToggle" onclick="togglePreview()">
+            <button class="btn btn-sm btn-outline-secondary" id="btnPreviewToggle" data-action="togglePreview">
               <i class="bi bi-play-fill"></i> <span id="previewLabel">{% translate "Включить" %}</span>
             </button>
           </div>
@@ -78,16 +78,16 @@
 
       <div class="d-grid gap-2 mb-3">
         <div class="d-flex flex-wrap gap-2">
-          <button class="btn btn-outline-primary btn-sm" id="btnCaptureRgb" onclick="captureRgb()" disabled>
+          <button class="btn btn-outline-primary btn-sm" id="btnCaptureRgb" data-action="captureRgb" disabled>
             <i class="bi bi-image"></i> {% translate "RGB-фото" %}
           </button>
-          <button class="btn btn-outline-primary btn-sm" id="btnCaptureDepth" onclick="captureDepth()" disabled>
+          <button class="btn btn-outline-primary btn-sm" id="btnCaptureDepth" data-action="captureDepth" disabled>
             <i class="bi bi-layers"></i> {% translate "Снимок глубины" %}
           </button>
-          <button class="btn btn-outline-primary btn-sm" id="btnCapturePointMap" onclick="capturePointMap()" disabled>
+          <button class="btn btn-outline-primary btn-sm" id="btnCapturePointMap" data-action="capturePointMap" disabled>
             <i class="bi bi-grid-3x3-gap"></i> {% translate "Карта точек" %}
           </button>
-          <button class="btn btn-outline-primary btn-sm" id="btnCapturePcRaw" onclick="capturePointCloudRaw()" disabled>
+          <button class="btn btn-outline-primary btn-sm" id="btnCapturePcRaw" data-action="capturePointCloudRaw" disabled>
             <i class="bi bi-box"></i> {% translate "Облако точек (исходное)" %}
           </button>
         </div>
@@ -114,10 +114,10 @@
             <input type="number" class="form-control form-control-sm" id="recDuration" placeholder="{% translate "без лимита" %}" min="1">
           </div>
           <div class="col-md-4 text-end">
-            <button class="btn btn-sm btn-danger" id="btnRecStart" onclick="startRecording()" disabled>
+            <button class="btn btn-sm btn-danger" id="btnRecStart" data-action="startRecording" disabled>
               <i class="bi bi-record-circle"></i> {% translate "Старт записи" %}
             </button>
-            <button class="btn btn-sm btn-outline-danger" id="btnRecStop" onclick="stopRecording()" disabled>
+            <button class="btn btn-sm btn-outline-danger" id="btnRecStop" data-action="stopRecording" disabled>
               <i class="bi bi-stop-circle"></i> {% translate "Стоп" %}
             </button>
           </div>
@@ -158,7 +158,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce }}">
 let currentSessionId = null;
 let cameraId = null;
 
@@ -274,7 +274,7 @@ function appendCloudRow(pc){
     · ${pc.num_points || '?'} {{ _("точек")|escapejs }}
     · <a href="/cameras/point-clouds/${pc.id}/file/" target="_blank">{{ _("скачать")|escapejs }}</a>
     ${pc.is_mock ? ' <span class="badge bg-warning text-dark">{{ _("имитация")|escapejs }}</span>' : ''}
-    <button class="btn btn-sm btn-outline-primary float-end" onclick="reconstruct('${pc.id}')">{{ _("Реконструировать")|escapejs }}</button>`;
+    <button class="btn btn-sm btn-outline-primary float-end" data-action="reconstruct" data-args='["${pc.id}"]'>{{ _("Реконструировать")|escapejs }}</button>`;
   if (list.innerText === '—'){ list.innerHTML = ''; }
   list.appendChild(row);
 }

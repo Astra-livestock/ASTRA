@@ -38,7 +38,7 @@
           <td>
             <a href="{% url 'cameras:point_cloud_file' pc.id %}" class="btn btn-sm btn-outline-primary" aria-label="{% translate "Скачать" %}" title="{% translate "Скачать" %}"><i class="bi bi-download"></i></a>
             {% if pc.kind == 'raw' %}
-            <button class="btn btn-sm btn-outline-secondary" onclick="reconstruct('{{ pc.id }}')" aria-label="{% translate "Реконструировать" %}" title="{% translate "Реконструировать" %}"><i class="bi bi-magic"></i></button>
+            <button class="btn btn-sm btn-outline-secondary" data-action="reconstruct" data-args='["{{ pc.id }}"]' aria-label="{% translate "Реконструировать" %}" title="{% translate "Реконструировать" %}"><i class="bi bi-magic"></i></button>
             {% endif %}
           </td>
         </tr>
@@ -50,7 +50,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce }}">
 function csrf() {
     // cookie csrftoken — HttpOnly; токен отдаёт <meta name="csrf-token"> в base.html
     return document.querySelector('meta[name="csrf-token"]')?.content || '';

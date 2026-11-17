@@ -51,7 +51,7 @@
 | **I** Reading another farm's data | API, web | Every query is limited to the farm; another farm's UUID → 404; isolation tests | — |
 | **I** Files by direct link | `/media/` | Only after sign-in and a farm check (X-Accel-Redirect); PDFs live in the farm's folder | — |
 | **I** Leaks in headers/errors | nginx, Django | `server_tokens off`, `DEBUG=False` in production (checked by `check --deploy`), health checks without error details | `/api/health/` shows service status without sign-in (no details) |
-| **I** XSS / clickjacking | web | CSP (no external sources, vendored static files), `X-Frame-Options: DENY`, nosniff, template auto-escaping | CSP allows `'unsafe-inline'` for template scripts |
+| **I** XSS / clickjacking | web | CSP (no external sources, vendored static files; inline scripts run only with the response nonce, `on…=` handlers are blocked), `X-Frame-Options: DENY`, nosniff, template auto-escaping | CSP allows `'unsafe-inline'` for styles (`style` attributes) |
 | **I** Traffic interception | network | TLS 1.2+ (ECDHE, AEAD), HTTP→HTTPS; HSTS is enabled together with a CA certificate | A self-signed certificate in the LAN — MITM risk at first trust |
 | **I** Secrets on disk | `.env`, volumes | Secrets from files (`*_FILE`), keys with `chmod 600`, encrypted backups | `.env` in synced cloud folders — **do not keep it there** |
 | **D** Overload | web | API limits (300/min per user), heavy work in Celery, cached health checks | No protection against network DDoS |
@@ -69,7 +69,9 @@
 1. Self-signed TLS in the local network (HSTS stays off until a CA certificate is installed).
 2. `/api/health/` is available without sign-in (load balancers and monitoring need it) and reveals no details.
 3. Farm isolation is not duplicated at the database level.
-4. CSP with `'unsafe-inline'` for scripts (inline template scripts).
+4. CSP with `'unsafe-inline'` for styles (`style` attributes in templates). Scripts come only
+   from the server itself or are inline with the current response nonce: an injected `<script>`
+   or `onclick` does not run.
 5. A leaked access token stays valid for up to 8 hours unless the user signs out (revoke it with `revoke_token`).
 6. Base CV models in the registry (`ModelVersion` without a farm) are shared by the server: an
    administrator of any farm can change their status. Fine-tuned models and models added through

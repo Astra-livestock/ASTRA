@@ -52,7 +52,7 @@
 
 {% block extra_js %}
 <script src="{% static 'vendor/plotly.min.js' %}"></script>
-<script>
+<script nonce="{{ csp_nonce }}">
 (function(){
   const liveId = "{{ live_session.id }}";
   const ROLLING = 60;

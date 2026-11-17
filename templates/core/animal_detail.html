@@ -303,7 +303,7 @@
               </td>
               <td>
                 {% if ident.is_active %}
-                <form method="post" action="{% url 'identifier_deactivate' ident.pk %}" class="d-inline" onsubmit="return confirm('{{ _("Снять идентификатор?")|escapejs }}');">
+                <form method="post" action="{% url 'identifier_deactivate' ident.pk %}" class="d-inline" data-confirm="{% translate "Снять идентификатор?" %}">
                   {% csrf_token %}
                   <button type="submit" class="btn btn-sm btn-outline-danger" title="{% translate "Снять" %}">
                     <i class="bi bi-x-lg"></i>
@@ -506,7 +506,7 @@
               <td>{{ att.uploaded_by|default:"—" }}</td>
               <td>{{ att.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
               <td>
-                <form method="post" action="{% url 'attachment_delete' att.pk %}" class="d-inline" onsubmit="return confirm('{{ _("Удалить файл?")|escapejs }}');">
+                <form method="post" action="{% url 'attachment_delete' att.pk %}" class="d-inline" data-confirm="{% translate "Удалить файл?" %}">
                   {% csrf_token %}
                   <button type="submit" class="btn btn-sm btn-outline-danger" title="{% translate "Удалить" %}">
                     <i class="bi bi-trash"></i>

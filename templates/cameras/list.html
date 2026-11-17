@@ -13,7 +13,7 @@
         <i class="bi bi-play-circle"></i> {% translate "Создать демо-камеру" %}
       </button>
     </form>
-    <button class="btn btn-outline-primary" onclick="discoverDevices()">
+    <button class="btn btn-outline-primary" data-action="discoverDevices">
       <i class="bi bi-search"></i> {% translate "Поиск камер" %}
     </button>
     {% if request.user.role == 'admin' or request.user.role == 'temp_admin' %}
@@ -71,13 +71,13 @@
           <td class="text-muted">{% if cam.last_heartbeat_at %}{{ cam.last_heartbeat_at|date:"DATETIME_FORMAT" }}{% else %}—{% endif %}</td>
           <td>
             <div class="d-flex gap-1">
-              <button class="btn btn-sm btn-outline-secondary" onclick="checkHealth('{{ cam.id }}')" title="{% translate "Проверить подключение" %}">
+              <button class="btn btn-sm btn-outline-secondary" data-action="checkHealth" data-args='["{{ cam.id }}"]' title="{% translate "Проверить подключение" %}">
                 <i class="bi bi-activity"></i>
               </button>
               <a class="btn btn-sm btn-outline-success" href="{% url 'cameras:capture' %}?camera={{ cam.id }}" title="{% translate "Открыть поток" %}">
                 <i class="bi bi-play-fill"></i>
               </a>
-              <button class="btn btn-sm btn-outline-primary" onclick="openPreview('{{ cam.id }}')" title="{% translate "Просмотр в окне" %}">
+              <button class="btn btn-sm btn-outline-primary" data-action="openPreview" data-args='["{{ cam.id }}"]' title="{% translate "Просмотр в окне" %}">
                 <i class="bi bi-eye"></i>
               </button>
             </div>
@@ -153,14 +153,14 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-outline-secondary" data-bs-dismiss="modal">{% translate "Отмена" %}</button>
-        <button class="btn btn-primary" onclick="submitAddCamera()">{% translate "Сохранить" %}</button>
+        <button class="btn btn-primary" data-action="submitAddCamera">{% translate "Сохранить" %}</button>
       </div>
     </div>
   </div>
 </div>
 {% endif %}
 
-<script>
+<script nonce="{{ csp_nonce }}">
 function csrfToken() {
     // cookie csrftoken — HttpOnly; токен отдаёт <meta name="csrf-token"> в base.html
     return document.querySelector('meta[name="csrf-token"]')?.content || '';

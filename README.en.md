@@ -87,7 +87,7 @@ Stop with `docker compose down` (data is kept); start from scratch with `docker 
 | 🧠 | **CV lab** | Datasets (YOLO, COCO, Pascal VOC), built-in annotation tool, mAP via COCOeval, PR and ROC curves; YOLO training and fine-tuning with ONNX export |
 | 📡 | **IoT sensors** | MQTT broker with an account per device, immutable telemetry, replay protection |
 | 📱 | **Mobile scanner** | PWA: find an animal by ear tag or RFID with the phone camera |
-| 🔐 | **Security** | 8 roles with a single permission matrix, tenant isolation, audit log, JWT revocation, brute-force protection, CSP without external sources, HTTPS |
+| 🔐 | **Security** | 8 roles with a single permission matrix, tenant isolation, audit log, JWT revocation, brute-force protection, CSP without external sources or inline scripts without a nonce, HTTPS |
 | 🌐 | **Two languages** | Russian and English interface with a switch in the menu |
 
 Known limitations are listed [below](#limitations).

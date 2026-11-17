@@ -12,7 +12,7 @@
        {% if required %}required{% endif %}>
 <datalist id="animal-picker-options"></datalist>
 <div class="form-text" id="animal-picker-hint">{% translate "Выберите животное из подсказок." %}</div>
-<script>
+<script nonce="{{ csp_nonce }}">
 document.addEventListener("DOMContentLoaded", function () {
   const input = document.getElementById("animal-picker-input");
   const hidden = document.getElementById("animal-picker-value");

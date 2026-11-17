@@ -34,7 +34,7 @@
               {% csrf_token %}
               <input type="hidden" name="action" value="change_role">
               <select name="role" class="form-select form-select-sm" style="width: auto; display: inline-block;"
-                      onchange="this.form.submit()" {% if u.pk == request.user.pk %}disabled{% endif %}>
+                      data-autosubmit {% if u.pk == request.user.pk %}disabled{% endif %}>
                 {% for role_val, role_label in role_choices %}
                 <option value="{{ role_val }}" {% if u.role == role_val %}selected{% endif %}>{{ role_label }}</option>
                 {% endfor %}

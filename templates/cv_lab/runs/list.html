@@ -11,7 +11,7 @@
     <form method="get" class="row g-2 align-items-end">
       <div class="col-md-4">
         <label for="f_session" class="form-label small">{% translate "Сессия" %}</label>
-        <select id="f_session" name="session" class="form-select form-select-sm" onchange="this.form.submit()">
+        <select id="f_session" name="session" class="form-select form-select-sm" data-autosubmit>
           <option value="">{% translate "Все сессии" %}</option>
           {% for s in lab_sessions %}
             <option value="{{ s.id }}" {% if filter_session == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>
@@ -121,7 +121,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce }}">
 (function(){
   const form = document.getElementById('createRunForm');
   if (!form) return;

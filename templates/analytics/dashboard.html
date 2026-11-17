@@ -56,7 +56,7 @@
 
 {% block extra_js %}
 <script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
-<script>
+<script nonce="{{ csp_nonce }}">
 const STATUS_LABELS = {active:'{{ _("Активен")|escapejs }}',quarantine:'{{ _("Карантин")|escapejs }}',sick:'{{ _("Болен")|escapejs }}',culled:'{{ _("Выбракован")|escapejs }}',deceased:'{{ _("Погиб")|escapejs }}',archived:'{{ _("Архив")|escapejs }}'};
 const COLORS = ['#2F6B3B','#B8843A','#5A9E6F','#D4A85C','#1B3A26','#8FBC8F','#C9956B','#3E8E53'];
 

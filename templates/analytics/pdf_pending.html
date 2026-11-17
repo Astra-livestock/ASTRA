@@ -41,7 +41,7 @@
 </div>
 
 {% if task_key %}
-<script>
+<script nonce="{{ csp_nonce }}">
 (function () {
   const taskKey = "{{ task_key|escapejs }}";
   const statusUrl = "{% url 'pdf_status' task_key=task_key %}";

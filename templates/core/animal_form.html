@@ -104,7 +104,7 @@
 </div>
 
 {% block extra_js %}
-<script>
+<script nonce="{{ csp_nonce }}">
 // Фильтрация пород по виду
 document.getElementById('id_species').addEventListener('change', function() {
   const speciesId = this.value;

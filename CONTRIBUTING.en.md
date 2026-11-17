@@ -73,6 +73,11 @@ SDKs (RealSense, ZED, pynvml) and external services, use stub modules via
   a tooltip); text colour needs a contrast of at least 4.5:1.
   `apps/core/tests/test_cov_a11y_templates.py` checks templates, and
   `scripts/browser_smoke.py` (axe-core) checks pages in a browser in CI.
+- **Scripts and CSP.** An inline script is only `<script nonce="{{ csp_nonce }}">`;
+  the browser does not run `onclick="…"` handlers or `javascript:` links. Events
+  use `data-action="fn"` (+ `data-args='[…]'`), `data-change-action`,
+  `data-autosubmit`, `data-confirm` (`static/js/actions.js`).
+  `apps/core/tests/test_cov_csp.py` checks this.
 - **Interface text** goes through `gettext` / `{% translate %}`; Russian text
   outside translation tags fails `apps/core/tests/test_i18n.py`. The source
   language of the interface is Russian; every string needs an English

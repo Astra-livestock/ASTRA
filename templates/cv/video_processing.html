@@ -39,8 +39,6 @@
                 <img id="livePreview"
                      alt="Live preview"
                      style="max-width:100%; max-height:70vh; display:none;"
-                     onload="this.style.display='block'; document.getElementById('previewPlaceholder').style.display='none';"
-                     onerror="this.style.display='none'; document.getElementById('previewPlaceholder').style.display='flex';"
                 />
                 <div id="previewPlaceholder" style="color:#888; padding:60px 20px; text-align:center; display:flex; flex-direction:column; align-items:center;">
                     <i class="bi bi-camera-video" style="font-size: 3rem;"></i>
@@ -168,7 +166,7 @@
     </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce }}">
 (function () {
     const VIDEO_ID = "{{ video.id }}";
     const PROGRESS_URL = "/api/uploaded-videos/" + VIDEO_ID + "/progress/";
@@ -192,6 +190,13 @@
     const elExtra = $('liveExtra');
     const elFps = $('fpsLabel');
     const elPreview = $('livePreview');
+    // кадр загрузился — показать его вместо заглушки; ошибка — вернуть заглушку
+    elPreview.addEventListener('load', () => {
+        elPreview.style.display = 'block'; $('previewPlaceholder').style.display = 'none';
+    });
+    elPreview.addEventListener('error', () => {
+        elPreview.style.display = 'none'; $('previewPlaceholder').style.display = 'flex';
+    });
     const elIn = $('cntIn'), elOut = $('cntOut'), elInside = $('cntInside'), elEv = $('cntEvents');
     const elBody = $('recentEventsBody');
     const elCancel = $('cancelBtn');

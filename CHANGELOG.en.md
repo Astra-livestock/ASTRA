@@ -49,6 +49,12 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 
 ### Changed
 
+- **CSP without `'unsafe-inline'` for scripts.** Inline scripts run only with
+  a nonce that changes in every response; `onclick=` handlers and
+  `javascript:` links were replaced with `data-action`, `data-autosubmit` and
+  `data-confirm` attributes (`static/js/actions.js`). The browser does not run
+  a script injected into the page. The API documentation (`/api/docs/`) uses
+  the Swagger UI variant without an inline script.
 - **Dependencies with security fixes.** Training image: onnx 1.18.0 → 1.23.2
   (model parsing vulnerabilities CVE-2026-34447 and others, fixed in
   1.21–1.22). Test tools: pytest 9.2.0 (CVE-2025-71176), pytest-django 4.14.0,

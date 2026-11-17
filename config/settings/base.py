@@ -141,6 +141,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "apps.accounts.context_processors.rbac",
                 "apps.core.context_processors.demo_mode",
+                "apps.core.context_processors.csp_nonce",
             ],
         },
     },

@@ -97,10 +97,10 @@
         <textarea class="form-control form-control-sm" id="sessionComment" rows="2"></textarea>
       </div>
 
-      <button id="btnStart" class="btn btn-danger w-100" onclick="startMulti()">
+      <button id="btnStart" class="btn btn-danger w-100" data-action="startMulti">
         <i class="bi bi-record-circle"></i> {% translate "Запустить все камеры" %}
       </button>
-      <button id="btnStop" class="btn btn-outline-secondary w-100 mt-2" onclick="stopMulti()" disabled>
+      <button id="btnStop" class="btn btn-outline-secondary w-100 mt-2" data-action="stopMulti" disabled>
         <i class="bi bi-stop-circle"></i> {% translate "Остановить все" %}
       </button>
     </div>
@@ -152,7 +152,7 @@
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce }}">
 let currentMultiId = null;
 let multiEvtSource = null;
 

@@ -130,7 +130,7 @@
 </div>
 
 <script src="{% static 'vendor/html5-qrcode/html5-qrcode.min.js' %}"></script>
-<script>
+<script nonce="{{ csp_nonce }}">
 (function () {
   const LOOKUP_URL = "{% url 'pwa_lookup' %}";
   const readerEl = document.getElementById("reader");

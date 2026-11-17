@@ -114,7 +114,7 @@
 
 {% block extra_js %}
 <script src="{% static 'vendor/plotly.min.js' %}"></script>
-<script>
+<script nonce="{{ csp_nonce }}">
 (function(){
   const metrics = JSON.parse(document.getElementById('runMetricsData').textContent || '{}');
   const det = metrics.detection || {};

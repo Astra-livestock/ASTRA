@@ -157,6 +157,7 @@ def test_security_headers_present():
     resp = Client().get("/accounts/login/")
     csp = resp["Content-Security-Policy"]
     assert "default-src 'self'" in csp and "cdn.jsdelivr" not in csp and "frame-ancestors 'none'" in csp
+    assert "script-src 'self' 'nonce-" in csp and "'unsafe-inline'" not in csp.split("; ")[1]
     assert resp["Referrer-Policy"] == "same-origin"
     assert "camera=(self)" in resp["Permissions-Policy"]
     assert "cdn.jsdelivr.net" not in resp.content.decode()  # библиотеки локальные

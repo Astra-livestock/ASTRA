@@ -65,7 +65,7 @@
   </div>
 </form>
 
-<script>
+<script nonce="{{ csp_nonce }}">
 function recalc(){
   var head = parseFloat(document.querySelector('[name=head_count]').value) || 0;
   document.querySelectorAll('[data-line]').forEach(function(el){

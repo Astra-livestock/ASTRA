@@ -84,13 +84,13 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-outline-secondary" data-bs-dismiss="modal">{% translate "Отмена" %}</button>
-        <button class="btn btn-primary" onclick="createCounting()">{% translate "Создать" %}</button>
+        <button class="btn btn-primary" data-action="createCounting">{% translate "Создать" %}</button>
       </div>
     </div>
   </div>
 </div>
 
-<script>
+<script nonce="{{ csp_nonce }}">
 // URL'ы приходят из Django-reverse (тег url) — не хардкодим маршруты в JS.
 const COUNTING_API_URL = "{% url 'counting-session-list' %}";
 const COUNTING_DETAIL_URL = "{% url 'cv:counting_detail' session_id='00000000-0000-0000-0000-000000000000' %}";

@@ -203,8 +203,9 @@ jobs:
         run: |
           python -m pip install --quiet -r requirements-e2e.txt
           python -m playwright install --with-deps chromium
-          seed="from apps.accounts.management.commands.seed_test_data import DEFAULT_PASSWORD as p; print(p)"
-          SMOKE_PASSWORD=$(docker compose exec -T web python manage.py shell -c "$seed" | tr -d '\r')
+          # пароль демо-пользователей — константа seed_test_data (без Django: в stdout
+          # manage.py попадают и строки журнала)
+          SMOKE_PASSWORD=$(python scripts/browser_smoke.py --print-seed-password)
           export SMOKE_PASSWORD
           for lang in ru en; do
             python scripts/browser_smoke.py --base-url https://localhost --insecure --lang "$lang" \

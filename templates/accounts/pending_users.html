@@ -48,7 +48,7 @@
               </button>
             </form>
             <form method="post" action="{% url 'reject_user' user.pk %}" class="d-inline"
-                  onsubmit="return confirm('{{ _("Отклонить заявку")|escapejs }} {{ user.email }}?')">
+                  data-confirm="{% translate "Отклонить заявку" %} {{ user.email }}?">
               {% csrf_token %}
               <button type="submit" class="btn btn-sm btn-outline-danger">
                 <i class="bi bi-x-lg"></i> {% translate "Отклонить" %}
