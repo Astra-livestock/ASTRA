@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ASTRA\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-17 22:04+0000\n"
+"POT-Creation-Date: 2026-11-17 22:35+0000\n"
 "PO-Revision-Date: 2026-11-13 00:00+0000\n"
 "Last-Translator: ASTRA team\n"
 "Language-Team: English\n"
@@ -7312,6 +7312,15 @@ msgstr "Activate"
 msgid "Новый пользователь"
 msgstr "New user"
 
+#: templates/accounts/admin_users.html templates/base.html
+#: templates/cameras/list.html templates/core/animal_detail.html
+#: templates/cv/counting.html templates/cv/counting_detail.html
+#: templates/cv_lab/datasets/list.html templates/cv_lab/live/list.html
+#: templates/cv_lab/runs/list.html templates/cv_lab/session_list.html
+#: templates/cv_lab/training/list.html
+msgid "Закрыть"
+msgstr "Close"
+
 #: templates/accounts/admin_users.html templates/cameras/list.html
 #: templates/core/animal_form.html templates/core/breed_form.html
 #: templates/core/group_form.html templates/cv/counting.html
@@ -7787,6 +7796,10 @@ msgstr "Taking too long. Try refreshing the page."
 msgid "Не удалось сгенерировать PDF."
 msgstr "Could not generate the PDF."
 
+#: templates/base.html
+msgid "Перейти к содержимому"
+msgstr "Skip to content"
+
 #: templates/base.html templates/feed/supplier_form.html
 #: templates/finance/cost_entry_form.html
 msgid "Основное"
@@ -7901,6 +7914,10 @@ msgstr "Change password"
 msgid "Выйти"
 msgstr "Sign out"
 
+#: templates/base.html
+msgid "Меню"
+msgstr "Menu"
+
 #: templates/cameras/capture.html
 msgid "Съёмка — АСТРА"
 msgstr "Capture — ASTRA"
@@ -8012,7 +8029,8 @@ msgid "Недавние сессии"
 msgstr "Recent sessions"
 
 #: templates/cameras/capture.html templates/cv/counting.html
-#: templates/cv/video_upload.html templates/pwa/scan.html
+#: templates/cv/video_upload.html templates/feed/supplier_list.html
+#: templates/finance/batch_list.html templates/pwa/scan.html
 msgid "Открыть"
 msgstr "Open"
 
@@ -8067,7 +8085,7 @@ msgstr "points"
 msgid "скачать"
 msgstr "download"
 
-#: templates/cameras/capture.html
+#: templates/cameras/capture.html templates/cameras/point_clouds.html
 msgid "Реконструировать"
 msgstr "Reconstruct"
 
@@ -8214,10 +8232,6 @@ msgstr "Agent ID"
 #: templates/cameras/list.html
 msgid "Например, farm-01-edge"
 msgstr "For example, farm-01-edge"
-
-#: templates/cameras/list.html templates/core/animal_detail.html
-msgid "Закрыть"
-msgstr "Close"
 
 #: templates/cameras/list.html
 msgid "Не удалось сохранить. Попробуйте ещё раз."
@@ -8506,6 +8520,11 @@ msgstr "Point clouds — ASTRA"
 msgid "Точек"
 msgstr "Points"
 
+#: templates/cameras/point_clouds.html templates/cameras/session_detail.html
+#: templates/cis/export_list.html templates/core/export.html
+msgid "Скачать"
+msgstr "Download"
+
 #: templates/cameras/point_clouds.html
 msgid "Облаков точек пока нет."
 msgstr "No point clouds yet."
@@ -8654,6 +8673,10 @@ msgstr "Dur., s"
 #: templates/veterinary/action_list.html
 msgid "Нет записей"
 msgstr "No records"
+
+#: templates/cameras/recordings.html
+msgid "Остановить запись"
+msgstr "Stop recording"
 
 #: templates/cameras/recordings.html
 msgid "Б"
@@ -8807,10 +8830,6 @@ msgstr "Period"
 #, python-format
 msgid "подано %(submitted_at)s"
 msgstr "submitted %(submitted_at)s"
-
-#: templates/cis/export_list.html templates/core/export.html
-msgid "Скачать"
-msgstr "Download"
 
 #: templates/cis/export_list.html
 msgid "Подано"
@@ -9068,7 +9087,7 @@ msgstr "Search"
 msgid "Номер, кличка, RFID..."
 msgstr "Number, name, RFID..."
 
-#: templates/core/animal_list.html
+#: templates/core/animal_list.html templates/pwa/scan.html
 msgid "Найти"
 msgstr "Find"
 
@@ -9079,6 +9098,10 @@ msgstr "Inv. number"
 #: templates/core/animal_list.html
 msgid "Дата рожд."
 msgstr "Date of birth"
+
+#: templates/core/animal_list.html templates/feed/supplier_list.html
+msgid "Изменить"
+msgstr "Edit"
 
 #: templates/core/animal_list.html
 msgid "Животных пока нет."
@@ -9523,6 +9546,10 @@ msgid "снимок"
 msgstr "capture"
 
 #: templates/cv/health.html
+msgid "Изменить оценку"
+msgstr "Edit score"
+
+#: templates/cv/health.html
 msgid "Оценок пока нет."
 msgstr "No assessments yet."
 
@@ -9943,6 +9970,10 @@ msgid "CSV (счётчики)"
 msgstr "CSV (counters)"
 
 #: templates/cv_lab/datasets/detail.html
+msgid "Ход импорта"
+msgstr "Import progress"
+
+#: templates/cv_lab/datasets/detail.html
 msgid "Запуск…"
 msgstr "Starting…"
 
@@ -10261,6 +10292,10 @@ msgid "Статус прогона"
 msgstr "Run status"
 
 #: templates/cv_lab/runs/detail.html
+msgid "Ход прогона"
+msgstr "Run progress"
+
+#: templates/cv_lab/runs/detail.html
 #, python-format
 msgid ""
 "%(progress_pct)s%% · %(n_frames)s кадров · %(n_predictions)s предсказаний"
@@ -10438,6 +10473,10 @@ msgstr "Fine-tuning %(base_model_version)s — CV Lab"
 #: templates/cv_lab/training/detail.html
 msgid "Прогресс дообучения и метрики"
 msgstr "Fine-tuning progress and metrics"
+
+#: templates/cv_lab/training/detail.html
+msgid "Ход обучения"
+msgstr "Training progress"
 
 #: templates/cv_lab/training/detail.html
 #, python-format

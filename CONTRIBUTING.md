@@ -67,6 +67,11 @@ python manage.py seed_test_data
 - **Данные для JavaScript** — только фильтром `json_script` (или `json.dumps`
   во view), никогда `{{ data|safe }}`: иначе в странице окажется repr Python и
   возможен XSS. Все страницы проверяет `apps/core/tests/test_cov_page_data.py`.
+- **Доступность.** У поля формы — `<label for="…">` с `id` поля; у ссылки или
+  кнопки из одной иконки — `aria-label` (и `title` для подсказки); цвет текста
+  — с контрастом не меньше 4,5:1. Шаблоны проверяет
+  `apps/core/tests/test_cov_a11y_templates.py`, страницы в браузере —
+  `scripts/browser_smoke.py` (axe-core) в CI.
 - **Тексты интерфейса** — через `gettext` / `{% translate %}`; русский текст
   вне тегов перевода не пройдёт `apps/core/tests/test_i18n.py`. Исходный язык
   интерфейса — русский; у каждой строки должен быть английский перевод в

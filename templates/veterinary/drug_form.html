@@ -11,30 +11,30 @@
   <form method="post">
     {% csrf_token %}
     <div class="mb-3">
-      <label class="form-label">{% translate "Название *" %}</label>
-      <input type="text" name="name" class="form-control" required>
+      <label for="f_name" class="form-label">{% translate "Название *" %}</label>
+      <input id="f_name" type="text" name="name" class="form-control" required>
     </div>
     <div class="mb-3">
-      <label class="form-label">{% translate "Действующее вещество" %}</label>
-      <input type="text" name="active_ingredient" class="form-control">
+      <label for="f_active_ingredient" class="form-label">{% translate "Действующее вещество" %}</label>
+      <input id="f_active_ingredient" type="text" name="active_ingredient" class="form-control">
     </div>
     <div class="mb-3">
-      <label class="form-label">{% translate "Производитель" %}</label>
-      <input type="text" name="manufacturer" class="form-control">
+      <label for="f_manufacturer" class="form-label">{% translate "Производитель" %}</label>
+      <input id="f_manufacturer" type="text" name="manufacturer" class="form-control">
     </div>
     <div class="row mb-3">
       <div class="col-md-6">
-        <label class="form-label">{% translate "Срок ожидания (мясо), дней" %}</label>
-        <input type="number" name="withdrawal_period_meat_days" class="form-control" value="0" min="0">
+        <label for="f_withdrawal_period_meat_days" class="form-label">{% translate "Срок ожидания (мясо), дней" %}</label>
+        <input id="f_withdrawal_period_meat_days" type="number" name="withdrawal_period_meat_days" class="form-control" value="0" min="0">
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Срок ожидания (молоко), дней" %}</label>
-        <input type="number" name="withdrawal_period_milk_days" class="form-control" value="0" min="0">
+        <label for="f_withdrawal_period_milk_days" class="form-label">{% translate "Срок ожидания (молоко), дней" %}</label>
+        <input id="f_withdrawal_period_milk_days" type="number" name="withdrawal_period_milk_days" class="form-control" value="0" min="0">
       </div>
     </div>
     <div class="mb-3">
-      <label class="form-label">{% translate "Условия хранения" %}</label>
-      <input type="text" name="storage_conditions" class="form-control" placeholder="{% translate "напр. +2...+8 °C" %}">
+      <label for="f_storage_conditions" class="form-label">{% translate "Условия хранения" %}</label>
+      <input id="f_storage_conditions" type="text" name="storage_conditions" class="form-control" placeholder="{% translate "напр. +2...+8 °C" %}">
     </div>
     <div class="d-flex gap-2">
       <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> {% translate "Сохранить" %}</button>

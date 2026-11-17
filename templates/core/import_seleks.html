@@ -21,8 +21,8 @@
   <form id="import-form" method="post" enctype="multipart/form-data">
     {% csrf_token %}
     <div class="mb-3">
-      <label class="form-label">{% translate "Файл СЕЛЭКС (.csv) *" %}</label>
-      <input type="file" name="file" class="form-control" accept=".csv" required>
+      <label for="f_file" class="form-label">{% translate "Файл СЕЛЭКС (.csv) *" %}</label>
+      <input id="f_file" type="file" name="file" class="form-control" accept=".csv" required>
     </div>
     <button type="submit" id="import-btn" class="btn btn-primary"><i class="bi bi-upload"></i> {% translate "Импортировать" %}</button>
     <a href="{% url 'export_seleks' %}" class="btn btn-outline-secondary ms-2">

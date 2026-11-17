@@ -34,8 +34,8 @@
         <form id="importForm" enctype="multipart/form-data">
           <div class="row g-2 align-items-end">
             <div class="col-md-4">
-              <label class="form-label small">{% translate "Формат" %}</label>
-              <select name="kind" class="form-select form-select-sm" required>
+              <label for="f_kind" class="form-label small">{% translate "Формат" %}</label>
+              <select id="f_kind" name="kind" class="form-select form-select-sm" required>
                 <option value="coco">COCO JSON</option>
                 <option value="yolo">{% translate "YOLO (архив ZIP)" %}</option>
                 <option value="voc">{% translate "Pascal VOC (архив ZIP)" %}</option>
@@ -43,7 +43,7 @@
               </select>
             </div>
             <div class="col-md-5">
-              <label class="form-label small">{% translate "Файл" %}</label>
+              <label for="importFile" class="form-label small">{% translate "Файл" %}</label>
               <input type="file" name="file" id="importFile" class="form-control form-control-sm" required>
               <div class="form-text">{% blocktranslate with max_mb=max_upload_mb %}Размер — до {{ max_mb }} МБ.{% endblocktranslate %}</div>
             </div>
@@ -56,7 +56,7 @@
         </form>
         <div id="importProgress" class="mt-2 small d-none">
           <div class="progress" style="height: 4px;">
-            <div class="progress-bar" role="progressbar" style="width: 0%" id="importBar"></div>
+            <div class="progress-bar" role="progressbar" aria-label="{% translate "Ход импорта" %}" style="width: 0%" id="importBar"></div>
           </div>
           <div id="importStage" class="text-muted mt-1">{% translate "Запуск…" %}</div>
         </div>
@@ -72,18 +72,18 @@
       <div class="card-body">
         <form id="extractForm">
           <div class="mb-2">
-            <label class="form-label small">{% translate "ID загруженного видео" %}</label>
-            <input type="text" name="uploaded_video_id" class="form-control form-control-sm" placeholder="{% translate "UUID видео" %}" required>
+            <label for="f_uploaded_video_id" class="form-label small">{% translate "ID загруженного видео" %}</label>
+            <input id="f_uploaded_video_id" type="text" name="uploaded_video_id" class="form-control form-control-sm" placeholder="{% translate "UUID видео" %}" required>
             <div class="form-text">{% translate "ID можно скопировать на странице «Загрузка видео»." %}</div>
           </div>
           <div class="row g-2">
             <div class="col-6">
-              <label class="form-label small">{% translate "Кадр каждые N" %}</label>
-              <input type="number" name="every_n_frames" class="form-control form-control-sm" value="30" min="1" max="1000">
+              <label for="f_every_n_frames" class="form-label small">{% translate "Кадр каждые N" %}</label>
+              <input id="f_every_n_frames" type="number" name="every_n_frames" class="form-control form-control-sm" value="30" min="1" max="1000">
             </div>
             <div class="col-6">
-              <label class="form-label small">{% translate "Макс. кадров" %}</label>
-              <input type="number" name="max_frames" class="form-control form-control-sm" value="200" min="1" max="10000">
+              <label for="f_max_frames" class="form-label small">{% translate "Макс. кадров" %}</label>
+              <input id="f_max_frames" type="number" name="max_frames" class="form-control form-control-sm" value="200" min="1" max="10000">
             </div>
           </div>
           <button type="submit" class="btn btn-primary btn-sm w-100 mt-2">

@@ -16,8 +16,8 @@
         <form method="post">
           {% csrf_token %}
           <div class="mb-3">
-            <label class="form-label">{% translate "Название хозяйства" %}</label>
-            <input type="text" name="name" class="form-control" value="{{ tenant.name }}" required>
+            <label for="f_name" class="form-label">{% translate "Название хозяйства" %}</label>
+            <input id="f_name" type="text" name="name" class="form-control" value="{{ tenant.name }}" required>
           </div>
           <div class="mb-3">
             <div class="form-check form-switch">

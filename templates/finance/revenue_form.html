@@ -12,38 +12,38 @@
   <div class="card-body">
     <div class="row g-3">
       <div class="col-md-4">
-        <label class="form-label">{% translate "Дата *" %}</label>
-        <input type="date" name="event_date" class="form-control" required value="{{ today }}">
+        <label for="f_event_date" class="form-label">{% translate "Дата *" %}</label>
+        <input id="f_event_date" type="date" name="event_date" class="form-control" required value="{{ today }}">
       </div>
       <div class="col-md-8">
-        <label class="form-label">{% translate "Источник *" %}</label>
-        <select name="source" class="form-select" required>
+        <label for="f_source" class="form-label">{% translate "Источник *" %}</label>
+        <select id="f_source" name="source" class="form-select" required>
           {% for code,label in sources %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
         </select>
       </div>
       <div class="col-md-4">
-        <label class="form-label">{% translate "Сумма *" %}</label>
-        <input type="number" step="0.01" min="0" name="amount" class="form-control" required>
+        <label for="f_amount" class="form-label">{% translate "Сумма *" %}</label>
+        <input id="f_amount" type="number" step="0.01" min="0" name="amount" class="form-control" required>
       </div>
       <div class="col-md-4">
-        <label class="form-label">{% translate "Валюта" %}</label>
-        <input type="text" name="currency" class="form-control" value="{{ default_currency }}" maxlength="3">
+        <label for="f_currency" class="form-label">{% translate "Валюта" %}</label>
+        <input id="f_currency" type="text" name="currency" class="form-control" value="{{ default_currency }}" maxlength="3">
       </div>
       <div class="col-md-4">
-        <label class="form-label">{% translate "Документ" %}</label>
-        <input type="text" name="document_no" class="form-control" maxlength="80">
+        <label for="f_document_no" class="form-label">{% translate "Документ" %}</label>
+        <input id="f_document_no" type="text" name="document_no" class="form-control" maxlength="80">
       </div>
       <div class="col-md-4">
-        <label class="form-label">{% translate "Количество" %}</label>
-        <input type="number" step="0.001" name="quantity" class="form-control">
+        <label for="f_quantity" class="form-label">{% translate "Количество" %}</label>
+        <input id="f_quantity" type="number" step="0.001" name="quantity" class="form-control">
       </div>
       <div class="col-md-4">
-        <label class="form-label">{% translate "Единица" %}</label>
-        <input type="text" name="unit" class="form-control" maxlength="10" placeholder="{% translate "кг, л, гол" %}">
+        <label for="f_unit" class="form-label">{% translate "Единица" %}</label>
+        <input id="f_unit" type="text" name="unit" class="form-control" maxlength="10" placeholder="{% translate "кг, л, гол" %}">
       </div>
       <div class="col-12">
-        <label class="form-label">{% translate "Описание" %}</label>
-        <textarea name="description" class="form-control" rows="2"></textarea>
+        <label for="f_description" class="form-label">{% translate "Описание" %}</label>
+        <textarea id="f_description" name="description" class="form-control" rows="2"></textarea>
       </div>
     </div>
     <div class="d-flex justify-content-end gap-2 mt-4">

@@ -29,15 +29,15 @@
 
     <div class="row g-3">
       <div class="col-md-6">
-        <label class="form-label">{% translate "Инвентарный номер *" %}</label>
-        <input type="text" name="inventory_number" class="form-control" value="{{ form.inventory_number.value|default:'' }}" required>
+        <label for="f_inventory_number" class="form-label">{% translate "Инвентарный номер *" %}</label>
+        <input id="f_inventory_number" type="text" name="inventory_number" class="form-control" value="{{ form.inventory_number.value|default:'' }}" required>
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Кличка" %}</label>
-        <input type="text" name="name" class="form-control" value="{{ form.name.value|default:'' }}">
+        <label for="f_name" class="form-label">{% translate "Кличка" %}</label>
+        <input id="f_name" type="text" name="name" class="form-control" value="{{ form.name.value|default:'' }}">
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Вид *" %}</label>
+        <label for="id_species" class="form-label">{% translate "Вид *" %}</label>
         <select name="species" class="form-select" required id="id_species">
           <option value="">—</option>
           {% for s in species_list %}
@@ -46,7 +46,7 @@
         </select>
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Порода *" %}</label>
+        <label for="id_breed" class="form-label">{% translate "Порода *" %}</label>
         <select name="breed" class="form-select" required id="id_breed">
           <option value="">—</option>
           {% for b in breeds_list %}
@@ -55,20 +55,20 @@
         </select>
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Пол *" %}</label>
-        <select name="sex" class="form-select" required>
+        <label for="f_sex" class="form-label">{% translate "Пол *" %}</label>
+        <select id="f_sex" name="sex" class="form-select" required>
           <option value="">—</option>
           <option value="male" {% if form.sex.value == "male" %}selected{% endif %}>{% translate "Самец" %}</option>
           <option value="female" {% if form.sex.value == "female" %}selected{% endif %}>{% translate "Самка" %}</option>
         </select>
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Дата рождения *" %}</label>
-        <input type="date" name="date_of_birth" class="form-control" value="{{ form.date_of_birth.value|date:'Y-m-d' }}" required>
+        <label for="f_date_of_birth" class="form-label">{% translate "Дата рождения *" %}</label>
+        <input id="f_date_of_birth" type="date" name="date_of_birth" class="form-control" value="{{ form.date_of_birth.value|date:'Y-m-d' }}" required>
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Группа" %}</label>
-        <select name="current_group" class="form-select">
+        <label for="f_current_group" class="form-label">{% translate "Группа" %}</label>
+        <select id="f_current_group" name="current_group" class="form-select">
           <option value="">—</option>
           {% for g in groups_list %}
           <option value="{{ g.id }}" {% if form.current_group.value == g.id|slugify or form.current_group.value == g.id %}selected{% endif %}>{{ g.name }}</option>
@@ -76,8 +76,8 @@
         </select>
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Статус" %}</label>
-        <select name="status" class="form-select">
+        <label for="f_status" class="form-label">{% translate "Статус" %}</label>
+        <select id="f_status" name="status" class="form-select">
           <option value="active" {% if form.status.value == "active" %}selected{% endif %}>{% translate "Активен" %}</option>
           <option value="quarantine" {% if form.status.value == "quarantine" %}selected{% endif %}>{% translate "Карантин" %}</option>
           <option value="sick" {% if form.status.value == "sick" %}selected{% endif %}>{% translate "Болен" %}</option>
@@ -87,12 +87,12 @@
         </select>
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "RFID метка" %}</label>
-        <input type="text" name="rfid_tag" class="form-control" value="{{ form.rfid_tag.value|default:'' }}">
+        <label for="f_rfid_tag" class="form-label">{% translate "RFID метка" %}</label>
+        <input id="f_rfid_tag" type="text" name="rfid_tag" class="form-control" value="{{ form.rfid_tag.value|default:'' }}">
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Фото" %}</label>
-        <input type="file" name="photo" class="form-control" accept="image/*">
+        <label for="f_photo" class="form-label">{% translate "Фото" %}</label>
+        <input id="f_photo" type="file" name="photo" class="form-control" accept="image/*">
       </div>
     </div>
 

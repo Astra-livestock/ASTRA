@@ -63,42 +63,42 @@
       <form id="createJobForm">
         <div class="modal-header">
           <h5 class="modal-title">{% translate "Новая задача дообучения" %}</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate "Закрыть" %}"></button>
         </div>
         <div class="modal-body">
           <div class="mb-2">
-            <label class="form-label">{% translate "Сессия лаборатории" %}</label>
-            <select name="lab_session" class="form-select" required>
+            <label for="f_lab_session" class="form-label">{% translate "Сессия лаборатории" %}</label>
+            <select id="f_lab_session" name="lab_session" class="form-select" required>
               {% for s in lab_sessions %}
                 <option value="{{ s.id }}">{{ s.name }}</option>
               {% endfor %}
             </select>
           </div>
           <div class="mb-2">
-            <label class="form-label">{% translate "Датасет" %}</label>
-            <select name="dataset" class="form-select" required>
+            <label for="f_dataset" class="form-label">{% translate "Датасет" %}</label>
+            <select id="f_dataset" name="dataset" class="form-select" required>
               {% for d in datasets %}
                 <option value="{{ d.id }}">{% blocktranslate with name=d.name num_items=d.num_items num_annotations=d.num_annotations %}{{ name }} (кадров: {{ num_items }}, рамок: {{ num_annotations }}){% endblocktranslate %}</option>
               {% endfor %}
             </select>
           </div>
           <div class="mb-2">
-            <label class="form-label">{% translate "Базовая модель (UUID)" %}</label>
-            <input type="text" name="base_model_version" class="form-control" required>
+            <label for="f_base_model_version" class="form-label">{% translate "Базовая модель (UUID)" %}</label>
+            <input id="f_base_model_version" type="text" name="base_model_version" class="form-control" required>
             <div class="form-text">{% blocktranslate with models_count=models_count %}UUID модели — в разделе «Модели» служебной админки (/admin/cv/modelversion/). Всего моделей: {{ models_count }}.{% endblocktranslate %}</div>
           </div>
           <div class="row g-2">
             <div class="col-4">
-              <label class="form-label small">{% translate "Эпох" %}</label>
-              <input type="number" name="epochs" class="form-control form-control-sm" value="5" min="1" max="500">
+              <label for="f_epochs" class="form-label small">{% translate "Эпох" %}</label>
+              <input id="f_epochs" type="number" name="epochs" class="form-control form-control-sm" value="5" min="1" max="500">
             </div>
             <div class="col-4">
-              <label class="form-label small">{% translate "Размер пакета (batch)" %}</label>
-              <input type="number" name="batch_size" class="form-control form-control-sm" value="8" min="1" max="64">
+              <label for="f_batch_size" class="form-label small">{% translate "Размер пакета (batch)" %}</label>
+              <input id="f_batch_size" type="number" name="batch_size" class="form-control form-control-sm" value="8" min="1" max="64">
             </div>
             <div class="col-4">
-              <label class="form-label small">{% translate "Размер изображения (imgsz)" %}</label>
-              <input type="number" name="imgsz" class="form-control form-control-sm" value="320" min="160" max="1280" step="32">
+              <label for="f_imgsz" class="form-label small">{% translate "Размер изображения (imgsz)" %}</label>
+              <input id="f_imgsz" type="number" name="imgsz" class="form-control form-control-sm" value="320" min="160" max="1280" step="32">
             </div>
           </div>
           <div class="form-check mt-2">

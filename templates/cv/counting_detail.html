@@ -104,22 +104,22 @@
 <div class="modal fade" id="correctionModal">
   <div class="modal-dialog">
     <div class="modal-content">
-      <div class="modal-header"><h5 class="modal-title">{% translate "Ручная корректировка" %}</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-header"><h5 class="modal-title">{% translate "Ручная корректировка" %}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate "Закрыть" %}"></button></div>
       <div class="modal-body">
         <form id="correctionForm">
           <div class="row">
             <div class="col-md-6 mb-2">
-              <label class="form-label small">{% translate "Стало: вошло" %}</label>
-              <input type="number" min="0" class="form-control" name="after_count_in" value="{{ session.effective_count_in }}" required>
+              <label for="f_after_count_in" class="form-label small">{% translate "Стало: вошло" %}</label>
+              <input id="f_after_count_in" type="number" min="0" class="form-control" name="after_count_in" value="{{ session.effective_count_in }}" required>
             </div>
             <div class="col-md-6 mb-2">
-              <label class="form-label small">{% translate "Стало: вышло" %}</label>
-              <input type="number" min="0" class="form-control" name="after_count_out" value="{{ session.effective_count_out }}" required>
+              <label for="f_after_count_out" class="form-label small">{% translate "Стало: вышло" %}</label>
+              <input id="f_after_count_out" type="number" min="0" class="form-control" name="after_count_out" value="{{ session.effective_count_out }}" required>
             </div>
           </div>
           <div class="mb-2">
-            <label class="form-label small">{% translate "Причина" %}</label>
-            <select name="reason" class="form-select" required>
+            <label for="f_reason" class="form-label small">{% translate "Причина" %}</label>
+            <select id="f_reason" name="reason" class="form-select" required>
               <option value="false_positive">{% translate "Ложное срабатывание" %}</option>
               <option value="missed">{% translate "Пропуск" %}</option>
               <option value="double_count">{% translate "Двойной учёт" %}</option>
@@ -129,8 +129,8 @@
             </select>
           </div>
           <div class="mb-2">
-            <label class="form-label small">{% translate "Комментарий" %}</label>
-            <textarea class="form-control" name="note" rows="2"></textarea>
+            <label for="f_note" class="form-label small">{% translate "Комментарий" %}</label>
+            <textarea id="f_note" class="form-control" name="note" rows="2"></textarea>
           </div>
           <div id="corrErr" class="alert alert-danger small" style="display:none"></div>
         </form>

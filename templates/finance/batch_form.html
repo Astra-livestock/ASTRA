@@ -12,30 +12,30 @@
   <div class="card-body">
     <div class="row g-3">
       <div class="col-md-4">
-        <label class="form-label">{% translate "Код *" %}</label>
-        <input type="text" name="code" class="form-control" required maxlength="40">
+        <label for="f_code" class="form-label">{% translate "Код *" %}</label>
+        <input id="f_code" type="text" name="code" class="form-control" required maxlength="40">
       </div>
       <div class="col-md-8">
-        <label class="form-label">{% translate "Название *" %}</label>
-        <input type="text" name="name" class="form-control" required maxlength="200">
+        <label for="f_name" class="form-label">{% translate "Название *" %}</label>
+        <input id="f_name" type="text" name="name" class="form-control" required maxlength="200">
       </div>
       <div class="col-md-4">
-        <label class="form-label">{% translate "Тип партии" %}</label>
-        <select name="batch_type" class="form-select">
+        <label for="f_batch_type" class="form-label">{% translate "Тип партии" %}</label>
+        <select id="f_batch_type" name="batch_type" class="form-select">
           {% for code,label in batch_types %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
         </select>
       </div>
       <div class="col-md-4">
-        <label class="form-label">{% translate "Начало *" %}</label>
-        <input type="date" name="start_date" class="form-control" required value="{{ today }}">
+        <label for="f_start_date" class="form-label">{% translate "Начало *" %}</label>
+        <input id="f_start_date" type="date" name="start_date" class="form-control" required value="{{ today }}">
       </div>
       <div class="col-md-4">
-        <label class="form-label">{% translate "Окончание" %}</label>
-        <input type="date" name="end_date" class="form-control">
+        <label for="f_end_date" class="form-label">{% translate "Окончание" %}</label>
+        <input id="f_end_date" type="date" name="end_date" class="form-control">
       </div>
       <div class="col-12">
-        <label class="form-label">{% translate "Заметка" %}</label>
-        <textarea name="note" class="form-control" rows="2"></textarea>
+        <label for="f_note" class="form-label">{% translate "Заметка" %}</label>
+        <textarea id="f_note" name="note" class="form-control" rows="2"></textarea>
       </div>
     </div>
     <div class="d-flex justify-content-end gap-2 mt-4">

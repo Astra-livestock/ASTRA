@@ -12,35 +12,35 @@
   <div class="card-body">
     <div class="row g-3">
       <div class="col-md-6">
-        <label class="form-label">{% translate "Рацион *" %}</label>
-        <select name="ration" class="form-select" required>
+        <label for="f_ration" class="form-label">{% translate "Рацион *" %}</label>
+        <select id="f_ration" name="ration" class="form-select" required>
           <option value="">{% translate "— выберите —" %}</option>
           {% for r in rations %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}
         </select>
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Группа животных *" %}</label>
-        <select name="housing_group" class="form-select" required>
+        <label for="f_housing_group" class="form-label">{% translate "Группа животных *" %}</label>
+        <select id="f_housing_group" name="housing_group" class="form-select" required>
           <option value="">{% translate "— выберите —" %}</option>
           {% for g in groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}
         </select>
       </div>
       <div class="col-md-4">
-        <label class="form-label">{% translate "С *" %}</label>
-        <input type="date" name="start_date" class="form-control" required value="{{ today }}">
+        <label for="f_start_date" class="form-label">{% translate "С *" %}</label>
+        <input id="f_start_date" type="date" name="start_date" class="form-control" required value="{{ today }}">
       </div>
       <div class="col-md-4">
-        <label class="form-label">{% translate "По" %}</label>
-        <input type="date" name="end_date" class="form-control">
+        <label for="f_end_date" class="form-label">{% translate "По" %}</label>
+        <input id="f_end_date" type="date" name="end_date" class="form-control">
       </div>
       <div class="col-md-4">
-        <label class="form-label">{% translate "Поголовье (вручную)" %}</label>
-        <input type="number" name="head_count_override" class="form-control" min="0">
+        <label for="f_head_count_override" class="form-label">{% translate "Поголовье (вручную)" %}</label>
+        <input id="f_head_count_override" type="number" name="head_count_override" class="form-control" min="0">
         <div class="form-text">{% translate "Если не указано — берётся текущее число животных в группе." %}</div>
       </div>
       <div class="col-12">
-        <label class="form-label">{% translate "Заметка" %}</label>
-        <textarea name="note" class="form-control" rows="2"></textarea>
+        <label for="f_note" class="form-label">{% translate "Заметка" %}</label>
+        <textarea id="f_note" name="note" class="form-control" rows="2"></textarea>
       </div>
     </div>
     <div class="d-flex justify-content-end gap-2 mt-4">

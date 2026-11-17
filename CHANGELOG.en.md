@@ -20,6 +20,10 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 
 ### Added
 
+- **Browser check in CI** (`scripts/browser_smoke.py`): every page is opened
+  in Chromium through nginx with production settings, in Russian and English;
+  JavaScript errors and accessibility violations of critical/serious impact
+  (axe-core) fail the build.
 - **The whole project in two languages.** Species, breeds and cost categories
   store English names (`name_en`); notifications keep their title and text in
   both languages. The selected language is saved in the profile
@@ -63,6 +67,16 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 
 ### Fixed
 
+- **Interface accessibility (WCAG 2.1 AA).** Form labels are associated with
+  their fields (about 200 fields), icon-only buttons and links and close
+  buttons have names for screen readers, and the first Tab stop is a "Skip to
+  content" link. Colours with insufficient contrast were replaced: a darker
+  ochre for buttons and badges, darker grey and blue text on the beige
+  background, lighter menu section headings. An axe-core check of 152 pages in
+  Russian and English finds no violations.
+- **The vaccination coverage bar on the "Herd health" page was empty** in
+  Russian: the width was written with a decimal comma (`24,1%`), which the
+  browser rejects.
 - **A fine-tuned model was visible to other farms on the server.** A model
   trained in the CV lab on a farm's frames now belongs to that farm: it does
   not appear in the registry, the model choice for counting, or lab jobs of

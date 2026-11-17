@@ -106,29 +106,29 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">{% translate "Добавить камеру" %}</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate "Закрыть" %}"></button>
       </div>
       <div class="modal-body">
         <form id="addCameraForm">
           <div class="mb-3">
-            <label class="form-label">{% translate "Название" %}</label>
-            <input class="form-control" name="name" required>
+            <label for="f_name" class="form-label">{% translate "Название" %}</label>
+            <input id="f_name" class="form-control" name="name" required>
           </div>
           <div class="mb-3">
-            <label class="form-label">{% translate "Тип" %}</label>
-            <select class="form-select" name="kind" required>
+            <label for="f_kind" class="form-label">{% translate "Тип" %}</label>
+            <select id="f_kind" class="form-select" name="kind" required>
               {% for value, label in kind_choices %}
               <option value="{{ value }}">{{ label }}</option>
               {% endfor %}
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">{% translate "Серийный номер" %}</label>
-            <input class="form-control" name="serial_number" placeholder="{% translate "Найти поиском камер" %}">
+            <label for="f_serial_number" class="form-label">{% translate "Серийный номер" %}</label>
+            <input id="f_serial_number" class="form-control" name="serial_number" placeholder="{% translate "Найти поиском камер" %}">
           </div>
           <div class="mb-3">
-            <label class="form-label">{% translate "Идентификатор агента" %}</label>
-            <input class="form-control" name="agent_id" placeholder="{% translate "Например, farm-01-edge" %}">
+            <label for="f_agent_id" class="form-label">{% translate "Идентификатор агента" %}</label>
+            <input id="f_agent_id" class="form-control" name="agent_id" placeholder="{% translate "Например, farm-01-edge" %}">
           </div>
           <div class="row">
             <div class="col-md-6 form-check ms-2">

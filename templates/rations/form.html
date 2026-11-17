@@ -12,25 +12,25 @@
   <div class="card-body">
     <div class="row g-3">
       <div class="col-md-8">
-        <label class="form-label">{% translate "Название *" %}</label>
-        <input type="text" name="name" class="form-control" required maxlength="200">
+        <label for="f_name" class="form-label">{% translate "Название *" %}</label>
+        <input id="f_name" type="text" name="name" class="form-control" required maxlength="200">
       </div>
       <div class="col-md-4">
-        <label class="form-label">{% translate "Целевой статус" %}</label>
-        <select name="target_status" class="form-select">
+        <label for="f_target_status" class="form-label">{% translate "Целевой статус" %}</label>
+        <select id="f_target_status" name="target_status" class="form-select">
           {% for code,label in statuses %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
         </select>
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Вид животных" %}</label>
-        <select name="target_species" class="form-select">
+        <label for="f_target_species" class="form-label">{% translate "Вид животных" %}</label>
+        <select id="f_target_species" name="target_species" class="form-select">
           <option value="">{% translate "— любой —" %}</option>
           {% for s in species_list %}<option value="{{ s.id }}">{{ s.label }}</option>{% endfor %}
         </select>
       </div>
       <div class="col-12">
-        <label class="form-label">{% translate "Описание" %}</label>
-        <textarea name="description" class="form-control" rows="3"></textarea>
+        <label for="f_description" class="form-label">{% translate "Описание" %}</label>
+        <textarea id="f_description" name="description" class="form-control" rows="3"></textarea>
       </div>
     </div>
     <div class="form-text mt-2">{% translate "После создания можно будет добавить корма в рацион." %}</div>

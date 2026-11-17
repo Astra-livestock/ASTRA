@@ -13,7 +13,7 @@
       box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: .75rem;
     }
     .event-card .row-detail { display: flex; justify-content: space-between; padding: .2rem 0; font-size: .9rem; }
-    .event-card .row-detail .label { color: #6c757d; }
+    .event-card .row-detail .label { color: #5c636a; }
   }
 </style>
 {% endblock %}
@@ -30,8 +30,8 @@
 <div class="card p-3 mb-3">
   <form method="get" class="row g-2 align-items-end">
     <div class="col-auto">
-      <label class="form-label form-label-sm">{% translate "Тип" %}</label>
-      <select name="action_type" class="form-select form-select-sm">
+      <label for="f_action_type" class="form-label form-label-sm">{% translate "Тип" %}</label>
+      <select id="f_action_type" name="action_type" class="form-select form-select-sm">
         <option value="">{% translate "Все" %}</option>
         {% for val, label in action_types %}
         <option value="{{ val }}" {% if request.GET.action_type == val %}selected{% endif %}>{{ label }}</option>

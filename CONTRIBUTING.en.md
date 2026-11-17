@@ -68,6 +68,11 @@ SDKs (RealSense, ZED, pynvml) and external services, use stub modules via
   `json.dumps` in the view), never `{{ data|safe }}`: otherwise the page gets a
   Python repr and XSS becomes possible. `apps/core/tests/test_cov_page_data.py`
   checks every page.
+- **Accessibility.** A form field gets a `<label for="…">` matching the
+  field's `id`; an icon-only link or button gets `aria-label` (and `title` for
+  a tooltip); text colour needs a contrast of at least 4.5:1.
+  `apps/core/tests/test_cov_a11y_templates.py` checks templates, and
+  `scripts/browser_smoke.py` (axe-core) checks pages in a browser in CI.
 - **Interface text** goes through `gettext` / `{% translate %}`; Russian text
   outside translation tags fails `apps/core/tests/test_i18n.py`. The source
   language of the interface is Russian; every string needs an English

@@ -11,8 +11,8 @@
   {% csrf_token %}
   <div class="card-body">
     <div class="mb-3">
-      <label class="form-label">{% translate "Название склада *" %}</label>
-      <input type="text" name="name" class="form-control" required maxlength="200" placeholder="{% translate "Например, «Склад №1» или «Сенник»" %}">
+      <label for="f_name" class="form-label">{% translate "Название склада *" %}</label>
+      <input id="f_name" type="text" name="name" class="form-control" required maxlength="200" placeholder="{% translate "Например, «Склад №1» или «Сенник»" %}">
     </div>
     <div class="d-flex justify-content-end gap-2">
       <a href="{% url 'feed_warehouse_list' %}" class="btn btn-secondary">{% translate "Отмена" %}</a>

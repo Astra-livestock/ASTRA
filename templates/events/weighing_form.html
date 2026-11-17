@@ -23,16 +23,16 @@
         {% include "core/_animal_picker.html" with label=_("Животное") required=True selected_animal_obj=selected_animal_obj %}
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Дата *" %}</label>
-        <input type="date" name="event_date" class="form-control" value="{{ today }}" required>
+        <label for="f_event_date" class="form-label">{% translate "Дата *" %}</label>
+        <input id="f_event_date" type="date" name="event_date" class="form-control" value="{{ today }}" required>
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Вес (кг) *" %}</label>
-        <input type="number" name="weight" class="form-control" step="0.01" min="0" required>
+        <label for="f_weight" class="form-label">{% translate "Вес (кг) *" %}</label>
+        <input id="f_weight" type="number" name="weight" class="form-control" step="0.01" min="0" required>
       </div>
       <div class="col-12">
-        <label class="form-label">{% translate "Комментарий" %}</label>
-        <textarea name="comment" class="form-control" rows="2"></textarea>
+        <label for="f_comment" class="form-label">{% translate "Комментарий" %}</label>
+        <textarea id="f_comment" name="comment" class="form-control" rows="2"></textarea>
       </div>
     </div>
     <div class="mt-4 d-flex gap-2">

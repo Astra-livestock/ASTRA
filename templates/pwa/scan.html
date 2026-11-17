@@ -16,7 +16,8 @@
     :root {
       --clr-green-dark: #1B3A26;
       --clr-green: #2F6B3B;
-      --clr-ochre: #B8843A;
+      --clr-ochre: #946628;
+      --clr-ochre-on-dark: #C9974D;
       --clr-bg: #F6F4EF;
     }
     html, body {
@@ -29,7 +30,7 @@
       padding: env(safe-area-inset-top) 1rem 0.75rem;
       background: var(--clr-green-dark);
     }
-    .topbar .brand { color: var(--clr-ochre); font-weight: 700; font-size: 1.1rem; }
+    .topbar .brand { color: var(--clr-ochre-on-dark); font-weight: 700; font-size: 1.1rem; }
     .topbar a, .topbar button {
       color: #fff; text-decoration: none; background: none; border: none;
       min-height: 44px; min-width: 44px; display: flex; align-items: center; justify-content: center;
@@ -61,7 +62,7 @@
       background: var(--clr-ochre); color: #fff; border: none;
       min-height: 48px; font-weight: 600;
     }
-    .btn-pwa:hover, .btn-pwa:focus { background: #A0722F; color: #fff; }
+    .btn-pwa:hover, .btn-pwa:focus { background: #7E5622; color: #fff; }
     .result-card {
       background: #fff; color: #222; border-radius: 12px;
       padding: 1rem; margin-top: 1rem;
@@ -118,7 +119,7 @@
     <input type="text" id="manual-value" class="form-control manual-input"
            placeholder="{% translate "Ввести значение вручную (бирка / RFID / QR)" %}"
            autocomplete="off" inputmode="text">
-    <button type="submit" class="btn btn-pwa">
+    <button type="submit" class="btn btn-pwa" aria-label="{% translate "Найти" %}" title="{% translate "Найти" %}">
       <i class="bi bi-search"></i>
     </button>
   </form>

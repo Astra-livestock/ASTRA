@@ -12,7 +12,7 @@
     <div class="card p-3">
       <h6 class="mb-3">{% translate "Параметры сессии" %}</h6>
       <div class="mb-2">
-        <label class="form-label small">{% translate "Камера" %}</label>
+        <label for="cameraSelect" class="form-label small">{% translate "Камера" %}</label>
         <select class="form-select form-select-sm" id="cameraSelect">
           {% for cam in cameras %}
           <option value="{{ cam.id }}" data-kind="{{ cam.kind }}" data-pc="{{ cam.supports_point_cloud|yesno:'1,0' }}" data-depth="{{ cam.supports_depth|yesno:'1,0' }}">{{ cam.name }} ({{ cam.get_kind_display }})</option>
@@ -22,7 +22,7 @@
         </select>
       </div>
       <div class="mb-2">
-        <label class="form-label small">{% translate "Вид животного" %}</label>
+        <label for="speciesSelect" class="form-label small">{% translate "Вид животного" %}</label>
         <select class="form-select form-select-sm" id="speciesSelect">
           <option value="">{% translate "— не указан —" %}</option>
           {% for sp in species_list %}
@@ -31,15 +31,15 @@
         </select>
       </div>
       <div class="mb-2">
-        <label class="form-label small">{% translate "ID животного (необязательно)" %}</label>
+        <label for="animalId" class="form-label small">{% translate "ID животного (необязательно)" %}</label>
         <input class="form-control form-control-sm" id="animalId" placeholder="{% translate "UUID или пусто — неизвестное животное" %}">
       </div>
       <div class="mb-2">
-        <label class="form-label small">{% translate "Название сессии" %}</label>
+        <label for="sessionName" class="form-label small">{% translate "Название сессии" %}</label>
         <input class="form-control form-control-sm" id="sessionName" placeholder="{% translate "Напр. Утро, корпус А" %}">
       </div>
       <div class="mb-3">
-        <label class="form-label small">{% translate "Комментарий" %}</label>
+        <label for="sessionComment" class="form-label small">{% translate "Комментарий" %}</label>
         <textarea class="form-control form-control-sm" id="sessionComment" rows="2"></textarea>
       </div>
       <button id="btnStartSession" class="btn btn-primary w-100" onclick="startSession()">
@@ -98,7 +98,7 @@
         <strong class="small">{% translate "Запись видео" %}</strong>
         <div class="row g-2 align-items-end mt-1">
           <div class="col-md-3">
-            <label class="form-label small mb-0">{% translate "Тип" %}</label>
+            <label for="recKind" class="form-label small mb-0">{% translate "Тип" %}</label>
             <select class="form-select form-select-sm" id="recKind">
               <option value="rgb_video">{% translate "RGB видео" %}</option>
               <option value="depth_video">{% translate "Последовательность глубины" %}</option>
@@ -106,11 +106,11 @@
             </select>
           </div>
           <div class="col-md-2">
-            <label class="form-label small mb-0">FPS</label>
+            <label for="recFps" class="form-label small mb-0">FPS</label>
             <input type="number" class="form-control form-control-sm" id="recFps" value="15" min="1" max="60">
           </div>
           <div class="col-md-3">
-            <label class="form-label small mb-0">{% translate "Длительность (сек, опц.)" %}</label>
+            <label for="recDuration" class="form-label small mb-0">{% translate "Длительность (сек, опц.)" %}</label>
             <input type="number" class="form-control form-control-sm" id="recDuration" placeholder="{% translate "без лимита" %}" min="1">
           </div>
           <div class="col-md-4 text-end">

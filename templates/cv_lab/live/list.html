@@ -59,32 +59,32 @@
       <form id="createLiveForm">
         <div class="modal-header">
           <h5 class="modal-title">{% translate "Новая сессия в реальном времени" %}</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate "Закрыть" %}"></button>
         </div>
         <div class="modal-body">
           <div class="mb-3">
-            <label class="form-label">{% translate "Сессия лаборатории" %}</label>
-            <select name="lab_session" class="form-select" required>
+            <label for="f_lab_session" class="form-label">{% translate "Сессия лаборатории" %}</label>
+            <select id="f_lab_session" name="lab_session" class="form-select" required>
               {% for s in lab_sessions %}
                 <option value="{{ s.id }}">{{ s.name }}</option>
               {% endfor %}
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">{% translate "Камера" %}</label>
-            <select name="camera" class="form-select" required>
+            <label for="f_camera" class="form-label">{% translate "Камера" %}</label>
+            <select id="f_camera" name="camera" class="form-select" required>
               {% for c in cameras %}
                 <option value="{{ c.id }}">{{ c.kind }} · {{ c.serial_number|default:"" }}</option>
               {% endfor %}
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">{% translate "ID модели (UUID)" %}</label>
-            <input type="text" name="model_version" class="form-control" required>
+            <label for="f_model_version" class="form-label">{% translate "ID модели (UUID)" %}</label>
+            <input id="f_model_version" type="text" name="model_version" class="form-control" required>
           </div>
           <div class="mb-3">
-            <label class="form-label">{% translate "Длительность, сек" %}</label>
-            <input type="number" name="duration_sec_target" class="form-control" value="60" min="5" max="3600">
+            <label for="f_duration_sec_target" class="form-label">{% translate "Длительность, сек" %}</label>
+            <input id="f_duration_sec_target" type="number" name="duration_sec_target" class="form-control" value="60" min="5" max="3600">
           </div>
           <div id="createLiveError" class="alert alert-danger d-none"></div>
         </div>

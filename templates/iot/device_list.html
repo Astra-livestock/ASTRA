@@ -21,12 +21,12 @@
   <div class="card-body">
     <div class="row g-2 align-items-end">
       <div class="col-md-4">
-        <label class="form-label">{% translate "Поиск" %}</label>
-        <input type="text" name="q" class="form-control" placeholder="{% translate "Название или внешний ID…" %}" value="{{ q }}">
+        <label for="f_q" class="form-label">{% translate "Поиск" %}</label>
+        <input id="f_q" type="text" name="q" class="form-control" placeholder="{% translate "Название или внешний ID…" %}" value="{{ q }}">
       </div>
       <div class="col-md-3">
-        <label class="form-label">{% translate "Тип" %}</label>
-        <select name="type" class="form-select">
+        <label for="f_type" class="form-label">{% translate "Тип" %}</label>
+        <select id="f_type" name="type" class="form-select">
           <option value="">{% translate "— Все —" %}</option>
           {% for code, label in device_types %}
             <option value="{{ code }}" {% if request.GET.type == code %}selected{% endif %}>{{ label }}</option>
@@ -34,8 +34,8 @@
         </select>
       </div>
       <div class="col-md-3">
-        <label class="form-label">{% translate "Статус" %}</label>
-        <select name="status" class="form-select">
+        <label for="f_status" class="form-label">{% translate "Статус" %}</label>
+        <select id="f_status" name="status" class="form-select">
           <option value="">{% translate "— Все —" %}</option>
           {% for code, label in statuses %}
             <option value="{{ code }}" {% if request.GET.status == code %}selected{% endif %}>{{ label }}</option>

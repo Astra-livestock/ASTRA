@@ -10,8 +10,8 @@
   <div class="card-body">
     <form method="get" class="row g-2 align-items-end">
       <div class="col-md-3">
-        <label class="form-label small">{% translate "Тип" %}</label>
-        <select name="kind" class="form-select form-select-sm" onchange="this.form.submit()">
+        <label for="f_kind" class="form-label small">{% translate "Тип" %}</label>
+        <select id="f_kind" name="kind" class="form-select form-select-sm" onchange="this.form.submit()">
           <option value="">{% translate "Все типы" %}</option>
           {% for v, label in session_kinds %}
             <option value="{{ v }}" {% if filter_kind == v %}selected{% endif %}>{{ label }}</option>
@@ -19,8 +19,8 @@
         </select>
       </div>
       <div class="col-md-3">
-        <label class="form-label small">{% translate "Статус" %}</label>
-        <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+        <label for="f_status" class="form-label small">{% translate "Статус" %}</label>
+        <select id="f_status" name="status" class="form-select form-select-sm" onchange="this.form.submit()">
           <option value="">{% translate "Все статусы" %}</option>
           {% for v, label in session_statuses %}
             <option value="{{ v }}" {% if filter_status == v %}selected{% endif %}>{{ label }}</option>
@@ -78,24 +78,24 @@
       <form id="createSessionForm">
         <div class="modal-header">
           <h5 class="modal-title">{% translate "Новая сессия лаборатории" %}</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate "Закрыть" %}"></button>
         </div>
         <div class="modal-body">
           <div class="mb-3">
-            <label class="form-label">{% translate "Название" %}</label>
-            <input type="text" name="name" class="form-control" required maxlength="200">
+            <label for="f_name" class="form-label">{% translate "Название" %}</label>
+            <input id="f_name" type="text" name="name" class="form-control" required maxlength="200">
           </div>
           <div class="mb-3">
-            <label class="form-label">{% translate "Тип сессии" %}</label>
-            <select name="kind" class="form-select">
+            <label for="f_kind_2" class="form-label">{% translate "Тип сессии" %}</label>
+            <select id="f_kind_2" name="kind" class="form-select">
               {% for v, label in session_kinds %}
                 <option value="{{ v }}" {% if filter_kind == v %}selected{% endif %}>{{ label }}</option>
               {% endfor %}
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">{% translate "Описание" %}</label>
-            <textarea name="description" class="form-control" rows="3"></textarea>
+            <label for="f_description" class="form-label">{% translate "Описание" %}</label>
+            <textarea id="f_description" name="description" class="form-control" rows="3"></textarea>
           </div>
           <div id="createSessionError" class="alert alert-danger d-none"></div>
         </div>

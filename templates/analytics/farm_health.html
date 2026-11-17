@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n l10n %}
 {% block title %}{% translate "Здоровье стада — АСТРА" %}{% endblock %}
 
 {% block content %}
@@ -152,8 +152,9 @@
                     {% if metrics.vaccination_coverage.pct >= 90 %}bg-success
                     {% elif metrics.vaccination_coverage.pct >= 70 %}bg-warning
                     {% else %}bg-danger{% endif %}"
-             style="width: {{ metrics.vaccination_coverage.pct }}%"
-             role="progressbar"></div>
+             style="width: {{ metrics.vaccination_coverage.pct|unlocalize }}%"
+             role="progressbar" aria-label="{% translate "Покрытие вакцинацией (12 мес)" %}"
+             aria-valuenow="{{ metrics.vaccination_coverage.pct|unlocalize }}" aria-valuemin="0" aria-valuemax="100"></div>
       </div>
       <small class="text-muted mt-2">{% translate "Цель: ≥ 90% за последние 365 дней" %}</small>
     </div>
@@ -239,7 +240,7 @@
         </div>
         <div class="col-sm-3">
           <div class="text-muted small">{% translate "С ошибками (повтор)" %}</div>
-          <div style="font-size: 1.5rem; font-weight: 700; color: {% if metrics.outbox.failed %}#B8843A{% else %}#275E33{% endif %};">
+          <div style="font-size: 1.5rem; font-weight: 700; color: {% if metrics.outbox.failed %}#946628{% else %}#275E33{% endif %};">
             {{ metrics.outbox.failed }}
           </div>
         </div>

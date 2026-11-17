@@ -1,0 +1,7 @@
+# Браузерная проверка интерфейса: scripts/browser_smoke.py (задача stack-smoke в CI).
+# Отдельно от requirements-dev.txt: нужна только там, где запускается Chromium.
+# После установки: python -m playwright install chromium
+playwright==1.65.2
+greenlet==3.5.6
+# axe-core для Playwright (MPL-2.0): проверка WCAG 2.1 A/AA
+axe-playwright-python==0.1.8

@@ -13,15 +13,15 @@
   <form method="get" action="{% url 'export_animals_file' %}">
     <div class="row g-3">
       <div class="col-md-6">
-        <label class="form-label">{% translate "Формат" %}</label>
-        <select name="format" class="form-select">
+        <label for="f_format" class="form-label">{% translate "Формат" %}</label>
+        <select id="f_format" name="format" class="form-select">
           <option value="xlsx">Excel (.xlsx)</option>
           <option value="csv">CSV (.csv)</option>
         </select>
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Вид" %}</label>
-        <select name="species" class="form-select">
+        <label for="f_species" class="form-label">{% translate "Вид" %}</label>
+        <select id="f_species" name="species" class="form-select">
           <option value="">{% translate "Все" %}</option>
           {% for s in species_list %}
           <option value="{{ s.code }}">{{ s.label }}</option>
@@ -29,8 +29,8 @@
         </select>
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Статус" %}</label>
-        <select name="status" class="form-select">
+        <label for="f_status" class="form-label">{% translate "Статус" %}</label>
+        <select id="f_status" name="status" class="form-select">
           <option value="">{% translate "Все" %}</option>
           <option value="active">{% translate "Активные" %}</option>
           <option value="culled">{% translate "Выбракованные" %}</option>

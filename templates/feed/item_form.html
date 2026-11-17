@@ -15,28 +15,28 @@
   <div class="card-body">
     <div class="row g-3">
       <div class="col-md-4">
-        <label class="form-label">{% translate "SKU (артикул) *" %}</label>
-        <input type="text" name="sku" class="form-control" required maxlength="50">
+        <label for="f_sku" class="form-label">{% translate "SKU (артикул) *" %}</label>
+        <input id="f_sku" type="text" name="sku" class="form-control" required maxlength="50">
       </div>
       <div class="col-md-8">
-        <label class="form-label">{% translate "Название *" %}</label>
-        <input type="text" name="name" class="form-control" required maxlength="200">
+        <label for="f_name" class="form-label">{% translate "Название *" %}</label>
+        <input id="f_name" type="text" name="name" class="form-control" required maxlength="200">
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Тип корма" %}</label>
-        <select name="feed_type" class="form-select">
+        <label for="f_feed_type" class="form-label">{% translate "Тип корма" %}</label>
+        <select id="f_feed_type" name="feed_type" class="form-select">
           {% for code,label in feed_types %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
         </select>
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Базовая единица" %}</label>
-        <select name="unit" class="form-select">
+        <label for="f_unit" class="form-label">{% translate "Базовая единица" %}</label>
+        <select id="f_unit" name="unit" class="form-select">
           {% for code,label in units %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
         </select>
       </div>
       <div class="col-12">
-        <label class="form-label">{% translate "Описание" %}</label>
-        <textarea name="description" class="form-control" rows="3"></textarea>
+        <label for="f_description" class="form-label">{% translate "Описание" %}</label>
+        <textarea id="f_description" name="description" class="form-control" rows="3"></textarea>
       </div>
     </div>
     <div class="d-flex justify-content-end gap-2 mt-4">

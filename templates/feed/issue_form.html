@@ -15,37 +15,37 @@
   <div class="card-body">
     <div class="row g-3">
       <div class="col-md-6">
-        <label class="form-label">{% translate "Корм *" %}</label>
-        <select name="feed_item" class="form-select" required>
+        <label for="f_feed_item" class="form-label">{% translate "Корм *" %}</label>
+        <select id="f_feed_item" name="feed_item" class="form-select" required>
           <option value="">{% translate "— выберите —" %}</option>
           {% for it in items %}<option value="{{ it.id }}">{{ it.name }} ({{ it.get_unit_display }})</option>{% endfor %}
         </select>
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Склад *" %}</label>
-        <select name="warehouse" class="form-select" required>
+        <label for="f_warehouse" class="form-label">{% translate "Склад *" %}</label>
+        <select id="f_warehouse" name="warehouse" class="form-select" required>
           <option value="">{% translate "— выберите —" %}</option>
           {% for w in warehouses %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
         </select>
       </div>
       <div class="col-md-4">
-        <label class="form-label">{% translate "Количество *" %}</label>
-        <input type="number" step="0.001" min="0" name="quantity" class="form-control" required>
+        <label for="f_quantity" class="form-label">{% translate "Количество *" %}</label>
+        <input id="f_quantity" type="number" step="0.001" min="0" name="quantity" class="form-control" required>
       </div>
       <div class="col-md-4">
-        <label class="form-label">{% translate "Группа животных (получатель)" %}</label>
-        <select name="group" class="form-select">
+        <label for="f_group" class="form-label">{% translate "Группа животных (получатель)" %}</label>
+        <select id="f_group" name="group" class="form-select">
           <option value="">{% translate "— не указана —" %}</option>
           {% for g in groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}
         </select>
       </div>
       <div class="col-md-4">
-        <label class="form-label">{% translate "Документ" %}</label>
-        <input type="text" name="document_no" class="form-control" maxlength="80">
+        <label for="f_document_no" class="form-label">{% translate "Документ" %}</label>
+        <input id="f_document_no" type="text" name="document_no" class="form-control" maxlength="80">
       </div>
       <div class="col-12">
-        <label class="form-label">{% translate "Примечание" %}</label>
-        <textarea name="note" class="form-control" rows="2"></textarea>
+        <label for="f_note" class="form-label">{% translate "Примечание" %}</label>
+        <textarea id="f_note" name="note" class="form-control" rows="2"></textarea>
       </div>
     </div>
     <div class="d-flex justify-content-end gap-2 mt-4">

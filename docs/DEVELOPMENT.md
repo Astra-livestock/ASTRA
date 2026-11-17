@@ -103,12 +103,14 @@ python manage.py makemigrations --check --dry-run
 
 **Нагрузочный сценарий** (против поднятого стека; бюджет p95 < 500 мс и 0 ошибок 5xx): `pip install locust==2.32.4`, затем `locust -f loadtests/locustfile.py --host https://localhost --headless -u 20 -r 5 -t 2m`.
 
+**Браузерная проверка** (против поднятого стека или `runserver` с данными `seed_test_data`): `pip install -r requirements-e2e.txt`, `python -m playwright install chromium`, затем `SMOKE_PASSWORD=… python scripts/browser_smoke.py --base-url http://127.0.0.1:8000 [--lang en]`. Скрипт входит под администратором демо-хозяйства, обходит все страницы в Chromium и завершается с ошибкой, если есть ошибки JavaScript или нарушения WCAG 2.1 A/AA уровня critical/serious (axe-core); отчёт — `browser-smoke-report.json`.
+
 **CI** ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) на каждый push:
 
 - **test:** ruff, mypy, миграции, `check --deploy`, pytest с покрытием на PostgreSQL 17 и Redis 7;
 - **infra:** `docker compose config`, закрепление образов по digest (все профили), актуальность lock-файлов, ShellCheck, Hadolint;
-- **stack-smoke:** стек поднимается «как у пользователя», health, закрытые файлы, бэкап, DR-drill, заголовки безопасности, страница обслуживания, PITR `--verify`;
-- **security-scan:** pip-audit (оба lock-файла и `requirements-dev.txt`), Trivy (зависимости, образ приложения, сторонние образы; CRITICAL/HIGH). Принятые находки со сроком пересмотра — `.trivyignore`.
+- **stack-smoke:** стек поднимается «как у пользователя», health, закрытые файлы, бэкап, DR-drill, заголовки безопасности, страница обслуживания, PITR `--verify`, браузерная проверка всех страниц на русском и английском (`scripts/browser_smoke.py`);
+- **security-scan:** pip-audit (оба lock-файла, `requirements-dev.txt` и `requirements-e2e.txt`), Trivy (зависимости, образ приложения, сторонние образы; CRITICAL/HIGH). Принятые находки со сроком пересмотра — `.trivyignore`.
 
 ## Структура репозитория
 

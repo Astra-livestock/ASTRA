@@ -20,12 +20,12 @@
     {% endif %}
     <div class="row g-3">
       <div class="col-12">
-        <label class="form-label">{% translate "Название *" %}</label>
-        <input type="text" name="name" class="form-control" value="{{ form.name.value|default:'' }}" required>
+        <label for="f_name" class="form-label">{% translate "Название *" %}</label>
+        <input id="f_name" type="text" name="name" class="form-control" value="{{ form.name.value|default:'' }}" required>
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Локация *" %}</label>
-        <select name="location" class="form-select" required>
+        <label for="f_location" class="form-label">{% translate "Локация *" %}</label>
+        <select id="f_location" name="location" class="form-select" required>
           <option value="">—</option>
           {% for loc in locations %}
           <option value="{{ loc.id }}" {% if form.location.value == loc.id|slugify or form.location.value == loc.id %}selected{% endif %}>{{ loc.name }}</option>
@@ -33,8 +33,8 @@
         </select>
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Вид *" %}</label>
-        <select name="species" class="form-select" required>
+        <label for="f_species" class="form-label">{% translate "Вид *" %}</label>
+        <select id="f_species" name="species" class="form-select" required>
           <option value="">—</option>
           {% for s in species_list %}
           <option value="{{ s.id }}" {% if form.species.value == s.id|slugify or form.species.value == s.id %}selected{% endif %}>{{ s.label }}</option>
@@ -42,8 +42,8 @@
         </select>
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Вместимость" %}</label>
-        <input type="number" name="capacity" class="form-control" value="{{ form.capacity.value|default:'' }}" min="0">
+        <label for="f_capacity" class="form-label">{% translate "Вместимость" %}</label>
+        <input id="f_capacity" type="number" name="capacity" class="form-control" value="{{ form.capacity.value|default:'' }}" min="0">
       </div>
     </div>
     <div class="mt-4 d-flex gap-2">

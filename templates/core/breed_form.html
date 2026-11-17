@@ -19,8 +19,8 @@
     </div>
     {% endif %}
     <div class="mb-3">
-      <label class="form-label">{% translate "Вид *" %}</label>
-      <select name="species" class="form-select" required>
+      <label for="f_species" class="form-label">{% translate "Вид *" %}</label>
+      <select id="f_species" name="species" class="form-select" required>
         <option value="">—</option>
         {% for s in species_list %}
         <option value="{{ s.id }}" {% if form.species.value == s.id|slugify or form.species.value == s.id %}selected{% endif %}>{{ s.label }}</option>
@@ -28,12 +28,12 @@
       </select>
     </div>
     <div class="mb-3">
-      <label class="form-label">{% translate "Название породы *" %}</label>
-      <input type="text" name="name" class="form-control" value="{{ form.name.value|default:'' }}" required>
+      <label for="f_name" class="form-label">{% translate "Название породы *" %}</label>
+      <input id="f_name" type="text" name="name" class="form-control" value="{{ form.name.value|default:'' }}" required>
     </div>
     <div class="mb-3">
-      <label class="form-label">{% translate "Название на английском" %}</label>
-      <input type="text" name="name_en" class="form-control" value="{{ form.name_en.value|default:'' }}">
+      <label for="f_name_en" class="form-label">{% translate "Название на английском" %}</label>
+      <input id="f_name_en" type="text" name="name_en" class="form-control" value="{{ form.name_en.value|default:'' }}">
       <div class="form-text">{% translate "Показывается в английском интерфейсе. Если не заполнено — используется основное название." %}</div>
     </div>
     <div class="d-flex gap-2">

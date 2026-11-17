@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n l10n %}
 {% load static %}
 
 {% block title %}{% blocktranslate with base_model_version=job.base_model_version %}Дообучение {{ base_model_version }} — Лаборатория CV{% endblocktranslate %}{% endblock %}
@@ -28,7 +28,7 @@
   </div>
   <div class="card-body">
     <div class="progress mb-2" style="height: 6px;">
-      <div class="progress-bar" role="progressbar" style="width: {{ job.progress_pct }}%"></div>
+      <div class="progress-bar" role="progressbar" aria-label="{% translate "Ход обучения" %}" style="width: {{ job.progress_pct|unlocalize }}%"></div>
     </div>
     <div class="small text-muted">
       {% blocktranslate with progress_pct=job.progress_pct current_epoch=job.current_epoch epochs=job.params_json.epochs|default:"?" %}{{ progress_pct }}% · эпоха {{ current_epoch }} / {{ epochs }}{% endblocktranslate %}

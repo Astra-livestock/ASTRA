@@ -29,12 +29,12 @@
   <div class="card-body">
     <div class="row g-2 align-items-end">
       <div class="col-md-5">
-        <label class="form-label">{% translate "Поиск" %}</label>
-        <input type="text" name="q" class="form-control" placeholder="{% translate "Название…" %}" value="{{ q }}">
+        <label for="f_q" class="form-label">{% translate "Поиск" %}</label>
+        <input id="f_q" type="text" name="q" class="form-control" placeholder="{% translate "Название…" %}" value="{{ q }}">
       </div>
       <div class="col-md-4">
-        <label class="form-label">{% translate "Статус" %}</label>
-        <select name="status" class="form-select">
+        <label for="f_status" class="form-label">{% translate "Статус" %}</label>
+        <select id="f_status" name="status" class="form-select">
           <option value="">{% translate "— Все —" %}</option>
           {% for code,label in statuses %}
             <option value="{{ code }}" {% if active_status == code %}selected{% endif %}>{{ label }}</option>
@@ -79,8 +79,8 @@
           {% else %}<span class="badge bg-secondary">{{ s.obj.get_status_display }}</span>{% endif %}
         </td>
         <td class="table-actions">
-          <a href="{% url 'feed_supplier_detail' s.obj.pk %}" class="btn btn-sm btn-secondary"><i class="bi bi-eye"></i></a>
-          <a href="{% url 'feed_supplier_update' s.obj.pk %}" class="btn btn-sm btn-secondary"><i class="bi bi-pencil"></i></a>
+          <a href="{% url 'feed_supplier_detail' s.obj.pk %}" class="btn btn-sm btn-secondary" aria-label="{% translate "Открыть" %}" title="{% translate "Открыть" %}"><i class="bi bi-eye"></i></a>
+          <a href="{% url 'feed_supplier_update' s.obj.pk %}" class="btn btn-sm btn-secondary" aria-label="{% translate "Изменить" %}" title="{% translate "Изменить" %}"><i class="bi bi-pencil"></i></a>
         </td>
       </tr>
       {% endfor %}

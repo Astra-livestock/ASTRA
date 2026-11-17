@@ -88,30 +88,30 @@
         {% csrf_token %}
         <div class="modal-header">
           <h5 class="modal-title"><i class="bi bi-person-plus"></i> {% translate "Новый пользователь" %}</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate "Закрыть" %}"></button>
         </div>
         <div class="modal-body">
           <div class="row g-3">
             <div class="col-6">
-              <label class="form-label">{% translate "Фамилия" %}</label>
-              <input type="text" name="last_name" class="form-control" required>
+              <label for="f_last_name" class="form-label">{% translate "Фамилия" %}</label>
+              <input id="f_last_name" type="text" name="last_name" class="form-control" required>
             </div>
             <div class="col-6">
-              <label class="form-label">{% translate "Имя" %}</label>
-              <input type="text" name="first_name" class="form-control" required>
+              <label for="f_first_name" class="form-label">{% translate "Имя" %}</label>
+              <input id="f_first_name" type="text" name="first_name" class="form-control" required>
             </div>
           </div>
           <div class="mb-3 mt-3">
-            <label class="form-label">Email</label>
-            <input type="email" name="email" class="form-control" required>
+            <label for="f_email" class="form-label">Email</label>
+            <input id="f_email" type="email" name="email" class="form-control" required>
           </div>
           <div class="mb-3">
-            <label class="form-label">{% translate "Пароль" %}</label>
-            <input type="password" name="password" class="form-control" minlength="10" required>
+            <label for="f_password" class="form-label">{% translate "Пароль" %}</label>
+            <input id="f_password" type="password" name="password" class="form-control" minlength="10" required>
           </div>
           <div class="mb-3">
-            <label class="form-label">{% translate "Роль" %}</label>
-            <select name="role" class="form-select">
+            <label for="f_role" class="form-label">{% translate "Роль" %}</label>
+            <select id="f_role" name="role" class="form-select">
               {% for role_val, role_label in role_choices %}
               <option value="{{ role_val }}">{{ role_label }}</option>
               {% endfor %}

@@ -51,31 +51,31 @@
 <div class="modal fade" id="newCountingModal" tabindex="-1">
   <div class="modal-dialog">
     <div class="modal-content">
-      <div class="modal-header"><h5 class="modal-title">{% translate "Новая сессия подсчёта" %}</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-header"><h5 class="modal-title">{% translate "Новая сессия подсчёта" %}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate "Закрыть" %}"></button></div>
       <div class="modal-body">
         <form id="newCountingForm">
           <div class="mb-2">
-            <label class="form-label small">{% translate "Камера" %}</label>
-            <select class="form-select form-select-sm" name="camera" required>
+            <label for="f_camera" class="form-label small">{% translate "Камера" %}</label>
+            <select id="f_camera" class="form-select form-select-sm" name="camera" required>
               {% for cam in cameras %}<option value="{{ cam.id }}">{{ cam.name }}</option>{% endfor %}
             </select>
           </div>
           <div class="mb-2">
-            <label class="form-label small">{% translate "Вид" %}</label>
-            <select class="form-select form-select-sm" name="species" required>
+            <label for="f_species" class="form-label small">{% translate "Вид" %}</label>
+            <select id="f_species" class="form-select form-select-sm" name="species" required>
               {% for sp in species_list %}<option value="{{ sp.id }}">{{ sp.label }}</option>{% endfor %}
             </select>
           </div>
           <div class="mb-2">
-            <label class="form-label small">{% translate "Направление" %}</label>
-            <select class="form-select form-select-sm" name="direction">
+            <label for="f_direction" class="form-label small">{% translate "Направление" %}</label>
+            <select id="f_direction" class="form-select form-select-sm" name="direction">
               <option value="into_pen">{% translate "В загон" %}</option>
               <option value="out_of_pen">{% translate "Из загона" %}</option>
               <option value="both">{% translate "Двухсторонний" %}</option>
             </select>
           </div>
           <div class="mb-2">
-            <label class="form-label small">{% translate "Линия (x1,y1,x2,y2 в пикселях)" %}</label>
+            <label for="lineInput" class="form-label small">{% translate "Линия (x1,y1,x2,y2 в пикселях)" %}</label>
             <input class="form-control form-control-sm" id="lineInput" placeholder="320,0,320,720">
             <div class="form-text">{% translate "Будет сохранено как линия подсчёта." %}</div>
           </div>

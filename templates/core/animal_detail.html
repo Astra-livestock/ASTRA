@@ -228,8 +228,8 @@
           {% csrf_token %}
           <div class="row g-2">
             <div class="col-md-3">
-              <label class="form-label small">{% translate "Тип" %}</label>
-              <select name="identifier_type" class="form-select form-select-sm" required>
+              <label for="f_identifier_type" class="form-label small">{% translate "Тип" %}</label>
+              <select id="f_identifier_type" name="identifier_type" class="form-select form-select-sm" required>
                 <option value="">{% translate "— Выберите —" %}</option>
                 <option value="ear_tag">{% translate "Ушная бирка" %}</option>
                 <option value="rfid">{% translate "RFID-транспондер" %}</option>
@@ -242,16 +242,16 @@
               </select>
             </div>
             <div class="col-md-3">
-              <label class="form-label small">{% translate "Значение" %}</label>
-              <input type="text" name="value" class="form-control form-control-sm" required maxlength="100">
+              <label for="f_value" class="form-label small">{% translate "Значение" %}</label>
+              <input id="f_value" type="text" name="value" class="form-control form-control-sm" required maxlength="100">
             </div>
             <div class="col-md-2">
-              <label class="form-label small">{% translate "Дата установки" %}</label>
-              <input type="date" name="applied_at" class="form-control form-control-sm">
+              <label for="f_applied_at" class="form-label small">{% translate "Дата установки" %}</label>
+              <input id="f_applied_at" type="date" name="applied_at" class="form-control form-control-sm">
             </div>
             <div class="col-md-2">
-              <label class="form-label small">{% translate "Место на теле" %}</label>
-              <input type="text" name="location_on_body" class="form-control form-control-sm" maxlength="50">
+              <label for="f_location_on_body" class="form-label small">{% translate "Место на теле" %}</label>
+              <input id="f_location_on_body" type="text" name="location_on_body" class="form-control form-control-sm" maxlength="50">
             </div>
             <div class="col-md-2 d-flex align-items-end">
               <div class="form-check me-2">
@@ -461,14 +461,14 @@
           {% csrf_token %}
           <div class="row g-2">
             <div class="col-md-6">
-              <label class="form-label small">{% translate "Файл" %}</label>
-              <input type="file" name="file" class="form-control form-control-sm" required
+              <label for="f_file" class="form-label small">{% translate "Файл" %}</label>
+              <input id="f_file" type="file" name="file" class="form-control form-control-sm" required
                      accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx,.ods,.odt,.txt,.csv">
               <small class="text-muted">{% translate "До 25 МБ: изображения, PDF, документы Office." %}</small>
             </div>
             <div class="col-md-6">
-              <label class="form-label small">{% translate "Описание" %}</label>
-              <input type="text" name="description" class="form-control form-control-sm" maxlength="255">
+              <label for="f_description" class="form-label small">{% translate "Описание" %}</label>
+              <input id="f_description" type="text" name="description" class="form-control form-control-sm" maxlength="255">
             </div>
             <div class="col-12">
               <button type="submit" class="btn btn-sm btn-primary">{% translate "Загрузить" %}</button>

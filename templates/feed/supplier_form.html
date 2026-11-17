@@ -22,32 +22,32 @@
       <div class="form-section__title">{% translate "Основное" %}</div>
       <div class="row g-3">
         <div class="col-md-8">
-          <label class="form-label">{% translate "Название *" %}</label>
-          <input type="text" name="name" class="form-control" required value="{{ supplier.name|default:'' }}">
+          <label for="f_name" class="form-label">{% translate "Название *" %}</label>
+          <input id="f_name" type="text" name="name" class="form-control" required value="{{ supplier.name|default:'' }}">
         </div>
         <div class="col-md-4">
-          <label class="form-label">{% translate "Тип" %}</label>
-          <select name="supplier_type" class="form-select">
+          <label for="f_supplier_type" class="form-label">{% translate "Тип" %}</label>
+          <select id="f_supplier_type" name="supplier_type" class="form-select">
             {% for code,label in supplier_types %}
               <option value="{{ code }}" {% if supplier and supplier.supplier_type == code %}selected{% endif %}>{{ label }}</option>
             {% endfor %}
           </select>
         </div>
         <div class="col-md-4">
-          <label class="form-label">{% translate "ИНН/БИН/УНП" %}</label>
-          <input type="text" name="inn" class="form-control" value="{{ supplier.inn|default:'' }}">
+          <label for="f_inn" class="form-label">{% translate "ИНН/БИН/УНП" %}</label>
+          <input id="f_inn" type="text" name="inn" class="form-control" value="{{ supplier.inn|default:'' }}">
         </div>
         <div class="col-md-4">
-          <label class="form-label">{% translate "Статус" %}</label>
-          <select name="status" class="form-select">
+          <label for="f_status" class="form-label">{% translate "Статус" %}</label>
+          <select id="f_status" name="status" class="form-select">
             {% for code,label in supplier_statuses %}
               <option value="{{ code }}" {% if supplier and supplier.status == code %}selected{% endif %}>{{ label }}</option>
             {% endfor %}
           </select>
         </div>
         <div class="col-md-4">
-          <label class="form-label">{% translate "Рейтинг (0–5)" %}</label>
-          <input type="number" name="rating" class="form-control" min="0" max="5" value="{{ supplier.rating|default:0 }}">
+          <label for="f_rating" class="form-label">{% translate "Рейтинг (0–5)" %}</label>
+          <input id="f_rating" type="number" name="rating" class="form-control" min="0" max="5" value="{{ supplier.rating|default:0 }}">
         </div>
       </div>
     </div>
@@ -56,24 +56,24 @@
       <div class="form-section__title">{% translate "Контактная информация" %}</div>
       <div class="row g-3">
         <div class="col-md-6">
-          <label class="form-label">{% translate "Контактное лицо" %}</label>
-          <input type="text" name="contact_person" class="form-control" value="{{ supplier.contact_person|default:'' }}">
+          <label for="f_contact_person" class="form-label">{% translate "Контактное лицо" %}</label>
+          <input id="f_contact_person" type="text" name="contact_person" class="form-control" value="{{ supplier.contact_person|default:'' }}">
         </div>
         <div class="col-md-6">
-          <label class="form-label">{% translate "Телефон" %}</label>
-          <input type="tel" name="phone" class="form-control" value="{{ supplier.phone|default:'' }}">
+          <label for="f_phone" class="form-label">{% translate "Телефон" %}</label>
+          <input id="f_phone" type="tel" name="phone" class="form-control" value="{{ supplier.phone|default:'' }}">
         </div>
         <div class="col-md-6">
-          <label class="form-label">Email</label>
-          <input type="email" name="email" class="form-control" value="{{ supplier.email|default:'' }}">
+          <label for="f_email" class="form-label">Email</label>
+          <input id="f_email" type="email" name="email" class="form-control" value="{{ supplier.email|default:'' }}">
         </div>
         <div class="col-md-6">
-          <label class="form-label">{% translate "Сайт" %}</label>
-          <input type="url" name="website" class="form-control" value="{{ supplier.website|default:'' }}" placeholder="https://...">
+          <label for="f_website" class="form-label">{% translate "Сайт" %}</label>
+          <input id="f_website" type="url" name="website" class="form-control" value="{{ supplier.website|default:'' }}" placeholder="https://...">
         </div>
         <div class="col-12">
-          <label class="form-label">{% translate "Адрес" %}</label>
-          <input type="text" name="address" class="form-control" value="{{ supplier.address|default:'' }}">
+          <label for="f_address" class="form-label">{% translate "Адрес" %}</label>
+          <input id="f_address" type="text" name="address" class="form-control" value="{{ supplier.address|default:'' }}">
         </div>
       </div>
     </div>
@@ -82,13 +82,13 @@
       <div class="form-section__title">{% translate "Продукция и заметки" %}</div>
       <div class="row g-3">
         <div class="col-12">
-          <label class="form-label">{% translate "Виды поставляемой продукции" %}</label>
-          <input type="text" name="product_types" class="form-control" value="{{ supplier.product_types|default:'' }}" placeholder="{% translate "Зерно, сено, премиксы (через запятую)" %}">
+          <label for="f_product_types" class="form-label">{% translate "Виды поставляемой продукции" %}</label>
+          <input id="f_product_types" type="text" name="product_types" class="form-control" value="{{ supplier.product_types|default:'' }}" placeholder="{% translate "Зерно, сено, премиксы (через запятую)" %}">
           <div class="form-text">{% translate "Свободный текст. Используется только для фильтрации." %}</div>
         </div>
         <div class="col-12">
-          <label class="form-label">{% translate "Примечание" %}</label>
-          <textarea name="note" rows="3" class="form-control">{{ supplier.note|default:'' }}</textarea>
+          <label for="f_note" class="form-label">{% translate "Примечание" %}</label>
+          <textarea id="f_note" name="note" rows="3" class="form-control">{{ supplier.note|default:'' }}</textarea>
         </div>
       </div>
     </div>

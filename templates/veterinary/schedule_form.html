@@ -14,8 +14,8 @@
       {% include "core/_animal_picker.html" with label=_("Животное (или группа ниже)") required=False selected_animal_obj=selected_animal_obj %}
     </div>
     <div class="mb-3">
-      <label class="form-label">{% translate "Группа (для групповых мероприятий)" %}</label>
-      <select name="housing_group" class="form-select">
+      <label for="f_housing_group" class="form-label">{% translate "Группа (для групповых мероприятий)" %}</label>
+      <select id="f_housing_group" name="housing_group" class="form-select">
         <option value="">{% translate "— без группы —" %}</option>
         {% for g in groups %}
         <option value="{{ g.id }}">{{ g.name }}</option>
@@ -24,21 +24,21 @@
     </div>
     <div class="row mb-3">
       <div class="col-md-6">
-        <label class="form-label">{% translate "Тип действия *" %}</label>
-        <select name="action_type" class="form-select" required>
+        <label for="f_action_type" class="form-label">{% translate "Тип действия *" %}</label>
+        <select id="f_action_type" name="action_type" class="form-select" required>
           {% for val, label in action_types %}
           <option value="{{ val }}">{{ label }}</option>
           {% endfor %}
         </select>
       </div>
       <div class="col-md-6">
-        <label class="form-label">{% translate "Дата *" %}</label>
-        <input type="date" name="scheduled_date" class="form-control" value="{{ today }}" required>
+        <label for="f_scheduled_date" class="form-label">{% translate "Дата *" %}</label>
+        <input id="f_scheduled_date" type="date" name="scheduled_date" class="form-control" value="{{ today }}" required>
       </div>
     </div>
     <div class="mb-3">
-      <label class="form-label">{% translate "Препарат" %}</label>
-      <select name="drug" class="form-select">
+      <label for="f_drug" class="form-label">{% translate "Препарат" %}</label>
+      <select id="f_drug" name="drug" class="form-select">
         <option value="">{% translate "— без препарата —" %}</option>
         {% for d in drugs %}
         <option value="{{ d.id }}">{{ d.name }}</option>
@@ -46,8 +46,8 @@
       </select>
     </div>
     <div class="mb-3">
-      <label class="form-label">{% translate "Примечание" %}</label>
-      <textarea name="note" class="form-control" rows="2"></textarea>
+      <label for="f_note" class="form-label">{% translate "Примечание" %}</label>
+      <textarea id="f_note" name="note" class="form-control" rows="2"></textarea>
     </div>
     <div class="d-flex gap-2">
       <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> {% translate "Сохранить" %}</button>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n l10n %}
 {% load static %}
 
 {% block title %}{% blocktranslate with model_version=run.model_version %}Прогон {{ model_version }} — Лаборатория CV{% endblocktranslate %}{% endblock %}
@@ -51,7 +51,7 @@
   </div>
   <div class="card-body">
     <div class="progress mb-3" style="height: 6px;">
-      <div class="progress-bar" role="progressbar" id="runProgressBar" style="width: {{ run.progress_pct }}%"></div>
+      <div class="progress-bar" role="progressbar" aria-label="{% translate "Ход прогона" %}" id="runProgressBar" style="width: {{ run.progress_pct|unlocalize }}%"></div>
     </div>
     <div class="small text-muted" id="runProgressText">
       {% blocktranslate with progress_pct=run.progress_pct n_frames=run.summary_json.n_frames|default:0 n_predictions=run.summary_json.n_predictions|default:0 %}{{ progress_pct }}% · {{ n_frames }} кадров · {{ n_predictions }} предсказаний{% endblocktranslate %}

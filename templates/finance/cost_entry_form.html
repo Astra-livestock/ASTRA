@@ -15,27 +15,27 @@
       <div class="form-section__title">{% translate "Основное" %}</div>
       <div class="row g-3">
         <div class="col-md-4">
-          <label class="form-label">{% translate "Дата *" %}</label>
-          <input type="date" name="event_date" class="form-control" required value="{{ today }}">
+          <label for="f_event_date" class="form-label">{% translate "Дата *" %}</label>
+          <input id="f_event_date" type="date" name="event_date" class="form-control" required value="{{ today }}">
         </div>
         <div class="col-md-8">
-          <label class="form-label">{% translate "Категория *" %}</label>
-          <select name="category" class="form-select" required>
+          <label for="f_category" class="form-label">{% translate "Категория *" %}</label>
+          <select id="f_category" name="category" class="form-select" required>
             <option value="">{% translate "— выберите —" %}</option>
             {% for c in categories %}<option value="{{ c.id }}">{{ c.label }}</option>{% endfor %}
           </select>
         </div>
         <div class="col-md-4">
-          <label class="form-label">{% translate "Сумма *" %}</label>
-          <input type="number" step="0.01" min="0" name="amount" class="form-control" required>
+          <label for="f_amount" class="form-label">{% translate "Сумма *" %}</label>
+          <input id="f_amount" type="number" step="0.01" min="0" name="amount" class="form-control" required>
         </div>
         <div class="col-md-4">
-          <label class="form-label">{% translate "Валюта" %}</label>
-          <input type="text" name="currency" class="form-control" value="{{ default_currency }}" maxlength="3">
+          <label for="f_currency" class="form-label">{% translate "Валюта" %}</label>
+          <input id="f_currency" type="text" name="currency" class="form-control" value="{{ default_currency }}" maxlength="3">
         </div>
         <div class="col-md-4">
-          <label class="form-label">{% translate "Номер документа" %}</label>
-          <input type="text" name="document_no" class="form-control" maxlength="80">
+          <label for="f_document_no" class="form-label">{% translate "Номер документа" %}</label>
+          <input id="f_document_no" type="text" name="document_no" class="form-control" maxlength="80">
         </div>
       </div>
     </div>
@@ -44,29 +44,29 @@
       <div class="form-section__title">{% translate "Привязка (опционально)" %}</div>
       <div class="row g-3">
         <div class="col-md-4">
-          <label class="form-label">{% translate "Центр затрат" %}</label>
-          <select name="cost_center" class="form-select">
+          <label for="f_cost_center" class="form-label">{% translate "Центр затрат" %}</label>
+          <select id="f_cost_center" name="cost_center" class="form-select">
             <option value="">{% translate "— нет —" %}</option>
             {% for cc in cost_centers %}<option value="{{ cc.id }}">{{ cc.name }}</option>{% endfor %}
           </select>
         </div>
         <div class="col-md-4">
-          <label class="form-label">{% translate "Партия продукции" %}</label>
-          <select name="production_batch" class="form-select">
+          <label for="f_production_batch" class="form-label">{% translate "Партия продукции" %}</label>
+          <select id="f_production_batch" name="production_batch" class="form-select">
             <option value="">{% translate "— нет —" %}</option>
             {% for b in batches %}<option value="{{ b.id }}">{{ b.code }} — {{ b.name }}</option>{% endfor %}
           </select>
         </div>
         <div class="col-md-4">
-          <label class="form-label">{% translate "Группа" %}</label>
-          <select name="target_group" class="form-select">
+          <label for="f_target_group" class="form-label">{% translate "Группа" %}</label>
+          <select id="f_target_group" name="target_group" class="form-select">
             <option value="">{% translate "— нет —" %}</option>
             {% for g in groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}
           </select>
         </div>
         <div class="col-12">
-          <label class="form-label">{% translate "Описание" %}</label>
-          <textarea name="description" class="form-control" rows="2"></textarea>
+          <label for="f_description" class="form-label">{% translate "Описание" %}</label>
+          <textarea id="f_description" name="description" class="form-control" rows="2"></textarea>
         </div>
       </div>
     </div>

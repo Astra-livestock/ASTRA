@@ -17,8 +17,8 @@
   <h6>{% translate "Запустить новую оценку" %}</h6>
   <form class="row g-2" id="scoreForm">
     <div class="col-md-4">
-      <label class="form-label small">{% translate "RGB-снимок" %}</label>
-      <select class="form-select form-select-sm" name="capture_id" required>
+      <label for="f_capture_id" class="form-label small">{% translate "RGB-снимок" %}</label>
+      <select id="f_capture_id" class="form-select form-select-sm" name="capture_id" required>
         <option value="">{% translate "— выберите —" %}</option>
         {% for c in captures %}
         <option value="{{ c.id }}">{{ c.captured_at|date:"SHORT_DATETIME_FORMAT" }} · {{ c.session.name|default:c.session_id|truncatechars:8 }}{% if c.is_mock %} [{% translate "имитация" %}]{% endif %}</option>
@@ -26,14 +26,14 @@
       </select>
     </div>
     <div class="col-md-3">
-      <label class="form-label small">{% translate "Вид" %}</label>
-      <select class="form-select form-select-sm" name="species_id" required>
+      <label for="f_species_id" class="form-label small">{% translate "Вид" %}</label>
+      <select id="f_species_id" class="form-select form-select-sm" name="species_id" required>
         {% for sp in species_list %}<option value="{{ sp.id }}">{{ sp.label }}</option>{% endfor %}
       </select>
     </div>
     <div class="col-md-3">
-      <label class="form-label small">{% translate "ID животного (необяз.)" %}</label>
-      <input class="form-control form-control-sm" name="animal_id" placeholder="{% translate "UUID или пусто" %}">
+      <label for="f_animal_id" class="form-label small">{% translate "ID животного (необяз.)" %}</label>
+      <input id="f_animal_id" class="form-control form-control-sm" name="animal_id" placeholder="{% translate "UUID или пусто" %}">
     </div>
     <div class="col-md-2 d-flex align-items-end">
       <button type="button" class="btn btn-primary btn-sm w-100" onclick="runScore()">
@@ -80,7 +80,7 @@
           <td>{% if a.source_capture %}<a href="{% url 'cameras:capture_file' a.source_capture_id %}" target="_blank">{% translate "снимок" %}</a>{% else %}—{% endif %}</td>
           <td>
             {% if request.user.role == 'admin' or request.user.role == 'vet' or request.user.role == 'zootech' %}
-            <button class="btn btn-sm btn-outline-secondary" onclick="overrideAssessment('{{ a.id }}', {{ a.score }})">
+            <button class="btn btn-sm btn-outline-secondary" onclick="overrideAssessment('{{ a.id }}', {{ a.score }})" aria-label="{% translate "Изменить оценку" %}" title="{% translate "Изменить оценку" %}">
               <i class="bi bi-pencil"></i>
             </button>
             {% endif %}

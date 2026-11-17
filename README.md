@@ -145,7 +145,7 @@ flowchart LR
 
 **Стек:** Python 3.12, Django 5.2, Django REST Framework, PostgreSQL 17, Redis, Celery, nginx, WeasyPrint, OpenCV, ONNX Runtime, PyTorch + Ultralytics YOLO (только образ обучения), Eclipse Mosquitto, Bootstrap 5, Chart.js. Все библиотеки интерфейса хранятся в репозитории — CDN не нужен.
 
-**Качество:** около 2 450 тестов на PostgreSQL и Redis, покрытие кода приложений 100 % (порог в CI), ruff, mypy, Trivy, pip-audit, ShellCheck, Hadolint; CI поднимает весь стек и проверяет бэкап, восстановление и заголовки безопасности.
+**Качество:** около 2 450 тестов на PostgreSQL и Redis, покрытие кода приложений 100 % (порог в CI), ruff, mypy, Trivy, pip-audit, ShellCheck, Hadolint; CI поднимает весь стек, проверяет бэкап, восстановление и заголовки безопасности и открывает все страницы в браузере: ошибки JavaScript и доступность по WCAG 2.1 AA (axe-core).
 
 ## Установка для хозяйства
 

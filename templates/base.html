@@ -15,19 +15,26 @@
       --clr-green: #2F6B3B;
       --clr-green-dark: #1B3A26;
       --clr-green-text: #275E33;
-      --clr-ochre: #B8843A;
-      --clr-ochre-hover: #A0722F;
+      /* охра: белый текст 5:1, текст на светлом фоне 4,6:1 (WCAG AA) */
+      --clr-ochre: #946628;
+      --clr-ochre-hover: #7E5622;
+      --clr-ochre-on-dark: #C9974D;  /* логотип на тёмно-зелёном: 4,8:1 */
       --clr-bg: #F6F4EF;
       --clr-sidebar-text: #C5D5C0;
-      --clr-sidebar-muted: #7A9A70;
+      --clr-sidebar-muted: #94B38A;  /* 5,4:1 на фоне меню (WCAG AA) */
     }
     body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--clr-bg); }
+    /* цвета Bootstrap темнее: на бежевом фоне стандартные дают меньше 4,5:1 */
+    :root { --bs-secondary-color: #5c636a; --bs-link-color: #0a58ca; --bs-link-color-rgb: 10,88,202;
+            --bs-link-hover-color: #084298; --bs-link-hover-color-rgb: 8,66,152; --bs-code-color: #ab296a; }
+    .btn-outline-secondary { --bs-btn-color: #5c636a; --bs-btn-border-color: #5c636a; }
+    .nav-tabs .nav-link:not(.active), .nav-pills .nav-link:not(.active) { color: var(--bs-link-color); }
     .sidebar {
       position: fixed; top: 0; left: 0; bottom: 0;
       width: var(--sidebar-width); background: var(--clr-green-dark); color: #fff;
       padding-top: 1rem; overflow-y: auto; z-index: 1000;
     }
-    .sidebar .brand { padding: 0 1.25rem 1.5rem; font-size: 1.25rem; font-weight: 700; color: var(--clr-ochre); }
+    .sidebar .brand { padding: 0 1.25rem 1.5rem; font-size: 1.25rem; font-weight: 700; color: var(--clr-ochre-on-dark); }
     .sidebar .nav-link {
       color: var(--clr-sidebar-text); padding: .75rem 1.25rem; border-radius: 8px; margin: 2px 8px;
       transition: all .15s; min-height: 44px; display: flex; align-items: center; gap: 8px;
@@ -40,14 +47,14 @@
     .card { border: none; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); background: #fff; }
     .stat-card { text-align: center; padding: 1.5rem; }
     .stat-card .number { font-size: 2rem; font-weight: 700; color: var(--clr-green-text); }
-    .stat-card .label { color: #6c757d; font-size: .85rem; }
+    .stat-card .label { color: #5c636a; font-size: .85rem; }
     .table th { font-weight: 600; color: #555; font-size: .85rem; text-transform: uppercase; letter-spacing: .03em; }
     .badge-status { font-size: .8rem; font-weight: 500; }
     /* Компоненты из templates/_partials: заголовок страницы, KPI-плитка, пустое состояние */
     .page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
     .page-header__title { font-size: 1.5rem; font-weight: 600; margin: 0; display: flex; align-items: center; gap: .5rem; }
     .page-header__title i { color: var(--clr-green); }
-    .page-header__subtitle { color: #6c757d; margin-top: .25rem; }
+    .page-header__subtitle { color: #5c636a; margin-top: .25rem; }
     .page-header__actions { display: flex; gap: .5rem; flex-wrap: wrap; }
     .page-header__actions:empty { display: none; }
     .page-section { margin: 1.5rem 0 .75rem; }
@@ -59,13 +66,13 @@
     .stat-card__icon--ochre, .stat-card__icon--warning { background: rgba(184,132,58,.15); color: var(--clr-ochre-hover); }
     .stat-card__icon--danger { background: rgba(192,57,43,.12); color: #C0392B; }
     .stat-card__icon--info { background: rgba(13,110,253,.10); color: #0b5ed7; }
-    .stat-card__label { color: #6c757d; font-size: .85rem; margin-top: .75rem; }
+    .stat-card__label { color: #5c636a; font-size: .85rem; margin-top: .75rem; }
     .stat-card__value { font-size: 1.6rem; font-weight: 700; color: var(--clr-green-text); line-height: 1.2; }
-    .stat-card__trend { font-size: .8rem; color: #6c757d; margin-top: .25rem; }
+    .stat-card__trend { font-size: .8rem; color: #5c636a; margin-top: .25rem; }
     .stat-card__trend--up { color: #198754; }
     .stat-card__trend--down { color: #C0392B; }
-    .empty-state { text-align: center; padding: 2.5rem 1rem; color: #6c757d; }
-    .empty-state__icon { font-size: 2.2rem; color: var(--clr-sidebar-muted); }
+    .empty-state { text-align: center; padding: 2.5rem 1rem; color: #5c636a; }
+    .empty-state__icon { font-size: 2.2rem; color: #7A9A70; }
     .empty-state__title { font-weight: 600; color: #333; margin-top: .5rem; }
     .empty-state__text { margin: .25rem 0 1rem; }
     /* Мягкие бейджи: светлый фон и цветной текст — читаются и на белых карточках */
@@ -101,7 +108,7 @@
       background: var(--clr-green-dark); padding: .6rem 1rem;
       align-items: center; justify-content: space-between;
     }
-    .mobile-header .brand { color: var(--clr-ochre); font-weight: 700; font-size: 1.1rem; }
+    .mobile-header .brand { color: var(--clr-ochre-on-dark); font-weight: 700; font-size: 1.1rem; }
     .mobile-header .lang-switch { color: var(--clr-sidebar-text); }  /* иначе тёмный текст на тёмной шапке */
     .mobile-header .btn-menu {
       background: none; border: none; color: #fff; font-size: 1.5rem; padding: 4px 8px;
@@ -144,10 +151,16 @@
     }
     .lang-switch-btn.active { opacity: 1; background: rgba(255,255,255,.15); }
     .lang-switch-btn:hover, .lang-switch-btn:focus-visible { opacity: 1; }
+    /* ссылка «Перейти к содержимому»: видна только при фокусе с клавиатуры (WCAG 2.4.1) */
+    .skip-link { position: absolute; left: .5rem; top: -100px; z-index: 2000; padding: .5rem 1rem; background: #fff;
+                 color: var(--clr-green-dark); border-radius: 6px; font-weight: 600; }
+    .skip-link:focus { top: .5rem; }
+    .main-content:focus { outline: none; }
   </style>
   {% block extra_css %}{% endblock %}
 </head>
 <body>
+<a class="skip-link" href="#main-content">{% translate "Перейти к содержимому" %}</a>
 
 <!-- Sidebar -->
 <nav class="sidebar" id="sidebar">
@@ -329,7 +342,7 @@
 
 <!-- Mobile header -->
 <div class="mobile-header">
-  <button class="btn-menu" onclick="toggleSidebar()"><i class="bi bi-list"></i></button>
+  <button class="btn-menu" onclick="toggleSidebar()" aria-label="{% translate "Меню" %}" title="{% translate "Меню" %}"><i class="bi bi-list"></i></button>
   <span class="brand"><i class="bi bi-flower3"></i> {% translate "АСТРА" %}</span>
   {% include "_partials/language_switcher.html" with switch_class="ms-auto me-2" %}
   <form method="post" action="{% url 'web_logout' %}" class="m-0">
@@ -342,7 +355,7 @@
 <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
 
 <!-- Main content -->
-<div class="main-content">
+<main class="main-content" id="main-content" tabindex="-1">
 
   {% include "_partials/demo_banner.html" %}
 
@@ -350,13 +363,13 @@
   {% for message in messages %}
   <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
     {{ message }}
-    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{% translate "Закрыть" %}"></button>
   </div>
   {% endfor %}
   {% endif %}
 
   {% block content %}{% endblock %}
-</div>
+</main>
 
 <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
 <script>

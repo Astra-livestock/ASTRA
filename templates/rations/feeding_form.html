@@ -20,23 +20,23 @@
   <div class="card-body">
     <div class="row g-3">
       <div class="col-md-4">
-        <label class="form-label">{% translate "Дата кормления *" %}</label>
-        <input type="date" name="fed_at" class="form-control" required value="{{ today }}">
+        <label for="f_fed_at" class="form-label">{% translate "Дата кормления *" %}</label>
+        <input id="f_fed_at" type="date" name="fed_at" class="form-control" required value="{{ today }}">
       </div>
       <div class="col-md-4">
-        <label class="form-label">{% translate "Поголовье *" %}</label>
-        <input type="number" name="head_count" class="form-control" required min="1" value="{{ assignment.head_count }}">
+        <label for="f_head_count" class="form-label">{% translate "Поголовье *" %}</label>
+        <input id="f_head_count" type="number" name="head_count" class="form-control" required min="1" value="{{ assignment.head_count }}">
       </div>
       <div class="col-md-4">
-        <label class="form-label">{% translate "Склад *" %}</label>
-        <select name="warehouse" class="form-select" required>
+        <label for="f_warehouse" class="form-label">{% translate "Склад *" %}</label>
+        <select id="f_warehouse" name="warehouse" class="form-select" required>
           <option value="">{% translate "— выберите —" %}</option>
           {% for w in warehouses %}<option value="{{ w.id }}">{{ w.name }}</option>{% endfor %}
         </select>
       </div>
       <div class="col-12">
-        <label class="form-label">{% translate "Заметка" %}</label>
-        <textarea name="note" class="form-control" rows="2"></textarea>
+        <label for="f_note" class="form-label">{% translate "Заметка" %}</label>
+        <textarea id="f_note" name="note" class="form-control" rows="2"></textarea>
       </div>
     </div>
 

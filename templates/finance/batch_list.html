@@ -28,7 +28,7 @@
         <td>{{ b.start_date|date:"SHORT_DATE_FORMAT" }}</td>
         <td>{{ b.end_date|date:"SHORT_DATE_FORMAT"|default:"—" }}</td>
         <td class="text-end">{{ b.head_count }}</td>
-        <td><a href="{% url 'batch_detail' b.pk %}" class="btn btn-sm btn-secondary"><i class="bi bi-eye"></i></a></td>
+        <td><a href="{% url 'batch_detail' b.pk %}" class="btn btn-sm btn-secondary" aria-label="{% translate "Открыть" %}" title="{% translate "Открыть" %}"><i class="bi bi-eye"></i></a></td>
       </tr>
       {% endfor %}
     </tbody>

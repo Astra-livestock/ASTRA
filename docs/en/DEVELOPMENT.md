@@ -103,12 +103,14 @@ After an API change, update the schema: `python manage.py spectacular --file doc
 
 **Load test** (against a running stack; budget: p95 < 500 ms and no 5xx errors): `pip install locust==2.32.4`, then `locust -f loadtests/locustfile.py --host https://localhost --headless -u 20 -r 5 -t 2m`.
 
+**Browser check** (against a running stack or `runserver` with `seed_test_data` data): `pip install -r requirements-e2e.txt`, `python -m playwright install chromium`, then `SMOKE_PASSWORD=… python scripts/browser_smoke.py --base-url http://127.0.0.1:8000 [--lang en]`. The script signs in as the demo farm administrator, visits every page in Chromium and fails on JavaScript errors or WCAG 2.1 A/AA violations of critical/serious impact (axe-core); the report is `browser-smoke-report.json`.
+
 **CI** ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) on every push:
 
 - **test:** ruff, mypy, migrations, `check --deploy`, pytest with coverage on PostgreSQL 17 and Redis 7;
 - **infra:** `docker compose config`, image pinning by digest (all profiles), up-to-date lock files, ShellCheck, Hadolint;
-- **stack-smoke:** the stack starts "as a user would start it", health checks, protected files, backup, DR drill, security headers, the maintenance page, PITR `--verify`;
-- **security-scan:** pip-audit (both lock files and `requirements-dev.txt`), Trivy (dependencies, the application image, third-party images; CRITICAL/HIGH). Accepted findings with a review date are listed in `.trivyignore`.
+- **stack-smoke:** the stack starts "as a user would start it", health checks, protected files, backup, DR drill, security headers, the maintenance page, PITR `--verify`, a browser check of every page in Russian and English (`scripts/browser_smoke.py`);
+- **security-scan:** pip-audit (both lock files, `requirements-dev.txt` and `requirements-e2e.txt`), Trivy (dependencies, the application image, third-party images; CRITICAL/HIGH). Accepted findings with a review date are listed in `.trivyignore`.
 
 ## Repository layout
 

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load i18n l10n %}
 {% block title %}{% translate "Загрузка видео — CV" %}{% endblock %}
 {% block content %}
 <div class="page-header">
@@ -81,8 +81,8 @@
 
                 <div class="row g-2">
                     <div class="col-6">
-                        <label class="form-label">{% translate "Вид" %}</label>
-                        <select name="species_id" class="form-select">
+                        <label for="f_species_id" class="form-label">{% translate "Вид" %}</label>
+                        <select id="f_species_id" name="species_id" class="form-select">
                             <option value="">{% translate "— любой —" %}</option>
                             {% for sp in species_list %}
                                 <option value="{{ sp.id }}">{{ sp.label }}</option>
@@ -90,8 +90,8 @@
                         </select>
                     </div>
                     <div class="col-6">
-                        <label class="form-label">{% translate "Модель" %}</label>
-                        <select name="model_version_id" class="form-select">
+                        <label for="f_model_version_id" class="form-label">{% translate "Модель" %}</label>
+                        <select id="f_model_version_id" name="model_version_id" class="form-select">
                             <option value="">{% translate "эвристика (без обученной модели)" %}</option>
                             {% for m in models %}
                                 <option value="{{ m.id }}">{{ m.name }}@{{ m.version }} ({{ m.get_status_display }})</option>
@@ -99,24 +99,24 @@
                         </select>
                     </div>
                     <div class="col-6">
-                        <label class="form-label">{% translate "Режим" %}</label>
-                        <select name="mode" class="form-select">
+                        <label for="f_mode" class="form-label">{% translate "Режим" %}</label>
+                        <select id="f_mode" name="mode" class="form-select">
                             {% for value, label in modes %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
                         </select>
                     </div>
                     <div class="col-6">
-                        <label class="form-label">{% translate "Шаг кадров" %}</label>
-                        <input type="number" name="frame_skip" class="form-control" min="1" max="60" value="3">
+                        <label for="f_frame_skip" class="form-label">{% translate "Шаг кадров" %}</label>
+                        <input id="f_frame_skip" type="number" name="frame_skip" class="form-control" min="1" max="60" value="3">
                     </div>
                     <div class="col-12">
-                        <label class="form-label">{% translate "Направление" %}</label>
-                        <select name="direction" class="form-select">
+                        <label for="f_direction" class="form-label">{% translate "Направление" %}</label>
+                        <select id="f_direction" name="direction" class="form-select">
                             {% for value, label in directions %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
                         </select>
                     </div>
                     <div class="col-12">
-                        <label class="form-label">{% translate "Конфигурация зоны (JSON)" %}</label>
-                        <textarea name="zone_config" class="form-control" rows="3"
+                        <label for="f_zone_config" class="form-label">{% translate "Конфигурация зоны (JSON)" %}</label>
+                        <textarea id="f_zone_config" name="zone_config" class="form-control" rows="3"
                                   placeholder='{"line": [[100,300],[500,300]]}'></textarea>
                         <small class="text-muted">
                             {% translate "Поддерживается" %} <code>line</code>, <code>polygon</code>, <code>gate</code>{% blocktranslate trimmed %}.
@@ -171,7 +171,7 @@
                         <td><span class="badge badge-soft">{{ v.get_status_display }}</span></td>
                         <td>
                             <div class="progress" style="height: 6px;">
-                                <div class="progress-bar bg-success" style="width: {{ v.progress_pct }}%"></div>
+                                <div class="progress-bar bg-success" style="width: {{ v.progress_pct|unlocalize }}%"></div>
                             </div>
                             <small>{{ v.progress_pct }}%</small>
                         </td>

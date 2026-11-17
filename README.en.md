@@ -145,7 +145,7 @@ flowchart LR
 
 **Stack:** Python 3.12, Django 5.2, Django REST Framework, PostgreSQL 17, Redis, Celery, nginx, WeasyPrint, OpenCV, ONNX Runtime, PyTorch + Ultralytics YOLO (training image only), Eclipse Mosquitto, Bootstrap 5, Chart.js. All front-end libraries are vendored — no CDN required.
 
-**Quality:** about 2,450 tests on PostgreSQL and Redis, 100% line coverage of application code (enforced in CI), ruff, mypy, Trivy, pip-audit, ShellCheck, Hadolint; CI brings up the whole stack and checks backup, restore and security headers.
+**Quality:** about 2,450 tests on PostgreSQL and Redis, 100% line coverage of application code (enforced in CI), ruff, mypy, Trivy, pip-audit, ShellCheck, Hadolint; CI brings up the whole stack, checks backup, restore and security headers, and opens every page in a browser: JavaScript errors and WCAG 2.1 AA accessibility (axe-core).
 
 ## Deploying for a real farm
 

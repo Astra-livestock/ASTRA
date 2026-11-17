@@ -10,8 +10,8 @@
   <div class="card-body">
     <form method="get" class="row g-2 align-items-end">
       <div class="col-md-4">
-        <label class="form-label small">{% translate "Сессия" %}</label>
-        <select name="session" class="form-select form-select-sm" onchange="this.form.submit()">
+        <label for="f_session" class="form-label small">{% translate "Сессия" %}</label>
+        <select id="f_session" name="session" class="form-select form-select-sm" onchange="this.form.submit()">
           <option value="">{% translate "Все сессии" %}</option>
           {% for s in lab_sessions %}
             <option value="{{ s.id }}" {% if filter_session == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>
@@ -82,33 +82,33 @@
       <form id="createRunForm">
         <div class="modal-header">
           <h5 class="modal-title">{% translate "Новый прогон" %}</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate "Закрыть" %}"></button>
         </div>
         <div class="modal-body">
           <div class="mb-3">
-            <label class="form-label">{% translate "Сессия лаборатории" %}</label>
-            <select name="lab_session" class="form-select" required>
+            <label for="f_lab_session" class="form-label">{% translate "Сессия лаборатории" %}</label>
+            <select id="f_lab_session" name="lab_session" class="form-select" required>
               {% for s in lab_sessions %}
                 <option value="{{ s.id }}" {% if filter_session == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>
               {% endfor %}
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">{% translate "Датасет" %}</label>
-            <select name="dataset" class="form-select" required>
+            <label for="f_dataset" class="form-label">{% translate "Датасет" %}</label>
+            <select id="f_dataset" name="dataset" class="form-select" required>
               {% for d in datasets %}
                 <option value="{{ d.id }}">{% blocktranslate with name=d.name num_items=d.num_items num_annotations=d.num_annotations %}{{ name }} (кадров: {{ num_items }}, рамок: {{ num_annotations }}){% endblocktranslate %}</option>
               {% endfor %}
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">{% translate "ID модели (UUID)" %}</label>
-            <input type="text" name="model_version" class="form-control" required>
+            <label for="f_model_version" class="form-label">{% translate "ID модели (UUID)" %}</label>
+            <input id="f_model_version" type="text" name="model_version" class="form-control" required>
             <div class="form-text">{% blocktranslate with model_versions_count=model_versions_count|default:0 %}UUID модели — в разделе «Модели» служебной админки (/admin/cv/modelversion/). Всего моделей: {{ model_versions_count }}.{% endblocktranslate %}</div>
           </div>
           <div class="mb-3">
-            <label class="form-label">{% translate "IoU для оценки (0..1)" %}</label>
-            <input type="number" step="0.05" name="iou_for_eval" class="form-control" value="0.5" min="0" max="1">
+            <label for="f_iou_for_eval" class="form-label">{% translate "IoU для оценки (0..1)" %}</label>
+            <input id="f_iou_for_eval" type="number" step="0.05" name="iou_for_eval" class="form-control" value="0.5" min="0" max="1">
           </div>
           <div id="createRunError" class="alert alert-danger d-none"></div>
         </div>

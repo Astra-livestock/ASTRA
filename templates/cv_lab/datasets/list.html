@@ -10,8 +10,8 @@
   <div class="card-body">
     <form method="get" class="row g-2 align-items-end">
       <div class="col-md-4">
-        <label class="form-label small">{% translate "Сессия" %}</label>
-        <select name="session" class="form-select form-select-sm" onchange="this.form.submit()">
+        <label for="f_session" class="form-label small">{% translate "Сессия" %}</label>
+        <select id="f_session" name="session" class="form-select form-select-sm" onchange="this.form.submit()">
           <option value="">{% translate "Все сессии" %}</option>
           {% for s in lab_sessions %}
             <option value="{{ s.id }}" {% if filter_session == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }}</option>
@@ -73,32 +73,32 @@
       <form id="createDatasetForm">
         <div class="modal-header">
           <h5 class="modal-title">{% translate "Новый датасет" %}</h5>
-          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate "Закрыть" %}"></button>
         </div>
         <div class="modal-body">
           <div class="mb-3">
-            <label class="form-label">{% translate "Название" %}</label>
-            <input type="text" name="name" class="form-control" required maxlength="200">
+            <label for="f_name" class="form-label">{% translate "Название" %}</label>
+            <input id="f_name" type="text" name="name" class="form-control" required maxlength="200">
           </div>
           <div class="mb-3">
-            <label class="form-label">{% translate "Сессия лаборатории" %}</label>
-            <select name="lab_session" class="form-select" required>
+            <label for="f_lab_session" class="form-label">{% translate "Сессия лаборатории" %}</label>
+            <select id="f_lab_session" name="lab_session" class="form-select" required>
               {% for s in lab_sessions %}
                 <option value="{{ s.id }}" {% if filter_session == s.id|stringformat:'s' %}selected{% endif %}>{{ s.name }} ({{ s.get_kind_display }})</option>
               {% endfor %}
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">{% translate "Тип" %}</label>
-            <select name="kind" class="form-select">
+            <label for="f_kind" class="form-label">{% translate "Тип" %}</label>
+            <select id="f_kind" name="kind" class="form-select">
               <option value="bbox_detection">{% translate "Обнаружение (рамка)" %}</option>
               <option value="counting_gt">{% translate "GT счётчиков" %}</option>
               <option value="mixed">{% translate "Смешанный" %}</option>
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">{% translate "Описание" %}</label>
-            <textarea name="description" class="form-control" rows="2"></textarea>
+            <label for="f_description" class="form-label">{% translate "Описание" %}</label>
+            <textarea id="f_description" name="description" class="form-control" rows="2"></textarea>
           </div>
           <div id="createDatasetError" class="alert alert-danger d-none"></div>
         </div>
