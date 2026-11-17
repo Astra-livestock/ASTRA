@@ -33,7 +33,7 @@
       <tbody>
         {% for t in transfers %}
         <tr>
-          <td>{{ t.event_date|date:"d.m.Y" }}</td>
+          <td>{{ t.event_date|date:"SHORT_DATE_FORMAT" }}</td>
           <td><a href="{% url 'animal_detail' t.animal_id %}">{{ t.animal }}</a></td>
           <td>{{ t.from_group.name|default:"—" }}</td>
           <td>{{ t.to_group.name }}</td>
@@ -52,7 +52,7 @@
   <div class="event-card">
     <div class="d-flex justify-content-between align-items-center mb-1">
       <a href="{% url 'animal_detail' t.animal_id %}" style="font-weight: 700; color: var(--clr-green-text);">{{ t.animal }}</a>
-      <small class="text-muted">{{ t.event_date|date:"d.m.Y" }}</small>
+      <small class="text-muted">{{ t.event_date|date:"SHORT_DATE_FORMAT" }}</small>
     </div>
     <div class="row-detail">
       <span class="label">{% translate "Перемещение" %}</span>

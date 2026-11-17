@@ -49,7 +49,7 @@ def safe_cell(value) -> str:
 
 def animal_row(a) -> list[str]:
     return [safe_cell(v) for v in (
-        a.inventory_number, a.name, a.species.name, a.breed.name, a.sex,
+        a.inventory_number, a.name, a.species.label, a.breed.label, a.sex,
         a.date_of_birth, a.status, a.current_group.name if a.current_group else "",
         a.last_weight if a.last_weight is not None else "", a.rfid_tag,
     )]
@@ -57,7 +57,7 @@ def animal_row(a) -> list[str]:
 
 def seleks_row(a) -> list[str]:
     return [safe_cell(v) for v in (
-        a.inventory_number, a.name, a.species.name, a.breed.name,
+        a.inventory_number, a.name, a.species.label, a.breed.label,
         SELEKS_SEX_MAP.get(a.sex, a.sex), a.date_of_birth.strftime("%d.%m.%Y"),
         SELEKS_STATUS_MAP.get(a.status, a.status),
         a.current_group.name if a.current_group else "",

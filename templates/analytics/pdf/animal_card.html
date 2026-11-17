@@ -25,10 +25,10 @@
   <table>
     <tr><td class="label">{% translate "Инвентарный номер" %}</td><td>{{ animal.inventory_number }}</td></tr>
     <tr><td class="label">{% translate "Кличка" %}</td><td>{{ animal.name|default:"—" }}</td></tr>
-    <tr><td class="label">{% translate "Вид" %}</td><td>{{ animal.species.name }}</td></tr>
-    <tr><td class="label">{% translate "Порода" %}</td><td>{{ animal.breed.name }}</td></tr>
+    <tr><td class="label">{% translate "Вид" %}</td><td>{{ animal.species.label }}</td></tr>
+    <tr><td class="label">{% translate "Порода" %}</td><td>{{ animal.breed.label }}</td></tr>
     <tr><td class="label">{% translate "Пол" %}</td><td>{{ animal.get_sex_display }}</td></tr>
-    <tr><td class="label">{% translate "Дата рождения" %}</td><td>{{ animal.date_of_birth|date:"d.m.Y" }}</td></tr>
+    <tr><td class="label">{% translate "Дата рождения" %}</td><td>{{ animal.date_of_birth|date:"SHORT_DATE_FORMAT" }}</td></tr>
     <tr><td class="label">{% translate "Статус" %}</td><td>{{ animal.get_status_display }}</td></tr>
     <tr><td class="label">{% translate "Группа" %}</td><td>{{ animal.current_group|default:"—" }}</td></tr>
     <tr><td class="label">{% translate "Последний вес" %}</td><td>{% if animal.last_weight %}{% blocktranslate with last_weight=animal.last_weight %}{{ last_weight }} кг{% endblocktranslate %}{% else %}—{% endif %}</td></tr>
@@ -41,7 +41,7 @@
     <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Вес, кг" %}</th></tr></thead>
     <tbody>
     {% for w in weighings %}
-    <tr><td>{{ w.event_date|date:"d.m.Y" }}</td><td>{{ w.weight }}</td></tr>
+    <tr><td>{{ w.event_date|date:"SHORT_DATE_FORMAT" }}</td><td>{{ w.weight }}</td></tr>
     {% endfor %}
     </tbody>
   </table>
@@ -54,7 +54,7 @@
     <tbody>
     {% for a in vet_actions %}
     <tr>
-      <td>{{ a.event_date|date:"d.m.Y" }}</td>
+      <td>{{ a.event_date|date:"SHORT_DATE_FORMAT" }}</td>
       <td>{{ a.get_action_type_display }}</td>
       <td>{{ a.drug.name|default:"—" }}</td>
       <td>{{ a.diagnosis|truncatewords:10|default:"—" }}</td>
@@ -70,7 +70,7 @@
     <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Из группы" %}</th><th>{% translate "В группу" %}</th></tr></thead>
     <tbody>
     {% for t in transfers %}
-    <tr><td>{{ t.event_date|date:"d.m.Y" }}</td><td>{{ t.from_group|default:"—" }}</td><td>{{ t.to_group }}</td></tr>
+    <tr><td>{{ t.event_date|date:"SHORT_DATE_FORMAT" }}</td><td>{{ t.from_group|default:"—" }}</td><td>{{ t.to_group }}</td></tr>
     {% endfor %}
     </tbody>
   </table>

@@ -1,3 +1,5 @@
+**Русский** | [English](en/DEVELOPMENT.md)
+
 # Разработка
 
 Локальное окружение, тесты, проверки качества, CI и структура репозитория. Правила для изменений — [CONTRIBUTING.md](../CONTRIBUTING.md).
@@ -32,6 +34,8 @@ python manage.py migrate
 python manage.py seed_test_data
 ```
 
+Демо-данные на английском (клички, группы, корма, уведомления) — `python manage.py seed_test_data --language en`.
+
 Сервер разработки (http://127.0.0.1:8000):
 
 ```bash
@@ -54,7 +58,7 @@ celery -A config beat -l info --scheduler django_celery_beat.schedulers:Database
 - **PDF на Windows без Docker не генерируется:** WeasyPrint требует библиотеки GTK. Установите [GTK runtime](https://github.com/tschoonj/GTK-for-Windows-Runtime-Environment-Installer) или проверяйте PDF в Docker-стеке.
 - **Обучение моделей локально** — через образ `trainer` (`docker compose --profile training …`); в `requirements.txt` PyTorch и Ultralytics не входят намеренно.
 
-**Переводы.** Новый русский текст в шаблонах оборачивается в `{% translate %}` / `{% blocktranslate %}`, в Python — в `gettext` / `gettext_lazy`, в статическом JS — в `gettext()`. Затем каталог обновляется и компилируется (в Linux-контейнере с gettext): `bash scripts/update-translations.sh`, после чего переводы дописываются в `locale/en/LC_MESSAGES/*.po` и скрипт запускается ещё раз. Тест `apps/core/tests/test_i18n.py` не пропустит русский текст вне тегов перевода и строки без перевода.
+**Переводы.** Новый русский текст в шаблонах оборачивается в `{% translate %}` / `{% blocktranslate %}`, в Python — в `gettext` / `gettext_lazy`, в статическом JS — в `gettext()`. Тексты, которые создаются в базе (уведомления, справочники видов и пород), хранят оба языка: поля `*_en` и `apps.core.i18n.bilingual`. Затем каталог обновляется и компилируется (в Linux-контейнере с gettext): `bash scripts/update-translations.sh`, после чего переводы дописываются в `locale/en/LC_MESSAGES/*.po` и скрипт запускается ещё раз. Тест `apps/core/tests/test_i18n.py` не пропустит русский текст вне тегов перевода и строки без перевода.
 
 **Зависимости.** Прямые — `requirements.txt` (и `requirements-training.txt` для образа обучения), точные версии с хэшами — `requirements.lock` и `requirements-training.lock`. После изменения пересоздайте lock-файлы (выполняется в Linux-контейнере): `bash scripts/lock-requirements.sh`. Образы Docker закреплены по digest; обновление — `bash scripts/update-image-pins.sh`.
 
@@ -72,6 +76,7 @@ celery -A config beat -l info --scheduler django_celery_beat.schedulers:Database
 | Лаборатория и обучение | `apps/cv_lab/tests/` | Импорт форматов, mAP против COCOeval, выборки train/val, конвейер дообучения (экспорт ONNX, регистрация версии, дообучение от `.pt`), JSON без NaN |
 | IoT | `apps/iot/tests/` | Разбор топиков и payload, идемпотентность, триггер БД, учётные записи брокера (хеш сверен с `mosquitto_passwd`), безопасность API |
 | Эксплуатация | `apps/monitoring/tests/` | Health (в том числе брокер MQTT), бэкапы, проверки конфигурации |
+| Интернационализация | `apps/core/tests/test_i18n.py`, `apps/accounts/tests/test_cov_demo_english.py` | Каждая строка интерфейса переведена; в английских демо-данных нет кириллицы |
 | Контракт API | `test_openapi*` | Схема генерируется без предупреждений и совпадает с `docs/openapi.yaml` |
 
 ```bash
@@ -127,7 +132,8 @@ python manage.py makemigrations --check --dry-run
 │   ├── finance/           # затраты, доходы, себестоимость
 │   ├── licensing/         # лицензии, функции тарифа, support-токены
 │   └── monitoring/        # health-check, бэкапы, базовые копии, проверки сервера
-├── config/                # settings (base / dev / prod / test), celery, gunicorn, urls
+├── config/                # settings (base / dev / prod / test), celery, gunicorn, urls, форматы дат
+├── locale/                # английский перевод интерфейса (gettext)
 ├── templates/             # HTML-шаблоны (Bootstrap 5)
 ├── static/                # PWA, разметчик CV, вендорные JS/CSS (без CDN)
 ├── models/                # манифест предобученных моделей (веса скачиваются отдельно, scripts/download_models.py)
@@ -137,7 +143,7 @@ python manage.py makemigrations --check --dry-run
 ├── seaweedfs/             # S3-хранилище (профиль storage)
 ├── scripts/               # entrypoint, бэкапы, PITR, DR-drill, deploy, lock-файлы, SDK камер, проверка камер
 ├── loadtests/             # нагрузочный сценарий Locust
-├── docs/                  # руководство, развёртывание, API, модель данных, CV, ВетИС, безопасность
+├── docs/                  # руководство, развёртывание, API, модель данных, CV, ВетИС, безопасность; en/ — на английском
 ├── .github/workflows/     # CI
 ├── Dockerfile             # образы app и trainer
 ├── docker-compose.yml     # production-стек с профилями training, iot, storage

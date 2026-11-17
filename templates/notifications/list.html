@@ -25,10 +25,10 @@
     </div>
     <div class="flex-grow-1">
       <div class="d-flex justify-content-between">
-        <strong {% if not n.is_read %}class="text-dark"{% else %}class="text-muted"{% endif %}>{{ n.title }}</strong>
+        <strong {% if not n.is_read %}class="text-dark"{% else %}class="text-muted"{% endif %}>{{ n.display_title }}</strong>
         <small class="text-muted">{% blocktranslate with created_at=n.created_at|timesince %}{{ created_at }} назад{% endblocktranslate %}</small>
       </div>
-      <p class="mb-1 text-muted small">{{ n.message }}</p>
+      <p class="mb-1 text-muted small">{{ n.display_message }}</p>
       {% if not n.is_read %}
       <form method="post" action="{% url 'notification_mark_read' n.pk %}" class="d-inline">
         {% csrf_token %}

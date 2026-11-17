@@ -212,7 +212,7 @@ class MockVetisClient(VetisClient):
 
         # Терминальное состояние
         if app.scenario == "reject":
-            errors = [gettext("Mock: животное с таким УНСМ уже зарегистрировано")]
+            errors = [gettext("Имитация: животное с таким УНСМ уже зарегистрировано")]
             return PollResult(
                 state="REJECTED",
                 is_terminal=True,

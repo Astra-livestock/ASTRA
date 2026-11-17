@@ -9,14 +9,14 @@
 {% endblock %}
 
 {% block content %}
-{% include "_partials/page_header.html" with title=dataset.name subtitle=_("Konva-аннотатор: рисуйте bbox мышью, переключайте классы клавишами 1–9") icon="bi-bounding-box" %}
+{% include "_partials/page_header.html" with title=dataset.name subtitle=_("Разметка кадров: рисуйте рамки мышью, переключайте классы клавишами 1–9") icon="bi-bounding-box" %}
 
 <div class="d-flex justify-content-between align-items-center mb-2">
   <div>
     <a href="{% url 'cv_lab:dataset_detail' dataset.id %}" class="btn btn-sm btn-outline-secondary">
       <i class="bi bi-arrow-left"></i> {% translate "К датасету" %}
     </a>
-    <span class="ms-2 text-muted">{% blocktranslate with item_index=item_index items_total=items_total frame_index=item.frame_index %}Кадр {{ item_index }} из {{ items_total }} (frame_index={{ frame_index }}){% endblocktranslate %}</span>
+    <span class="ms-2 text-muted">{% blocktranslate with item_index=item_index items_total=items_total frame_index=item.frame_index %}Кадр {{ item_index }} из {{ items_total }} (номер в видео: {{ frame_index }}){% endblocktranslate %}</span>
   </div>
   <div>
     {% if prev_id %}
@@ -47,8 +47,8 @@
         </div>
       </div>
       <div class="card-footer small text-muted">
-        {% blocktranslate trimmed %}Мышь: левая кнопка — нарисовать bbox; клик по bbox — выделить; Delete — удалить выделенный;
-        Колесо — zoom; Пробел+drag — pan; Ctrl+Z — отменить (only client-side).{% endblocktranslate %}
+        {% blocktranslate trimmed %}Мышь: левая кнопка — нарисовать рамку; щелчок по рамке — выделить; Delete — удалить выделенную;
+        колесо — масштаб; пробел + перетаскивание — сдвиг; Ctrl+Z — отменить (только в браузере).{% endblocktranslate %}
       </div>
     </div>
   </div>
@@ -70,7 +70,7 @@
 
     <div class="card">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-list-ol"></i> {% translate "bbox на кадре" %}</span>
+        <span><i class="bi bi-list-ol"></i> {% translate "рамки на кадре" %}</span>
         <span class="badge bg-secondary" id="bboxCount">{{ annotations.count }}</span>
       </div>
       <ul class="list-group list-group-flush" id="bboxList">

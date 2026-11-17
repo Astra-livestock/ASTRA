@@ -25,7 +25,7 @@ class OutboxEvent(models.Model):
         SENT = "sent", gettext_lazy("Принято ВетИС")
         FAILED = "failed", gettext_lazy("Ошибка отправки")
         REJECTED = "rejected", gettext_lazy("Отклонено ВетИС")
-        EXPIRED = "expired", gettext_lazy("TTL истёк")
+        EXPIRED = "expired", gettext_lazy("Срок ответа истёк")
         DEAD_LETTER = "dead_letter", gettext_lazy("Мёртвая очередь")
         # Автоматически отправить нельзя (коррекция/отмена уже переданного в
         # ВетИС события, сбой сохранения ответа) — нужен оператор.
@@ -159,8 +159,8 @@ class OutboxEvent(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = gettext_lazy("Outbox-событие")
-        verbose_name_plural = gettext_lazy("Outbox-события")
+        verbose_name = gettext_lazy("Событие очереди ВетИС")
+        verbose_name_plural = gettext_lazy("События очереди ВетИС")
         ordering = ["created_at"]
         indexes = [
             models.Index(fields=["status", "next_retry_at"], name="outbox_status_retry_idx"),
@@ -387,7 +387,7 @@ class SyncConflictLog(models.Model):
     requires_operator = models.BooleanField(
         gettext_lazy("Требует оператора"),
         default=False,
-        help_text=gettext_lazy("True для полей: status, current_group и доменных событий"),
+        help_text=gettext_lazy("Отмечается для полей status и current_group и для событий учёта"),
     )
     resolved_at = models.DateTimeField(gettext_lazy("Разрешён"), null=True, blank=True)
     resolved_by = models.ForeignKey(
@@ -419,6 +419,48 @@ class SyncConflictLog(models.Model):
     def __str__(self):
         status = "resolved" if self.resolved_at else "pending"
         return f"{self.entity_type}#{self.entity_id} — {self.field} [{status}]"
+
+    ENTITY_LABELS = {
+        "animal": gettext_lazy("Животное"),
+        "vet_action": gettext_lazy("Ветеринарное действие"),
+        "weighing": gettext_lazy("Взвешивание"),
+        "transfer": gettext_lazy("Перемещение"),
+        "identifier": gettext_lazy("Идентификатор"),
+        "breed": gettext_lazy("Порода"),
+    }
+
+    def _animal_field(self):
+        if self.entity_type != "animal" or not self.field:
+            return None
+        from apps.core.models import Animal
+
+        try:
+            return Animal._meta.get_field(self.field)
+        except Exception:
+            return None
+
+    @property
+    def entity_label(self):
+        return self.ENTITY_LABELS.get(self.entity_type, self.entity_type)
+
+    @property
+    def field_label(self):
+        field = self._animal_field()
+        return field.verbose_name if field is not None else self.field
+
+    def _value_label(self, value):
+        field = self._animal_field()
+        if field is not None and field.choices and isinstance(value, str):
+            return dict(field.flatchoices).get(value, value)
+        return value
+
+    @property
+    def local_display(self):
+        return self._value_label(self.local_value)
+
+    @property
+    def remote_display(self):
+        return self._value_label(self.remote_value)
 
 
 class VetisEntityRef(models.Model):
@@ -625,8 +667,8 @@ class ReconciliationCheckpoint(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        verbose_name = gettext_lazy("Курсор reconciliation")
-        verbose_name_plural = gettext_lazy("Курсоры reconciliation")
+        verbose_name = gettext_lazy("Курсор сверки")
+        verbose_name_plural = gettext_lazy("Курсоры сверки")
         constraints = [
             models.UniqueConstraint(
                 fields=["tenant", "entity_type"],

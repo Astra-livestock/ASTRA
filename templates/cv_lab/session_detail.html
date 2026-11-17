@@ -27,10 +27,10 @@
           <dd class="col-sm-8">{{ session.created_by.email|default:"—" }}</dd>
 
           <dt class="col-sm-4">{% translate "Создана" %}</dt>
-          <dd class="col-sm-8">{{ session.created_at|date:"d.m.Y H:i" }}</dd>
+          <dd class="col-sm-8">{{ session.created_at|date:"SHORT_DATETIME_FORMAT" }}</dd>
 
           <dt class="col-sm-4">{% translate "Обновлена" %}</dt>
-          <dd class="col-sm-8">{{ session.updated_at|date:"d.m.Y H:i" }}</dd>
+          <dd class="col-sm-8">{{ session.updated_at|date:"SHORT_DATETIME_FORMAT" }}</dd>
 
           {% if session.description %}
             <dt class="col-sm-12 mt-3">{% translate "Описание" %}</dt>
@@ -48,9 +48,9 @@
     </div>
 
     <div class="alert alert-info small">
-      <i class="bi bi-info-circle"></i> {% translate "Эта сессия — каркас. Со следующих этапов появятся вкладки:" %}
+      <i class="bi bi-info-circle"></i> {% translate "В сессии доступны разделы:" %}
       <strong>{% translate "Датасеты" %}</strong> {% translate "(импорт + аннотатор)," %} <strong>{% translate "Прогоны" %}</strong> {% translate "(метрики)," %}
-      <strong>Live</strong> {% translate "(FPS/latency с камер)," %} <strong>{% translate "Дообучение" %}</strong>.
+      <strong>{% translate "Реальное время" %}</strong> {% translate "(FPS и задержка с камер)," %} <strong>{% translate "Дообучение" %}</strong>.
     </div>
   </div>
 
@@ -63,7 +63,7 @@
             {% for log in audit_logs %}
               <li class="list-group-item">
                 <div><strong>{{ log.action }}</strong></div>
-                <div class="text-muted">{{ log.user.email|default:"—" }} • {{ log.created_at|date:"d.m.Y H:i" }}</div>
+                <div class="text-muted">{{ log.user.email|default:"—" }} • {{ log.created_at|date:"SHORT_DATETIME_FORMAT" }}</div>
                 {% if log.payload_json %}
                   <pre class="small text-muted mb-0">{{ log.payload_json }}</pre>
                 {% endif %}

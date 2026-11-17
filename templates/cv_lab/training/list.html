@@ -4,7 +4,7 @@
 {% block title %}{% translate "Дообучение моделей — Лаборатория CV" %}{% endblock %}
 
 {% block content %}
-{% include "_partials/page_header.html" with title=_("Дообучение моделей") subtitle=_("YOLO fine-tuning на размеченных датасетах. MLflow-трекинг включён.") icon="bi-mortarboard" %}
+{% include "_partials/page_header.html" with title=_("Дообучение моделей") subtitle=_("Дообучение YOLO на размеченных наборах данных. Эксперименты записываются в MLflow.") icon="bi-mortarboard" %}
 
 <div class="card mb-3">
   <div class="card-body">
@@ -44,7 +44,7 @@
                 </td>
                 <td>{{ j.progress_pct }}%</td>
                 <td>{% if j.output_model_version %}{{ j.output_model_version.version }}{% else %}—{% endif %}</td>
-                <td>{{ j.created_at|date:"d.m.Y H:i" }}</td>
+                <td>{{ j.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
               </tr>
             {% endfor %}
           </tbody>
@@ -78,14 +78,14 @@
             <label class="form-label">{% translate "Датасет" %}</label>
             <select name="dataset" class="form-select" required>
               {% for d in datasets %}
-                <option value="{{ d.id }}">{% blocktranslate with name=d.name num_items=d.num_items num_annotations=d.num_annotations %}{{ name }} ({{ num_items }} кадров, {{ num_annotations }} bbox){% endblocktranslate %}</option>
+                <option value="{{ d.id }}">{% blocktranslate with name=d.name num_items=d.num_items num_annotations=d.num_annotations %}{{ name }} (кадров: {{ num_items }}, рамок: {{ num_annotations }}){% endblocktranslate %}</option>
               {% endfor %}
             </select>
           </div>
           <div class="mb-2">
-            <label class="form-label">{% translate "Базовая модель (UUID ModelVersion)" %}</label>
+            <label class="form-label">{% translate "Базовая модель (UUID)" %}</label>
             <input type="text" name="base_model_version" class="form-control" required>
-            <div class="form-text">{% blocktranslate with models_count=models_count %}Найти UUID можно в /admin/cv/modelversion/. Моделей в реестре: {{ models_count }}.{% endblocktranslate %}</div>
+            <div class="form-text">{% blocktranslate with models_count=models_count %}UUID модели — в разделе «Модели» служебной админки (/admin/cv/modelversion/). Всего моделей: {{ models_count }}.{% endblocktranslate %}</div>
           </div>
           <div class="row g-2">
             <div class="col-4">
@@ -93,11 +93,11 @@
               <input type="number" name="epochs" class="form-control form-control-sm" value="5" min="1" max="500">
             </div>
             <div class="col-4">
-              <label class="form-label small">Batch</label>
+              <label class="form-label small">{% translate "Размер пакета (batch)" %}</label>
               <input type="number" name="batch_size" class="form-control form-control-sm" value="8" min="1" max="64">
             </div>
             <div class="col-4">
-              <label class="form-label small">imgsz</label>
+              <label class="form-label small">{% translate "Размер изображения (imgsz)" %}</label>
               <input type="number" name="imgsz" class="form-control form-control-sm" value="320" min="160" max="1280" step="32">
             </div>
           </div>

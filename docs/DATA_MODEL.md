@@ -1,3 +1,5 @@
+**Русский** | [English](en/DATA_MODEL.md)
+
 # Приложения и модель данных
 
 Состав приложений Django и ключевые таблицы. Схемы — Mermaid, GitHub отрисовывает их прямо на странице.
@@ -31,6 +33,8 @@
 
 Ниже — фрагменты по смыслу, у таблиц показаны ключевые поля. Почти у всех таблиц есть `tenant_id` (хозяйство) и UUID-ключ; на схемах связь с хозяйством показана один раз.
 
+Справочники и тексты, которые создаются в базе, хранят оба языка: `core_species.name_en`, `core_breed.name_en`, `finance_costcategory.name_en`, `notifications_notification.title_en` / `message_en`; интерфейс выбирает значение для текущего языка.
+
 ## Хозяйство, пользователи, поголовье
 
 ```mermaid
@@ -56,6 +60,7 @@ erDiagram
         uuid id
         string email
         string role
+        string language
         uuid tenant_id
     }
     core_animal {

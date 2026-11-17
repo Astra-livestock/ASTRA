@@ -32,18 +32,18 @@ from apps.finance.models import (
 # ---------------------------------------------------------------------------
 
 DEFAULT_CATEGORIES = [
-    {"code": "FEED", "name": "Корма", "category_type": "feed", "is_indirect": False},
-    {"code": "LABOR", "name": "Оплата труда", "category_type": "labor", "is_indirect": True,
+    {"code": "FEED", "name": "Корма", "name_en": "Feed", "category_type": "feed", "is_indirect": False},
+    {"code": "LABOR", "name": "Оплата труда", "name_en": "Labour", "category_type": "labor", "is_indirect": True,
      "default_allocation_method": "by_head"},
-    {"code": "VET", "name": "Ветеринария", "category_type": "veterinary", "is_indirect": False},
-    {"code": "UTIL", "name": "Электричество / коммунальные", "category_type": "utilities",
+    {"code": "VET", "name": "Ветеринария", "name_en": "Veterinary", "category_type": "veterinary", "is_indirect": False},
+    {"code": "UTIL", "name": "Электричество / коммунальные", "name_en": "Electricity and utilities", "category_type": "utilities",
      "is_indirect": True, "default_allocation_method": "by_head"},
-    {"code": "FUEL", "name": "Топливо", "category_type": "fuel", "is_indirect": True,
+    {"code": "FUEL", "name": "Топливо", "name_en": "Fuel", "category_type": "fuel", "is_indirect": True,
      "default_allocation_method": "by_head"},
-    {"code": "DEPR", "name": "Амортизация", "category_type": "depreciation",
+    {"code": "DEPR", "name": "Амортизация", "name_en": "Depreciation", "category_type": "depreciation",
      "is_indirect": True, "default_allocation_method": "by_head"},
-    {"code": "DEATH", "name": "Падёж/потери", "category_type": "other", "is_indirect": False},
-    {"code": "OTHER", "name": "Прочее", "category_type": "other", "is_indirect": False},
+    {"code": "DEATH", "name": "Падёж/потери", "name_en": "Deaths and losses", "category_type": "other", "is_indirect": False},
+    {"code": "OTHER", "name": "Прочее", "name_en": "Other", "category_type": "other", "is_indirect": False},
 ]
 
 
@@ -57,7 +57,7 @@ def ensure_defaults(tenant) -> None:
     CostCenter.objects.get_or_create(
         tenant=tenant, code="FARM",
         defaults={
-            "name": tenant.name or "Ферма",
+            "name": tenant.name or gettext("Ферма"),
             "center_type": CostCenter.CenterType.FARM,
             "tenant": tenant,
         },
@@ -79,7 +79,7 @@ def _get_overhead_center(tenant) -> CostCenter:
     cc, _ = CostCenter.objects.get_or_create(
         tenant=tenant, code="FARM",
         defaults={
-            "name": tenant.name or "Ферма",
+            "name": tenant.name or gettext("Ферма"),
             "center_type": CostCenter.CenterType.FARM,
             "tenant": tenant,
         },
@@ -266,7 +266,8 @@ def record_correction(*, original: CostEntry, new_amount: Decimal,
         source=CostEntry.Source.MANUAL,
         source_type=original.source_type,
         source_id=original.source_id,
-        description=f"Корректировка [{reason}]: {original.description or ''}",
+        description=gettext("Корректировка [{reason}]: {description}").format(
+            reason=reason, description=original.description or ""),
         corrects=original,
         recorded_by=user,
     )

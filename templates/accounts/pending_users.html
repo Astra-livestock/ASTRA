@@ -31,7 +31,7 @@
             <strong>{{ user.last_name }} {{ user.first_name }}</strong>
           </td>
           <td>{{ user.email }}</td>
-          <td>{{ user.date_joined|date:"d.m.Y H:i" }}</td>
+          <td>{{ user.date_joined|date:"SHORT_DATETIME_FORMAT" }}</td>
           <td>
             <form method="post" action="{% url 'approve_user' user.pk %}" class="d-inline approve-form">
               {% csrf_token %}

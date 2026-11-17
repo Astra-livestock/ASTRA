@@ -50,7 +50,7 @@
           </td>
           <td>
             {% if u.last_login %}
-            {{ u.last_login|date:"d.m.Y H:i" }}
+            {{ u.last_login|date:"SHORT_DATETIME_FORMAT" }}
             {% else %}
             <span class="text-muted">—</span>
             {% endif %}

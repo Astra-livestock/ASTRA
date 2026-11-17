@@ -25,6 +25,8 @@ from django.db import models
 from django.utils.translation import gettext, gettext_lazy
 from simple_history.models import HistoricalRecords
 
+from apps.core.i18n import short_datetime
+
 
 # ---------------------------------------------------------------------------
 # ModelVersion — реестр моделей.
@@ -72,7 +74,7 @@ class ModelVersion(models.Model):
         gettext_lazy("Путь к весам"),
         max_length=1024,
         blank=True,
-        help_text=gettext_lazy("Относительно MEDIA_ROOT/S3_BUCKET. Пусто → встроенный baseline."),
+        help_text=gettext_lazy("Относительно MEDIA_ROOT/S3_BUCKET. Если пусто — встроенная эвристика."),
     )
     device = models.CharField(gettext_lazy("Устройство"), max_length=20, choices=Device.choices, default=Device.CPU)
     config_json = models.JSONField(
@@ -90,9 +92,9 @@ class ModelVersion(models.Model):
     dataset_version = models.CharField(gettext_lazy("Версия датасета"), max_length=100, blank=True)
     status = models.CharField(gettext_lazy("Статус"), max_length=20, choices=Status.choices, default=Status.DRAFT)
     is_baseline = models.BooleanField(
-        gettext_lazy("Эвристический baseline"),
+        gettext_lazy("Эвристика (без обучения)"),
         default=False,
-        help_text=gettext_lazy("True → не обученная модель, а правило. Не выдавать за production."),
+        help_text=gettext_lazy("Если отмечено — это правило, а не обученная модель; не выдавайте её за рабочую."),
     )
     notes = models.TextField(gettext_lazy("Заметки"), blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -193,7 +195,8 @@ class InferenceRun(models.Model):
         ]
 
     def __str__(self):
-        return f"InferenceRun {self.model_version} [{self.get_status_display()}]"
+        return gettext("Запуск инференса {model} [{status}]").format(
+            model=self.model_version, status=self.get_status_display())
 
 
 # ---------------------------------------------------------------------------
@@ -328,7 +331,8 @@ class CountingSession(models.Model):
         ]
 
     def __str__(self):
-        return f"Counting {self.species.name} {self.created_at:%Y-%m-%d %H:%M}"
+        return gettext("Подсчёт: {species}, {time}").format(
+            species=self.species.label, time=short_datetime(self.created_at))
 
     def clean(self):
         super().clean()
@@ -396,7 +400,7 @@ class CountingEvent(models.Model):
     is_corrected_out = models.BooleanField(
         gettext_lazy("Исключено корректировкой"),
         default=False,
-        help_text=gettext_lazy("True → событие не учитывается в corrected_count."),
+        help_text=gettext_lazy("Если отмечено — событие не учитывается в итоговом подсчёте."),
     )
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -423,7 +427,7 @@ class CountingEvent(models.Model):
                     for f in ("direction", "track_id", "confidence", "occurred_at"):
                         if getattr(original, f) != getattr(self, f):
                             raise ValueError(
-                                gettext('Поле {f} в CountingEvent иммутабельно.').format(f=f),
+                                gettext('Поле {f} события подсчёта изменять нельзя.').format(f=f),
                             )
         super().save(*args, **kwargs)
 
@@ -488,16 +492,16 @@ class CountingCorrection(models.Model):
         ordering = ["-created_at"]
 
     def __str__(self):
-        return f"{self.get_reason_display()} {self.created_at:%Y-%m-%d %H:%M}"
+        return f"{self.get_reason_display()} {short_datetime(self.created_at)}"
 
     def save(self, *args, **kwargs):
         # Иммутабельно: разрешён только INSERT (когда объект новый).
         if not self._state.adding:
-            raise ValueError(gettext("CountingCorrection иммутабельна (audit trail)."))
+            raise ValueError(gettext("Корректировку подсчёта изменять нельзя (журнал аудита)."))
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        raise ValueError(gettext("Удаление CountingCorrection запрещено (audit trail)."))
+        raise ValueError(gettext("Удалять корректировки подсчёта запрещено (журнал аудита)."))
 
 
 # ---------------------------------------------------------------------------
@@ -523,7 +527,7 @@ class HealthAssessment(models.Model):
 
     class Source(models.TextChoices):
         MODEL = "model", gettext_lazy("Модель")
-        BASELINE_HEURISTIC = "baseline_heuristic", gettext_lazy("Эвристический baseline")
+        BASELINE_HEURISTIC = "baseline_heuristic", gettext_lazy("Эвристика (без обучения)")
         MANUAL = "manual", gettext_lazy("Ручная оценка")
         MANUAL_OVERRIDE = "manual_override", gettext_lazy("Ручная корректировка")
 
@@ -639,7 +643,7 @@ class HealthAssessment(models.Model):
         gettext_lazy("Актуальная"),
         default=True,
         db_index=True,
-        help_text=gettext_lazy("False если оценка заменена manual_override → создан новый assessment."),
+        help_text=gettext_lazy("Снимается, если оценку заменили ручной корректировкой (создаётся новая оценка)."),
     )
 
     history = HistoricalRecords()
@@ -660,8 +664,9 @@ class HealthAssessment(models.Model):
         ]
 
     def __str__(self):
-        target = self.animal or self.unknown_animal_ref or "unknown"
-        return f"BCS={self.score} for {target} ({self.species.code})"
+        target = self.animal or self.unknown_animal_ref or "—"
+        return gettext("BCS {score}: {target} ({species})").format(
+            score=self.score, target=target, species=self.species.label)
 
     def save(self, *args, **kwargs):
         if not self._state.adding:
@@ -675,7 +680,7 @@ class HealthAssessment(models.Model):
                     for f in ("score", "explanation", "evidence_json", "source", "animal_id"):
                         if getattr(original, f) != getattr(self, f):
                             raise ValueError(
-                                gettext('Поле {f} в HealthAssessment иммутабельно. Создайте новый assessment с manual_override=True.').format(f=f),
+                                gettext('Поле {f} оценки состояния изменять нельзя. Создайте новую оценку с ручной корректировкой.').format(f=f),
                             )
         super().save(*args, **kwargs)
 
@@ -697,7 +702,7 @@ class HealthAssessment(models.Model):
                 raise ValidationError({field_name: gettext('{field_name} принадлежит другому хозяйству.').format(field_name=field_name)})
 
     def delete(self, *args, **kwargs):
-        raise ValueError(gettext("Удаление HealthAssessment запрещено."))
+        raise ValueError(gettext("Удалять оценки состояния запрещено."))
 
 
 # ---------------------------------------------------------------------------
@@ -733,7 +738,7 @@ class UploadedVideo(models.Model):
         CANCELLED = "cancelled", gettext_lazy("Отменено")
 
     class Mode(models.TextChoices):
-        FAST = "fast", gettext_lazy("Быстрый (skip = N)")
+        FAST = "fast", gettext_lazy("Быстрый (каждый N-й кадр)")
         ACCURATE = "accurate", gettext_lazy("Точный (каждый кадр)")
         FRAME_BY_FRAME = "frame_by_frame", gettext_lazy("Покадровый (с превью)")
 
@@ -822,10 +827,10 @@ class UploadedVideo(models.Model):
         help_text=gettext_lazy("Сводная статистика: count_in, count_out, frames_processed, fps_processed, avg_confidence."),
     )
     overlay_video_path = models.CharField(
-        gettext_lazy("Видео с overlay"),
+        gettext_lazy("Видео с разметкой"),
         max_length=1024,
         blank=True,
-        help_text=gettext_lazy("Относительно MEDIA_ROOT. Пусто если overlay не запрашивался."),
+        help_text=gettext_lazy("Относительно MEDIA_ROOT. Пусто, если видео с разметкой не запрашивалось."),
     )
     report_pdf_path = models.CharField(gettext_lazy("Отчёт PDF"), max_length=1024, blank=True)
     report_csv_path = models.CharField(gettext_lazy("Отчёт CSV"), max_length=1024, blank=True)
@@ -845,7 +850,8 @@ class UploadedVideo(models.Model):
         ]
 
     def __str__(self):
-        return f"UploadedVideo {self.original_name or self.id} [{self.get_status_display()}]"
+        return gettext("Видео {name} [{status}]").format(
+            name=self.original_name or self.id, status=self.get_status_display())
 
     @property
     def is_terminal(self) -> bool:
@@ -876,7 +882,7 @@ class DifficultFrame(models.Model):
         LOW_CONFIDENCE = "low_confidence", gettext_lazy("Низкая уверенность")
         ALL_LOW_CONFIDENCE = "all_low_confidence", gettext_lazy("Все детекции отброшены порогом")
         ID_SWITCH = "id_switch", gettext_lazy("Подозрение на переключение трека")
-        BBOX_OVERLAP = "bbox_overlap", gettext_lazy("Сильное перекрытие боксов")
+        BBOX_OVERLAP = "bbox_overlap", gettext_lazy("Сильное перекрытие рамок")
         OPERATOR_MARK = "operator_mark", gettext_lazy("Отмечено оператором вручную")
         EMPTY_DETECTION = "empty_detection", gettext_lazy("Пустой кадр (детекций нет)")
         OTHER = "other", gettext_lazy("Другое")
@@ -926,7 +932,7 @@ class DifficultFrame(models.Model):
     reason = models.CharField(gettext_lazy("Причина"), max_length=30, choices=Reason.choices)
     confidence = models.FloatField(gettext_lazy("Макс. уверенность"), null=True, blank=True)
     detections_json = models.JSONField(
-        gettext_lazy("Детектиции"),
+        gettext_lazy("Детекции"),
         default=list,
         blank=True,
         help_text="[{bbox, score, class_id, class_name}, ...]",
@@ -939,7 +945,7 @@ class DifficultFrame(models.Model):
         null=True,
         blank=True,
         max_length=512,
-        help_text=gettext_lazy("JPEG/PNG исходного кадра, опционально с overlay."),
+        help_text=gettext_lazy("JPEG/PNG исходного кадра, при необходимости с разметкой."),
     )
 
     is_reviewed = models.BooleanField(gettext_lazy("Проверено"), default=False)
@@ -965,7 +971,8 @@ class DifficultFrame(models.Model):
         ]
 
     def __str__(self):
-        return f"DifficultFrame [{self.get_reason_display()}] frame={self.frame_index}"
+        return gettext("Спорный кадр {frame} [{reason}]").format(
+            frame=self.frame_index, reason=self.get_reason_display())
 
 
 # ---------------------------------------------------------------------------
@@ -989,7 +996,7 @@ class HealthAssessmentEvidence(models.Model):
         max_length=50,
         help_text=gettext_lazy('Напр. "visible_ribs", "hip_bones", "coat_condition", "spine_visibility".'),
     )
-    feature_label = models.CharField(gettext_lazy("Признак (RU)"), max_length=200)
+    feature_label = models.CharField(gettext_lazy("Признак (рус.)"), max_length=200)
     value_text = models.CharField(gettext_lazy("Значение"), max_length=200, blank=True)
     value_numeric = models.FloatField(gettext_lazy("Число"), null=True, blank=True)
     weight = models.FloatField(gettext_lazy("Вклад в оценку"), null=True, blank=True)

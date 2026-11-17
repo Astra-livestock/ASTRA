@@ -36,7 +36,7 @@ class TestEventImmutability:
     def test_weighing_save_on_existing_raises(self):
         w = self._make_weighing()
         w.comment = "попытка обновления"
-        with pytest.raises(ValueError, match="immutable"):
+        with pytest.raises(ValueError, match="immutable|изменять"):
             w.save()
 
     def test_weighing_delete_raises(self):
@@ -54,7 +54,7 @@ class TestEventImmutability:
             tenant=self.tenant,
         )
         t.comment = "edit"
-        with pytest.raises(ValueError, match="immutable"):
+        with pytest.raises(ValueError, match="immutable|изменять"):
             t.save()
 
     def test_transfer_delete_raises(self):
@@ -156,7 +156,7 @@ class TestAnimalGroupHistoryImmutability:
             tenant=self.tenant,
         )
         h.moved_by = None
-        with pytest.raises(ValueError, match="immutable"):
+        with pytest.raises(ValueError, match="immutable|изменять"):
             h.save()
 
     def test_history_delete_raises(self):
@@ -167,7 +167,7 @@ class TestAnimalGroupHistoryImmutability:
             moved_by=self.user,
             tenant=self.tenant,
         )
-        with pytest.raises(ValueError, match="immutable"):
+        with pytest.raises(ValueError, match="immutable|изменять"):
             h.delete()
 
 
@@ -189,7 +189,7 @@ class TestVetActionImmutability:
             tenant=self.tenant,
         )
         va.diagnosis = "edit"
-        with pytest.raises(ValueError, match="immutable"):
+        with pytest.raises(ValueError, match="immutable|изменять"):
             va.save()
 
     def test_vet_action_delete_raises(self):

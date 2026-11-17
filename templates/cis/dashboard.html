@@ -20,7 +20,7 @@
       <div class="card-body">
         {% if profile %}
         <dl class="row mb-0">
-          <dt class="col-sm-5">{% translate "Страна" %}</dt><dd class="col-sm-7">{{ profile.name_ru }} ({{ profile.code }})</dd>
+          <dt class="col-sm-5">{% translate "Страна" %}</dt><dd class="col-sm-7">{{ country_name }} ({{ profile.code }})</dd>
           <dt class="col-sm-5">{% translate "Гос-система" %}</dt><dd class="col-sm-7">{{ profile.get_gov_system_display }}</dd>
           <dt class="col-sm-5">{% translate "Валюта" %}</dt><dd class="col-sm-7">{{ profile.currency_code }} {{ profile.currency_symbol }}</dd>
           <dt class="col-sm-5">{% translate "Единица массы" %}</dt><dd class="col-sm-7">{{ profile.weight_unit }}</dd>
@@ -88,7 +88,7 @@
           <tbody>
             {% for a in adapters_info %}
             <tr>
-              <td>{{ a.country_code }}</td>
+              <td>{{ a.country_name }}</td>
               <td>{{ a.gov_system }}</td>
               <td>{% if a.realtime_api %}{% translate "онлайн (API)" %}{% elif a.requires_manual_submission %}{% translate "файл, подаёт оператор" %}{% else %}{% translate "файл" %}{% endif %}</td>
             </tr>
@@ -113,7 +113,7 @@
           <tbody>
             {% for job in recent_jobs %}
             <tr>
-              <td>{{ job.created_at|date:"d.m.Y H:i" }}</td>
+              <td>{{ job.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
               <td>{{ job.get_job_type_display }}</td>
               <td>{{ job.record_count }}</td>
               <td>{{ job.get_status_display }}</td>

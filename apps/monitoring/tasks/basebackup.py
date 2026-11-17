@@ -104,7 +104,7 @@ def weekly_base_backup(self):
     except (BackupError, OSError, subprocess.TimeoutExpired) as exc:
         logger.error("base_backup_failed", error=str(exc), exc_info=True)
         if self.request.retries >= self.max_retries:
-            notify_backup_failure(f"базовая копия (pg_basebackup): {exc}")
+            notify_backup_failure(gettext("базовая копия (pg_basebackup): {error}").format(error=exc))
             raise
         raise self.retry(exc=exc) from exc
     keep_from = apply_retention(backup_dir, int(getattr(settings, "BASE_BACKUP_KEEP", 2)))

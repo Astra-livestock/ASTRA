@@ -287,7 +287,7 @@ def admin_settings_view(request):
 def _notify_admins_about_registration(new_user):
     """Создать уведомление всем активным админам о новой заявке."""
     try:
-        from apps.notifications.models import Notification
+        from apps.notifications.services import create_notification
 
         admins = User.objects.filter(
             tenant=new_user.tenant,
@@ -295,10 +295,12 @@ def _notify_admins_about_registration(new_user):
             is_active=True,
         )
         for admin in admins:
-            Notification.objects.create(
+            create_notification(
                 user=admin,
-                title=gettext("Новая заявка на регистрацию"),
-                message=gettext('{last_name} {first_name} ({email}) подал заявку на доступ.').format(last_name=new_user.last_name, first_name=new_user.first_name, email=new_user.email),
+                title=lambda: gettext("Новая заявка на регистрацию"),
+                message=lambda: gettext("{name} ({email}) просит доступ к системе.").format(
+                    name=f"{new_user.last_name} {new_user.first_name}".strip() or new_user.email,
+                    email=new_user.email),
                 notification_type="system",
                 tenant=admin.tenant,
             )
@@ -314,17 +316,18 @@ def _notify_user_approved(user):
     Notification, затем ставим задачу отправки письма по её id.
     """
     try:
+        from apps.core.i18n import bilingual
         from apps.notifications.models import Notification
         from apps.notifications.tasks import send_email_task
 
+        title_ru, title_en = bilingual(lambda: gettext("Заявка одобрена — АСТРА"))
+        message_ru, message_en = bilingual(lambda: gettext(
+            "Здравствуйте, {first_name}!\n\nВаша заявка на доступ к системе АСТРА одобрена.\n"
+            "Вам назначена роль: {role}.\n\nТеперь вы можете войти в систему.",
+        ).format(first_name=user.first_name or user.email, role=user.get_role_display()))
         notification = Notification.objects.create(
-            user=user,
-            title=gettext("Заявка одобрена — АСТРА"),
-            message=(
-                gettext('Здравствуйте, {first_name}!\n\nВаша заявка на доступ к системе АСТРА одобрена.\nВам назначена роль: {get_role_display}.\n\nТеперь вы можете войти в систему.').format(first_name=user.first_name, get_role_display=user.get_role_display())
-            ),
-            notification_type="system",
-            tenant=user.tenant,
+            user=user, title=title_ru, title_en=title_en, message=message_ru, message_en=message_en,
+            notification_type="system", tenant=user.tenant,
         )
         notification_id = str(notification.id)
         transaction.on_commit(lambda: send_email_task.delay(notification_id))

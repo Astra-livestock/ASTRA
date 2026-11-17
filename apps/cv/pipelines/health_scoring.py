@@ -23,7 +23,7 @@ import dataclasses
 import logging
 from typing import Any
 
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_lazy
 
 
 @dataclasses.dataclass
@@ -39,39 +39,39 @@ class HealthScoreResult:
 # Видо-специфичные подсказки в объяснении (BCS-шкала зависит от вида).
 SPECIES_BCS_GUIDE = {
     "sheep": {
-        1: "крайне худой: позвоночник и рёбра отчётливо видны",
-        2: "худой: рёбра прощупываются, мускулатура слабая",
-        3: "норма: округлая форма, рёбра прощупываются с лёгким нажимом",
-        4: "выше нормы: рёбра прощупываются с трудом, заметные жировые отложения",
-        5: "ожирение: рёбра не прощупываются, выраженные жировые подушки",
+        1: gettext_lazy("крайне худой: позвоночник и рёбра отчётливо видны"),
+        2: gettext_lazy("худой: рёбра прощупываются, мускулатура слабая"),
+        3: gettext_lazy("норма: округлая форма, рёбра прощупываются с лёгким нажимом"),
+        4: gettext_lazy("выше нормы: рёбра прощупываются с трудом, заметные жировые отложения"),
+        5: gettext_lazy("ожирение: рёбра не прощупываются, выраженные жировые подушки"),
     },
     "goat": {
-        1: "крайне худой: позвоночник и рёбра выступают, минимум мускулатуры",
-        2: "худой: рёбра видны, бок втянут",
-        3: "норма: ровный контур, рёбра прощупываются под кожей",
-        4: "выше нормы: округлый бок, рёбра под жировой прослойкой",
-        5: "ожирение: выраженные жировые отложения по спине и крестцу",
+        1: gettext_lazy("крайне худой: позвоночник и рёбра выступают, минимум мускулатуры"),
+        2: gettext_lazy("худой: рёбра видны, бок втянут"),
+        3: gettext_lazy("норма: ровный контур, рёбра прощупываются под кожей"),
+        4: gettext_lazy("выше нормы: округлый бок, рёбра под жировой прослойкой"),
+        5: gettext_lazy("ожирение: выраженные жировые отложения по спине и крестцу"),
     },
     "cattle_dairy": {
-        1: "крайне худая: позвонки и тазовые кости выступают, бок втянут",
-        2: "худая: рёбра и тазовая область заметны",
-        3: "норма: лёгкое углубление в области тазовой кости",
-        4: "выше нормы: тазовая область сглажена, жировые отложения у хвоста",
-        5: "ожирение: выраженные жировые подушки у хвоста и подгрудка",
+        1: gettext_lazy("крайне худая: позвонки и тазовые кости выступают, бок втянут"),
+        2: gettext_lazy("худая: рёбра и тазовая область заметны"),
+        3: gettext_lazy("норма: лёгкое углубление в области тазовой кости"),
+        4: gettext_lazy("выше нормы: тазовая область сглажена, жировые отложения у хвоста"),
+        5: gettext_lazy("ожирение: выраженные жировые подушки у хвоста и подгрудка"),
     },
     "cattle_beef": {
-        1: "крайне худой: позвоночник и рёбра выступают",
-        2: "худой: бёдра впалые, рёбра прощупываются",
-        3: "норма: ровный контур, бёдра округлые",
-        4: "выше нормы: жировые отложения на крестце",
-        5: "ожирение: выраженные подушки на крестце и подгрудке",
+        1: gettext_lazy("крайне худой: позвоночник и рёбра выступают"),
+        2: gettext_lazy("худой: бёдра впалые, рёбра прощупываются"),
+        3: gettext_lazy("норма: ровный контур, бёдра округлые"),
+        4: gettext_lazy("выше нормы: жировые отложения на крестце"),
+        5: gettext_lazy("ожирение: выраженные подушки на крестце и подгрудке"),
     },
     "horse": {
-        1: "крайне худая: рёбра, позвоночник, бёдра выпуклые",
-        2: "худая: рёбра видны без нажима",
-        3: "норма: рёбра прощупываются с лёгким нажимом",
-        4: "выше нормы: рёбра прощупываются с трудом, гребень шеи плотный",
-        5: "ожирение: гребень шеи и подгрудок выраженные",
+        1: gettext_lazy("крайне худая: рёбра, позвоночник, бёдра выпуклые"),
+        2: gettext_lazy("худая: рёбра видны без нажима"),
+        3: gettext_lazy("норма: рёбра прощупываются с лёгким нажимом"),
+        4: gettext_lazy("выше нормы: рёбра прощупываются с трудом, гребень шеи плотный"),
+        5: gettext_lazy("ожирение: гребень шеи и подгрудок выраженные"),
     },
 }
 
@@ -95,9 +95,9 @@ class BaselineHeuristicScorer:
         if rgb is None:
             return HealthScoreResult(
                 score=3, confidence=0.1,
-                explanation=(
-                    "RGB-данных нет. Возвращена нейтральная оценка 3 (норма) "
-                    "как fallback baseline-эвристики. Это не медицинский диагноз."
+                explanation=gettext(
+                    "Нет цветного снимка. Возвращена нейтральная оценка 3 (норма) — резервный "
+                    "режим эвристики. Это не медицинский диагноз."
                 ),
                 evidence=[{"feature_code": "no_rgb", "value_text": "n/a"}],
                 source="baseline_heuristic",
@@ -107,7 +107,7 @@ class BaselineHeuristicScorer:
         if rgb.ndim != 3:
             return HealthScoreResult(
                 score=3, confidence=0.05,
-                explanation="Неподдерживаемый формат изображения.",
+                explanation=gettext("Неподдерживаемый формат изображения."),
                 evidence=[],
                 source="baseline_heuristic",
                 model_name=self.NAME,
@@ -120,7 +120,7 @@ class BaselineHeuristicScorer:
         if not mask.any():
             return HealthScoreResult(
                 score=3, confidence=0.1,
-                explanation="Силуэт животного не обнаружен на кадре.",
+                explanation=gettext("Силуэт животного не обнаружен на кадре."),
                 evidence=[{"feature_code": "silhouette_missing", "value_text": "true"}],
                 source="baseline_heuristic",
                 model_name=self.NAME,
@@ -147,18 +147,18 @@ class BaselineHeuristicScorer:
 
         guide = SPECIES_BCS_GUIDE.get(self.species_code or "unknown", {})
         descriptor = guide.get(score, "")
-        explanation = (
-            f"Эвристическая оценка по соотношению силуэта (fill={fill:.2f}, "
-            f"aspect={aspect:.2f}). Видо-специфичное описание для score={score}: "
-            f"{descriptor or 'оценка состояния по 5-балльной шкале'}. "
-            "Это baseline-эвристика, не обученная модель."
-        )
+        explanation = gettext(
+            "Эвристическая оценка по форме силуэта (заполнение {fill}, соотношение сторон {aspect}). "
+            "Описание для оценки {score} с учётом вида: {descriptor}. "
+            "Это эвристика, а не обученная модель."
+        ).format(fill=f"{fill:.2f}", aspect=f"{aspect:.2f}", score=score,
+                 descriptor=descriptor or gettext("оценка упитанности по 5-балльной шкале"))
 
         evidence = [
-            {"feature_code": "bbox_w", "feature_label": "Ширина силуэта (px)", "value_numeric": float(bbox_w)},
-            {"feature_code": "bbox_h", "feature_label": "Высота силуэта (px)", "value_numeric": float(bbox_h)},
-            {"feature_code": "fill_ratio", "feature_label": "Заполнение bbox", "value_numeric": float(fill)},
-            {"feature_code": "aspect", "feature_label": "Соотношение W/H", "value_numeric": float(aspect)},
+            {"feature_code": "bbox_w", "feature_label": gettext("Ширина силуэта, пикс."), "value_numeric": float(bbox_w)},
+            {"feature_code": "bbox_h", "feature_label": gettext("Высота силуэта, пикс."), "value_numeric": float(bbox_h)},
+            {"feature_code": "fill_ratio", "feature_label": gettext("Заполнение рамки"), "value_numeric": float(fill)},
+            {"feature_code": "aspect", "feature_label": gettext("Соотношение ширины и высоты"), "value_numeric": float(aspect)},
         ]
 
         return HealthScoreResult(

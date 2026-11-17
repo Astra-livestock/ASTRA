@@ -53,8 +53,16 @@ The first start takes 3–5 minutes: building the image, running migrations and 
 
 The demo farm has 30 animals of several species with weighing, transfer and veterinary history, drugs and treatment plans, a feed warehouse and rations, costs and revenue, sensors with readings, and a VetIS queue. All data is fictional.
 
+To have the demo farm's own data in English as well (animal names, groups, feeds, notifications), start it with `DEMO_LANGUAGE=en` — on the first start or after `docker compose down -v`:
+
+```bash
+DEMO_LANGUAGE=en docker compose up -d --build
+```
+
+In PowerShell: `$env:DEMO_LANGUAGE="en"; docker compose up -d --build`.
+
 > [!WARNING]
-> The demo stand is for evaluation only: everyone knows the demo password. For a real farm, create `.env` from `.env.example` (it has `DEMO_DATA=false`) and set passwords before the first start — see the deployment steps below.
+> The demo stand is for evaluation only: everyone knows the demo password. For a real farm, create `.env` from `.env.example` (it has `DEMO_DATA=false`) and set passwords before the first start — see the deployment steps below and [docs/en/DEPLOYMENT.md](docs/en/DEPLOYMENT.md#deploying-for-a-real-farm).
 
 | More addresses | |
 |---|---|
@@ -147,41 +155,41 @@ flowchart LR
 4. Create the farm and its administrator (the password is asked interactively): `docker compose exec web python manage.py init_farm --name "My Farm" --email admin@farm.example`.
 5. Replace the self-signed certificate with yours in `nginx/certs/` and set up off-site copies of backups with `scripts/export_backups.sh`.
 
-The full guide — every setting, backups and point-in-time recovery, phone access in the local network, troubleshooting — is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+The full guide — every setting, backups and point-in-time recovery, phone access in the local network, troubleshooting — is in [docs/en/DEPLOYMENT.md](docs/en/DEPLOYMENT.md).
 
 ## Documentation
 
-The detailed documentation is written in Russian; code, commands and settings in it are universal.
+Every document is available in English and Russian (the switch is at the top of each page).
 
 | Document | Contents |
 |---|---|
-| [User guide](docs/USER_GUIDE.md) | Roles and day-to-day work |
-| [Deployment and operations](docs/DEPLOYMENT.md) | `.env` settings, installation, commands, backups, troubleshooting |
-| [Runbook](docs/RUNBOOK.md) | Incidents, point-in-time recovery, upgrades |
-| [REST API](docs/API.md) | Authentication, status codes, endpoint map; schema in [openapi.yaml](docs/openapi.yaml) |
-| [Data model](docs/DATA_MODEL.md) | Applications and ER diagrams |
-| [Cameras and computer vision](docs/CV.md) | Counting, lab, model training and fine-tuning |
-| [VetIS integration](docs/INTEGRATION_VETIS.md) | Protocol, configuration, simulator |
+| [User guide](docs/en/USER_GUIDE.md) | Roles and day-to-day work |
+| [Deployment and operations](docs/en/DEPLOYMENT.md) | `.env` settings, installation, commands, backups, troubleshooting |
+| [Runbook](docs/en/RUNBOOK.md) | Incidents, point-in-time recovery, upgrades |
+| [REST API](docs/en/API.md) | Authentication, status codes, endpoint map; schema in [openapi.yaml](docs/openapi.yaml) |
+| [Data model](docs/en/DATA_MODEL.md) | Applications and ER diagrams |
+| [Cameras and computer vision](docs/en/CV.md) | Counting, lab, model training and fine-tuning |
+| [VetIS integration](docs/en/INTEGRATION_VETIS.md) | Protocol, configuration, simulator |
 | [IoT sensors](mosquitto/README.md) | MQTT broker, connecting devices, TLS |
-| [Threat model](docs/SECURITY.md) | What is protected and how |
-| [Development](docs/DEVELOPMENT.md) | Local environment, tests, CI, repository layout |
+| [Threat model](docs/en/SECURITY.md) | What is protected and how |
+| [Development](docs/en/DEVELOPMENT.md) | Local environment, tests, CI, repository layout |
 | [Changelog](CHANGELOG.md) | Version history and upgrade steps |
 
 ## Limitations
 
-- **Computer vision accuracy depends on the farm's data.** Without a custom model, counting and body condition scoring run on heuristics — a demonstration of the interface. Real accuracy needs annotated footage from the farm and fine-tuning ([docs/CV.md](docs/CV.md)).
+- **Computer vision accuracy depends on the farm's data.** Without a custom model, counting and body condition scoring run on heuristics — a demonstration of the interface. Real accuracy needs annotated footage from the farm and fine-tuning ([docs/CV.md](docs/en/CV.md)).
 - **Training runs on CPU.** Fine-tuning a small model takes minutes to hours; a GPU build is not part of the release.
 - **Species-specific events** (lambing, shearing, milk yield, shoeing, etc.) are managed via the API and the admin site, without dedicated pages.
 - **CIS state systems other than VetIS** receive data as a file the operator submits manually.
-- **Cerberus reference data** on the VetIS test and production environments needs tuning against real responses ([docs/INTEGRATION_VETIS.md](docs/INTEGRATION_VETIS.md)).
-- **Data is not translated:** the English UI shows translated interface text, while animal names, breeds and groups stay in the language they were entered in.
+- **Cerberus reference data** on the VetIS test and production environments needs tuning against real responses ([docs/INTEGRATION_VETIS.md](docs/en/INTEGRATION_VETIS.md)).
+- **User data is not translated automatically:** species, breeds, cost categories and notifications are stored in both languages, while animal names, groups and feeds stay in the language they were entered in (`DEMO_LANGUAGE=en` gives an English demo farm).
 
 ## Contributing
 
-Suggestions and fixes are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and requirements. Report vulnerabilities as described in [SECURITY.md](SECURITY.md), not through public issues.
+Suggestions and fixes are welcome: see [CONTRIBUTING.en.md](CONTRIBUTING.en.md) for the workflow and requirements. Report vulnerabilities as described in [SECURITY.en.md](SECURITY.en.md), not through public issues.
 
 ## License
 
-The code is released under the [MIT](LICENSE) license. The `trainer` image used for model training includes Ultralytics YOLO, licensed under AGPL-3.0; the main application image contains no Ultralytics code — details in [docs/CV.md](docs/CV.md#5-лицензии).
+The code is released under the [MIT](LICENSE) license. The `trainer` image used for model training includes Ultralytics YOLO, licensed under AGPL-3.0; the main application image contains no Ultralytics code — details in [docs/CV.md](docs/en/CV.md#5-licenses).
 
 If this project helps your work or studies, you can cite it using [CITATION.cff](CITATION.cff).

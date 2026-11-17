@@ -2916,7 +2916,7 @@ paths:
         schema:
           type: string
           format: uuid
-        description: A UUID string identifying this Аннотация (bbox).
+        description: A UUID string identifying this Разметка (рамка).
         required: true
       tags:
       - cv
@@ -2939,7 +2939,7 @@ paths:
         schema:
           type: string
           format: uuid
-        description: A UUID string identifying this Аннотация (bbox).
+        description: A UUID string identifying this Разметка (рамка).
         required: true
       tags:
       - cv
@@ -2974,7 +2974,7 @@ paths:
         schema:
           type: string
           format: uuid
-        description: A UUID string identifying this Аннотация (bbox).
+        description: A UUID string identifying this Разметка (рамка).
         required: true
       tags:
       - cv
@@ -3008,7 +3008,7 @@ paths:
         schema:
           type: string
           format: uuid
-        description: A UUID string identifying this Аннотация (bbox).
+        description: A UUID string identifying this Разметка (рамка).
         required: true
       tags:
       - cv
@@ -3770,7 +3770,8 @@ paths:
         schema:
           type: string
           format: uuid
-        description: A UUID string identifying this Live-сессия лаборатории.
+        description: A UUID string identifying this Сессия лаборатории в реальном
+          времени.
         required: true
       tags:
       - cv
@@ -3793,7 +3794,8 @@ paths:
         schema:
           type: string
           format: uuid
-        description: A UUID string identifying this Live-сессия лаборатории.
+        description: A UUID string identifying this Сессия лаборатории в реальном
+          времени.
         required: true
       tags:
       - cv
@@ -3828,7 +3830,8 @@ paths:
         schema:
           type: string
           format: uuid
-        description: A UUID string identifying this Live-сессия лаборатории.
+        description: A UUID string identifying this Сессия лаборатории в реальном
+          времени.
         required: true
       tags:
       - cv
@@ -3862,7 +3865,8 @@ paths:
         schema:
           type: string
           format: uuid
-        description: A UUID string identifying this Live-сессия лаборатории.
+        description: A UUID string identifying this Сессия лаборатории в реальном
+          времени.
         required: true
       tags:
       - cv
@@ -3882,7 +3886,8 @@ paths:
         schema:
           type: string
           format: uuid
-        description: A UUID string identifying this Live-сессия лаборатории.
+        description: A UUID string identifying this Сессия лаборатории в реальном
+          времени.
         required: true
       tags:
       - cv
@@ -3918,7 +3923,8 @@ paths:
         schema:
           type: string
           format: uuid
-        description: A UUID string identifying this Live-сессия лаборатории.
+        description: A UUID string identifying this Сессия лаборатории в реальном
+          времени.
         required: true
       tags:
       - cv
@@ -3954,7 +3960,8 @@ paths:
         schema:
           type: string
           format: uuid
-        description: A UUID string identifying this Live-сессия лаборатории.
+        description: A UUID string identifying this Сессия лаборатории в реальном
+          времени.
         required: true
       tags:
       - cv
@@ -6760,7 +6767,7 @@ paths:
         schema:
           type: string
           format: uuid
-        description: A UUID string identifying this Multi-camera сессия.
+        description: A UUID string identifying this Сессия с нескольких камер.
         required: true
       tags:
       - multi-camera-sessions
@@ -6783,7 +6790,7 @@ paths:
         schema:
           type: string
           format: uuid
-        description: A UUID string identifying this Multi-camera сессия.
+        description: A UUID string identifying this Сессия с нескольких камер.
         required: true
       tags:
       - multi-camera-sessions
@@ -7197,7 +7204,7 @@ paths:
         schema:
           type: string
           format: uuid
-        description: A UUID string identifying this Outbox-событие.
+        description: A UUID string identifying this Событие очереди ВетИС.
         required: true
       tags:
       - outbox
@@ -10512,6 +10519,10 @@ components:
           type: string
           title: Название
           maxLength: 200
+        name_en:
+          type: string
+          title: Название (англ.)
+          maxLength: 200
         species:
           type: string
           format: uuid
@@ -10531,6 +10542,10 @@ components:
           type: string
           minLength: 1
           title: Название
+          maxLength: 200
+        name_en:
+          type: string
+          title: Название (англ.)
           maxLength: 200
         species:
           type: string
@@ -10572,13 +10587,13 @@ components:
         serial_number:
           type: string
           title: Серийный номер
-          description: Серийник из SDK; для mock — произвольный.
+          description: Серийный номер из SDK; для имитации камеры — любой.
           maxLength: 100
         agent_id:
           type: string
-          title: Идентификатор camera-agent
-          description: ID локального camera-agent, к которому физически подключена
-            камера. Web-сервер не имеет прямого USB-доступа — команды идут через агента.
+          title: Идентификатор агента камер
+          description: Идентификатор локального агента камер, к которому подключена
+            камера. У веб-сервера нет прямого доступа к USB — команды идут через агента.
           maxLength: 100
         location:
           type: string
@@ -10600,7 +10615,7 @@ components:
           format: date-time
           readOnly: true
           nullable: true
-          title: Последний heartbeat
+          title: Последний сигнал
         last_error:
           type: string
           readOnly: true
@@ -10671,7 +10686,7 @@ components:
         * `realsense_d435` - Intel RealSense D435
         * `realsense_d435i` - Intel RealSense D435i
         * `realsense_d455` - Intel RealSense D455
-        * `webcam` - USB Webcam (UVC)
+        * `webcam` - USB-камера (UVC)
         * `rtsp` - IP-камера (RTSP)
         * `video_file` - Локальный видеофайл (демо-источник)
         * `mock` - Симулятор (только для тестов/CI)
@@ -10705,13 +10720,13 @@ components:
         serial_number:
           type: string
           title: Серийный номер
-          description: Серийник из SDK; для mock — произвольный.
+          description: Серийный номер из SDK; для имитации камеры — любой.
           maxLength: 100
         agent_id:
           type: string
-          title: Идентификатор camera-agent
-          description: ID локального camera-agent, к которому физически подключена
-            камера. Web-сервер не имеет прямого USB-доступа — команды идут через агента.
+          title: Идентификатор агента камер
+          description: Идентификатор локального агента камер, к которому подключена
+            камера. У веб-сервера нет прямого доступа к USB — команды идут через агента.
           maxLength: 100
         location:
           type: string
@@ -11013,7 +11028,7 @@ components:
           readOnly: true
           nullable: true
           title: Исходный снимок
-          description: Для производных кадров (визуализация глубины из depth, и т.д.).
+          description: Для производных кадров (визуализация глубины и т. п.).
         metadata_json:
           readOnly: true
           title: Метаданные
@@ -11022,8 +11037,8 @@ components:
         is_mock:
           type: boolean
           readOnly: true
-          title: Сгенерировано mock-адаптером
-          description: True → результат не должен использоваться для production-выводов.
+          title: Создано имитацией камеры
+          description: Если отмечено — результат нельзя использовать для рабочих выводов.
         created_at:
           type: string
           format: date-time
@@ -11060,7 +11075,7 @@ components:
       type: string
       description: |-
         * `rgb` - RGB-фото
-        * `depth` - Depth-карта
+        * `depth` - Карта глубины
         * `point_map` - Карта точек (визуализация)
         * `ir` - ИК-кадр
         * `mask` - Маска сегментации
@@ -11991,7 +12006,7 @@ components:
         * `water_meter` - Водомер
         * `feeder` - Кормушка
         * `gate` - Ворота
-        * `bolus` - Болюс (in-rumen)
+        * `bolus` - Болюс (в рубце)
         * `other` - Прочее
     DifficultFrame:
       type: object
@@ -12052,7 +12067,7 @@ components:
           title: Макс. уверенность
         detections_json:
           readOnly: true
-          title: Детектиции
+          title: Детекции
           description: '[{bbox, score, class_id, class_name}, ...]'
         notes:
           type: string
@@ -12064,7 +12079,7 @@ components:
           nullable: true
           readOnly: true
           title: Превью
-          description: JPEG/PNG исходного кадра, опционально с overlay.
+          description: JPEG/PNG исходного кадра, при необходимости с разметкой.
         preview_url:
           type: string
           nullable: true
@@ -12122,7 +12137,7 @@ components:
         * `low_confidence` - Низкая уверенность
         * `all_low_confidence` - Все детекции отброшены порогом
         * `id_switch` - Подозрение на переключение трека
-        * `bbox_overlap` - Сильное перекрытие боксов
+        * `bbox_overlap` - Сильное перекрытие рамок
         * `operator_mark` - Отмечено оператором вручную
         * `empty_detection` - Пустой кадр (детекций нет)
         * `other` - Другое
@@ -12440,13 +12455,13 @@ components:
           format: uuid
           nullable: true
           title: Склад-получатель
-          description: Заполняется только для transfer.
+          description: Заполняется только для перемещения.
         correlation_uuid:
           type: string
           format: uuid
           readOnly: true
           nullable: true
-          title: Связка transfer in/out
+          title: Пара перемещения (расход и приход)
         quantity:
           type: string
           format: decimal
@@ -12547,7 +12562,7 @@ components:
           format: uuid
           nullable: true
           title: Склад-получатель
-          description: Заполняется только для transfer.
+          description: Заполняется только для перемещения.
         quantity:
           type: string
           format: decimal
@@ -12614,7 +12629,7 @@ components:
           maxLength: 200
         contact:
           type: string
-          title: Контакт (legacy)
+          title: Контакт (старое поле)
           maxLength: 200
         inn:
           type: string
@@ -12625,8 +12640,8 @@ components:
           title: Примечание
         is_active:
           type: boolean
-          title: Активен (legacy bool)
-          description: Сохраняется для backward-compat; основное поле — status.
+          title: Активен (старое поле)
+          description: Оставлено для совместимости; основное поле — «Статус».
         created_at:
           type: string
           format: date-time
@@ -12645,7 +12660,7 @@ components:
           maxLength: 200
         contact:
           type: string
-          title: Контакт (legacy)
+          title: Контакт (старое поле)
           maxLength: 200
         inn:
           type: string
@@ -12656,8 +12671,8 @@ components:
           title: Примечание
         is_active:
           type: boolean
-          title: Активен (legacy bool)
-          description: Сохраняется для backward-compat; основное поле — status.
+          title: Активен (старое поле)
+          description: Оставлено для совместимости; основное поле — «Статус».
       required:
       - name
     FeedTypeEnum:
@@ -13067,7 +13082,8 @@ components:
           type: boolean
           readOnly: true
           title: Актуальная
-          description: False если оценка заменена manual_override → создан новый assessment.
+          description: Снимается, если оценку заменили ручной корректировкой (создаётся
+            новая оценка).
         evidence_items:
           type: array
           items:
@@ -13110,7 +13126,7 @@ components:
           maxLength: 50
         feature_label:
           type: string
-          title: Признак (RU)
+          title: Признак (рус.)
           maxLength: 200
         value_text:
           type: string
@@ -13142,7 +13158,7 @@ components:
         feature_label:
           type: string
           minLength: 1
-          title: Признак (RU)
+          title: Признак (рус.)
           maxLength: 200
         value_text:
           type: string
@@ -13170,7 +13186,7 @@ components:
       type: string
       description: |-
         * `model` - Модель
-        * `baseline_heuristic` - Эвристический baseline
+        * `baseline_heuristic` - Эвристика (без обучения)
         * `manual` - Ручная оценка
         * `manual_override` - Ручная корректировка
     HousingGroup:
@@ -13609,7 +13625,7 @@ components:
           title: Название класса
           maxLength: 100
         bbox_json:
-          title: Bbox (норм. 0..1 + абс.)
+          title: Рамка (нормированная 0…1 и в пикселях)
           description: '{"norm": [x1,y1,x2,y2], "abs": [x1,y1,x2,y2]}'
         source:
           allOf:
@@ -13664,7 +13680,7 @@ components:
           title: Название класса
           maxLength: 100
         bbox_json:
-          title: Bbox (норм. 0..1 + абс.)
+          title: Рамка (нормированная 0…1 и в пикселях)
           description: '{"norm": [x1,y1,x2,y2], "abs": [x1,y1,x2,y2]}'
         source:
           allOf:
@@ -13824,7 +13840,7 @@ components:
         num_annotations:
           type: integer
           readOnly: true
-          title: Число bbox-разметок
+          title: Число рамок разметки
         created_by:
           type: string
           format: uuid
@@ -13874,7 +13890,7 @@ components:
           type: number
           format: double
           nullable: true
-          title: Timestamp (с)
+          title: Метка времени, с
         source_video:
           type: string
           format: uuid
@@ -13884,7 +13900,7 @@ components:
           type: string
           format: uuid
           nullable: true
-          title: 'Источник: capture'
+          title: 'Источник: снимок камеры'
         image:
           type: string
           format: uri
@@ -13925,7 +13941,7 @@ components:
       - mixed
       type: string
       description: |-
-        * `bbox_detection` - Детекция (bbox)
+        * `bbox_detection` - Обнаружение (рамка)
         * `counting_gt` - GT счётчиков
         * `mixed` - Смешанный
     LabDatasetRequest:
@@ -14371,7 +14387,7 @@ components:
       type: string
       description: |-
         * `offline_video` - Офлайн-анализ видео
-        * `live_camera` - Live-камера
+        * `live_camera` - Камера в реальном времени
         * `training` - Дообучение модели
     LabSessionRequest:
       type: object
@@ -14732,7 +14748,7 @@ components:
       - manual
       type: string
       description: |-
-        * `equal` - Равномерно по headcount
+        * `equal` - Равномерно по поголовью
         * `by_head` - Пропорционально головам
         * `by_weight` - Пропорционально массе
         * `by_days` - Пропорционально дням содержания
@@ -14787,7 +14803,8 @@ components:
         weights_path:
           type: string
           title: Путь к весам
-          description: Относительно MEDIA_ROOT/S3_BUCKET. Пусто → встроенный baseline.
+          description: Относительно MEDIA_ROOT/S3_BUCKET. Если пусто — встроенная
+            эвристика.
           maxLength: 1024
         device:
           allOf:
@@ -14809,8 +14826,9 @@ components:
           title: Статус
         is_baseline:
           type: boolean
-          title: Эвристический baseline
-          description: True → не обученная модель, а правило. Не выдавать за production.
+          title: Эвристика (без обучения)
+          description: Если отмечено — это правило, а не обученная модель; не выдавайте
+            её за рабочую.
         notes:
           type: string
           title: Заметки
@@ -14855,7 +14873,8 @@ components:
         weights_path:
           type: string
           title: Путь к весам
-          description: Относительно MEDIA_ROOT/S3_BUCKET. Пусто → встроенный baseline.
+          description: Относительно MEDIA_ROOT/S3_BUCKET. Если пусто — встроенная
+            эвристика.
           maxLength: 1024
         device:
           allOf:
@@ -14877,8 +14896,9 @@ components:
           title: Статус
         is_baseline:
           type: boolean
-          title: Эвристический baseline
-          description: True → не обученная модель, а правило. Не выдавать за production.
+          title: Эвристика (без обучения)
+          description: Если отмечено — это правило, а не обученная модель; не выдавайте
+            её за рабочую.
         notes:
           type: string
           title: Заметки
@@ -14941,10 +14961,10 @@ components:
           - $ref: '#/components/schemas/SyncModeEnum'
           title: Синхронизация
           description: |-
-            HARDWARE — только если все камеры поддерживают и подключены к trigger-пину.
+            Аппаратная — только если все камеры её поддерживают и подключены к линии синхронизации.
 
-            * `software` - Программная (timestamps)
-            * `hardware` - Аппаратная (trigger)
+            * `software` - Программная (по меткам времени)
+            * `hardware` - Аппаратная (по сигналу синхронизации)
             * `none` - Без синхронизации
         species:
           type: string
@@ -15030,7 +15050,7 @@ components:
           type: string
           format: uuid
           readOnly: true
-          title: Multi-camera сессия
+          title: Сессия с нескольких камер
         camera:
           type: string
           format: uuid
@@ -15052,15 +15072,15 @@ components:
           readOnly: true
           nullable: true
           title: Смещение старта (мс)
-          description: Сколько мс прошло от глобального start_at до начала записи
+          description: Сколько миллисекунд прошло от общего старта до начала записи
             этой камеры.
         avg_frame_offset_ms:
           type: number
           format: double
           readOnly: true
           nullable: true
-          title: Средний дрифт кадров (мс)
-          description: Только для software sync — оценка по timestamps.
+          title: Средний сдвиг кадров (мс)
+          description: Только для программной синхронизации — оценка по меткам времени.
         error_message:
           type: string
           readOnly: true
@@ -15120,10 +15140,10 @@ components:
           - $ref: '#/components/schemas/SyncModeEnum'
           title: Синхронизация
           description: |-
-            HARDWARE — только если все камеры поддерживают и подключены к trigger-пину.
+            Аппаратная — только если все камеры её поддерживают и подключены к линии синхронизации.
 
-            * `software` - Программная (timestamps)
-            * `hardware` - Аппаратная (trigger)
+            * `software` - Программная (по меткам времени)
+            * `hardware` - Аппаратная (по сигналу синхронизации)
             * `none` - Без синхронизации
         species:
           type: string
@@ -15176,11 +15196,9 @@ components:
         title:
           type: string
           readOnly: true
-          title: Заголовок
         message:
           type: string
           readOnly: true
-          title: Сообщение
         notification_type:
           allOf:
           - $ref: '#/components/schemas/NotificationTypeEnum'
@@ -15376,7 +15394,7 @@ components:
         * `sent` - Принято ВетИС
         * `failed` - Ошибка отправки
         * `rejected` - Отклонено ВетИС
-        * `expired` - TTL истёк
+        * `expired` - Срок ответа истёк
         * `dead_letter` - Мёртвая очередь
         * `manual` - Требует ручной обработки
         * `cancelled` - Отменено до отправки
@@ -16970,6 +16988,10 @@ components:
           minLength: 1
           title: Название
           maxLength: 200
+        name_en:
+          type: string
+          title: Название (англ.)
+          maxLength: 200
         species:
           type: string
           format: uuid
@@ -17004,13 +17026,13 @@ components:
         serial_number:
           type: string
           title: Серийный номер
-          description: Серийник из SDK; для mock — произвольный.
+          description: Серийный номер из SDK; для имитации камеры — любой.
           maxLength: 100
         agent_id:
           type: string
-          title: Идентификатор camera-agent
-          description: ID локального camera-agent, к которому физически подключена
-            камера. Web-сервер не имеет прямого USB-доступа — команды идут через агента.
+          title: Идентификатор агента камер
+          description: Идентификатор локального агента камер, к которому подключена
+            камера. У веб-сервера нет прямого доступа к USB — команды идут через агента.
           maxLength: 100
         location:
           type: string
@@ -17346,7 +17368,7 @@ components:
           maxLength: 200
         contact:
           type: string
-          title: Контакт (legacy)
+          title: Контакт (старое поле)
           maxLength: 200
         inn:
           type: string
@@ -17357,8 +17379,8 @@ components:
           title: Примечание
         is_active:
           type: boolean
-          title: Активен (legacy bool)
-          description: Сохраняется для backward-compat; основное поле — status.
+          title: Активен (старое поле)
+          description: Оставлено для совместимости; основное поле — «Статус».
     PatchedFeedWarehouseRequest:
       type: object
       properties:
@@ -17518,7 +17540,7 @@ components:
           title: Название класса
           maxLength: 100
         bbox_json:
-          title: Bbox (норм. 0..1 + абс.)
+          title: Рамка (нормированная 0…1 и в пикселях)
           description: '{"norm": [x1,y1,x2,y2], "abs": [x1,y1,x2,y2]}'
         source:
           allOf:
@@ -17742,7 +17764,8 @@ components:
         weights_path:
           type: string
           title: Путь к весам
-          description: Относительно MEDIA_ROOT/S3_BUCKET. Пусто → встроенный baseline.
+          description: Относительно MEDIA_ROOT/S3_BUCKET. Если пусто — встроенная
+            эвристика.
           maxLength: 1024
         device:
           allOf:
@@ -17764,8 +17787,9 @@ components:
           title: Статус
         is_baseline:
           type: boolean
-          title: Эвристический baseline
-          description: True → не обученная модель, а правило. Не выдавать за production.
+          title: Эвристика (без обучения)
+          description: Если отмечено — это правило, а не обученная модель; не выдавайте
+            её за рабочую.
         notes:
           type: string
           title: Заметки
@@ -17857,7 +17881,7 @@ components:
           maximum: 2147483647
           minimum: 0
           nullable: true
-          title: Поголовье (override)
+          title: Поголовье (вручную)
           description: Если не задано — берём текущее число животных в группе.
         is_active:
           type: boolean
@@ -17945,7 +17969,7 @@ components:
         maintenance_mode:
           type: boolean
           title: Режим обслуживания
-          description: При True все write-запросы возвращают 503
+          description: Если включено, все запросы на изменение получают ответ 503
     PatchedUserRequest:
       type: object
       properties:
@@ -18124,14 +18148,14 @@ components:
           format: uuid
           readOnly: true
           nullable: true
-          title: Исходный depth
+          title: Исходная глубина
         parent_cloud:
           type: string
           format: uuid
           readOnly: true
           nullable: true
           title: Исходное облако
-          description: Для reconstructed/downsampled — ссылка на raw-облако.
+          description: Для восстановленного или прореженного облака — ссылка на исходное.
         captured_at:
           type: string
           format: date-time
@@ -18146,7 +18170,7 @@ components:
           format: uuid
           readOnly: true
           nullable: true
-          title: Версия модели (для reconstructed)
+          title: Версия модели (для восстановленного облака)
         is_mock:
           type: boolean
           readOnly: true
@@ -18389,7 +18413,7 @@ components:
           maximum: 2147483647
           minimum: 0
           nullable: true
-          title: Поголовье (override)
+          title: Поголовье (вручную)
           description: Если не задано — берём текущее число животных в группе.
         is_active:
           type: boolean
@@ -18437,7 +18461,7 @@ components:
           maximum: 2147483647
           minimum: 0
           nullable: true
-          title: Поголовье (override)
+          title: Поголовье (вручную)
           description: Если не задано — берём текущее число животных в группе.
         is_active:
           type: boolean
@@ -18554,13 +18578,13 @@ components:
           readOnly: true
           nullable: true
           title: Сессия съёмки
-          description: Опционально привязывается к CameraSession для группировки.
+          description: Можно привязать к сессии съёмки для группировки.
         multi_session:
           type: string
           format: uuid
           readOnly: true
           nullable: true
-          title: Multi-camera сессия
+          title: Сессия с нескольких камер
         kind:
           allOf:
           - $ref: '#/components/schemas/RecordingSessionKindEnum'
@@ -18574,7 +18598,7 @@ components:
         backend:
           type: string
           readOnly: true
-          title: Backend записи
+          title: Способ записи
           description: opencv-mp4, png-sequence, sdk-native, и т.д.
         fps_target:
           type: integer
@@ -18617,7 +18641,7 @@ components:
         depth_frames_count:
           type: integer
           readOnly: true
-          title: Depth-кадров
+          title: Кадров глубины
         duration_sec:
           type: number
           format: double
@@ -18644,7 +18668,7 @@ components:
         depth_dir_path:
           type: string
           readOnly: true
-          title: Путь к папке depth
+          title: Путь к папке кадров глубины
         manifest_path:
           type: string
           readOnly: true
@@ -18678,7 +18702,7 @@ components:
         is_mock:
           type: boolean
           readOnly: true
-          title: Записано mock-адаптером
+          title: Записано имитацией камеры
       required:
       - backend
       - camera
@@ -18719,7 +18743,7 @@ components:
       type: string
       description: |-
         * `rgb_video` - RGB видео
-        * `depth_video` - Depth последовательность
+        * `depth_video` - Последовательность глубины
         * `rgb_plus_depth` - RGB + Depth
         * `ir_video` - ИК видео
     RecordingSessionStatusEnum:
@@ -18971,6 +18995,10 @@ components:
           type: string
           title: Название
           maxLength: 100
+        name_en:
+          type: string
+          title: Название (англ.)
+          maxLength: 100
         code:
           type: string
           title: Код
@@ -19011,7 +19039,7 @@ components:
           type: boolean
           readOnly: true
           title: Требует оператора
-          description: 'True для полей: status, current_group и доменных событий'
+          description: Отмечается для полей status и current_group и для событий учёта
         resolved_at:
           type: string
           format: date-time
@@ -19130,8 +19158,8 @@ components:
       - none
       type: string
       description: |-
-        * `software` - Программная (timestamps)
-        * `hardware` - Аппаратная (trigger)
+        * `software` - Программная (по меткам времени)
+        * `hardware` - Аппаратная (по сигналу синхронизации)
         * `none` - Без синхронизации
     TargetStatusEnum:
       enum:
@@ -19277,7 +19305,7 @@ components:
         maintenance_mode:
           type: boolean
           title: Режим обслуживания
-          description: При True все write-запросы возвращают 503
+          description: Если включено, все запросы на изменение получают ответ 503
         created_at:
           type: string
           format: date-time
@@ -19301,7 +19329,7 @@ components:
         maintenance_mode:
           type: boolean
           title: Режим обслуживания
-          description: При True все write-запросы возвращают 503
+          description: Если включено, все запросы на изменение получают ответ 503
       required:
       - name
     TierEnum:
@@ -19682,7 +19710,7 @@ components:
       - frame_by_frame
       type: string
       description: |-
-        * `fast` - Быстрый (skip = N)
+        * `fast` - Быстрый (каждый N-й кадр)
         * `accurate` - Точный (каждый кадр)
         * `frame_by_frame` - Покадровый (с превью)
     UploadedVideoRequest:
@@ -19822,7 +19850,7 @@ components:
           title: IP-адрес
         is_support:
           type: boolean
-          title: Действие от support
+          title: Действие службы поддержки
         metadata:
           title: Доп. данные
         tenant:

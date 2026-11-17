@@ -244,16 +244,21 @@ def dead_letter_notify():
     for tenant_id in fresh.order_by().values_list("tenant_id", flat=True).distinct():
         per_tenant = fresh.filter(tenant_id=tenant_id)
         ids = list(per_tenant.values_list("id", flat=True))
-        breakdown = {
-            label: per_tenant.filter(status=status).count()
-            for status, label in (
-                (OutboxEvent.EventStatus.DEAD_LETTER, gettext("не отправлено")),
-                (OutboxEvent.EventStatus.REJECTED, gettext("отклонено ВетИС")),
-                (OutboxEvent.EventStatus.EXPIRED, gettext("истёк срок ответа")),
-                (OutboxEvent.EventStatus.MANUAL, gettext("требует ручной обработки")),
-            )
-        }
-        summary = ", ".join(f"{label}: {n}" for label, n in breakdown.items() if n)
+        counts = {status: per_tenant.filter(status=status).count() for status in problem_statuses}
+
+        total = len(ids)
+
+        def message(counts=counts, total=total):
+            labels = {
+                OutboxEvent.EventStatus.DEAD_LETTER: gettext("не отправлено"),
+                OutboxEvent.EventStatus.REJECTED: gettext("отклонено ВетИС"),
+                OutboxEvent.EventStatus.EXPIRED: gettext("истёк срок ответа"),
+                OutboxEvent.EventStatus.MANUAL: gettext("требует ручной обработки"),
+            }
+            summary = ", ".join(f"{labels[s]}: {n}" for s, n in counts.items() if n)
+            return gettext("Новые проблемные события ({len}): {summary}. Разбор и повторная отправка: "
+                           "раздел «Обмен с ВетИС» (/sync/outbox/).").format(len=total, summary=summary)
+
         admins = list(User.objects.filter(tenant_id=tenant_id, role="admin", is_active=True))
         if not admins:
             logger.warning("dead_letter_notify_no_admins", tenant_id=str(tenant_id), events=len(ids))
@@ -262,10 +267,8 @@ def dead_letter_notify():
             for admin_user in admins:
                 create_notification(
                     user=admin_user,
-                    title=gettext("Проблемы обмена с ВетИС"),
-                    message=(
-                        gettext('Новые проблемные события ({len}): {summary}. Разбор и повторная отправка: раздел «Обмен с ВетИС» (/sync/outbox/).').format(len=len(ids), summary=summary)
-                    ),
+                    title=lambda: gettext("Проблемы обмена с ВетИС"),
+                    message=message,
                     notification_type="integration_error",
                     tenant=admin_user.tenant,
                 )

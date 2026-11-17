@@ -41,7 +41,7 @@
         <select name="species" class="form-select" required id="id_species">
           <option value="">—</option>
           {% for s in species_list %}
-          <option value="{{ s.id }}" {% if form.species.value == s.id|slugify or form.species.value == s.id %}selected{% endif %}>{{ s.name }}</option>
+          <option value="{{ s.id }}" {% if form.species.value == s.id|slugify or form.species.value == s.id %}selected{% endif %}>{{ s.label }}</option>
           {% endfor %}
         </select>
       </div>
@@ -50,7 +50,7 @@
         <select name="breed" class="form-select" required id="id_breed">
           <option value="">—</option>
           {% for b in breeds_list %}
-          <option value="{{ b.id }}" data-species="{{ b.species_id }}" {% if form.breed.value == b.id|slugify or form.breed.value == b.id %}selected{% endif %}>{{ b.name }}</option>
+          <option value="{{ b.id }}" data-species="{{ b.species_id }}" {% if form.breed.value == b.id|slugify or form.breed.value == b.id %}selected{% endif %}>{{ b.label }}</option>
           {% endfor %}
         </select>
       </div>

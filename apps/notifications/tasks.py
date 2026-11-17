@@ -9,6 +9,7 @@ import structlog
 from celery import shared_task
 from django.conf import settings
 from django.core.mail import send_mail
+from django.utils import formats, translation
 from django.utils.translation import gettext
 
 logger = structlog.get_logger(__name__)
@@ -41,9 +42,13 @@ def send_email_task(self, notification_id: str):
         return
 
     try:
+        # Письмо — на языке, который пользователь выбрал в интерфейсе
+        with translation.override(notification.user.language or settings.LANGUAGE_CODE):
+            subject = gettext("[АСТРА] {title}").format(title=notification.display_title)
+            body = notification.display_message
         send_mail(
-            subject=gettext('[АСТРА] {title}').format(title=notification.title),
-            message=notification.message,
+            subject=subject,
+            message=body,
             from_email=settings.DEFAULT_FROM_EMAIL,
             recipient_list=[notification.user.email],
             fail_silently=False,
@@ -85,19 +90,27 @@ def send_overdue_vet_reminders():
         tenant_counts.setdefault(tid, {"tenant": schedule.tenant, "count": 0, "items": []})
         tenant_counts[tid]["count"] += 1
         if len(tenant_counts[tid]["items"]) < 5:
-            target = schedule.animal or schedule.housing_group or "—"
-            tenant_counts[tid]["items"].append(
-                gettext('  • {get_action_type_display} — {target} (план: {scheduled_date})').format(get_action_type_display=schedule.get_action_type_display(), target=target, scheduled_date=schedule.scheduled_date)
-            )
+            tenant_counts[tid]["items"].append(schedule)
+
+    def overdue_line(schedule):
+        target = schedule.animal or schedule.housing_group or "—"
+        return gettext("  • {action} — {target} (план: {date})").format(
+            action=schedule.get_action_type_display(), target=target,
+            date=formats.date_format(schedule.scheduled_date, "SHORT_DATE_FORMAT"),
+        )
 
     for data in tenant_counts.values():
-        items_text = "\n".join(data["items"])
-        extra = gettext('\n  ... и ещё {data}').format(data=data['count'] - 5) if data["count"] > 5 else ""
+        def message(data=data):
+            items_text = "\n".join(overdue_line(s) for s in data["items"])
+            extra = gettext("\n  … и ещё {count}").format(count=data["count"] - 5) if data["count"] > 5 else ""
+            return gettext("Просрочены процедуры:\n{items}{extra}\n\nОткройте раздел «Ветеринария».").format(
+                items=items_text, extra=extra)
+
         notify_by_event(
             tenant=data["tenant"],
             event_type="vet_overdue",
-            title=gettext('Просрочено вет. процедур: {data}').format(data=data['count']),
-            message=gettext('Следующие процедуры просрочены:\n{items_text}{extra}\n\nПроверьте раздел ветеринарии.').format(items_text=items_text, extra=extra),
+            title=lambda data=data: gettext("Просрочено ветеринарных процедур: {count}").format(count=data["count"]),
+            message=message,
         )
 
     if tenant_counts:

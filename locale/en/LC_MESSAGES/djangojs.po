@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ASTRA\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-13 19:03+0000\n"
+"POT-Creation-Date: 2026-11-17 12:10+0000\n"
 "PO-Revision-Date: 2026-11-13 00:00+0000\n"
 "Last-Translator: ASTRA team\n"
 "Language-Team: English\n"
@@ -19,8 +19,8 @@ msgid "Не удалось загрузить кадр."
 msgstr "Could not load the frame."
 
 #: static/cv_lab/annotator/annotator.js
-msgid "Ошибка создания bbox:"
-msgstr "Error creating the bbox:"
+msgid "Ошибка создания рамки:"
+msgstr "Error creating the box:"
 
 #: static/cv_lab/annotator/annotator.js
 msgid "Ошибка удаления:"

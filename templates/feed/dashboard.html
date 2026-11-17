@@ -95,7 +95,7 @@
             <div>{{ b.feed_item.name }}</div>
             <div class="text-small text-muted">{% blocktranslate with batch_number=b.batch_number %}партия {{ batch_number }}{% endblocktranslate %}</div>
           </div>
-          <span class="badge badge-soft-warning">{% blocktranslate with expires_at=b.expires_at|date:"d.m.Y" %}до {{ expires_at }}{% endblocktranslate %}</span>
+          <span class="badge badge-soft-warning">{% blocktranslate with expires_at=b.expires_at|date:"SHORT_DATE_FORMAT" %}до {{ expires_at }}{% endblocktranslate %}</span>
         </li>
         {% endfor %}
       </ul>

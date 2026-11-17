@@ -429,7 +429,7 @@ class UploadedVideoViewSet(viewsets.ModelViewSet):
                     "id": demo_id,
                     "scenario": demo_id.replace("synth_", ""),
                     "animal_type": "sheep",
-                    "recommended_zones": {"line": [[480, 50], [480, 490]]},
+                    "recommended_zones": {"line": [[480, 490], [480, 50]]},
                     "recommended_mode": "fast",
                 }
 
@@ -437,7 +437,7 @@ class UploadedVideoViewSet(viewsets.ModelViewSet):
             return Response(
                 {
                     "detail": (
-                        gettext("Demo-видео '{demo_id}' не найдено на диске. Запустите `python scripts/download_demo_videos.py` или `python scripts/generate_sample_video.py --scenario ...`.").format(demo_id=demo_id)
+                        gettext("Демо-видео «{demo_id}» не найдено на диске. Запустите `python scripts/download_demo_videos.py` или `python scripts/generate_sample_video.py --scenario ...`.").format(demo_id=demo_id)
                     )
                 },
                 status=404,

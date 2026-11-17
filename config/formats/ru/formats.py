@@ -1,0 +1,5 @@
+"""Форматы дат русского интерфейса (дополняют стандартные форматы Django)."""
+SHORT_DATE_FORMAT = "d.m.Y"
+SHORT_DATETIME_FORMAT = "d.m.Y H:i"
+DATETIME_FORMAT = "d.m.Y H:i:s"
+TIME_FORMAT = "H:i:s"

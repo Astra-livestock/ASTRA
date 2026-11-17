@@ -1,5 +1,5 @@
 from django.contrib import admin, messages
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_lazy
 
 from .models import OutboxEvent, ReconciliationConflict, SyncConflictLog, SyncLog
 
@@ -12,7 +12,7 @@ class OutboxEventAdmin(admin.ModelAdmin):
     readonly_fields = ("id", "idempotency_key", "created_at", "sent_at", "notified_at")
     actions = ["retry_selected"]
 
-    @admin.action(description="Повторить обработку выбранных событий")
+    @admin.action(description=gettext_lazy("Повторить обработку выбранных событий"))
     def retry_selected(self, request, queryset):
         from .services import OutboxRetryError, retry_outbox_event
 

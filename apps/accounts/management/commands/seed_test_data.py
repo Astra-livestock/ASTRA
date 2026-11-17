@@ -7,19 +7,21 @@ Management command: seed_test_data
 Команда идемпотентна — безопасно запускать повторно.
 Использование:
     python manage.py seed_test_data
-    python manage.py seed_test_data --flush   # удалить тестовые данные и создать заново
+    python manage.py seed_test_data --flush          # удалить тестовые данные и создать заново
+    python manage.py seed_test_data --language en    # английский демо-стенд
 """
-
+import os
 import random
 import uuid
 from datetime import timedelta
 from decimal import Decimal
 
 from django.core.management.base import BaseCommand
-from django.utils import timezone
+from django.utils import formats, timezone, translation
 
 from apps.accounts.models import Tenant, User
 from apps.core.models import Animal, Breed, HousingGroup, Location, Species
+from apps.core.reference_names import BREEDS_EN, SPECIES_EN
 from apps.events.models import CullingDecision, TransferRecord, WeighingRecord
 from apps.integration.models import OutboxEvent, SyncConflictLog, SyncLog
 from apps.notifications.models import Notification, NotificationRule
@@ -27,6 +29,7 @@ from apps.veterinary.models import VetDrug, VeterinaryAction, VetSchedule
 
 from ._demo_economy import flush_models as economy_flush_models
 from ._demo_economy import seed_economy
+from ._demo_english import leftovers, translate_tenant
 
 # ---------------------------------------------------------------------------
 # Константы
@@ -49,6 +52,12 @@ class Command(BaseCommand):
             "--only-if-empty",
             action="store_true",
             help="Ничего не делать, если в базе уже есть хозяйство (автозагрузка при старте)",
+        )
+        parser.add_argument(
+            "--language",
+            choices=["ru", "en"],
+            default=os.environ.get("DEMO_LANGUAGE", "ru").lower()[:2] or "ru",
+            help="Язык демо-данных: ru (по умолчанию) или en; по умолчанию берётся из DEMO_LANGUAGE",
         )
         parser.add_argument(
             "--allow-demo-passwords",
@@ -80,10 +89,17 @@ class Command(BaseCommand):
             return
 
         random.seed(42)  # воспроизводимость
+        self.language = options["language"] if options["language"] in ("ru", "en") else "ru"
 
         if options["flush"]:
             self._flush()
 
+        # Тексты, которые система строит сама (описания затрат, движений
+        # корма), получаются на языке демо-стенда
+        with translation.override(self.language):
+            self._seed()
+
+    def _seed(self):
         self.tenant = self._ensure_tenant()
         users = self._create_users()
         species_map, breed_map = self._create_species_and_breeds()
@@ -100,6 +116,11 @@ class Command(BaseCommand):
         self._create_sync_logs()
         self._create_sync_conflicts(users)
         seed_economy(self, users=users, groups=groups, animals=animals, today=TODAY)
+        if self.language == "en":
+            translate_tenant(self.tenant)
+            rest = leftovers(self.tenant)
+            if rest:
+                self.stdout.write(self.style.WARNING("  Не переведено: " + "; ".join(rest[:10])))
 
         self.stdout.write(self.style.SUCCESS("\nТестовые данные успешно созданы!"))
 
@@ -233,8 +254,11 @@ class Command(BaseCommand):
         for code, data in species_data.items():
             sp, created = Species.objects.get_or_create(
                 code=code,
-                defaults={"name": data["name"]},
+                defaults={"name": data["name"], "name_en": SPECIES_EN.get(code, "")},
             )
+            if not sp.name_en and SPECIES_EN.get(code):
+                sp.name_en = SPECIES_EN[code]
+                sp.save(update_fields=["name_en"])
             species_map[code] = sp
             label = "+" if created else "."
             self.stdout.write(f"  {label} Вид: {sp.name} ({sp.code})")
@@ -243,7 +267,11 @@ class Command(BaseCommand):
                 br, cr = Breed.objects.get_or_create(
                     species=sp,
                     name=breed_name,
+                    defaults={"name_en": BREEDS_EN.get(breed_name, "")},
                 )
+                if not br.name_en and BREEDS_EN.get(breed_name):
+                    br.name_en = BREEDS_EN[breed_name]
+                    br.save(update_fields=["name_en"])
                 breed_map[(code, breed_name)] = br
                 blabel = "+" if cr else "."
                 self.stdout.write(f"    {blabel} Порода: {breed_name}")
@@ -893,85 +921,50 @@ class Command(BaseCommand):
         vet = users[User.Role.VET]
         zootech = users[User.Role.ZOOTECH]
 
+        due = TODAY - timedelta(days=2)
+        with translation.override("ru"):
+            due_ru = formats.date_format(due, "SHORT_DATE_FORMAT")
+        with translation.override("en"):
+            due_en = formats.date_format(due, "SHORT_DATE_FORMAT")
+        overdue_ru = "Повторный курс антибиотика для Рыжик (INV-010) просрочен на 2 дня."
+        overdue_en = "The repeat antibiotic course for Ginger (INV-010) is 2 days overdue."
+        weight_ru = ("Потеря веса > 5% за 30 дней у Силач (INV-029). "
+                     "Текущий вес: 420 кг, предыдущий: 448 кг.")
+        weight_en = ("Brutus (INV-029) lost more than 5% of body weight in 30 days. "
+                     "Current weight: 420 kg, previous: 448 kg.")
+        # (получатель, тип, прочитано, заголовок RU, текст RU, заголовок EN, текст EN)
         notif_defs = [
-            {
-                "user": vet,
-                "title": "Просроченная процедура",
-                "message": (
-                    "Повторный курс антибиотика для Рыжик (INV-010) просрочен на 2 дня. "
-                    "Запланированная дата: "
-                    + (TODAY - timedelta(days=2)).strftime("%d.%m.%Y")
-                ),
-                "notification_type": "vet_overdue",
-                "is_read": False,
-            },
-            {
-                "user": admin,
-                "title": "Просроченная процедура",
-                "message": (
-                    "Повторный курс антибиотика для Рыжик (INV-010) просрочен на 2 дня."
-                ),
-                "notification_type": "vet_overdue",
-                "is_read": False,
-            },
-            {
-                "user": admin,
-                "title": "Ошибка синхронизации ВетИС",
-                "message": "Не удалось отправить данные вакцинации в ВетИС. Код ошибки: TIMEOUT. Попытка 3 из 5.",
-                "notification_type": "integration_error",
-                "is_read": True,
-            },
-            {
-                "user": zootech,
-                "title": "Отклонение веса",
-                "message": (
-                    "Потеря веса > 5% за 30 дней у Силач (INV-029). "
-                    "Текущий вес: 420 кг, предыдущий: 448 кг."
-                ),
-                "notification_type": "weight_alert",
-                "is_read": False,
-            },
-            {
-                "user": admin,
-                "title": "Отклонение веса",
-                "message": (
-                    "Потеря веса > 5% за 30 дней у Силач (INV-029). "
-                    "Текущий вес: 420 кг, предыдущий: 448 кг."
-                ),
-                "notification_type": "weight_alert",
-                "is_read": True,
-            },
-            {
-                "user": admin,
-                "title": "Обновление системы",
-                "message": "Платформа АСТРА обновлена до версии 0.3.0. Подробности в журнале изменений.",
-                "notification_type": "system",
-                "is_read": True,
-            },
-            {
-                "user": vet,
-                "title": "Новое животное на карантине",
-                "message": "Красотка (INV-019) переведена в карантин. Требуется первичный осмотр.",
-                "notification_type": "system",
-                "is_read": False,
-            },
-            {
-                "user": admin,
-                "title": "Импорт завершён",
-                "message": "Импорт данных из файла animals_2026.xlsx завершён. Загружено: 30 записей, ошибок: 0.",
-                "notification_type": "import_complete",
-                "is_read": True,
-            },
+            (vet, "vet_overdue", False, "Просроченная процедура", f"{overdue_ru} Запланированная дата: {due_ru}",
+             "Overdue procedure", f"{overdue_en} Scheduled date: {due_en}"),
+            (admin, "vet_overdue", False, "Просроченная процедура", overdue_ru, "Overdue procedure", overdue_en),
+            (admin, "integration_error", True, "Ошибка синхронизации ВетИС",
+             "Не удалось отправить данные вакцинации в ВетИС. Код ошибки: TIMEOUT. Попытка 3 из 5.",
+             "VetIS synchronisation error",
+             "Vaccination data could not be sent to VetIS. Error code: TIMEOUT. Attempt 3 of 5."),
+            (zootech, "weight_alert", False, "Отклонение веса", weight_ru, "Weight deviation", weight_en),
+            (admin, "weight_alert", True, "Отклонение веса", weight_ru, "Weight deviation", weight_en),
+            (admin, "system", True, "Обновление системы",
+             "Платформа АСТРА обновлена до версии 2.1.0. Подробности — в журнале изменений.",
+             "System update", "ASTRA has been updated to version 2.1.0. See the changelog for details."),
+            (vet, "system", False, "Новое животное на карантине",
+             "Красотка (INV-019) переведена в карантин. Требуется первичный осмотр.",
+             "New animal in quarantine", "Beauty (INV-019) has been moved to quarantine. An initial examination is required."),
+            (admin, "import_complete", True, "Импорт завершён",
+             "Импорт данных из файла animals_2026.xlsx завершён. Загружено: 30 записей, ошибок: 0.",
+             "Import completed", "Import from animals_2026.xlsx is complete. Records loaded: 30, errors: 0."),
         ]
 
         count = 0
-        for nd in notif_defs:
+        for user, kind, is_read, title_ru, message_ru, title_en, message_en in notif_defs:
+            english = self.language == "en"
             Notification.objects.create(
-                user=nd["user"],
-                title=nd["title"],
-                message=nd["message"],
-                notification_type=nd["notification_type"],
-                is_read=nd["is_read"],
+                user=user,
+                title=title_en if english else title_ru,
+                message=message_en if english else message_ru,
+                title_en=title_en,
+                message_en=message_en,
+                notification_type=kind,
+                is_read=is_read,
                 tenant=self.tenant,
             )
             count += 1
@@ -1029,9 +1022,9 @@ class Command(BaseCommand):
     # Outbox Events
     # ======================================================================
     def _create_outbox_events(self):
-        self.stdout.write("\n--- Outbox-события ---")
+        self.stdout.write("\n--- События очереди ВетИС ---")
         if OutboxEvent.objects.filter(tenant=self.tenant).exists():
-            self.stdout.write("  Outbox-события уже существуют, пропуск")
+            self.stdout.write("  События очереди ВетИС уже существуют, пропуск")
             return
 
         event_defs = [
@@ -1214,7 +1207,7 @@ class Command(BaseCommand):
             *economy_flush_models(),
             (SyncConflictLog, "Конфликты синхронизации"),
             (SyncLog, "Логи синхронизации"),
-            (OutboxEvent, "Outbox-события"),
+            (OutboxEvent, "События очереди ВетИС"),
             (NotificationRule, "Правила уведомлений"),
             (Notification, "Уведомления"),
             (VetSchedule, "Вет. планы"),

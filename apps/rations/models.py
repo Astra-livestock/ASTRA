@@ -14,6 +14,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import formats
 from django.utils.translation import gettext, gettext_lazy
 from simple_history.models import HistoricalRecords
 
@@ -195,7 +196,7 @@ class RationAssignment(TenantFKValidationMixin, models.Model):
     start_date = models.DateField(gettext_lazy("Дата начала"))
     end_date = models.DateField(gettext_lazy("Дата окончания"), null=True, blank=True)
     head_count_override = models.PositiveIntegerField(
-        gettext_lazy("Поголовье (override)"),
+        gettext_lazy("Поголовье (вручную)"),
         null=True, blank=True,
         help_text=gettext_lazy("Если не задано — берём текущее число животных в группе."),
     )
@@ -232,7 +233,9 @@ class RationAssignment(TenantFKValidationMixin, models.Model):
         ]
 
     def __str__(self):
-        return f"{self.ration} → {self.housing_group} с {self.start_date}"
+        return gettext("{ration} → {group} с {date}").format(
+            ration=self.ration, group=self.housing_group,
+            date=formats.date_format(self.start_date, "SHORT_DATE_FORMAT"))
 
     def clean(self):
         super().clean()
@@ -310,4 +313,6 @@ class FeedingRecord(TenantFKValidationMixin, models.Model):
         ]
 
     def __str__(self):
-        return f"{self.housing_group} — {self.fed_at} ({self.head_count} гол.)"
+        return gettext("{group} — {date} ({count} гол.)").format(
+            group=self.housing_group, date=formats.date_format(self.fed_at, "SHORT_DATE_FORMAT"),
+            count=self.head_count)

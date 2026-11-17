@@ -59,7 +59,7 @@
                 <td>{{ s.get_status_display }}</td>
                 <td>{% if s.default_model_version %}{{ s.default_model_version.name }} {{ s.default_model_version.version }}{% else %}—{% endif %}</td>
                 <td>{{ s.created_by.email|default:"—" }}</td>
-                <td>{{ s.created_at|date:"d.m.Y H:i" }}</td>
+                <td>{{ s.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
               </tr>
             {% endfor %}
           </tbody>

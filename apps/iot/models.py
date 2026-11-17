@@ -52,7 +52,7 @@ class IoTDevice(TenantFKValidationMixin, models.Model):
         WATER_METER = "water_meter", gettext_lazy("Водомер")
         FEEDER = "feeder", gettext_lazy("Кормушка")
         GATE = "gate", gettext_lazy("Ворота")
-        BOLUS = "bolus", gettext_lazy("Болюс (in-rumen)")
+        BOLUS = "bolus", gettext_lazy("Болюс (в рубце)")
         OTHER = "other", gettext_lazy("Прочее")
 
     class Status(models.TextChoices):
@@ -273,12 +273,12 @@ class TelemetryRecord(TenantFKValidationMixin, models.Model):
             allowed = kwargs.pop("_allow_update", False)
             if not allowed:
                 raise ValueError(
-                    gettext("TelemetryRecord immutable. Append новой записью.")
+                    gettext("Записи телеметрии изменять нельзя. Добавьте новую запись.")
                 )
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):
-        raise ValueError(gettext("Удаление TelemetryRecord запрещено (audit trail)."))
+        raise ValueError(gettext("Удалять записи телеметрии запрещено (журнал аудита)."))
 
     def clean(self):
         super().clean()
@@ -288,5 +288,5 @@ class TelemetryRecord(TenantFKValidationMixin, models.Model):
         has_txt = bool(self.value_text)
         if not has_num and not has_txt:
             raise ValidationError(
-                gettext("TelemetryRecord должен иметь value_numeric или value_text.")
+                gettext("У записи телеметрии должно быть числовое или текстовое значение.")
             )

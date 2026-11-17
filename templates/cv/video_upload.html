@@ -84,14 +84,14 @@
                         <select name="species_id" class="form-select">
                             <option value="">{% translate "— любой —" %}</option>
                             {% for sp in species_list %}
-                                <option value="{{ sp.id }}">{{ sp.name }}</option>
+                                <option value="{{ sp.id }}">{{ sp.label }}</option>
                             {% endfor %}
                         </select>
                     </div>
                     <div class="col-6">
                         <label class="form-label">{% translate "Модель" %}</label>
                         <select name="model_version_id" class="form-select">
-                            <option value="">baseline (heuristic)</option>
+                            <option value="">{% translate "эвристика (без обученной модели)" %}</option>
                             {% for m in models %}
                                 <option value="{{ m.id }}">{{ m.name }}@{{ m.version }} ({{ m.get_status_display }})</option>
                             {% endfor %}
@@ -127,7 +127,7 @@
                     </div>
                     <div class="col-12 form-check">
                         <input type="checkbox" name="render_overlay" id="renderOverlay" class="form-check-input">
-                        <label for="renderOverlay" class="form-check-label">{% translate "Сгенерировать MP4 с overlay (медленнее)" %}</label>
+                        <label for="renderOverlay" class="form-check-label">{% translate "Создать видео с разметкой (медленнее)" %}</label>
                     </div>
                 </div>
 
@@ -164,9 +164,9 @@
                 <tbody>
                     {% for v in videos %}
                     <tr>
-                        <td>{{ v.created_at|date:"d.m.Y H:i" }}</td>
+                        <td>{{ v.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
                         <td><code>{{ v.original_name|default:v.id|truncatechars:24 }}</code></td>
-                        <td>{% if v.model_version %}{{ v.model_version.name }}@{{ v.model_version.version }}{% else %}<span class="badge badge-soft">baseline</span>{% endif %}</td>
+                        <td>{% if v.model_version %}{{ v.model_version.name }}@{{ v.model_version.version }}{% else %}<span class="badge badge-soft">{% translate "эвристика" %}</span>{% endif %}</td>
                         <td><span class="badge badge-soft">{{ v.get_status_display }}</span></td>
                         <td>
                             <div class="progress" style="height: 6px;">
@@ -237,7 +237,7 @@
         btn.addEventListener('click', async () => {
             const demoId = btn.dataset.demoId;
             const alertBox = document.getElementById('demoUseAlert');
-            alertBox.innerHTML = '<div class="alert alert-info">{{ _("Создаём UploadedVideo из demo и запускаем…")|escapejs }}</div>';
+            alertBox.innerHTML = '<div class="alert alert-info">{{ _("Создаём видео из демо-ролика и запускаем…")|escapejs }}</div>';
             btn.disabled = true; btn.innerText = '...';
             try {
                 const r = await fetch('/api/uploaded-videos/from-demo/', {

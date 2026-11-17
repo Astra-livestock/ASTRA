@@ -5,7 +5,7 @@
 {% block content %}
 <div class="page-header">
   <div><h1 class="page-header__title"><i class="bi bi-graph-up-arrow"></i> {% translate "Выручка" %}</h1>
-    <div class="page-header__subtitle">{% translate "Иммутабельный журнал поступлений от продажи продукции и животных." %}</div>
+    <div class="page-header__subtitle">{% translate "Журнал поступлений от продажи продукции и животных не редактируется." %}</div>
   </div>
   <div class="page-header__actions">
     <a href="{% url 'revenue_entry_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> {% translate "Новая выручка" %}</a>
@@ -20,7 +20,7 @@
     <tbody>
       {% for e in entries %}
       <tr {% if not e.is_effective %}class="text-muted"{% endif %}>
-        <td>{{ e.event_date|date:"d.m.Y" }}</td>
+        <td>{{ e.event_date|date:"SHORT_DATE_FORMAT" }}</td>
         <td><span class="badge badge-soft-success">{{ e.get_source_display }}</span></td>
         <td>{{ e.production_batch.code|default:"—" }}</td>
         <td>
@@ -28,7 +28,7 @@
           {% elif e.target_group %}<i class="bi bi-collection"></i> {{ e.target_group.name }}
           {% else %}<span class="text-muted">{% translate "общая" %}</span>{% endif %}
         </td>
-        <td class="text-end">{{ e.quantity|default:"—" }} {{ e.unit|default:"" }}</td>
+        <td class="text-end">{{ e.quantity|default:"—"|floatformat:"-3g" }} {{ e.unit_label|default:"" }}</td>
         <td class="text-end text-mono">{{ e.amount|floatformat:"2g" }} {{ e.currency }}</td>
         <td class="text-small">{{ e.document_no|default:"—" }}</td>
       </tr>

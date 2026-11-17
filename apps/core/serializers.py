@@ -17,15 +17,15 @@ from .models import (
 class SpeciesSerializer(serializers.ModelSerializer):
     class Meta:
         model = Species
-        fields = ("id", "name", "code")
+        fields = ("id", "name", "name_en", "code")
 
 
 class BreedSerializer(serializers.ModelSerializer):
-    species_name = serializers.CharField(source="species.name", read_only=True)
+    species_name = serializers.CharField(source="species.label", read_only=True)
 
     class Meta:
         model = Breed
-        fields = ("id", "name", "species", "species_name")
+        fields = ("id", "name", "name_en", "species", "species_name")
 
     def validate(self, attrs):
         attrs = super().validate(attrs)
@@ -51,7 +51,7 @@ class HousingGroupSerializer(TenantFilteredSerializerMixin, serializers.ModelSer
     tenant_filtered_fields = {"location": Location}
 
     location_name = serializers.CharField(source="location.name", read_only=True)
-    species_name = serializers.CharField(source="species.name", read_only=True)
+    species_name = serializers.CharField(source="species.label", read_only=True)
     animal_count = serializers.SerializerMethodField()
 
     class Meta:
@@ -66,8 +66,8 @@ class HousingGroupSerializer(TenantFilteredSerializerMixin, serializers.ModelSer
 
 
 class AnimalListSerializer(serializers.ModelSerializer):
-    species_name = serializers.CharField(source="species.name", read_only=True)
-    breed_name = serializers.CharField(source="breed.name", read_only=True)
+    species_name = serializers.CharField(source="species.label", read_only=True)
+    breed_name = serializers.CharField(source="breed.label", read_only=True)
     group_name = serializers.CharField(source="current_group.name", read_only=True, default="")
 
     class Meta:
@@ -140,8 +140,8 @@ class AnimalWriteValidationMixin:
 
 
 class AnimalDetailSerializer(AnimalWriteValidationMixin, TenantFilteredSerializerMixin, serializers.ModelSerializer):
-    species_name = serializers.CharField(source="species.name", read_only=True)
-    breed_name = serializers.CharField(source="breed.name", read_only=True)
+    species_name = serializers.CharField(source="species.label", read_only=True)
+    breed_name = serializers.CharField(source="breed.label", read_only=True)
     group_name = serializers.CharField(source="current_group.name", read_only=True, default="")
     mother_display = serializers.StringRelatedField(source="mother", read_only=True)
     father_display = serializers.StringRelatedField(source="father", read_only=True)

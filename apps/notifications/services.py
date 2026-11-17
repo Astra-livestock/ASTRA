@@ -11,20 +11,31 @@ logger = structlog.get_logger(__name__)
 
 def create_notification(
     user,
-    title: str,
-    message: str,
+    title,
+    message,
     notification_type: str = "system",
     tenant=None,
     object_type: str = "",
     object_id=None,
 ):
-    """Создать in-app уведомление и при необходимости поставить email в очередь Celery."""
+    """Создать in-app уведомление и при необходимости поставить email в очередь Celery.
+
+    `title` и `message` — строка или функция без аргументов, строящая текст
+    через gettext (см. apps.core.i18n.bilingual): тогда уведомление хранится
+    на русском и английском и показывается на языке интерфейса.
+    """
+    from apps.core.i18n import bilingual
+
     tenant = tenant or user.tenant
+    title_ru, title_en = bilingual(title)
+    message_ru, message_en = bilingual(message)
 
     notification = Notification.objects.create(
         user=user,
-        title=title,
-        message=message,
+        title=title_ru,
+        title_en=title_en,
+        message=message_ru,
+        message_en=message_en,
         notification_type=notification_type,
         object_type=object_type,
         object_id=object_id,
@@ -64,7 +75,7 @@ def _queue_email(notification: Notification):
     logger.info("email_queued", notification_id=str(notification.id), user=str(notification.user))
 
 
-def notify_by_event(tenant, event_type: str, title: str, message: str, **kwargs):
+def notify_by_event(tenant, event_type: str, title, message, **kwargs):
     """Уведомить всех пользователей по правилам для данного типа события."""
     from apps.accounts.models import User
 

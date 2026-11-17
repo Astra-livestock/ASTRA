@@ -8,15 +8,53 @@ from django.db.models.functions import Upper
 from django.utils.translation import gettext, gettext_lazy
 from simple_history.models import HistoricalRecords
 
+from apps.core.i18n import short_date
+
 from .mixins import TenantFKValidationMixin
 from .validators import validate_attachment_signature, validate_attachment_size
 
 
-class Species(models.Model):
+def localized_name(name: str, name_en: str = "") -> str:
+    """Название справочника на языке интерфейса: английское, если оно задано."""
+    from django.utils.translation import get_language
+
+    if name_en and (get_language() or "").startswith("en"):
+        return name_en
+    return name
+
+
+def localize_rows(rows, prefix: str = "species__"):
+    """Подставить в строки `.values()` название на языке интерфейса.
+
+    Строка должна содержать `{prefix}name` и `{prefix}name_en`; второе поле
+    убирается. Возвращает новые словари — кэшированные строки не меняются.
+    """
+    out = []
+    for row in rows:
+        row = dict(row)
+        row[f"{prefix}name"] = localized_name(row.get(f"{prefix}name") or "", row.pop(f"{prefix}name_en", "") or "")
+        out.append(row)
+    return out
+
+
+class LocalizedNameMixin:
+    """Справочник с русским (`name`) и английским (`name_en`) названием.
+
+    `name` — каноническое название: идёт в госотчётность и выгрузки ВетИС;
+    `label` — то, что показывается пользователю на его языке.
+    """
+
+    @property
+    def label(self) -> str:
+        return localized_name(getattr(self, "name", ""), getattr(self, "name_en", ""))
+
+
+class Species(LocalizedNameMixin, models.Model):
     """Вид животного."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(gettext_lazy("Название"), max_length=100)
+    name_en = models.CharField(gettext_lazy("Название (англ.)"), max_length=100, blank=True)
     code = models.CharField(
         gettext_lazy("Код"),
         max_length=30,
@@ -30,14 +68,15 @@ class Species(models.Model):
         ordering = ["name"]
 
     def __str__(self):
-        return self.name
+        return self.label
 
 
-class Breed(models.Model):
+class Breed(LocalizedNameMixin, models.Model):
     """Порода."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(gettext_lazy("Название"), max_length=200)
+    name_en = models.CharField(gettext_lazy("Название (англ.)"), max_length=200, blank=True)
     species = models.ForeignKey(
         Species,
         on_delete=models.PROTECT,
@@ -54,7 +93,7 @@ class Breed(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.name} ({self.species.name})"
+        return f"{self.label} ({self.species.label})"
 
 
 class Location(TenantFKValidationMixin, models.Model):
@@ -249,7 +288,7 @@ class Animal(TenantFKValidationMixin, models.Model):
 
     def __str__(self):
         label = self.name or self.inventory_number
-        return f"{label} ({self.species.name})"
+        return f"{label} ({self.species.label})"
 
 
 class AnimalGroupHistory(models.Model):
@@ -296,7 +335,7 @@ class AnimalGroupHistory(models.Model):
         ordering = ["-moved_at"]
 
     def __str__(self):
-        return f"{self.animal} → {self.to_group} ({self.moved_at:%d.%m.%Y})"
+        return f"{self.animal} → {self.to_group} ({short_date(self.moved_at)})"
 
     def save(self, *args, **kwargs):
         if self.pk and AnimalGroupHistory.objects.filter(pk=self.pk).exists():
@@ -626,7 +665,7 @@ class BaseEvent(TenantFKValidationMixin, models.Model):
         if self.pk and not self._state.adding:
             # Служебные поля (is_effective и т.п.) меняются только через
             # queryset.update() / bulk_update_with_history в apps/core/services.py
-            raise ValueError(gettext("События immutable. Используйте correction/cancellation."))
+            raise ValueError(gettext("События нельзя изменять. Используйте коррекцию или отмену."))
         super().save(*args, **kwargs)
 
     def delete(self, *args, **kwargs):

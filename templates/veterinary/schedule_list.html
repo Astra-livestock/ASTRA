@@ -59,7 +59,7 @@
       <tbody>
         {% for s in schedules %}
         <tr>
-          <td>{{ s.scheduled_date|date:"d.m.Y" }}</td>
+          <td>{{ s.scheduled_date|date:"SHORT_DATE_FORMAT" }}</td>
           <td>{{ s.get_action_type_display }}</td>
           <td>{{ s.animal|default:s.housing_group|default:"—" }}</td>
           <td>{{ s.drug.name|default:"—" }}</td>
@@ -89,7 +89,7 @@
       {% elif s.status == "overdue" %}<span class="badge bg-danger">{% translate "Просрочено" %}</span>
       {% else %}<span class="badge bg-secondary">{% translate "Отменено" %}</span>{% endif %}
     </div>
-    <div class="row-detail"><span class="label">{% translate "Дата" %}</span><span>{{ s.scheduled_date|date:"d.m.Y" }}</span></div>
+    <div class="row-detail"><span class="label">{% translate "Дата" %}</span><span>{{ s.scheduled_date|date:"SHORT_DATE_FORMAT" }}</span></div>
     <div class="row-detail"><span class="label">{% translate "Объект" %}</span><span>{{ s.animal|default:s.housing_group|default:"—" }}</span></div>
     <div class="row-detail"><span class="label">{% translate "Препарат" %}</span><span>{{ s.drug.name|default:"—" }}</span></div>
     {% if s.note %}<div class="row-detail"><span class="label">{% translate "Прим." %}</span><span>{{ s.note|truncatewords:6 }}</span></div>{% endif %}

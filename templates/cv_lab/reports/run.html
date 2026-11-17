@@ -3,7 +3,7 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <title>{% blocktranslate with id=run.id %}Отчёт LabRun {{ id }}{% endblocktranslate %}</title>
+  <title>{% blocktranslate with id=run.id %}Отчёт о прогоне {{ id }}{% endblocktranslate %}</title>
   <style>
     @page { size: A4; margin: 1.5cm; }
     body { font-family: 'DejaVu Sans', sans-serif; font-size: 11pt; color: #222; }
@@ -27,7 +27,7 @@
     <div class="meta">
       {% translate "Модель:" %} <strong>{{ run.model_version.name }} {{ run.model_version.version }}</strong><br>
       {% blocktranslate with name=run.dataset.name|default:"—" %}Датасет: {{ name }}{% endblocktranslate %}<br>
-      {% blocktranslate with created_at=run.created_at|date:"d.m.Y H:i" finished_at=run.finished_at|date:"d.m.Y H:i"|default:"—" %}Создан: {{ created_at }} · Завершён: {{ finished_at }}{% endblocktranslate %}<br>
+      {% blocktranslate with created_at=run.created_at|date:"SHORT_DATETIME_FORMAT" finished_at=run.finished_at|date:"SHORT_DATETIME_FORMAT"|default:"—" %}Создан: {{ created_at }} · Завершён: {{ finished_at }}{% endblocktranslate %}<br>
       {% blocktranslate with n_frames=run.summary_json.n_frames|default:0 n_predictions=run.summary_json.n_predictions|default:0 %}Кадров: {{ n_frames }} · Предсказаний: {{ n_predictions }}{% endblocktranslate %}
     </div>
   </div>
@@ -36,26 +36,26 @@
   <div class="stats">
     <div class="stat"><div class="label">mAP@0.5</div><div class="value">{{ run.summary_json.map_50|default:"—"|floatformat:3 }}</div></div>
     <div class="stat"><div class="label">mAP@[.5:.95]</div><div class="value">{{ run.summary_json.map_50_95|default:"—"|floatformat:3 }}</div></div>
-    <div class="stat"><div class="label">Precision</div><div class="value">{{ run.summary_json.precision|default:"—"|floatformat:3 }}</div></div>
-    <div class="stat"><div class="label">Recall</div><div class="value">{{ run.summary_json.recall|default:"—"|floatformat:3 }}</div></div>
+    <div class="stat"><div class="label">{% translate "Точность (precision)" %}</div><div class="value">{{ run.summary_json.precision|default:"—"|floatformat:3 }}</div></div>
+    <div class="stat"><div class="label">{% translate "Полнота (recall)" %}</div><div class="value">{{ run.summary_json.recall|default:"—"|floatformat:3 }}</div></div>
     <div class="stat"><div class="label">F1</div><div class="value">{{ run.summary_json.f1|default:"—"|floatformat:3 }}</div></div>
     <div class="stat"><div class="label">FPS p50</div><div class="value">{{ run.summary_json.fps_p50|default:"—"|floatformat:1 }}</div></div>
-    <div class="stat"><div class="label">{% translate "Latency p95, мс" %}</div><div class="value">{{ run.summary_json.latency_p95_ms|default:"—"|floatformat:1 }}</div></div>
-    <div class="stat"><div class="label">Avg confidence</div><div class="value">{{ run.summary_json.confidence_avg|default:"—"|floatformat:3 }}</div></div>
+    <div class="stat"><div class="label">{% translate "Задержка p95, мс" %}</div><div class="value">{{ run.summary_json.latency_p95_ms|default:"—"|floatformat:1 }}</div></div>
+    <div class="stat"><div class="label">{% translate "Средняя уверенность" %}</div><div class="value">{{ run.summary_json.confidence_avg|default:"—"|floatformat:3 }}</div></div>
   </div>
 
   {% if images.pr_curve %}
-    <h2>{% translate "Precision-Recall кривая" %}</h2>
+    <h2>{% translate "Кривая точность–полнота" %}</h2>
     <img class="chart" src="{{ images.pr_curve }}">
   {% endif %}
 
   {% if images.confusion_matrix %}
-    <h2>Confusion matrix</h2>
+    <h2>{% translate "Матрица ошибок" %}</h2>
     <img class="chart" src="{{ images.confusion_matrix }}">
   {% endif %}
 
   {% if images.confidence_hist %}
-    <h2>{% translate "Распределение confidence" %}</h2>
+    <h2>{% translate "Распределение уверенности" %}</h2>
     <img class="chart" src="{{ images.confidence_hist }}">
   {% endif %}
 

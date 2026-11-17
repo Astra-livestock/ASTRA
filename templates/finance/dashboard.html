@@ -40,8 +40,8 @@
           <tbody>
             {% for c in recent_costs %}
             <tr>
-              <td>{{ c.event_date|date:"d.m.Y" }}</td>
-              <td>{{ c.category.name|default:"—" }}</td>
+              <td>{{ c.event_date|date:"SHORT_DATE_FORMAT" }}</td>
+              <td>{{ c.category.label|default:"—" }}</td>
               <td class="text-end text-mono">{{ c.amount|floatformat:"2g" }} {{ c.currency }}</td>
             </tr>
             {% endfor %}
@@ -63,7 +63,7 @@
           <tbody>
             {% for r in recent_revenue %}
             <tr>
-              <td>{{ r.event_date|date:"d.m.Y" }}</td>
+              <td>{{ r.event_date|date:"SHORT_DATE_FORMAT" }}</td>
               <td>{{ r.get_source_display|default:"—" }}</td>
               <td class="text-end text-mono">{{ r.amount|floatformat:"2g" }} {{ r.currency }}</td>
             </tr>

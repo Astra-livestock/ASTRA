@@ -290,7 +290,7 @@ def record_point_cloud(
 ) -> PointCloud:
     """Сохранить frame.point_cloud в storage и создать PointCloud."""
     if frame.point_cloud is None:
-        raise ValueError(gettext("Frame не содержит point_cloud."))
+        raise ValueError(gettext("В кадре нет облака точек."))
     if session.status not in {CameraSession.Status.RUNNING, CameraSession.Status.DRAFT}:
         raise ValueError(gettext('Сессия в статусе {status} — запись запрещена.').format(status=session.status))
 
@@ -369,7 +369,7 @@ def reconstruct_point_cloud(
     import numpy as np
 
     if raw_cloud.kind != PointCloud.Kind.RAW:
-        raise ValueError(gettext("reconstruct_point_cloud принимает raw-облако."))
+        raise ValueError(gettext("Реконструкция принимает только исходное облако точек."))
 
     raw_bytes = storage.read_bytes(raw_cloud.file_path)
     if raw_cloud.file_format == PointCloud.Format.PLY:
@@ -381,7 +381,7 @@ def reconstruct_point_cloud(
         raise NotSupportedError(gettext('Реконструкция не реализована для формата {file_format}.').format(file_format=raw_cloud.file_format))
 
     if points.size == 0:
-        raise ValueError(gettext("Raw cloud пуст — нечего реконструировать."))
+        raise ValueError(gettext("Исходное облако точек пусто — нечего реконструировать."))
 
     used_backend = "numpy"
     try:

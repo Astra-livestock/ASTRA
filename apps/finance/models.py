@@ -33,6 +33,7 @@ from django.utils.translation import gettext, gettext_lazy
 from simple_history.models import HistoricalRecords
 
 from apps.core.mixins import TenantFKValidationMixin
+from apps.core.models import LocalizedNameMixin
 
 
 class CostCenter(TenantFKValidationMixin, models.Model):
@@ -87,7 +88,7 @@ class CostCenter(TenantFKValidationMixin, models.Model):
         return f"{self.code} — {self.name}"
 
 
-class CostCategory(models.Model):
+class CostCategory(LocalizedNameMixin, models.Model):
     """Категория затрат: что было потрачено."""
 
     class CategoryType(models.TextChoices):
@@ -113,6 +114,7 @@ class CostCategory(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     code = models.CharField(gettext_lazy("Код"), max_length=40)
     name = models.CharField(gettext_lazy("Название"), max_length=200)
+    name_en = models.CharField(gettext_lazy("Название (англ.)"), max_length=200, blank=True)
     category_type = models.CharField(
         gettext_lazy("Тип"),
         max_length=20,
@@ -150,7 +152,7 @@ class CostCategory(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.code} — {self.name}"
+        return f"{self.code} — {self.label}"
 
 
 class ProductionBatch(TenantFKValidationMixin, models.Model):
@@ -427,17 +429,17 @@ class CostEntry(TenantFKValidationMixin, models.Model):
                     self.target_group_id != cur.target_group_id,
                 ]):
                     raise ValueError(
-                        gettext("CostEntry immutable. Используйте correction-запись.")
+                        gettext("Затраты изменять нельзя. Создайте корректирующую запись.")
                     )
         super().save(*args, **kwargs)
 
     def clean(self):
         super().clean()
         if self.amount is not None and self.amount < 0:
-            raise ValidationError({"amount": gettext("Сумма не может быть отрицательной (используйте correction).")})
+            raise ValidationError({"amount": gettext("Сумма не может быть отрицательной (создайте корректирующую запись).")})
 
     def delete(self, *args, **kwargs):
-        raise ValueError(gettext("Удаление CostEntry запрещено."))
+        raise ValueError(gettext("Удалять затраты запрещено."))
 
 
 class RevenueEntry(TenantFKValidationMixin, models.Model):
@@ -554,13 +556,23 @@ class RevenueEntry(TenantFKValidationMixin, models.Model):
     def __str__(self):
         return f"{self.event_date} {self.get_source_display()} = {self.amount} {self.currency}"
 
+    UNIT_LABELS = {
+        "kg": gettext_lazy("кг"), "t": gettext_lazy("т"), "l": gettext_lazy("л"),
+        "head": gettext_lazy("гол."), "pcs": gettext_lazy("шт."), "piece": gettext_lazy("шт."),
+    }
+
+    @property
+    def unit_label(self):
+        """Единица объёма продукции на языке интерфейса (в базе — код: kg, head, l)."""
+        return self.UNIT_LABELS.get(self.unit, self.unit)
+
     def clean(self):
         super().clean()
         if self.amount is not None and self.amount < 0:
             raise ValidationError({"amount": gettext("Выручка не может быть отрицательной.")})
 
     def delete(self, *args, **kwargs):
-        raise ValueError(gettext("Удаление RevenueEntry запрещено."))
+        raise ValueError(gettext("Удалять выручку запрещено."))
 
 
 class CostAllocation(TenantFKValidationMixin, models.Model):
@@ -573,7 +585,7 @@ class CostAllocation(TenantFKValidationMixin, models.Model):
     tenant_fk_fields = ["cost_entry", "target_group", "target_animal", "target_batch"]
 
     class Method(models.TextChoices):
-        EQUAL = "equal", gettext_lazy("Равномерно по headcount")
+        EQUAL = "equal", gettext_lazy("Равномерно по поголовью")
         BY_HEAD = "by_head", gettext_lazy("Пропорционально головам")
         BY_WEIGHT = "by_weight", gettext_lazy("Пропорционально массе")
         BY_DAYS = "by_days", gettext_lazy("Пропорционально дням содержания")

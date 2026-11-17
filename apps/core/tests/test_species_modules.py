@@ -76,7 +76,7 @@ class TestSpeciesEvent:
         assert model.objects.filter(pk=event.pk, tenant=user.tenant).exists()
         assert event.is_effective
         assert event.history.count() == 1
-        with pytest.raises(ValueError, match="immutable"):
+        with pytest.raises(ValueError, match="immutable|изменять"):
             event.save()
         with pytest.raises(ValueError):
             event.delete()

@@ -16,7 +16,7 @@
 {% if items %}
 <div class="table-responsive">
   <table class="table table-striped">
-    <thead><tr><th>SKU</th><th>{% translate "Название" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Единица" %}</th><th>{% translate "Статус" %}</th></tr></thead>
+    <thead><tr><th>{% translate "Артикул" %}</th><th>{% translate "Название" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Единица" %}</th><th>{% translate "Статус" %}</th></tr></thead>
     <tbody>
       {% for it in items %}
       <tr>

@@ -44,7 +44,7 @@
       <tbody>
       {% for e in events %}
         <tr>
-          <td class="text-nowrap">{{ e.created_at|date:"d.m.Y H:i" }}</td>
+          <td class="text-nowrap">{{ e.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
           <td><code>{{ e.event_type }}</code></td>
           <td>{{ e.get_status_display }}</td>
           <td>{{ e.attempts }}</td>
@@ -89,7 +89,7 @@
       <tbody>
       {% for c in reconciliation_conflicts %}
         <tr>
-          <td class="text-nowrap">{{ c.detected_at|date:"d.m.Y H:i" }}</td>
+          <td class="text-nowrap">{{ c.detected_at|date:"SHORT_DATETIME_FORMAT" }}</td>
           <td>{{ c.entity_type }}</td>
           <td><code>{{ c.entity_guid|truncatechars:20 }}</code></td>
           <td>

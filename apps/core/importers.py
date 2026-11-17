@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 from django.db import IntegrityError, transaction
-from django.utils import timezone
+from django.utils import formats, timezone
 from django.utils.translation import gettext
 
 SELEKS_SEX_REVERSE = {"БЫК": "male", "КОР": "female", "ТЁЛКА": "female", "ТЕЛКА": "female", "БЫЧОК": "male"}
@@ -141,13 +141,15 @@ def _get_or_create_breed(species, name: str):
     берём созданную другим процессом (раньше падал весь импорт).
     """
     from .models import Breed
+    from .reference_names import BREEDS_EN
 
-    breed = Breed.objects.filter(species=species, name__iexact=name).first()
+    breed = (Breed.objects.filter(species=species, name__iexact=name).first()
+             or Breed.objects.filter(species=species, name_en__iexact=name).first())
     if breed:
         return breed
     try:
         with transaction.atomic():
-            return Breed.objects.create(species=species, name=name)
+            return Breed.objects.create(species=species, name=name, name_en=BREEDS_EN.get(name, ""))
     except IntegrityError:
         return Breed.objects.get(species=species, name__iexact=name)
 
@@ -160,6 +162,8 @@ def import_rows(rows: list[RawAnimal], tenant, *, progress=None) -> tuple[int, l
     for sp in Species.objects.all():
         species_by_key[sp.code.lower()] = sp
         species_by_key[sp.name.lower()] = sp
+        if sp.name_en:
+            species_by_key[sp.name_en.lower()] = sp
     breed_cache: dict[tuple, Breed] = {}
     existing_inv = set(Animal.objects.filter(tenant=tenant).values_list("inventory_number", flat=True))
     existing_rfid = set(
@@ -185,7 +189,7 @@ def import_rows(rows: list[RawAnimal], tenant, *, progress=None) -> tuple[int, l
             fail(r, gettext('Вид «{species}» не найден').format(species=r.species))
             continue
         if allowed_codes is not None and species.code not in allowed_codes:
-            fail(r, gettext('Модуль вида «{name}» не подключён для хозяйства').format(name=species.name))
+            fail(r, gettext('Модуль вида «{name}» не подключён для хозяйства').format(name=species.label))
             continue
         if r.sex not in ("male", "female"):
             fail(r, gettext('Пол «{sex}» не распознан (male/female, БЫК/КОР)').format(sex=r.sex))
@@ -198,7 +202,7 @@ def import_rows(rows: list[RawAnimal], tenant, *, progress=None) -> tuple[int, l
             fail(r, gettext('Дата «{date_of_birth}» — ожидается ГГГГ-ММ-ДД или ДД.ММ.ГГГГ').format(date_of_birth=r.date_of_birth))
             continue
         if dob > timezone.localdate():
-            fail(r, gettext('Дата рождения {dob:%d.%m.%Y} в будущем').format(dob=dob))
+            fail(r, gettext("Дата рождения {dob} в будущем").format(dob=formats.date_format(dob, "SHORT_DATE_FORMAT")))
             continue
         if r.inventory_number in existing_inv:
             fail(r, gettext('Номер «{inventory_number}» уже есть в хозяйстве').format(inventory_number=r.inventory_number))

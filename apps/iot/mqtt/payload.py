@@ -50,5 +50,5 @@ class TelemetryPayload(BaseModel):
         has_num = self.value_numeric is not None
         has_txt = bool(self.value_text)
         if not has_num and not has_txt:
-            raise ValueError(gettext("Должно быть заполнено value_numeric или value_text"))
+            raise ValueError(gettext("Нужно числовое или текстовое значение"))
         return self

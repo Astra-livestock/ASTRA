@@ -40,7 +40,7 @@
       <h6 class="mb-3">{% translate "Основные данные" %}</h6>
       <div class="table-responsive">
         <table class="table table-sm">
-          <tr><th style="width:200px">{% translate "Дата" %}</th><td>{{ action.event_date|date:"d.m.Y" }}</td></tr>
+          <tr><th style="width:200px">{% translate "Дата" %}</th><td>{{ action.event_date|date:"SHORT_DATE_FORMAT" }}</td></tr>
           <tr><th>{% translate "Тип" %}</th><td><span class="badge" style="background: var(--clr-green);">{{ action.get_action_type_display }}</span></td></tr>
           <tr><th>{% translate "Животное" %}</th><td><a href="{% url 'animal_detail' action.animal_id %}">{{ action.animal }}</a></td></tr>
           <tr><th>{% translate "Препарат" %}</th><td>{{ action.drug.name|default:"—" }}</td></tr>
@@ -50,9 +50,9 @@
           <tr><th>{% translate "Результат" %}</th><td>{{ action.result|default:"—"|linebreaksbr }}</td></tr>
           <tr><th>{% translate "Комментарий" %}</th><td>{{ action.comment|default:"—" }}</td></tr>
           <tr><th>{% translate "Записал" %}</th><td>{{ action.recorded_by|default:"—" }}</td></tr>
-          <tr><th>{% translate "Создано" %}</th><td>{{ action.created_at|date:"d.m.Y H:i" }}</td></tr>
+          <tr><th>{% translate "Создано" %}</th><td>{{ action.created_at|date:"SHORT_DATETIME_FORMAT" }}</td></tr>
           {% if action.next_scheduled_date %}
-          <tr><th>{% translate "След. процедура" %}</th><td>{{ action.next_scheduled_date|date:"d.m.Y" }}</td></tr>
+          <tr><th>{% translate "След. процедура" %}</th><td>{{ action.next_scheduled_date|date:"SHORT_DATE_FORMAT" }}</td></tr>
           {% endif %}
         </table>
       </div>
@@ -72,10 +72,10 @@
       {% if action.correction_of %}
       <div class="alert alert-info mt-3 mb-0">
         <i class="bi bi-arrow-return-right"></i>
-        {% translate "Это" %} <strong>{% translate "коррекция" %}</strong> {% blocktranslate with event_date=action.correction_of.event_date|date:"d.m.Y" %}записи от {{ event_date }}{% endblocktranslate %}
+        {% translate "Это" %} <strong>{% translate "коррекция" %}</strong> {% blocktranslate with event_date=action.correction_of.event_date|date:"SHORT_DATE_FORMAT" %}записи от {{ event_date }}{% endblocktranslate %}
         {% if action.correction_note %}<br><small>{{ action.correction_note }}</small>{% endif %}
         {% if action.corrected_by %}<br><small>{% blocktranslate with corrected_by=action.corrected_by %}Исправил: {{ corrected_by }}{% endblocktranslate %}</small>{% endif %}
-        {% if action.corrected_at %}<small> ({{ action.corrected_at|date:"d.m.Y H:i" }})</small>{% endif %}
+        {% if action.corrected_at %}<small> ({{ action.corrected_at|date:"SHORT_DATETIME_FORMAT" }})</small>{% endif %}
         <br><a href="{% url 'vet_action_detail' action.correction_of_id %}" class="alert-link">{% translate "&larr; Перейти к оригиналу" %}</a>
       </div>
       {% endif %}
@@ -91,10 +91,10 @@
             <div class="d-flex justify-content-between align-items-start">
               <div>
                 {% if c.pk == action.pk %}
-                  <strong>{{ c.event_date|date:"d.m.Y" }}</strong> — {{ c.get_action_type_display }}
+                  <strong>{{ c.event_date|date:"SHORT_DATE_FORMAT" }}</strong> — {{ c.get_action_type_display }}
                   <span class="badge" style="background: var(--clr-green); font-size: .7rem;">{% translate "Текущая" %}</span>
                 {% else %}
-                  <a href="{% url 'vet_action_detail' c.pk %}">{{ c.event_date|date:"d.m.Y" }}</a> — {{ c.get_action_type_display }}
+                  <a href="{% url 'vet_action_detail' c.pk %}">{{ c.event_date|date:"SHORT_DATE_FORMAT" }}</a> — {{ c.get_action_type_display }}
                 {% endif %}
                 {% if not c.is_effective %}
                   <span class="badge bg-secondary" style="font-size: .7rem;">{% translate "Неактуально" %}</span>

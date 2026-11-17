@@ -92,7 +92,7 @@
           {{ metrics.no_rfid.count }}
         </span>
       </div>
-      <div class="text-muted small mb-2">{% blocktranslate with pct=metrics.no_rfid.pct %}{{ pct }}% — нет ни legacy, ни identifier-RFID{% endblocktranslate %}</div>
+      <div class="text-muted small mb-2">{% blocktranslate with pct=metrics.no_rfid.pct %}{{ pct }}% — нет RFID ни в старом поле, ни среди идентификаторов{% endblocktranslate %}</div>
     </div>
   </div>
 </div>
@@ -115,7 +115,7 @@
           <tbody>
             {% for s in metrics.overdue_schedules.sample %}
             <tr>
-              <td class="text-danger">{{ s.scheduled_date|date:"d.m.Y" }}</td>
+              <td class="text-danger">{{ s.scheduled_date|date:"SHORT_DATE_FORMAT" }}</td>
               <td>{{ s.get_action_type_display }}</td>
               <td>
                 {% if s.animal %}
@@ -165,7 +165,7 @@
   <!-- ADG by group -->
   <div class="col-md-7">
     <div class="card p-3 h-100">
-      <h6 class="mb-3"><i class="bi bi-graph-up-arrow text-success"></i> {% translate "Среднесуточный привес (ADG) по группам — 90 дней" %}</h6>
+      <h6 class="mb-3"><i class="bi bi-graph-up-arrow text-success"></i> {% translate "Среднесуточный привес по группам — 90 дней" %}</h6>
       {% if metrics.adg_by_group %}
       <div class="table-responsive">
         <table class="table table-sm mb-0">
@@ -174,7 +174,7 @@
               <th>{% translate "Группа" %}</th>
               <th>{% translate "Вид" %}</th>
               <th class="text-end">{% translate "Животных в расчёте" %}</th>
-              <th class="text-end">{% translate "ADG, кг/день" %}</th>
+              <th class="text-end">{% translate "Привес, кг/сутки" %}</th>
             </tr>
           </thead>
           <tbody>
@@ -231,14 +231,14 @@
 <div class="row g-3">
   <div class="col-12">
     <div class="card p-3 {% if metrics.outbox.dead_letter %}border-start border-4 border-danger{% elif metrics.outbox.failed %}border-start border-4 border-warning{% endif %}">
-      <h6 class="mb-3"><i class="bi bi-cloud-arrow-up text-info"></i> {% translate "Состояние Outbox (Хорриот / ВетИС)" %}</h6>
+      <h6 class="mb-3"><i class="bi bi-cloud-arrow-up text-info"></i> {% translate "Очередь отправки в ВетИС (Хорриот)" %}</h6>
       <div class="row g-3">
         <div class="col-sm-3">
           <div class="text-muted small">{% translate "В очереди" %}</div>
           <div style="font-size: 1.5rem; font-weight: 700;">{{ metrics.outbox.pending }}</div>
         </div>
         <div class="col-sm-3">
-          <div class="text-muted small">{% translate "С ошибками (retry)" %}</div>
+          <div class="text-muted small">{% translate "С ошибками (повтор)" %}</div>
           <div style="font-size: 1.5rem; font-weight: 700; color: {% if metrics.outbox.failed %}#B8843A{% else %}#275E33{% endif %};">
             {{ metrics.outbox.failed }}
           </div>
@@ -253,7 +253,7 @@
           <div class="text-muted small">{% translate "Старейшая ошибка" %}</div>
           <div>
             {% if metrics.outbox.oldest_failed %}
-              <strong>{{ metrics.outbox.oldest_failed.created_at|date:"d.m.Y H:i" }}</strong><br>
+              <strong>{{ metrics.outbox.oldest_failed.created_at|date:"SHORT_DATETIME_FORMAT" }}</strong><br>
               <small class="text-muted">{{ metrics.outbox.oldest_failed.event_type }}</small>
             {% else %}
               <span class="text-success">{% translate "— чисто —" %}</span>

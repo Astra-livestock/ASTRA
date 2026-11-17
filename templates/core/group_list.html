@@ -21,7 +21,7 @@
         <tr>
           <td><strong>{{ g.name }}</strong></td>
           <td>{{ g.location.name }}</td>
-          <td>{{ g.species.name }}</td>
+          <td>{{ g.species.label }}</td>
           <td>{{ g.capacity|default:"—" }}</td>
           <td>{{ g.animal_count }}</td>
           <td><a href="{% url 'animal_list' %}?group={{ g.pk }}" class="btn btn-sm btn-outline-secondary">{% translate "Посмотреть" %}</a></td>

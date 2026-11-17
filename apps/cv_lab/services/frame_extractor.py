@@ -45,7 +45,7 @@ def create_dataset_from_video(
     item'ов на длинном видео.
     """
     if not uploaded_video.file or not uploaded_video.file.path:
-        raise ValueError(gettext("UploadedVideo не содержит файла."))
+        raise ValueError(gettext("У загруженного видео нет файла."))
 
     meta = probe_video(uploaded_video.file.path)
     width = int(meta.width or uploaded_video.width or 0)

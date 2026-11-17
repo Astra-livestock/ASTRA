@@ -7,6 +7,7 @@ from datetime import timedelta
 from django.db.models import Avg, Count, Q
 from django.db.models.functions import TruncMonth
 from django.utils import timezone
+from django.utils.translation import gettext_lazy
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework.authentication import SessionAuthentication
@@ -16,7 +17,7 @@ from rest_framework.views import APIView
 
 from apps.accounts.authentication import BlacklistAwareJWTAuthentication
 from apps.accounts.permissions import RBACPermission, TenantPermission
-from apps.core.models import Animal, HousingGroup
+from apps.core.models import Animal, HousingGroup, localize_rows, localized_name
 from apps.events.models import CullingDecision, TransferRecord, WeighingRecord
 
 
@@ -29,7 +30,7 @@ def _months_param(request, default: int) -> int:
     return max(1, min(months, 120))
 
 
-@extend_schema(responses=OpenApiTypes.OBJECT, summary="Состав стада по видам и статусам")
+@extend_schema(responses=OpenApiTypes.OBJECT, summary=gettext_lazy("Состав стада по видам и статусам"))
 class HerdCompositionView(APIView):
     """Распределение стада по видам и статусам — для Chart.js pie/bar."""
 
@@ -45,8 +46,8 @@ class HerdCompositionView(APIView):
 
         animals = Animal.objects.filter(tenant=tenant)
 
-        by_species = list(
-            animals.values("species__name", "species__code")
+        by_species = localize_rows(
+            animals.values("species__name", "species__name_en", "species__code")
             .annotate(count=Count("id"))
             .order_by("-count")
         )
@@ -64,7 +65,7 @@ class HerdCompositionView(APIView):
         })
 
 
-@extend_schema(responses=OpenApiTypes.OBJECT, summary="Средний вес по месяцам и видам (?months=12)")
+@extend_schema(responses=OpenApiTypes.OBJECT, summary=gettext_lazy("Средний вес по месяцам и видам (?months=12)"))
 class WeightAnalyticsView(APIView):
     """Аналитика привесов: средний вес по месяцам, по видам."""
 
@@ -100,18 +101,20 @@ class WeightAnalyticsView(APIView):
         monthly_by_species: dict[str, list[dict]] = {}
         for row in (
             weighings.annotate(month=TruncMonth("event_date"))
-            .values("animal__species__name", "month")
+            .values("animal__species__name", "animal__species__name_en", "month")
             .annotate(avg_weight=Avg("weight"), count=Count("id"))
             .order_by("animal__species__name", "month")
         ):
-            monthly_by_species.setdefault(row["animal__species__name"], []).append(
+            species_label = localized_name(row["animal__species__name"], row["animal__species__name_en"])
+            monthly_by_species.setdefault(species_label, []).append(
                 {"month": row["month"].isoformat(), "avg_weight": float(row["avg_weight"]), "count": row["count"]},
             )
 
-        by_species = list(
-            weighings.values("animal__species__name")
+        by_species = localize_rows(
+            weighings.values("animal__species__name", "animal__species__name_en")
             .annotate(avg_weight=Avg("weight"), count=Count("id"))
-            .order_by("-avg_weight")
+            .order_by("-avg_weight"),
+            prefix="animal__species__",
         )
         for item in by_species:
             item["avg_weight"] = float(item["avg_weight"])
@@ -123,7 +126,7 @@ class WeightAnalyticsView(APIView):
         })
 
 
-@extend_schema(responses=OpenApiTypes.OBJECT, summary="Число действующих событий за период (?months=6)")
+@extend_schema(responses=OpenApiTypes.OBJECT, summary=gettext_lazy("Число действующих событий за период (?months=6)"))
 class EventsAnalyticsView(APIView):
     """Статистика событий: количество по типам и месяцам."""
 
@@ -160,7 +163,7 @@ class EventsAnalyticsView(APIView):
         return Response({"summary": summary, "period_months": months})
 
 
-@extend_schema(responses=OpenApiTypes.OBJECT, summary="Заполненность групп содержания")
+@extend_schema(responses=OpenApiTypes.OBJECT, summary=gettext_lazy("Заполненность групп содержания"))
 class GroupOccupancyView(APIView):
     """Заполненность групп содержания."""
 
@@ -186,7 +189,7 @@ class GroupOccupancyView(APIView):
                 "id": str(g.id),
                 "name": g.name,
                 "location": g.location.name,
-                "species": g.species.name,
+                "species": g.species.label,
                 "capacity": g.capacity,
                 "animal_count": g.animal_count,
                 "occupancy_pct": round(g.animal_count / g.capacity * 100, 1) if g.capacity else None,

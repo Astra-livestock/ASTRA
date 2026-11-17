@@ -37,7 +37,7 @@
         <select name="species" class="form-select" required>
           <option value="">—</option>
           {% for s in species_list %}
-          <option value="{{ s.id }}" {% if form.species.value == s.id|slugify or form.species.value == s.id %}selected{% endif %}>{{ s.name }}</option>
+          <option value="{{ s.id }}" {% if form.species.value == s.id|slugify or form.species.value == s.id %}selected{% endif %}>{{ s.label }}</option>
           {% endfor %}
         </select>
       </div>

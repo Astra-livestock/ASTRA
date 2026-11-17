@@ -1,7 +1,7 @@
 import uuid
 
 from django.db import models
-from django.utils.translation import gettext_lazy
+from django.utils.translation import gettext, gettext_lazy
 from simple_history.models import HistoricalRecords
 
 from apps.core.models import BaseEvent
@@ -36,7 +36,7 @@ class EquinePassport(models.Model):
         verbose_name_plural = gettext_lazy("Паспорта лошадей")
 
     def __str__(self):
-        return f"Паспорт {self.animal}"
+        return gettext("Паспорт: {animal}").format(animal=self.animal)
 
 
 class HoofCareRecord(BaseEvent):

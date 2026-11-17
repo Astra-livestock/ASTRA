@@ -241,7 +241,7 @@ class RTSPCameraAdapter(BaseCameraAdapter):
         # Все попытки исчерпаны.
         err = str(last_exc) if last_exc else "unknown"
         self._last_error = err
-        raise CameraError(gettext('RTSP camera {url_safe} недоступна после {attempts} попыток: {err}').format(url_safe=url_safe, attempts=attempts, err=err))
+        raise CameraError(gettext('RTSP-камера {url_safe} недоступна после {attempts} попыток: {err}').format(url_safe=url_safe, attempts=attempts, err=err))
 
     def close_camera(self) -> None:
         if not self._is_open:

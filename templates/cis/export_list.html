@@ -23,15 +23,15 @@
       <tbody>
         {% for job in jobs %}
         <tr>
-          <td>{{ job.created_at|date:"d.m.Y H:i" }}</td>
+          <td>{{ job.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
           <td>{{ job.country_code }} / {{ job.get_gov_system_display }}</td>
           <td>{{ job.get_job_type_display }} ({{ job.get_file_format_display }})</td>
-          <td>{{ job.period_from|date:"d.m.Y"|default:"…" }} — {{ job.period_to|date:"d.m.Y"|default:"…" }}</td>
+          <td>{{ job.period_from|date:"SHORT_DATE_FORMAT"|default:"…" }} — {{ job.period_to|date:"SHORT_DATE_FORMAT"|default:"…" }}</td>
           <td>{{ job.record_count }}</td>
           <td>
             {{ job.get_status_display }}
             {% if job.error %}<div class="text-small text-danger">{{ job.error|truncatechars:120 }}</div>{% endif %}
-            {% if job.submitted_at %}<div class="text-small text-muted">{% blocktranslate with submitted_at=job.submitted_at|date:"d.m.Y" %}подано {{ submitted_at }}{% endblocktranslate %}</div>{% endif %}
+            {% if job.submitted_at %}<div class="text-small text-muted">{% blocktranslate with submitted_at=job.submitted_at|date:"SHORT_DATE_FORMAT" %}подано {{ submitted_at }}{% endblocktranslate %}</div>{% endif %}
           </td>
           <td class="text-nowrap">
             {% if job.file_path %}

@@ -43,7 +43,7 @@
       <tbody>
         {% for row in by_group %}
         <tr>
-          <td>{{ row.group.name }} <span class="text-small text-muted">({{ row.group.species.name|default:"—" }})</span></td>
+          <td>{{ row.group.name }} <span class="text-small text-muted">({{ row.group.species.label|default:"—" }})</span></td>
           <td class="text-end">{{ row.feedings_count }}</td>
           <td class="text-end text-mono">{{ row.expected_total|floatformat:"2g" }}</td>
           <td class="text-end text-mono">{{ row.actual_total|floatformat:"2g" }}</td>

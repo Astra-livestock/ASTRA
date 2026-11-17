@@ -8,7 +8,7 @@
 <input type="hidden" name="animal" id="animal-picker-value" value="{{ selected_animal_obj.id|default:'' }}">
 <input type="text" id="animal-picker-input" class="form-control" list="animal-picker-options" autocomplete="off"
        placeholder="{% translate "Начните вводить инв. номер, кличку или RFID" %}"
-       value="{% if selected_animal_obj %}{{ selected_animal_obj.inventory_number }} — {{ selected_animal_obj.name|default:selected_animal_obj.species.name }}{% endif %}"
+       value="{% if selected_animal_obj %}{{ selected_animal_obj.inventory_number }} — {{ selected_animal_obj.name|default:selected_animal_obj.species.label }}{% endif %}"
        {% if required %}required{% endif %}>
 <datalist id="animal-picker-options"></datalist>
 <div class="form-text" id="animal-picker-hint">{% translate "Выберите животное из подсказок." %}</div>

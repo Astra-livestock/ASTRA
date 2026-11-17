@@ -1,7 +1,8 @@
 from django.db import models
-from django.utils.translation import gettext_lazy
+from django.utils.translation import gettext, gettext_lazy
 from simple_history.models import HistoricalRecords
 
+from apps.core.i18n import short_date
 from apps.core.models import BaseEvent
 
 
@@ -29,7 +30,8 @@ class MilkRecord(BaseEvent):
         verbose_name_plural = gettext_lazy("Надои")
 
     def __str__(self):
-        return f"{self.animal} — {self.yield_total} л ({self.event_date})"
+        return gettext("{animal} — {volume} л ({date})").format(
+            animal=self.animal, volume=self.yield_total, date=short_date(self.event_date))
 
 
 class LactationCurve(models.Model):
@@ -63,7 +65,7 @@ class LactationCurve(models.Model):
         ordering = ["animal", "lactation_number"]
 
     def __str__(self):
-        return f"{self.animal} — лактация #{self.lactation_number}"
+        return gettext("{animal} — лактация № {number}").format(animal=self.animal, number=self.lactation_number)
 
 
 class InseminationRecord(BaseEvent):
@@ -91,4 +93,4 @@ class InseminationRecord(BaseEvent):
         verbose_name_plural = gettext_lazy("Осеменения")
 
     def __str__(self):
-        return f"{self.animal} — {self.get_method_display()} ({self.event_date})"
+        return f"{self.animal} — {self.get_method_display()} ({short_date(self.event_date)})"

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ASTRA\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-17 00:29+0000\n"
+"POT-Creation-Date: 2026-11-17 12:17+0000\n"
 "PO-Revision-Date: 2026-11-13 00:00+0000\n"
 "Last-Translator: ASTRA team\n"
 "Language-Team: English\n"
@@ -172,8 +172,8 @@ msgid "Активен"
 msgstr "Active"
 
 #: apps/accounts/models.py
-msgid "При True все write-запросы возвращают 503"
-msgstr "When True, all write requests return 503"
+msgid "Если включено, все запросы на изменение получают ответ 503"
+msgstr "When enabled, every write request receives a 503 response"
 
 #: apps/accounts/models.py apps/cis/models.py
 msgid "Код страны"
@@ -291,6 +291,14 @@ msgstr "Last login"
 msgid "Дата регистрации"
 msgstr "Registration date"
 
+#: apps/accounts/models.py templates/_partials/language_switcher.html
+msgid "Язык интерфейса"
+msgstr "Interface language"
+
+#: apps/accounts/models.py
+msgid "Запоминается при переключении языка; на нём приходят письма."
+msgstr "Saved when the language is switched; emails are sent in this language."
+
 #: apps/accounts/models.py apps/cv_lab/models.py
 msgid "Пользователь"
 msgstr "User"
@@ -318,7 +326,7 @@ msgid "IP-адрес"
 msgstr "IP address"
 
 #: apps/accounts/models.py
-msgid "Действие от support"
+msgid "Действие службы поддержки"
 msgstr "Action by support"
 
 #: apps/accounts/models.py apps/cv_lab/models.py apps/iot/admin.py
@@ -366,6 +374,14 @@ msgstr ""
 msgid "Пароль не должен совпадать с примерами из документации проекта."
 msgstr ""
 "The password must not match the examples from the project documentation."
+
+#: apps/accounts/views.py
+msgid "Вход: пара JWT (access 8 ч, refresh 7 дн.)"
+msgstr "Sign in: JWT pair (access token for 8 h, refresh token for 7 days)"
+
+#: apps/accounts/views.py
+msgid "Выход: отзыв refresh и текущего access-токена"
+msgstr "Sign out: revoke the refresh token and the current access token"
 
 #: apps/accounts/views.py
 msgid "Refresh token обязателен."
@@ -436,8 +452,8 @@ msgstr "New registration request"
 
 #: apps/accounts/web_views.py
 #, python-brace-format
-msgid "{last_name} {first_name} ({email}) подал заявку на доступ."
-msgstr "{last_name} {first_name} ({email}) has requested access."
+msgid "{name} ({email}) просит доступ к системе."
+msgstr "{name} ({email}) is requesting access to the system."
 
 #: apps/accounts/web_views.py
 msgid "Заявка одобрена — АСТРА"
@@ -449,14 +465,14 @@ msgid ""
 "Здравствуйте, {first_name}!\n"
 "\n"
 "Ваша заявка на доступ к системе АСТРА одобрена.\n"
-"Вам назначена роль: {get_role_display}.\n"
+"Вам назначена роль: {role}.\n"
 "\n"
 "Теперь вы можете войти в систему."
 msgstr ""
 "Hello, {first_name}!\n"
 "\n"
 "Your request for access to ASTRA has been approved.\n"
-"Your role: {get_role_display}.\n"
+"Your role: {role}.\n"
 "\n"
 "You can now sign in."
 
@@ -498,6 +514,22 @@ msgstr "Collecting data..."
 #, python-brace-format
 msgid "Вид «{species_code}» не найден."
 msgstr "Species \"{species_code}\" not found."
+
+#: apps/analytics/views.py
+msgid "Состав стада по видам и статусам"
+msgstr "Herd composition by species and status"
+
+#: apps/analytics/views.py
+msgid "Средний вес по месяцам и видам (?months=12)"
+msgstr "Average weight by month and species (?months=12)"
+
+#: apps/analytics/views.py
+msgid "Число действующих событий за период (?months=6)"
+msgstr "Number of effective events over a period (?months=6)"
+
+#: apps/analytics/views.py
+msgid "Заполненность групп содержания"
+msgstr "Housing group occupancy"
 
 #: apps/analytics/web_views.py apps/core/views.py apps/core/web_views/pwa.py
 #: templates/analytics/farm_health.html
@@ -615,7 +647,7 @@ msgstr "RTSP open: no first frame received within the timeout."
 
 #: apps/cameras/adapters/rtsp.py
 #, python-brace-format
-msgid "RTSP camera {url_safe} недоступна после {attempts} попыток: {err}"
+msgid "RTSP-камера {url_safe} недоступна после {attempts} попыток: {err}"
 msgstr "RTSP camera {url_safe} is unavailable after {attempts} attempts: {err}"
 
 #: apps/cameras/adapters/rtsp.py
@@ -682,6 +714,10 @@ msgid "Камеры и съёмка"
 msgstr "Cameras and capture"
 
 #: apps/cameras/models.py
+msgid "USB-камера (UVC)"
+msgstr "USB camera (UVC)"
+
+#: apps/cameras/models.py
 msgid "IP-камера (RTSP)"
 msgstr "IP camera (RTSP)"
 
@@ -708,7 +744,7 @@ msgstr "Disconnected"
 #: apps/cameras/models.py apps/cis/models.py apps/cv/models.py
 #: apps/cv_lab/models.py apps/integration/models.py
 #: templates/cameras/multi.html templates/cameras/point_clouds.html
-#: templates/cameras/recording_detail.html
+#: templates/cameras/recording_detail.html templates/cameras/recordings.html
 msgid "Ошибка"
 msgstr "Error"
 
@@ -753,20 +789,20 @@ msgid "Серийный номер"
 msgstr "Serial number"
 
 #: apps/cameras/models.py
-msgid "Серийник из SDK; для mock — произвольный."
-msgstr "Serial number from the SDK; any value for mock."
+msgid "Серийный номер из SDK; для имитации камеры — любой."
+msgstr "Serial number from the SDK; any value for the camera simulator."
 
 #: apps/cameras/models.py
-msgid "Идентификатор camera-agent"
-msgstr "camera-agent ID"
+msgid "Идентификатор агента камер"
+msgstr "Camera agent ID"
 
 #: apps/cameras/models.py
 msgid ""
-"ID локального camera-agent, к которому физически подключена камера. Web-"
-"сервер не имеет прямого USB-доступа — команды идут через агента."
+"Идентификатор локального агента камер, к которому подключена камера. У веб-"
+"сервера нет прямого доступа к USB — команды идут через агента."
 msgstr ""
-"ID of the local camera-agent the camera is physically connected to. The web "
-"server has no direct USB access — commands go through the agent."
+"ID of the local camera agent the camera is connected to. The web server has "
+"no direct USB access — commands go through the agent."
 
 #: apps/cameras/models.py apps/core/models.py apps/cv/models.py
 #: apps/feed/models.py apps/iot/models.py templates/cameras/multi.html
@@ -780,6 +816,7 @@ msgid "Целевой вид (опционально)"
 msgstr "Target species (optional)"
 
 #: apps/cameras/models.py templates/cameras/capture.html
+#: templates/cameras/list.html
 msgid "Облако точек"
 msgstr "Point cloud"
 
@@ -827,8 +864,8 @@ msgstr "Default FPS"
 msgid "Статус"
 msgstr "Status"
 
-#: apps/cameras/models.py
-msgid "Последний heartbeat"
+#: apps/cameras/models.py templates/cameras/list.html
+msgid "Последний сигнал"
 msgstr "Last heartbeat"
 
 #: apps/cameras/models.py apps/integration/models.py
@@ -888,11 +925,11 @@ msgid "Идёт съёмка"
 msgstr "Capturing"
 
 #: apps/cameras/models.py apps/cv/models.py apps/integration/models.py
-#: templates/cameras/capture.html
+#: templates/cameras/capture.html templates/cameras/recordings.html
 msgid "Завершена"
 msgstr "Completed"
 
-#: apps/cameras/models.py apps/cv/models.py
+#: apps/cameras/models.py apps/cv/models.py templates/cameras/recordings.html
 msgid "Отменена"
 msgstr "Cancelled"
 
@@ -986,7 +1023,7 @@ msgid "RGB-фото"
 msgstr "RGB photo"
 
 #: apps/cameras/models.py
-msgid "Depth-карта"
+msgid "Карта глубины"
 msgstr "Depth map"
 
 #: apps/cameras/models.py
@@ -1017,14 +1054,14 @@ msgid "Сессия"
 msgstr "Session"
 
 #: apps/cameras/models.py apps/core/models.py apps/cv/models.py
-#: apps/finance/models.py apps/species_cattle_beef/models.py
-#: apps/species_cattle_dairy/models.py apps/species_equine/models.py
-#: apps/veterinary/models.py templates/cameras/session_detail.html
-#: templates/core/_animal_picker.html templates/cv/health.html
-#: templates/dashboard.html templates/events/transfer_form.html
-#: templates/events/transfer_list.html templates/events/weighing_form.html
-#: templates/events/weighing_list.html templates/finance/cost_calc.html
-#: templates/veterinary/action_detail.html
+#: apps/finance/models.py apps/integration/models.py
+#: apps/species_cattle_beef/models.py apps/species_cattle_dairy/models.py
+#: apps/species_equine/models.py apps/veterinary/models.py
+#: templates/cameras/session_detail.html templates/core/_animal_picker.html
+#: templates/cv/health.html templates/dashboard.html
+#: templates/events/transfer_form.html templates/events/transfer_list.html
+#: templates/events/weighing_form.html templates/events/weighing_list.html
+#: templates/finance/cost_calc.html templates/veterinary/action_detail.html
 #: templates/veterinary/action_form.html templates/veterinary/action_list.html
 msgid "Животное"
 msgstr "Animal"
@@ -1076,20 +1113,20 @@ msgid "Исходный снимок"
 msgstr "Source capture"
 
 #: apps/cameras/models.py
-msgid "Для производных кадров (визуализация глубины из depth, и т.д.)."
-msgstr "For derived frames (depth visualization from depth, etc.)."
+msgid "Для производных кадров (визуализация глубины и т. п.)."
+msgstr "For derived frames (depth visualization, etc.)."
 
 #: apps/cameras/models.py templates/iot/device_detail.html
 msgid "Метаданные"
 msgstr "Metadata"
 
 #: apps/cameras/models.py
-msgid "Сгенерировано mock-адаптером"
-msgstr "Generated by the mock adapter"
+msgid "Создано имитацией камеры"
+msgstr "Generated by the camera simulator"
 
 #: apps/cameras/models.py
-msgid "True → результат не должен использоваться для production-выводов."
-msgstr "True → the result must not be used for production conclusions."
+msgid "Если отмечено — результат нельзя использовать для рабочих выводов."
+msgstr "If checked, the result must not be used for production decisions."
 
 #: apps/cameras/models.py
 msgid "Снимок"
@@ -1101,8 +1138,8 @@ msgstr "Captures"
 
 #: apps/cameras/models.py
 #, python-brace-format
-msgid "Поле {f} нельзя изменять у существующего Capture (иммутабельно)."
-msgstr "Field {f} of an existing Capture cannot be changed (immutable)."
+msgid "Поле {f} у существующего снимка изменять нельзя."
+msgstr "Field {f} of an existing capture cannot be changed."
 
 #: apps/cameras/models.py
 msgid "Сессия принадлежит другому хозяйству."
@@ -1113,7 +1150,7 @@ msgstr "The session belongs to another farm."
 msgid "Камера принадлежит другому хозяйству."
 msgstr "The camera belongs to another farm."
 
-#: apps/cameras/models.py apps/cameras/services.py
+#: apps/cameras/models.py apps/cameras/services.py apps/cv/services.py
 msgid "Животное принадлежит другому хозяйству."
 msgstr "The animal belongs to another farm."
 
@@ -1122,8 +1159,8 @@ msgid "Недопустимый путь (path traversal)."
 msgstr "Invalid path (path traversal)."
 
 #: apps/cameras/models.py
-msgid "Удаление Capture запрещено. Используйте архивирование сессии."
-msgstr "Deleting a Capture is not allowed. Archive the session instead."
+msgid "Удалять снимки запрещено. Архивируйте сессию."
+msgstr "Deleting captures is not allowed. Archive the session instead."
 
 #: apps/cameras/models.py
 msgid "Сырое"
@@ -1154,7 +1191,7 @@ msgid "Исходный RGB"
 msgstr "Source RGB"
 
 #: apps/cameras/models.py
-msgid "Исходный depth"
+msgid "Исходная глубина"
 msgstr "Source depth"
 
 #: apps/cameras/models.py
@@ -1162,16 +1199,16 @@ msgid "Исходное облако"
 msgstr "Source cloud"
 
 #: apps/cameras/models.py
-msgid "Для reconstructed/downsampled — ссылка на raw-облако."
-msgstr "For reconstructed/downsampled — link to the raw cloud."
+msgid "Для восстановленного или прореженного облака — ссылка на исходное."
+msgstr "For a reconstructed or downsampled cloud — a link to the raw one."
 
 #: apps/cameras/models.py
 msgid "Intrinsics, extrinsics, voxel_size, выполненные шаги обработки."
 msgstr "Intrinsics, extrinsics, voxel_size, processing steps performed."
 
 #: apps/cameras/models.py
-msgid "Версия модели (для reconstructed)"
-msgstr "Model version (for reconstructed)"
+msgid "Версия модели (для восстановленного облака)"
+msgstr "Model version (for a reconstructed cloud)"
 
 #: apps/cameras/models.py templates/cameras/point_clouds.html
 msgid "Облака точек"
@@ -1179,12 +1216,17 @@ msgstr "Point clouds"
 
 #: apps/cameras/models.py
 #, python-brace-format
-msgid "Поле {f} нельзя изменять у существующего PointCloud."
-msgstr "Field {f} of an existing PointCloud cannot be changed."
+msgid "Облако точек ({kind}) {id}"
+msgstr "Point cloud ({kind}) {id}"
 
 #: apps/cameras/models.py
-msgid "Удаление PointCloud запрещено."
-msgstr "Deleting a PointCloud is not allowed."
+#, python-brace-format
+msgid "Поле {f} у существующего облака точек изменять нельзя."
+msgstr "Field {f} of an existing point cloud cannot be changed."
+
+#: apps/cameras/models.py
+msgid "Удалять облака точек запрещено."
+msgstr "Deleting point clouds is not allowed."
 
 #: apps/cameras/models.py templates/cameras/multi.html
 msgid "Ручная запись"
@@ -1206,7 +1248,7 @@ msgstr "Calibration"
 msgid "Подготовка"
 msgstr "Preparing"
 
-#: apps/cameras/models.py
+#: apps/cameras/models.py templates/cameras/recordings.html
 msgid "Идёт запись"
 msgstr "Recording"
 
@@ -1215,12 +1257,12 @@ msgid "Завершена частично"
 msgstr "Partially completed"
 
 #: apps/cameras/models.py templates/cameras/multi.html
-msgid "Программная (timestamps)"
-msgstr "Software (timestamps)"
+msgid "Программная (по меткам времени)"
+msgstr "Software (by timestamps)"
 
 #: apps/cameras/models.py
-msgid "Аппаратная (trigger)"
-msgstr "Hardware (trigger)"
+msgid "Аппаратная (по сигналу синхронизации)"
+msgstr "Hardware (by sync signal)"
 
 #: apps/cameras/models.py templates/cameras/multi.html
 msgid "Без синхронизации"
@@ -1232,10 +1274,10 @@ msgstr "Synchronization"
 
 #: apps/cameras/models.py
 msgid ""
-"HARDWARE — только если все камеры поддерживают и подключены к trigger-пину."
+"Аппаратная — только если все камеры её поддерживают и подключены к линии "
+"синхронизации."
 msgstr ""
-"HARDWARE — only if all cameras support it and are connected to the trigger "
-"pin."
+"Hardware — only if all cameras support it and are connected to the sync line."
 
 #: apps/cameras/models.py apps/cv_lab/models.py
 #: templates/cameras/recording_detail.html
@@ -1261,11 +1303,11 @@ msgid "Сообщение об ошибке"
 msgstr "Error message"
 
 #: apps/cameras/models.py
-msgid "Multi-camera сессия"
+msgid "Сессия с нескольких камер"
 msgstr "Multi-camera session"
 
 #: apps/cameras/models.py
-msgid "Multi-camera сессии"
+msgid "Сессии с нескольких камер"
 msgstr "Multi-camera sessions"
 
 #: apps/cameras/models.py templates/cameras/capture.html
@@ -1275,7 +1317,7 @@ msgstr "RGB video"
 
 #: apps/cameras/models.py templates/cameras/capture.html
 #: templates/cameras/multi.html
-msgid "Depth последовательность"
+msgid "Последовательность глубины"
 msgstr "Depth sequence"
 
 #: apps/cameras/models.py
@@ -1292,12 +1334,12 @@ msgid "Остановка"
 msgstr "Stopping"
 
 #: apps/cameras/models.py
-msgid "Опционально привязывается к CameraSession для группировки."
-msgstr "Optionally linked to a CameraSession for grouping."
+msgid "Можно привязать к сессии съёмки для группировки."
+msgstr "Can be linked to a capture session for grouping."
 
-#: apps/cameras/models.py
-msgid "Backend записи"
-msgstr "Recording backend"
+#: apps/cameras/models.py templates/cameras/recording_detail.html
+msgid "Способ записи"
+msgstr "Recording method"
 
 #: apps/cameras/models.py
 msgid "opencv-mp4, png-sequence, sdk-native, и т.д."
@@ -1328,7 +1370,7 @@ msgid "RGB-кадров"
 msgstr "RGB frames"
 
 #: apps/cameras/models.py
-msgid "Depth-кадров"
+msgid "Кадров глубины"
 msgstr "Depth frames"
 
 #: apps/cameras/models.py apps/cv/models.py
@@ -1344,15 +1386,15 @@ msgid "Путь к RGB-файлу"
 msgstr "RGB file path"
 
 #: apps/cameras/models.py
-msgid "Путь к папке depth"
-msgstr "Depth folder path"
+msgid "Путь к папке кадров глубины"
+msgstr "Path to the depth frames folder"
 
 #: apps/cameras/models.py
 msgid "Путь к manifest.json"
 msgstr "manifest.json path"
 
 #: apps/cameras/models.py
-msgid "ID worker'а"
+msgid "ID обработчика"
 msgstr "Worker ID"
 
 #: apps/cameras/models.py
@@ -1360,8 +1402,8 @@ msgid "Несмертельные ошибки"
 msgstr "Non-fatal errors"
 
 #: apps/cameras/models.py
-msgid "Записано mock-адаптером"
-msgstr "Recorded by the mock adapter"
+msgid "Записано имитацией камеры"
+msgstr "Recorded by the camera simulator"
 
 #: apps/cameras/models.py templates/cameras/capture.html
 msgid "Запись видео"
@@ -1372,14 +1414,19 @@ msgid "Записи видео"
 msgstr "Video recordings"
 
 #: apps/cameras/models.py
+#, python-brace-format
+msgid "Запись ({kind}, {status}) {id}"
+msgstr "Recording ({kind}, {status}) {id}"
+
+#: apps/cameras/models.py apps/cameras/recording_services.py
 msgid "Сессия съёмки принадлежит другому хозяйству."
 msgstr "The capture session belongs to another farm."
 
 #: apps/cameras/models.py
-msgid "Multi-camera сессия принадлежит другому хозяйству."
+msgid "Сессия с нескольких камер принадлежит другому хозяйству."
 msgstr "The multi-camera session belongs to another farm."
 
-#: apps/cameras/models.py
+#: apps/cameras/models.py templates/cameras/recordings.html
 msgid "Частично"
 msgstr "Partial"
 
@@ -1388,38 +1435,34 @@ msgid "Смещение старта (мс)"
 msgstr "Start offset (ms)"
 
 #: apps/cameras/models.py
-msgid "Сколько мс прошло от глобального start_at до начала записи этой камеры."
+msgid ""
+"Сколько миллисекунд прошло от общего старта до начала записи этой камеры."
 msgstr ""
-"Milliseconds elapsed from the global start_at until this camera started "
-"recording."
+"Milliseconds from the common start until this camera started recording."
 
 #: apps/cameras/models.py
-msgid "Средний дрифт кадров (мс)"
+msgid "Средний сдвиг кадров (мс)"
 msgstr "Average frame drift (ms)"
 
 #: apps/cameras/models.py
-msgid "Только для software sync — оценка по timestamps."
+msgid "Только для программной синхронизации — оценка по меткам времени."
 msgstr "Software sync only — estimated from timestamps."
 
 #: apps/cameras/models.py
-msgid "Камера multi-сессии"
-msgstr "Multi-session camera"
+msgid "Камера сессии с нескольких камер"
+msgstr "Multi-camera session camera"
 
 #: apps/cameras/models.py
-msgid "Камеры multi-сессий"
-msgstr "Multi-session cameras"
+msgid "Камеры сессий с нескольких камер"
+msgstr "Multi-camera session cameras"
 
 #: apps/cameras/recording_services.py
-msgid "CameraSession принадлежит другому хозяйству."
-msgstr "The CameraSession belongs to another farm."
-
-#: apps/cameras/recording_services.py
-msgid "MultiCameraSession принадлежит другому хозяйству."
+msgid "MultiСессия съёмки принадлежит другому хозяйству."
 msgstr "The MultiCameraSession belongs to another farm."
 
 #: apps/cameras/recording_services.py
-msgid "Нужно хотя бы одно устройство в multi-camera сессии."
-msgstr "A multi-camera session needs at least one device."
+msgid "В сессии с нескольких камер нужна хотя бы одна камера."
+msgstr "A multi-camera session needs at least one camera."
 
 #: apps/cameras/recording_services.py
 #, python-brace-format
@@ -1427,7 +1470,7 @@ msgid "Камера {id} принадлежит другому хозяйств�
 msgstr "Camera {id} belongs to another farm."
 
 #: apps/cameras/recording_services.py
-msgid "Species принадлежит другому хозяйству."
+msgid "Вид принадлежит другому хозяйству."
 msgstr "The species belongs to another farm."
 
 #: apps/cameras/recording_services.py apps/cameras/services.py
@@ -1436,7 +1479,7 @@ msgstr "The location belongs to another farm."
 
 #: apps/cameras/recording_services.py
 msgid "Ни одна камера не запустилась: "
-msgstr "No camera started:"
+msgstr "No camera started: "
 
 #: apps/cameras/serializers.py
 msgid "UUID-ы CameraDevice; от 1 до 16 камер."
@@ -1457,8 +1500,8 @@ msgid "Нельзя добавлять снимки в сессию со ста�
 msgstr "Cannot add captures to a session with status {status}."
 
 #: apps/cameras/services.py
-msgid "Frame не содержит point_cloud."
-msgstr "The frame contains no point_cloud."
+msgid "В кадре нет облака точек."
+msgstr "The frame contains no point cloud."
 
 #: apps/cameras/services.py
 #, python-brace-format
@@ -1471,8 +1514,8 @@ msgid "Формат {file_format} пока не реализован в серв
 msgstr "Format {file_format} is not yet implemented in the service."
 
 #: apps/cameras/services.py
-msgid "reconstruct_point_cloud принимает raw-облако."
-msgstr "reconstruct_point_cloud accepts a raw cloud."
+msgid "Реконструкция принимает только исходное облако точек."
+msgstr "Reconstruction accepts only a raw point cloud."
 
 #: apps/cameras/services.py
 #, python-brace-format
@@ -1480,8 +1523,8 @@ msgid "Реконструкция не реализована для форма�
 msgstr "Reconstruction is not implemented for format {file_format}."
 
 #: apps/cameras/services.py
-msgid "Raw cloud пуст — нечего реконструировать."
-msgstr "The raw cloud is empty — nothing to reconstruct."
+msgid "Исходное облако точек пусто — нечего реконструировать."
+msgstr "The raw point cloud is empty — nothing to reconstruct."
 
 #: apps/cameras/storage.py
 msgid ""
@@ -1506,16 +1549,24 @@ msgid "Ошибка стрима: {exc}"
 msgstr "Stream error: {exc}"
 
 #: apps/cameras/streaming.py
-msgid "Recording удалён"
+msgid "MJPEG-превью камеры"
+msgstr "Camera MJPEG preview"
+
+#: apps/cameras/streaming.py
+msgid "Запись удалена"
 msgstr "Recording deleted"
 
 #: apps/cameras/streaming.py
-msgid "MultiCameraSession удалена"
-msgstr "MultiCameraSession deleted"
+msgid "Сессия с нескольких камер удалена"
+msgstr "Multi-camera session deleted"
+
+#: apps/cameras/streaming.py
+msgid "Поток событий (Server-Sent Events)"
+msgstr "Event stream (Server-Sent Events)"
 
 #: apps/cameras/views.py
-msgid "Реконструкция доступна только для raw-облака."
-msgstr "Reconstruction is only available for a raw cloud."
+msgid "Реконструкция доступна только для исходного облака точек."
+msgstr "Reconstruction is only available for a raw point cloud."
 
 #: apps/cameras/views.py
 #, python-brace-format
@@ -1526,13 +1577,21 @@ msgstr "Cameras not found or inactive: {sorted}"
 msgid "camera_id не совпадает с камерой сессии."
 msgstr "camera_id does not match the session camera."
 
+#: apps/cameras/views.py
+msgid "Пульс локального агента камер (токен агента)"
+msgstr "Heartbeat from the local camera agent (agent token)"
+
+#: apps/cameras/views.py
+msgid "Камеры, обнаруженные локальным агентом"
+msgstr "Cameras discovered by the local agent"
+
 #: apps/cameras/web_views.py
-msgid "Demo камера (видеофайл)"
+msgid "Демо-камера (видеофайл)"
 msgstr "Demo camera (video file)"
 
 #: apps/cameras/web_views.py
-msgid "Tenant не определён."
-msgstr "Tenant is not defined."
+msgid "Хозяйство не определено."
+msgstr "The farm is not defined."
 
 #: apps/cameras/web_views.py apps/cv/web_views.py
 msgid "Доступ запрещён."
@@ -1545,13 +1604,13 @@ msgstr "Not linked to a farm."
 
 #: apps/cameras/web_views.py
 msgid ""
-"Файл demo-видео не найден. Сгенерируйте его командой `python scripts/"
-"generate_sample_video.py` (внутри web-контейнера: `docker compose exec web "
-"python scripts/generate_sample_video.py`)."
+"Файл демо-видео не найден. Сгенерируйте его командой `python scripts/"
+"generate_sample_video.py` (в контейнере web: `docker compose exec web python "
+"scripts/generate_sample_video.py`)."
 msgstr ""
 "Demo video file not found. Generate it with `python scripts/"
-"generate_sample_video.py` (inside the web container: `docker compose exec "
-"web python scripts/generate_sample_video.py`)."
+"generate_sample_video.py` (in the web container: `docker compose exec web "
+"python scripts/generate_sample_video.py`)."
 
 #: apps/cameras/web_views.py
 msgid "создана"
@@ -1564,8 +1623,10 @@ msgstr "updated"
 #: apps/cameras/web_views.py
 #, python-brace-format
 msgid ""
-"Demo-камера «{name}» {action}. Перейдите на «Открыть поток» для preview."
-msgstr "Demo camera \"{name}\" {action}. Go to \"Open stream\" for a preview."
+"Демо-камера «{name}» {action}. Нажмите «Открыть поток», чтобы увидеть "
+"изображение."
+msgstr ""
+"Demo camera \"{name}\" {action}. Click \"Open stream\" to see the image."
 
 #: apps/cis/adapters/belarus.py
 msgid ""
@@ -1714,7 +1775,7 @@ msgstr "Veterinary events"
 #: apps/cis/models.py apps/integration/models.py
 #: templates/core/animal_detail.html
 msgid "Средства маркирования"
-msgstr "Identification means"
+msgstr "Identification devices"
 
 #: apps/cis/models.py apps/events/models.py templates/base.html
 #: templates/core/animal_detail.html templates/events/transfer_form.html
@@ -1824,8 +1885,8 @@ msgid ""
 "Тип выгрузки «{job_type}» пока не поддерживается: доступны реестр животных и "
 "ветеринарные события."
 msgstr ""
-"Export type «{job_type}» is not supported yet: available are the animal "
-"registry and veterinary events."
+"Export type \"{job_type}\" is not supported yet: only the animal registry "
+"and veterinary events are available."
 
 #: apps/cis/web_views.py
 #, python-brace-format
@@ -1930,8 +1991,9 @@ msgid "Дата «{date_of_birth}» — ожидается ГГГГ-ММ-ДД и
 msgstr "Date \"{date_of_birth}\" — expected YYYY-MM-DD or DD.MM.YYYY"
 
 #: apps/core/importers.py
-msgid "Дата рождения {dob:%d.%m.%Y} в будущем"
-msgstr "Date of birth {dob:%d.%m.%Y} is in the future"
+#, python-brace-format
+msgid "Дата рождения {dob} в будущем"
+msgstr "Date of birth {dob} is in the future"
 
 #: apps/core/importers.py
 #, python-brace-format
@@ -1958,6 +2020,10 @@ msgstr "Invalid data in the row (value too long or invalid character)"
 msgid "Объект «{name}» принадлежит другому хозяйству."
 msgstr "Object \"{name}\" belongs to another farm."
 
+#: apps/core/models.py apps/finance/models.py
+msgid "Название (англ.)"
+msgstr "Name (English)"
+
 #: apps/core/models.py apps/finance/models.py templates/finance/batch_list.html
 msgid "Код"
 msgstr "Code"
@@ -1966,9 +2032,9 @@ msgstr "Code"
 msgid "Виды"
 msgstr "Species"
 
-#: apps/core/models.py templates/analytics/pdf/animal_card.html
-#: templates/core/animal_detail.html templates/core/animal_list.html
-#: templates/core/breed_list.html
+#: apps/core/models.py apps/integration/models.py
+#: templates/analytics/pdf/animal_card.html templates/core/animal_detail.html
+#: templates/core/animal_list.html templates/core/breed_list.html
 msgid "Порода"
 msgstr "Breed"
 
@@ -2137,7 +2203,8 @@ msgstr "Transfer history"
 msgid "Вет. действие"
 msgstr "Vet action"
 
-#: apps/core/models.py apps/events/models.py templates/dashboard.html
+#: apps/core/models.py apps/events/models.py apps/integration/models.py
+#: templates/dashboard.html
 msgid "Взвешивание"
 msgstr "Weighing"
 
@@ -2296,8 +2363,8 @@ msgid "Когда исправлено"
 msgstr "Corrected at"
 
 #: apps/core/models.py
-msgid "События immutable. Используйте correction/cancellation."
-msgstr "Events are immutable. Use correction/cancellation."
+msgid "События нельзя изменять. Используйте коррекцию или отмену."
+msgstr "Events cannot be changed. Use a correction or a cancellation."
 
 #: apps/core/models.py
 msgid "Удаление событий запрещено."
@@ -2564,8 +2631,9 @@ msgid "Путь к весам"
 msgstr "Weights path"
 
 #: apps/cv/models.py
-msgid "Относительно MEDIA_ROOT/S3_BUCKET. Пусто → встроенный baseline."
-msgstr "Relative to MEDIA_ROOT/S3_BUCKET. Empty → built-in baseline."
+msgid "Относительно MEDIA_ROOT/S3_BUCKET. Если пусто — встроенная эвристика."
+msgstr ""
+"Relative to MEDIA_ROOT/S3_BUCKET. If empty, the built-in heuristic is used."
 
 #: apps/cv/models.py apps/iot/models.py
 msgid "Устройство"
@@ -2588,13 +2656,16 @@ msgid "Версия датасета"
 msgstr "Dataset version"
 
 #: apps/cv/models.py
-msgid "Эвристический baseline"
-msgstr "Heuristic baseline"
+msgid "Эвристика (без обучения)"
+msgstr "Heuristic (no training)"
 
 #: apps/cv/models.py
-msgid "True → не обученная модель, а правило. Не выдавать за production."
+msgid ""
+"Если отмечено — это правило, а не обученная модель; не выдавайте её за "
+"рабочую."
 msgstr ""
-"True → not a trained model but a rule. Do not present it as production."
+"If checked, this is a rule rather than a trained model; do not present it as "
+"production-ready."
 
 #: apps/cv/models.py apps/cv_lab/models.py apps/species_equine/models.py
 msgid "Заметки"
@@ -2659,6 +2730,11 @@ msgstr "Inference run"
 #: apps/cv/models.py
 msgid "Запуски инференса"
 msgstr "Inference runs"
+
+#: apps/cv/models.py
+#, python-brace-format
+msgid "Запуск инференса {model} [{status}]"
+msgstr "Inference run {model} [{status}]"
 
 #: apps/cv/models.py templates/cv/counting.html
 msgid "В загон"
@@ -2739,6 +2815,11 @@ msgid "Сессии подсчёта"
 msgstr "Counting sessions"
 
 #: apps/cv/models.py
+#, python-brace-format
+msgid "Подсчёт: {species}, {time}"
+msgstr "Count: {species}, {time}"
+
+#: apps/cv/models.py
 msgid "Вошло"
 msgstr "In"
 
@@ -2754,12 +2835,14 @@ msgstr "Rejected (low confidence)"
 msgid "ID трека"
 msgstr "Track ID"
 
-#: apps/cv/models.py
+#: apps/cv/models.py templates/cv/counting.html
+#: templates/cv/counting_detail.html templates/cv/health.html
+#: templates/cv/video_processing.html
 msgid "Уверенность"
 msgstr "Confidence"
 
 #: apps/cv/models.py apps/cv_lab/models.py templates/cv/counting_detail.html
-#: templates/cv/health.html
+#: templates/cv/health.html templates/cv/video_processing.html
 msgid "Кадр"
 msgstr "Frame"
 
@@ -2772,8 +2855,8 @@ msgid "Исключено корректировкой"
 msgstr "Excluded by correction"
 
 #: apps/cv/models.py
-msgid "True → событие не учитывается в corrected_count."
-msgstr "True → the event is not counted in corrected_count."
+msgid "Если отмечено — событие не учитывается в итоговом подсчёте."
+msgstr "If checked, the event is not included in the corrected count."
 
 #: apps/cv/models.py
 msgid "Событие подсчёта"
@@ -2785,8 +2868,8 @@ msgstr "Counting events"
 
 #: apps/cv/models.py
 #, python-brace-format
-msgid "Поле {f} в CountingEvent иммутабельно."
-msgstr "Field {f} of CountingEvent is immutable."
+msgid "Поле {f} события подсчёта изменять нельзя."
+msgstr "Field {f} of a counting event cannot be changed."
 
 #: apps/cv/models.py templates/cv/counting_detail.html
 msgid "Ложное срабатывание"
@@ -2851,12 +2934,12 @@ msgid "Корректировки подсчёта"
 msgstr "Counting corrections"
 
 #: apps/cv/models.py
-msgid "CountingCorrection иммутабельна (audit trail)."
-msgstr "CountingCorrection is immutable (audit trail)."
+msgid "Корректировку подсчёта изменять нельзя (журнал аудита)."
+msgstr "A counting correction cannot be changed (audit trail)."
 
 #: apps/cv/models.py
-msgid "Удаление CountingCorrection запрещено (audit trail)."
-msgstr "Deleting a CountingCorrection is not allowed (audit trail)."
+msgid "Удалять корректировки подсчёта запрещено (журнал аудита)."
+msgstr "Deleting counting corrections is not allowed (audit trail)."
 
 #: apps/cv/models.py apps/cv_lab/models.py templates/cv/counting_detail.html
 #: templates/cv/history.html templates/cv/video_processing.html
@@ -2946,10 +3029,12 @@ msgid "Актуальная"
 msgstr "Current"
 
 #: apps/cv/models.py
-msgid "False если оценка заменена manual_override → создан новый assessment."
+msgid ""
+"Снимается, если оценку заменили ручной корректировкой (создаётся новая "
+"оценка)."
 msgstr ""
-"False if the assessment was replaced by manual_override → a new assessment "
-"was created."
+"Cleared when the assessment is replaced by a manual override (a new "
+"assessment is created)."
 
 #: apps/cv/models.py
 msgid "Оценки состояния"
@@ -2957,14 +3042,19 @@ msgstr "Condition assessments"
 
 #: apps/cv/models.py
 #, python-brace-format
-msgid ""
-"Поле {f} в HealthAssessment иммутабельно. Создайте новый assessment с "
-"manual_override=True."
-msgstr ""
-"Field {f} of HealthAssessment is immutable. Create a new assessment with "
-"manual_override=True."
+msgid "BCS {score}: {target} ({species})"
+msgstr "BCS {score}: {target} ({species})"
 
 #: apps/cv/models.py
+#, python-brace-format
+msgid ""
+"Поле {f} оценки состояния изменять нельзя. Создайте новую оценку с ручной "
+"корректировкой."
+msgstr ""
+"Field {f} of a condition assessment cannot be changed. Create a new "
+"assessment with a manual override."
+
+#: apps/cv/models.py apps/cv/services.py
 msgid "Оценка должна быть от 1 до 5."
 msgstr "The score must be between 1 and 5."
 
@@ -2977,8 +3067,8 @@ msgid "Уверенность должна быть в диапазоне [0..1]
 msgstr "Confidence must be in the range [0..1]."
 
 #: apps/cv/models.py
-msgid "Удаление HealthAssessment запрещено."
-msgstr "Deleting a HealthAssessment is not allowed."
+msgid "Удалять оценки состояния запрещено."
+msgstr "Deleting condition assessments is not allowed."
 
 #: apps/cv/models.py
 msgid "Ожидает обработки"
@@ -3002,8 +3092,8 @@ msgid "Отменено"
 msgstr "Cancelled"
 
 #: apps/cv/models.py
-msgid "Быстрый (skip = N)"
-msgstr "Fast (skip = N)"
+msgid "Быстрый (каждый N-й кадр)"
+msgstr "Fast (every N-th frame)"
 
 #: apps/cv/models.py
 msgid "Точный (каждый кадр)"
@@ -3049,12 +3139,13 @@ msgstr ""
 "Summary statistics: count_in, count_out, frames_processed, fps_processed, "
 "avg_confidence."
 
-#: apps/cv/models.py
-msgid "Видео с overlay"
-msgstr "Video with overlay"
+#: apps/cv/models.py templates/cv/video_processing.html
+msgid "Видео с разметкой"
+msgstr "Annotated video"
 
 #: apps/cv/models.py
-msgid "Относительно MEDIA_ROOT. Пусто если overlay не запрашивался."
+msgid ""
+"Относительно MEDIA_ROOT. Пусто, если видео с разметкой не запрашивалось."
 msgstr "Relative to MEDIA_ROOT. Empty if no overlay was requested."
 
 #: apps/cv/models.py
@@ -3074,6 +3165,11 @@ msgid "Загруженные видео"
 msgstr "Uploaded videos"
 
 #: apps/cv/models.py
+#, python-brace-format
+msgid "Видео {name} [{status}]"
+msgstr "Video {name} [{status}]"
+
+#: apps/cv/models.py
 msgid "Низкая уверенность"
 msgstr "Low confidence"
 
@@ -3086,8 +3182,8 @@ msgid "Подозрение на переключение трека"
 msgstr "Suspected track switch"
 
 #: apps/cv/models.py
-msgid "Сильное перекрытие боксов"
-msgstr "Heavy box overlap"
+msgid "Сильное перекрытие рамок"
+msgstr "Heavy bounding box overlap"
 
 #: apps/cv/models.py
 msgid "Отмечено оператором вручную"
@@ -3115,15 +3211,15 @@ msgstr "Second in the video"
 
 #: apps/cv/models.py
 msgid "Макс. уверенность"
-msgstr "Max. confidence"
+msgstr "Max confidence"
 
 #: apps/cv/models.py
-msgid "Детектиции"
+msgid "Детекции"
 msgstr "Detections"
 
 #: apps/cv/models.py
-msgid "JPEG/PNG исходного кадра, опционально с overlay."
-msgstr "JPEG/PNG of the source frame, optionally with overlay."
+msgid "JPEG/PNG исходного кадра, при необходимости с разметкой."
+msgstr "JPEG/PNG of the source frame, optionally annotated."
 
 #: apps/cv/models.py
 msgid "Проверено"
@@ -3142,6 +3238,11 @@ msgid "Спорные кадры"
 msgstr "Difficult frames"
 
 #: apps/cv/models.py
+#, python-brace-format
+msgid "Спорный кадр {frame} [{reason}]"
+msgstr "Difficult frame {frame} [{reason}]"
+
+#: apps/cv/models.py templates/cv/health.html
 msgid "Оценка"
 msgstr "Assessment"
 
@@ -3158,8 +3259,8 @@ msgstr ""
 "\"spine_visibility\"."
 
 #: apps/cv/models.py
-msgid "Признак (RU)"
-msgstr "Feature (RU)"
+msgid "Признак (рус.)"
+msgstr "Feature (Russian)"
 
 #: apps/cv/models.py
 msgid "Число"
@@ -3178,6 +3279,153 @@ msgid "Признаки оценки"
 msgstr "Assessment features"
 
 #: apps/cv/pipelines/health_scoring.py
+msgid "крайне худой: позвоночник и рёбра отчётливо видны"
+msgstr "emaciated: spine and ribs clearly visible"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "худой: рёбра прощупываются, мускулатура слабая"
+msgstr "thin: ribs easily felt, little muscle"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "норма: округлая форма, рёбра прощупываются с лёгким нажимом"
+msgstr "ideal: rounded shape, ribs felt with light pressure"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "выше нормы: рёбра прощупываются с трудом, заметные жировые отложения"
+msgstr "above ideal: ribs hard to feel, visible fat deposits"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "ожирение: рёбра не прощупываются, выраженные жировые подушки"
+msgstr "obese: ribs cannot be felt, pronounced fat pads"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "крайне худой: позвоночник и рёбра выступают, минимум мускулатуры"
+msgstr "emaciated: spine and ribs protrude, minimal muscle"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "худой: рёбра видны, бок втянут"
+msgstr "thin: ribs visible, flank sunken"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "норма: ровный контур, рёбра прощупываются под кожей"
+msgstr "ideal: smooth outline, ribs felt under the skin"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "выше нормы: округлый бок, рёбра под жировой прослойкой"
+msgstr "above ideal: rounded flank, ribs under a layer of fat"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "ожирение: выраженные жировые отложения по спине и крестцу"
+msgstr "obese: heavy fat deposits along the back and rump"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "крайне худая: позвонки и тазовые кости выступают, бок втянут"
+msgstr "emaciated: vertebrae and pelvic bones protrude, flank sunken"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "худая: рёбра и тазовая область заметны"
+msgstr "thin: ribs and pelvic area visible"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "норма: лёгкое углубление в области тазовой кости"
+msgstr "ideal: slight hollow around the pin bones"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "выше нормы: тазовая область сглажена, жировые отложения у хвоста"
+msgstr "above ideal: pelvic area smoothed out, fat around the tailhead"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "ожирение: выраженные жировые подушки у хвоста и подгрудка"
+msgstr "obese: pronounced fat pads at the tailhead and brisket"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "крайне худой: позвоночник и рёбра выступают"
+msgstr "emaciated: spine and ribs protrude"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "худой: бёдра впалые, рёбра прощупываются"
+msgstr "thin: hindquarters hollow, ribs easily felt"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "норма: ровный контур, бёдра округлые"
+msgstr "ideal: smooth outline, rounded hindquarters"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "выше нормы: жировые отложения на крестце"
+msgstr "above ideal: fat deposits over the rump"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "ожирение: выраженные подушки на крестце и подгрудке"
+msgstr "obese: pronounced pads over the rump and brisket"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "крайне худая: рёбра, позвоночник, бёдра выпуклые"
+msgstr "emaciated: ribs, spine and hips prominent"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "худая: рёбра видны без нажима"
+msgstr "thin: ribs visible without pressure"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "норма: рёбра прощупываются с лёгким нажимом"
+msgstr "ideal: ribs felt with light pressure"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "выше нормы: рёбра прощупываются с трудом, гребень шеи плотный"
+msgstr "above ideal: ribs hard to feel, firm crest"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "ожирение: гребень шеи и подгрудок выраженные"
+msgstr "obese: pronounced crest and brisket"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid ""
+"Нет цветного снимка. Возвращена нейтральная оценка 3 (норма) — резервный "
+"режим эвристики. Это не медицинский диагноз."
+msgstr ""
+"No colour image. A neutral score of 3 (ideal) was returned as the heuristic "
+"fallback. This is not a medical diagnosis."
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "Неподдерживаемый формат изображения."
+msgstr "Unsupported image format."
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "Силуэт животного не обнаружен на кадре."
+msgstr "No animal silhouette was found in the frame."
+
+#: apps/cv/pipelines/health_scoring.py
+#, python-brace-format
+msgid ""
+"Эвристическая оценка по форме силуэта (заполнение {fill}, соотношение сторон "
+"{aspect}). Описание для оценки {score} с учётом вида: {descriptor}. Это "
+"эвристика, а не обученная модель."
+msgstr ""
+"Heuristic score based on the silhouette shape (fill {fill}, aspect ratio "
+"{aspect}). Species-specific description for score {score}: {descriptor}. "
+"This is a heuristic, not a trained model."
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "оценка упитанности по 5-балльной шкале"
+msgstr "body condition score on a 5-point scale"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "Ширина силуэта, пикс."
+msgstr "Silhouette width, px"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "Высота силуэта, пикс."
+msgstr "Silhouette height, px"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "Заполнение рамки"
+msgstr "Box fill"
+
+#: apps/cv/pipelines/health_scoring.py
+msgid "Соотношение ширины и высоты"
+msgstr "Width-to-height ratio"
+
+#: apps/cv/pipelines/health_scoring.py
 msgid ""
 "Backend для модели health-scoring не загружен. Проверьте "
 "ModelVersion.weights_path и framework."
@@ -3185,14 +3433,40 @@ msgstr ""
 "The health-scoring model backend is not loaded. Check "
 "ModelVersion.weights_path and framework."
 
+#: apps/cv/pipelines/registry.py
+msgid "Нет цветного снимка — модель не запускалась."
+msgstr "No colour image — the model was not run."
+
+#: apps/cv/pipelines/registry.py
+#, python-brace-format
+msgid "Модель {name}: оценка {score}, уверенность {confidence}."
+msgstr "Model {name}: score {score}, confidence {confidence}."
+
+#: apps/cv/pipelines/registry.py
+msgid "Выход модели"
+msgstr "Model output"
+
+#: apps/cv/pipelines/registry.py
+msgid "Нет цветного снимка."
+msgstr "No colour image."
+
+#: apps/cv/pipelines/registry.py
+#, python-brace-format
+msgid "Модель TorchScript: оценка {score}."
+msgstr "TorchScript model: score {score}."
+
+#: apps/cv/pipelines/registry.py
+msgid "Ошибка модели."
+msgstr "Model error."
+
 #: apps/cv/services.py
 #, python-brace-format
 msgid "Сессия в статусе {status} — запуск запрещён."
 msgstr "Session is in status {status} — starting is not allowed."
 
 #: apps/cv/services.py
-msgid "Нет привязанной camera_session — нечего обрабатывать."
-msgstr "No linked camera_session — nothing to process."
+msgid "Нет привязанной сессии съёмки — нечего обрабатывать."
+msgstr "No linked capture session — nothing to process."
 
 #: apps/cv/services.py
 msgid "Корректировка чужого хозяйства запрещена."
@@ -3203,20 +3477,17 @@ msgid "Количество не может быть отрицательным.
 msgstr "The count cannot be negative."
 
 #: apps/cv/services.py
-msgid "Чужой capture."
-msgstr "Foreign capture."
+msgid "Снимок принадлежит другому хозяйству."
+msgstr "The capture belongs to another farm."
 
 #: apps/cv/services.py
-msgid "Чужое животное."
-msgstr "Foreign animal."
+msgid "Нет доступа к другому хозяйству."
+msgstr "No access to another farm."
 
 #: apps/cv/services.py
-msgid "score должен быть 1..5."
-msgstr "score must be 1..5."
-
-#: apps/cv/services.py
-msgid "Чужое хозяйство."
-msgstr "Foreign farm."
+#, python-brace-format
+msgid "Создана автоматически для загруженного видео {id}."
+msgstr "Created automatically for uploaded video {id}."
 
 #: apps/cv/video_processing.py
 msgid "OpenCV (cv2) недоступен — нельзя обработать видео."
@@ -3292,11 +3563,11 @@ msgstr "Invalid identifier."
 #: apps/cv/views.py
 #, python-brace-format
 msgid ""
-"Demo-видео '{demo_id}' не найдено на диске. Запустите `python scripts/"
+"Демо-видео «{demo_id}» не найдено на диске. Запустите `python scripts/"
 "download_demo_videos.py` или `python scripts/generate_sample_video.py --"
 "scenario ...`."
 msgstr ""
-"Demo video '{demo_id}' not found on disk. Run `python scripts/"
+"Demo video \"{demo_id}\" was not found on disk. Run `python scripts/"
 "download_demo_videos.py` or `python scripts/generate_sample_video.py --"
 "scenario ...`."
 
@@ -3333,8 +3604,8 @@ msgstr "no annotations to evaluate"
 msgid "Офлайн-анализ видео"
 msgstr "Offline video analysis"
 
-#: apps/cv_lab/models.py
-msgid "Live-камера"
+#: apps/cv_lab/models.py templates/cv_lab/home.html
+msgid "Камера в реальном времени"
 msgstr "Live camera"
 
 #: apps/cv_lab/models.py templates/cv_lab/home.html
@@ -3388,8 +3659,8 @@ msgid "Аудит лаборатории CV"
 msgstr "CV Lab audit"
 
 #: apps/cv_lab/models.py templates/cv_lab/datasets/list.html
-msgid "Детекция (bbox)"
-msgstr "Detection (bbox)"
+msgid "Обнаружение (рамка)"
+msgstr "Detection (bounding box)"
 
 #: apps/cv_lab/models.py templates/cv_lab/datasets/list.html
 msgid "GT счётчиков"
@@ -3428,8 +3699,8 @@ msgid "Число кадров"
 msgstr "Number of frames"
 
 #: apps/cv_lab/models.py
-msgid "Число bbox-разметок"
-msgstr "Number of bbox annotations"
+msgid "Число рамок разметки"
+msgstr "Number of annotation boxes"
 
 #: apps/cv_lab/models.py templates/cv_lab/datasets/list.html
 #: templates/cv_lab/runs/list.html
@@ -3454,16 +3725,16 @@ msgid "Датасет"
 msgstr "Dataset"
 
 #: apps/cv_lab/models.py
-msgid "Timestamp (с)"
-msgstr "Timestamp (s)"
+msgid "Метка времени, с"
+msgstr "Timestamp, s"
 
 #: apps/cv_lab/models.py
 msgid "Источник: загруженное видео"
 msgstr "Source: uploaded video"
 
 #: apps/cv_lab/models.py
-msgid "Источник: capture"
-msgstr "Source: capture"
+msgid "Источник: снимок камеры"
+msgstr "Source: camera capture"
 
 #: apps/cv_lab/models.py
 msgid "Кадр датасета"
@@ -3495,20 +3766,20 @@ msgid "Название класса"
 msgstr "Class name"
 
 #: apps/cv_lab/models.py
-msgid "bbox (норм. 0..1 + абс.)"
-msgstr "bbox (norm. 0..1 + abs.)"
+msgid "Рамка (нормированная 0…1 и в пикселях)"
+msgstr "Bounding box (normalized 0…1 and in pixels)"
 
 #: apps/cv_lab/models.py
 msgid "Автор"
 msgstr "Author"
 
 #: apps/cv_lab/models.py
-msgid "Аннотация (bbox)"
-msgstr "Annotation (bbox)"
+msgid "Разметка (рамка)"
+msgstr "Annotation (bounding box)"
 
 #: apps/cv_lab/models.py
-msgid "Аннотации (bbox)"
-msgstr "Annotations (bbox)"
+msgid "Разметка (рамки)"
+msgstr "Annotations (bounding boxes)"
 
 #: apps/cv_lab/models.py
 msgid "GT всего"
@@ -3540,7 +3811,7 @@ msgstr "Cancelled"
 
 #: apps/cv_lab/models.py
 msgid "Запись инференса"
-msgstr "Record inference"
+msgstr "Inference run"
 
 #: apps/cv_lab/models.py
 msgid "Сводка"
@@ -3573,7 +3844,7 @@ msgstr "Class name"
 
 #: apps/cv_lab/models.py templates/cv_lab/live/detail.html
 #: templates/cv_lab/runs/detail.html
-msgid "Latency, мс"
+msgid "Задержка, мс"
 msgstr "Latency, ms"
 
 #: apps/cv_lab/models.py
@@ -3583,6 +3854,11 @@ msgstr "Model prediction"
 #: apps/cv_lab/models.py
 msgid "Предсказания модели"
 msgstr "Model predictions"
+
+#: apps/cv_lab/models.py
+#, python-brace-format
+msgid "{run}: кадр {frame}, оценка {score}"
+msgstr "{run}: frame {frame}, score {score}"
 
 #: apps/cv_lab/models.py
 msgid "Метрики детекции"
@@ -3609,6 +3885,11 @@ msgid "Метрики прогона"
 msgstr "Run metrics"
 
 #: apps/cv_lab/models.py
+#, python-brace-format
+msgid "{kind}: {run}"
+msgstr "{kind}: {run}"
+
+#: apps/cv_lab/models.py
 msgid "Идёт"
 msgstr "Running"
 
@@ -3629,16 +3910,22 @@ msgid "Стоп"
 msgstr "Stop"
 
 #: apps/cv_lab/models.py
-msgid "Live-сессия лаборатории"
-msgstr "Lab live session"
+msgid "Сессия лаборатории в реальном времени"
+msgstr "Live lab session"
 
 #: apps/cv_lab/models.py
-msgid "Live-сессии лаборатории"
-msgstr "Lab live sessions"
+msgid "Сессии лаборатории в реальном времени"
+msgstr "Live lab sessions"
 
 #: apps/cv_lab/models.py
-msgid "Кол-во детекций"
-msgstr "Detections count"
+#, python-brace-format
+msgid "Реальное время: {camera} + {model}"
+msgstr "Live: {camera} + {model}"
+
+#: apps/cv_lab/models.py apps/cv_lab/services/report.py
+#: templates/cv_lab/runs/detail.html
+msgid "Число детекций"
+msgstr "Number of detections"
 
 #: apps/cv_lab/models.py
 msgid "RAM, МБ"
@@ -3647,6 +3934,11 @@ msgstr "RAM, MB"
 #: apps/cv_lab/models.py
 msgid "VRAM, МБ"
 msgstr "VRAM, MB"
+
+#: apps/cv_lab/models.py
+#, python-brace-format
+msgid "{session} в {time}: детекций — {count}"
+msgstr "{session} at {time}: {count} detections"
 
 #: apps/cv_lab/models.py
 msgid "Идёт обучение"
@@ -3680,6 +3972,11 @@ msgstr "Fine-tuning job"
 msgid "Задачи дообучения"
 msgstr "Fine-tuning jobs"
 
+#: apps/cv_lab/models.py
+#, python-brace-format
+msgid "Дообучение {model} → {status}"
+msgstr "Fine-tuning {model} → {status}"
+
 #: apps/cv_lab/models.py templates/cv_lab/training/detail.html
 msgid "Эпоха"
 msgstr "Epoch"
@@ -3691,6 +3988,11 @@ msgstr "Training epoch metric"
 #: apps/cv_lab/models.py
 msgid "Метрики обучения"
 msgstr "Training metrics"
+
+#: apps/cv_lab/models.py
+#, python-brace-format
+msgid "{job}: эпоха {epoch}"
+msgstr "{job}: epoch {epoch}"
 
 #: apps/cv_lab/permissions.py
 msgid "Раздел «Лаборатория CV» доступен администратору и владельцу хозяйства."
@@ -3715,20 +4017,16 @@ msgid "Не удалось открыть камеру {camera}: source={source}
 msgstr "Could not open camera {camera}: source={source}"
 
 #: apps/cv_lab/services/frame_extractor.py
-msgid "UploadedVideo не содержит файла."
-msgstr "The UploadedVideo has no file."
-
-#: apps/cv_lab/services/report.py templates/cv_lab/runs/detail.html
-msgid "# детекций"
-msgstr "# detections"
+msgid "У загруженного видео нет файла."
+msgstr "The uploaded video has no file."
 
 #: apps/cv_lab/services/runner.py
-msgid "LabRun должен иметь либо dataset, либо uploaded_video."
-msgstr "A LabRun must have either a dataset or an uploaded_video."
+msgid "Для прогона нужен датасет или загруженное видео."
+msgstr "A run needs either a dataset or an uploaded video."
 
 #: apps/cv_lab/services/runner.py
-msgid "LabRun: нет кадров для прогона."
-msgstr "LabRun: no frames to run."
+msgid "Нет кадров для прогона."
+msgstr "No frames to run."
 
 #: apps/cv_lab/services/system_info.py
 msgid " (виртуальная машина WSL2)"
@@ -3804,20 +4102,20 @@ msgid "Обучение завершилось без файла весов best
 msgstr "Training finished without a best.pt weights file."
 
 #: apps/cv_lab/views.py
-msgid "LabSession принадлежит другому tenant."
-msgstr "The LabSession belongs to another tenant."
+msgid "Сессия лаборатории принадлежит другому хозяйству."
+msgstr "The lab session belongs to another farm."
 
 #: apps/cv_lab/views.py
 msgid "Видео не найдено."
 msgstr "Video not found."
 
 #: apps/cv_lab/views.py
-msgid "LabDatasetItem принадлежит другому tenant."
-msgstr "The LabDatasetItem belongs to another tenant."
+msgid "Кадр датасета принадлежит другому хозяйству."
+msgstr "The dataset frame belongs to another farm."
 
 #: apps/cv_lab/views.py
 #, python-brace-format
-msgid "Run уже в статусе {status}."
+msgid "Прогон уже в статусе {status}."
 msgstr "The run is already in status {status}."
 
 #: apps/cv_lab/views.py
@@ -3829,13 +4127,17 @@ msgid "Уже идёт"
 msgstr "Already running"
 
 #: apps/cv_lab/views.py
-msgid "Нет output ModelVersion"
-msgstr "No output ModelVersion"
+msgid "Нет итоговой модели"
+msgstr "No resulting model"
 
 #: apps/cv_lab/views.py
 #, python-brace-format
 msgid "Допустимо: {join}."
 msgstr "Allowed: {join}."
+
+#: apps/cv_lab/views.py
+msgid "Окружение лаборатории: CPU, GPU, библиотеки"
+msgstr "Lab environment: CPU, GPU, libraries"
 
 #: apps/events/apps.py templates/base.html templates/core/animal_detail.html
 msgid "События"
@@ -3850,7 +4152,12 @@ msgstr "Weight (kg)"
 msgid "Взвешивания"
 msgstr "Weighings"
 
-#: apps/events/models.py templates/dashboard.html
+#: apps/events/models.py apps/species_cattle_beef/models.py
+#, python-brace-format
+msgid "{animal} — {weight} кг ({date})"
+msgstr "{animal} — {weight} kg ({date})"
+
+#: apps/events/models.py apps/integration/models.py templates/dashboard.html
 #: templates/events/transfer_list.html
 msgid "Перемещение"
 msgstr "Transfer"
@@ -3895,6 +4202,11 @@ msgstr "Culling"
 msgid "Выбраковки"
 msgstr "Cullings"
 
+#: apps/events/models.py
+#, python-brace-format
+msgid "{animal} — выбраковка ({date})"
+msgstr "{animal} — culling ({date})"
+
 #: apps/events/serializers.py
 msgid "Животное уже в этой группе."
 msgstr "The animal is already in this group."
@@ -3903,15 +4215,16 @@ msgstr "The animal is already in this group."
 msgid "Кормовой склад"
 msgstr "Feed warehouse"
 
-#: apps/feed/models.py templates/analytics/dashboard.html
+#: apps/feed/models.py apps/finance/models.py
+#: templates/analytics/dashboard.html
 msgid "кг"
 msgstr "kg"
 
-#: apps/feed/models.py
+#: apps/feed/models.py apps/finance/models.py
 msgid "т"
 msgstr "t"
 
-#: apps/feed/models.py
+#: apps/feed/models.py apps/finance/models.py
 msgid "л"
 msgstr "L"
 
@@ -3919,7 +4232,7 @@ msgstr "L"
 msgid "меш."
 msgstr "bags"
 
-#: apps/feed/models.py
+#: apps/feed/models.py apps/finance/models.py
 msgid "шт."
 msgstr "pcs"
 
@@ -3983,7 +4296,7 @@ msgstr "Bag"
 msgid "Шт."
 msgstr "pcs"
 
-#: apps/feed/models.py
+#: apps/feed/models.py templates/feed/item_list.html
 msgid "Артикул"
 msgstr "SKU"
 
@@ -4061,8 +4374,8 @@ msgid "Сайт"
 msgstr "Website"
 
 #: apps/feed/models.py
-msgid "Контакт (legacy)"
-msgstr "Contact (legacy)"
+msgid "Контакт (старое поле)"
+msgstr "Contact (legacy field)"
 
 #: apps/feed/models.py templates/feed/supplier_form.html
 msgid "ИНН/БИН/УНП"
@@ -4092,12 +4405,12 @@ msgid "Примечание"
 msgstr "Note"
 
 #: apps/feed/models.py
-msgid "Активен (legacy bool)"
-msgstr "Active (legacy bool)"
+msgid "Активен (старое поле)"
+msgstr "Active (legacy field)"
 
 #: apps/feed/models.py
-msgid "Сохраняется для backward-compat; основное поле — status."
-msgstr "Kept for backward compatibility; the main field is status."
+msgid "Оставлено для совместимости; основное поле — «Статус»."
+msgstr "Kept for compatibility; the main field is Status."
 
 #: apps/feed/models.py
 msgid "Поставщик корма"
@@ -4229,12 +4542,12 @@ msgid "Склад-получатель"
 msgstr "Destination warehouse"
 
 #: apps/feed/models.py
-msgid "Заполняется только для transfer."
-msgstr "Filled in only for transfer."
+msgid "Заполняется только для перемещения."
+msgstr "Filled in only for transfers."
 
 #: apps/feed/models.py
-msgid "Связка transfer in/out"
-msgstr "Transfer in/out link"
+msgid "Пара перемещения (расход и приход)"
+msgstr "Transfer pair (outgoing and incoming)"
 
 #: apps/feed/models.py
 msgid "Количество (всегда положительное; знак определяется типом)"
@@ -4313,6 +4626,11 @@ msgid ""
 msgstr ""
 "Not enough of batch {batch} in warehouse {warehouse}: stock {quantity}, "
 "write-off requested {quantity2}."
+
+#: apps/feed/services.py
+#, python-brace-format
+msgid "Парный приход к {id}"
+msgstr "Matching receipt for {id}"
 
 #: apps/feed/services.py
 msgid "Количество выдачи должно быть > 0."
@@ -4438,7 +4756,7 @@ msgstr "Supplier updated."
 msgid "Финансы и себестоимость"
 msgstr "Finance and costing"
 
-#: apps/finance/models.py
+#: apps/finance/models.py apps/finance/services.py
 msgid "Ферма"
 msgstr "Farm"
 
@@ -4614,7 +4932,7 @@ msgstr "Manual"
 msgid "Кормление"
 msgstr "Feeding"
 
-#: apps/finance/models.py apps/veterinary/models.py
+#: apps/finance/models.py apps/integration/models.py apps/veterinary/models.py
 msgid "Ветеринарное действие"
 msgstr "Veterinary action"
 
@@ -4664,16 +4982,16 @@ msgid "Затраты"
 msgstr "Costs"
 
 #: apps/finance/models.py
-msgid "CostEntry immutable. Используйте correction-запись."
-msgstr "CostEntry is immutable. Use a correction entry."
+msgid "Затраты изменять нельзя. Создайте корректирующую запись."
+msgstr "Costs cannot be changed. Create a correction entry."
 
 #: apps/finance/models.py
-msgid "Сумма не может быть отрицательной (используйте correction)."
-msgstr "The amount cannot be negative (use a correction)."
+msgid "Сумма не может быть отрицательной (создайте корректирующую запись)."
+msgstr "The amount cannot be negative (create a correction entry)."
 
 #: apps/finance/models.py
-msgid "Удаление CostEntry запрещено."
-msgstr "Deleting a CostEntry is not allowed."
+msgid "Удалять затраты запрещено."
+msgstr "Deleting costs is not allowed."
 
 #: apps/finance/models.py
 msgid "Продажа молока"
@@ -4715,16 +5033,20 @@ msgid "Выручка"
 msgstr "Revenue"
 
 #: apps/finance/models.py
+msgid "гол."
+msgstr "head"
+
+#: apps/finance/models.py
 msgid "Выручка не может быть отрицательной."
 msgstr "Revenue cannot be negative."
 
 #: apps/finance/models.py
-msgid "Удаление RevenueEntry запрещено."
-msgstr "Deleting a RevenueEntry is not allowed."
+msgid "Удалять выручку запрещено."
+msgstr "Deleting revenue entries is not allowed."
 
 #: apps/finance/models.py
-msgid "Равномерно по headcount"
-msgstr "Evenly by headcount"
+msgid "Равномерно по поголовью"
+msgstr "Evenly by head count"
 
 #: apps/finance/models.py
 msgid "Пропорционально головам"
@@ -4782,6 +5104,25 @@ msgstr "The allocation amount cannot be negative."
 msgid "Статья затрат {code!r} не создана для хозяйства."
 msgstr "Cost item {code!r} has not been created for the farm."
 
+#: apps/finance/services.py
+#, python-brace-format
+msgid "Корректировка [{reason}]: {description}"
+msgstr "Adjustment [{reason}]: {description}"
+
+#: apps/finance/signals.py
+#, python-brace-format
+msgid "Ветеринарное действие: {action} ({drug})"
+msgstr "Veterinary action: {action} ({drug})"
+
+#: apps/finance/signals.py
+msgid "без препарата"
+msgstr "no drug"
+
+#: apps/finance/signals.py
+#, python-brace-format
+msgid "Выбраковка: {reason}"
+msgstr "Culling: {reason}"
+
 #: apps/finance/web_views.py templates/finance/batch_detail.html
 #: templates/finance/cost_entry_list.html templates/finance/dashboard.html
 msgid "Категория"
@@ -4808,6 +5149,10 @@ msgid "Выручка {amount} {currency} зафиксирована."
 msgstr "Revenue of {amount} {currency} recorded."
 
 #: apps/finance/web_views.py
+msgid "ручная корректировка"
+msgstr "manual adjustment"
+
+#: apps/finance/web_views.py
 msgid "Корректирующая запись создана."
 msgstr "Correction entry created."
 
@@ -4821,6 +5166,10 @@ msgid "Партия «{name}» создана."
 msgstr "Batch \"{name}\" created."
 
 #: apps/integration/admin.py
+msgid "Повторить обработку выбранных событий"
+msgstr "Retry the selected events"
+
+#: apps/integration/admin.py
 #, python-brace-format
 msgid "Повторено: {done}."
 msgstr "Retried: {done}."
@@ -4828,6 +5177,50 @@ msgstr "Retried: {done}."
 #: apps/integration/apps.py
 msgid "Интеграции"
 msgstr "Integrations"
+
+#: apps/integration/checks.py
+msgid ""
+"VETIS_ENV=mock при HERRIOT_ENABLED=True: события учёта отправляются во "
+"встроенный СИМУЛЯТОР ВетИС, а не в государственную систему."
+msgstr ""
+"VETIS_ENV=mock with HERRIOT_ENABLED=True: records are sent to the built-in "
+"VetIS SIMULATOR, not to the government system."
+
+#: apps/integration/checks.py
+msgid ""
+"Для работы с ВетИС задайте VETIS_ENV=t2|prod и реквизиты VETIS_*; для "
+"демонстрации без ВетИС это предупреждение можно игнорировать."
+msgstr ""
+"To work with VetIS, set VETIS_ENV=t2|prod and the VETIS_* credentials; for a "
+"demo without VetIS this warning can be ignored."
+
+#: apps/integration/checks.py
+#, python-brace-format
+msgid ""
+"VETIS_ENV=prod, но VETIS_BASE_URL={url} — это тестовый контур ВетИС (T2)."
+msgstr ""
+"VETIS_ENV=prod, but VETIS_BASE_URL={url} is the VetIS test environment (T2)."
+
+#: apps/integration/checks.py
+msgid ""
+"Рабочий адрес: https://api.vetrf.ru (уточните в документации "
+"Россельхознадзора)."
+msgstr ""
+"Production address: https://api.vetrf.ru (check the Rosselkhoznadzor "
+"documentation)."
+
+#: apps/integration/checks.py
+#, python-brace-format
+msgid ""
+"VETIS_ENV=t2, но VETIS_BASE_URL={url} не похож на тестовый контур "
+"(api2.vetrf.ru)."
+msgstr ""
+"VETIS_ENV=t2, but VETIS_BASE_URL={url} does not look like the test "
+"environment (api2.vetrf.ru)."
+
+#: apps/integration/checks.py
+msgid "Проверьте, что тестовые данные не уходят в рабочую систему."
+msgstr "Make sure test data is not being sent to the production system."
 
 #: apps/integration/dictionaries/service.py
 msgid ""
@@ -4876,8 +5269,8 @@ msgid "Отклонено ВетИС"
 msgstr "Rejected by VetIS"
 
 #: apps/integration/models.py
-msgid "TTL истёк"
-msgstr "TTL expired"
+msgid "Срок ответа истёк"
+msgstr "Response deadline expired"
 
 #: apps/integration/models.py templates/analytics/farm_health.html
 msgid "Мёртвая очередь"
@@ -4972,7 +5365,7 @@ msgstr "Send attempts"
 
 #: apps/integration/models.py
 msgid "Макс. попыток"
-msgstr "Max. attempts"
+msgstr "Max attempts"
 
 #: apps/integration/models.py
 msgid "Следующая попытка"
@@ -4994,7 +5387,7 @@ msgstr ""
 
 #: apps/integration/models.py
 msgid "Финально завершено"
-msgstr "Finally completed"
+msgstr "Completed (final)"
 
 #: apps/integration/models.py
 msgid "Срок хранения результата"
@@ -5022,12 +5415,12 @@ msgstr ""
 "When a notification was created for a problem event (dead_letter_notify)"
 
 #: apps/integration/models.py
-msgid "Outbox-событие"
-msgstr "Outbox event"
+msgid "Событие очереди ВетИС"
+msgstr "VetIS queue event"
 
 #: apps/integration/models.py
-msgid "Outbox-события"
-msgstr "Outbox events"
+msgid "События очереди ВетИС"
+msgstr "VetIS queue events"
 
 #: apps/integration/models.py
 msgid "Исходящий"
@@ -5122,8 +5515,8 @@ msgid "Требует оператора"
 msgstr "Requires an operator"
 
 #: apps/integration/models.py
-msgid "True для полей: status, current_group и доменных событий"
-msgstr "True for the fields: status, current_group and domain events"
+msgid "Отмечается для полей status и current_group и для событий учёта"
+msgstr "Set for the status and current_group fields and for records"
 
 #: apps/integration/models.py templates/integration/conflict_list.html
 msgid "Разрешён"
@@ -5144,6 +5537,10 @@ msgstr "Sync conflict"
 #: apps/integration/models.py templates/integration/conflict_list.html
 msgid "Конфликты синхронизации"
 msgstr "Sync conflicts"
+
+#: apps/integration/models.py
+msgid "Идентификатор"
+msgstr "Identifier"
 
 #: apps/integration/models.py templates/core/animal_detail.html
 msgid "Хорриот"
@@ -5223,7 +5620,7 @@ msgstr "Veterinary event types"
 
 #: apps/integration/models.py
 msgid "Типы средств маркирования"
-msgstr "Identification means types"
+msgstr "Identification device types"
 
 #: apps/integration/models.py
 msgid "Справочник"
@@ -5291,11 +5688,11 @@ msgid "Последнее успешное завершение"
 msgstr "Last successful completion"
 
 #: apps/integration/models.py
-msgid "Курсор reconciliation"
+msgid "Курсор сверки"
 msgstr "Reconciliation cursor"
 
 #: apps/integration/models.py
-msgid "Курсоры reconciliation"
+msgid "Курсоры сверки"
 msgstr "Reconciliation cursors"
 
 #: apps/integration/models.py
@@ -5353,6 +5750,11 @@ msgstr ""
 
 #: apps/integration/services.py
 #, python-brace-format
+msgid "Ответ ВетИС принят, но не сохранён локально: {error}"
+msgstr "The VetIS response was received but not saved locally: {error}"
+
+#: apps/integration/services.py
+#, python-brace-format
 msgid "Статус «{get_status_display}» не требует повтора."
 msgstr "Status \"{get_status_display}\" does not require a retry."
 
@@ -5362,6 +5764,67 @@ msgid ""
 msgstr ""
 "The correction or cancellation must be entered in VetIS manually, then the "
 "event closed."
+
+#: apps/integration/services.py
+msgid "повторное сохранение ответа не удалось — см. ошибку события"
+msgstr "saving the response again failed — see the event error"
+
+#: apps/integration/services.py
+msgid "ответ ВетИС сохранён"
+msgstr "VetIS response saved"
+
+#: apps/integration/services.py
+msgid "возвращено в очередь отправки (новая заявка)"
+msgstr "returned to the send queue (new application)"
+
+#: apps/integration/services.py
+msgid "возвращено в очередь отправки"
+msgstr "returned to the send queue"
+
+#: apps/integration/signals.py
+#, python-brace-format
+msgid "Не удалось сформировать данные для ВетИС: {error}"
+msgstr "Could not prepare the data for VetIS: {error}"
+
+#: apps/integration/signals.py
+#, python-brace-format
+msgid "Событие учёта отменено ({id}) до отправки в ВетИС."
+msgstr "The record was cancelled ({id}) before being sent to VetIS."
+
+#: apps/integration/signals.py
+#, python-brace-format
+msgid ""
+"Исходное событие уже передано в ВетИС (статус «{status}»). Отмену нужно "
+"внести в ВетИС вручную, затем закрыть событие."
+msgstr ""
+"The original record has already been sent to VetIS (status \"{status}\"). "
+"Enter the cancellation in VetIS manually, then close the event."
+
+#: apps/integration/signals.py
+#, python-brace-format
+msgid ""
+"Исходное событие уже передано в ВетИС (статус «{status}»). Исправление нужно "
+"внести в ВетИС вручную, затем закрыть событие."
+msgstr ""
+"The original record has already been sent to VetIS (status \"{status}\"). "
+"Enter the correction in VetIS manually, then close the event."
+
+#: apps/integration/signals.py
+#, python-brace-format
+msgid ""
+"Изменены поля ({fields}), которые ВетИС не позволяет менять заявкой — "
+"внесите изменения вручную."
+msgstr ""
+"Fields were changed ({fields}) that VetIS does not allow to be changed by an "
+"application — enter the changes manually."
+
+#: apps/integration/signals.py
+msgid ""
+"Идентификатор снят в АСТРА — отметьте снятие средства маркирования в Хорриот "
+"вручную."
+msgstr ""
+"The identifier was removed in ASTRA — record the removal of the "
+"identification device in Herriot manually."
 
 #: apps/integration/tasks.py
 msgid ""
@@ -5386,10 +5849,6 @@ msgid "требует ручной обработки"
 msgstr "requires manual handling"
 
 #: apps/integration/tasks.py
-msgid "Проблемы обмена с ВетИС"
-msgstr "VetIS exchange problems"
-
-#: apps/integration/tasks.py
 #, python-brace-format
 msgid ""
 "Новые проблемные события ({len}): {summary}. Разбор и повторная отправка: "
@@ -5397,6 +5856,10 @@ msgid ""
 msgstr ""
 "New problem events ({len}): {summary}. Review and resend: the \"VetIS "
 "exchange\" section (/sync/outbox/)."
+
+#: apps/integration/tasks.py
+msgid "Проблемы обмена с ВетИС"
+msgstr "VetIS exchange problems"
 
 #: apps/integration/transport/envelope.py
 msgid "Ответ ВетИС не является XML: {exc}; начало ответа: {snippet!r}"
@@ -5424,8 +5887,8 @@ msgid "заявки видны только этому процессу Celery"
 msgstr "applications are visible only to this Celery process"
 
 #: apps/integration/transport/mock_client.py
-msgid "Mock: животное с таким УНСМ уже зарегистрировано"
-msgstr "Mock: an animal with this UNSM is already registered"
+msgid "Имитация: животное с таким УНСМ уже зарегистрировано"
+msgstr "Simulator: an animal with this UNSM is already registered"
 
 #: apps/integration/transport/wsse.py
 msgid "WS-Security UsernameToken требует username и password"
@@ -5487,8 +5950,8 @@ msgid "Ворота"
 msgstr "Gate"
 
 #: apps/iot/models.py
-msgid "Болюс (in-rumen)"
-msgstr "Bolus (in-rumen)"
+msgid "Болюс (в рубце)"
+msgstr "Bolus (rumen)"
 
 #: apps/iot/models.py apps/notifications/models.py apps/rations/models.py
 #: templates/accounts/admin_settings.html templates/rations/assign_list.html
@@ -5538,7 +6001,7 @@ msgstr "Free-form fields: model, supplier, IP, RTSP URL, etc."
 msgid "Устройство IoT"
 msgstr "IoT device"
 
-#: apps/iot/models.py
+#: apps/iot/models.py templates/iot/device_list.html
 msgid "Устройства IoT"
 msgstr "IoT devices"
 
@@ -5557,7 +6020,7 @@ msgstr "Humidity, %"
 
 #: apps/iot/models.py
 msgid "Вода, л"
-msgstr "Water, l"
+msgstr "Water, L"
 
 #: apps/iot/models.py
 msgid "Корм, кг"
@@ -5636,24 +6099,24 @@ msgid "Записи телеметрии"
 msgstr "Telemetry records"
 
 #: apps/iot/models.py
-msgid "TelemetryRecord immutable. Append новой записью."
-msgstr "TelemetryRecord is immutable. Append a new record."
+msgid "Записи телеметрии изменять нельзя. Добавьте новую запись."
+msgstr "Telemetry records cannot be changed. Add a new record."
 
 #: apps/iot/models.py
-msgid "Удаление TelemetryRecord запрещено (audit trail)."
-msgstr "Deleting a TelemetryRecord is not allowed (audit trail)."
+msgid "Удалять записи телеметрии запрещено (журнал аудита)."
+msgstr "Deleting telemetry records is not allowed (audit trail)."
 
 #: apps/iot/models.py
-msgid "TelemetryRecord должен иметь value_numeric или value_text."
-msgstr "A TelemetryRecord must have value_numeric or value_text."
+msgid "У записи телеметрии должно быть числовое или текстовое значение."
+msgstr "A telemetry record must have a numeric or text value."
 
 #: apps/iot/mqtt/payload.py
 msgid "measured_at должен быть timezone-aware (UTC)"
 msgstr "measured_at must be timezone-aware (UTC)"
 
 #: apps/iot/mqtt/payload.py
-msgid "Должно быть заполнено value_numeric или value_text"
-msgstr "Either value_numeric or value_text must be filled in"
+msgid "Нужно числовое или текстовое значение"
+msgstr "A numeric or text value is required"
 
 #: apps/licensing/apps.py
 msgid "Лицензирование"
@@ -5743,14 +6206,71 @@ msgstr "Revoked token"
 msgid "Отозванные токены"
 msgstr "Revoked tokens"
 
+#: apps/licensing/views.py
+msgid "Включённые функции лицензии хозяйства"
+msgstr "Features enabled by the farm license"
+
 #: apps/monitoring/apps.py
 msgid "Мониторинг"
 msgstr "Monitoring"
 
+#: apps/monitoring/checks.py
+msgid "Пароль PostgreSQL по умолчанию (DB_PASSWORD) — задайте свой в .env."
+msgstr "Default PostgreSQL password (DB_PASSWORD) — set your own in .env."
+
+#: apps/monitoring/checks.py
+msgid "Пароль Redis по умолчанию (REDIS_PASSWORD) — задайте свой в .env."
+msgstr "Default Redis password (REDIS_PASSWORD) — set your own in .env."
+
+#: apps/monitoring/checks.py
+msgid "Пароль брокера MQTT по умолчанию (MQTT_PASSWORD) — задайте свой в .env."
+msgstr "Default MQTT broker password (MQTT_PASSWORD) — set your own in .env."
+
+#: apps/monitoring/checks.py
+msgid ""
+"Активны демо-учётные записи с паролем testpass123 (admin@astra.local и "
+"другие) — отключите их или смените пароли."
+msgstr ""
+"Demo accounts with the password testpass123 are active (admin@astra.local "
+"and others) — deactivate them or change their passwords."
+
+#: apps/monitoring/checks.py
+msgid ""
+"Документация: docs/DEPLOYMENT.md → «Развёртывание для реального хозяйства»."
+msgstr "Documentation: docs/DEPLOYMENT.md → \"Deploying for a real farm\"."
+
+#: apps/monitoring/checks.py
+msgid ""
+"DEBUG=True в окружении: в prod он игнорируется, но .env похож на файл "
+"разработки."
+msgstr ""
+"DEBUG=True in the environment: it is ignored in production, but .env looks "
+"like a development file."
+
+#: apps/monitoring/checks.py
+msgid ""
+"EMAIL_BACKEND=console: письма (сброс пароля, уведомления) никуда не "
+"отправляются."
+msgstr ""
+"EMAIL_BACKEND=console: emails (password reset, notifications) are not sent "
+"anywhere."
+
+#: apps/monitoring/checks.py
+msgid ""
+"DEMO_DATA=true: в пустую базу будут загружены демо-учётные записи с "
+"известным паролем."
+msgstr ""
+"DEMO_DATA=true: demo accounts with a well-known password will be loaded into "
+"an empty database."
+
+#: apps/monitoring/checks.py
+msgid "Для сервера используйте значения из .env.example."
+msgstr "On a server, use the values from .env.example."
+
 #: apps/monitoring/tasks/backup.py
 #, python-brace-format
-msgid "Шифрование бэкапа не удалось: {strip}"
-msgstr "Backup encryption failed: {strip}"
+msgid "Не удалось зашифровать резервную копию: {strip}"
+msgstr "Could not encrypt the backup: {strip}"
 
 #: apps/monitoring/tasks/backup.py
 #, python-brace-format
@@ -5774,11 +6294,11 @@ msgstr "Backup error"
 #: apps/monitoring/tasks/backup.py
 #, python-brace-format
 msgid ""
-"Ночной бэкап базы данных не выполнен: {error}. Проверьте место на диске и "
-"журнал: docker compose logs celery-default."
+"Ночная резервная копия базы данных не создана: {error}. Проверьте место на "
+"диске и журнал: docker compose logs celery-default."
 msgstr ""
-"The nightly database backup failed: {error}. Check disk space and the log: "
-"docker compose logs celery-default."
+"The nightly database backup was not created: {error}. Check disk space and "
+"the log: docker compose logs celery-default."
 
 #: apps/monitoring/tasks/basebackup.py
 #, python-brace-format
@@ -5792,9 +6312,88 @@ msgstr ""
 "pg_basebackup did not create base.tar.gz or the starting WAL could not be "
 "determined"
 
+#: apps/monitoring/tasks/basebackup.py
+#, python-brace-format
+msgid "базовая копия (pg_basebackup): {error}"
+msgstr "base backup (pg_basebackup): {error}"
+
+#: apps/monitoring/tasks/health.py
+#, python-brace-format
+msgid "Мало места на диске ({path}): свободно {percent}% ({gb} ГБ)."
+msgstr "Low disk space ({path}): {percent}% free ({gb} GB)."
+
+#: apps/monitoring/tasks/health.py
+msgid "Нет ни одной резервной копии базы данных."
+msgstr "There are no database backups."
+
+#: apps/monitoring/tasks/health.py
+#, python-brace-format
+msgid "Последняя резервная копия базы создана {hours} ч назад ({file})."
+msgstr "The latest database backup was made {hours} h ago ({file})."
+
+#: apps/monitoring/tasks/health.py
+#, python-brace-format
+msgid ""
+"Нет базовой копии pg_basebackup — восстановление на момент времени "
+"недоступно. Создайте её: {command}"
+msgstr ""
+"There is no pg_basebackup base backup — point-in-time recovery is "
+"unavailable. Create one: {command}"
+
+#: apps/monitoring/tasks/health.py
+#, python-brace-format
+msgid "Последняя базовая копия создана {days} дн. назад ({file})."
+msgstr "The latest base backup was made {days} days ago ({file})."
+
+#: apps/monitoring/tasks/health.py
+#, python-brace-format
+msgid ""
+"Архивация WAL не работает (неудачных попыток: {failed}). Проверьте журнал: "
+"docker compose logs db."
+msgstr ""
+"WAL archiving is not working ({failed} failed attempts). Check the log: "
+"docker compose logs db."
+
+#: apps/monitoring/tasks/health.py
+msgid ""
+"Фоновые задачи не выполняются: нет сигнала от планировщика или обработчика "
+"Celery."
+msgstr ""
+"Background tasks are not running: no signal from the Celery scheduler or "
+"worker."
+
+#: apps/monitoring/tasks/health.py
+#, python-brace-format
+msgid "{count} событие не отправлено в ВетИС дольше {hours} ч."
+msgid_plural "{count} событий не отправлено в ВетИС дольше {hours} ч."
+msgstr[0] "{count} event has not been sent to VetIS for more than {hours} h."
+msgstr[1] "{count} events have not been sent to VetIS for more than {hours} h."
+
+#: apps/monitoring/tasks/health.py
+#, python-brace-format
+msgid ""
+"TLS-сертификат истекает через {days} дн. ({date}). Обновите сертификат в "
+"nginx/certs."
+msgstr ""
+"The TLS certificate expires in {days} days ({date}). Renew the certificate "
+"in nginx/certs."
+
+#: apps/monitoring/tasks/health.py
+#, python-brace-format
+msgid "Проверка «{name}» завершилась ошибкой: {error}"
+msgstr "The \"{name}\" check failed: {error}"
+
 #: apps/monitoring/tasks/health.py
 msgid "Проблема сервера АСТРА"
 msgstr "ASTRA server problem"
+
+#: apps/monitoring/views.py
+msgid "Состояние сервисов (без входа)"
+msgstr "Service status (no sign-in required)"
+
+#: apps/monitoring/views.py
+msgid "Живость процесса (healthcheck контейнера)"
+msgstr "Process liveness (container healthcheck)"
 
 #: apps/notifications/apps.py apps/notifications/models.py templates/base.html
 #: templates/notifications/list.html
@@ -5833,6 +6432,14 @@ msgstr "Title"
 #: apps/notifications/models.py
 msgid "Сообщение"
 msgstr "Message"
+
+#: apps/notifications/models.py
+msgid "Заголовок (англ.)"
+msgstr "Title (English)"
+
+#: apps/notifications/models.py
+msgid "Сообщение (англ.)"
+msgstr "Message (English)"
 
 #: apps/notifications/models.py templates/notifications/list.html
 msgid "Прочитано"
@@ -5885,35 +6492,35 @@ msgstr "[ASTRA] {title}"
 
 #: apps/notifications/tasks.py
 #, python-brace-format
-msgid "  • {get_action_type_display} — {target} (план: {scheduled_date})"
-msgstr "  • {get_action_type_display} — {target} (planned: {scheduled_date})"
+msgid "  • {action} — {target} (план: {date})"
+msgstr "  • {action} — {target} (planned: {date})"
 
 #: apps/notifications/tasks.py
 #, python-brace-format
 msgid ""
 "\n"
-"  ... и ещё {data}"
+"  … и ещё {count}"
 msgstr ""
 "\n"
-"  ... and {data} more"
-
-#: apps/notifications/tasks.py
-#, python-brace-format
-msgid "Просрочено вет. процедур: {data}"
-msgstr "Overdue vet procedures: {data}"
+"  … and {count} more"
 
 #: apps/notifications/tasks.py
 #, python-brace-format
 msgid ""
-"Следующие процедуры просрочены:\n"
-"{items_text}{extra}\n"
+"Просрочены процедуры:\n"
+"{items}{extra}\n"
 "\n"
-"Проверьте раздел ветеринарии."
+"Откройте раздел «Ветеринария»."
 msgstr ""
-"The following procedures are overdue:\n"
-"{items_text}{extra}\n"
+"Overdue procedures:\n"
+"{items}{extra}\n"
 "\n"
-"Check the veterinary section."
+"Open the Veterinary section."
+
+#: apps/notifications/tasks.py
+#, python-brace-format
+msgid "Просрочено ветеринарных процедур: {count}"
+msgstr "Overdue veterinary procedures: {count}"
 
 #: apps/notifications/views.py
 msgid "Используйте PATCH с полем is_read."
@@ -5989,8 +6596,8 @@ msgid "Дата окончания"
 msgstr "End date"
 
 #: apps/rations/models.py templates/rations/assign_form.html
-msgid "Поголовье (override)"
-msgstr "Head count (override)"
+msgid "Поголовье (вручную)"
+msgstr "Head count (manual)"
 
 #: apps/rations/models.py
 msgid "Если не задано — берём текущее число животных в группе."
@@ -6007,6 +6614,11 @@ msgstr "Ration assignment"
 #: apps/rations/models.py templates/rations/assign_list.html
 msgid "Назначения рационов"
 msgstr "Ration assignments"
+
+#: apps/rations/models.py
+#, python-brace-format
+msgid "{ration} → {group} с {date}"
+msgstr "{ration} → {group} from {date}"
 
 #: apps/rations/models.py
 msgid "Дата окончания не может быть раньше даты начала."
@@ -6038,6 +6650,11 @@ msgstr "Ration issue"
 msgid "Выдачи рационов"
 msgstr "Ration issues"
 
+#: apps/rations/models.py
+#, python-brace-format
+msgid "{group} — {date} ({count} гол.)"
+msgstr "{group} — {date} ({count} head)"
+
 #: apps/rations/services.py
 msgid "Назначение рациона не активно."
 msgstr "The ration assignment is not active."
@@ -6051,8 +6668,18 @@ msgid "В группе нет животных, выдача невозможн�
 msgstr "The group has no animals; issuing is not possible."
 
 #: apps/rations/services.py
-msgid "Рацион пуст: нет строк (RationLine)."
-msgstr "The ration is empty: no lines (RationLine)."
+msgid "Рацион пуст: в нём нет кормов."
+msgstr "The ration is empty: it has no feeds."
+
+#: apps/rations/services.py
+#, python-brace-format
+msgid "Выдача рациона «{name}»"
+msgstr "Ration issue: \"{name}\""
+
+#: apps/rations/services.py
+#, python-brace-format
+msgid "Кормление: {name} ({count} гол.)"
+msgstr "Feeding: {name} ({count} head)"
 
 #: apps/rations/web_views.py
 msgid "Название обязательно."
@@ -6098,6 +6725,11 @@ msgid "Кормления"
 msgstr "Feedings"
 
 #: apps/species_cattle_beef/models.py
+#, python-brace-format
+msgid "{animal} — {feed} {amount} кг ({date})"
+msgstr "{animal} — {feed} {amount} kg ({date})"
+
+#: apps/species_cattle_beef/models.py
 msgid "Дата оценки"
 msgstr "Assessment date"
 
@@ -6131,15 +6763,15 @@ msgstr "Dairy cattle"
 
 #: apps/species_cattle_dairy/models.py
 msgid "Утренний надой (л)"
-msgstr "Morning milk yield (l)"
+msgstr "Morning milk yield (L)"
 
 #: apps/species_cattle_dairy/models.py
 msgid "Вечерний надой (л)"
-msgstr "Evening milk yield (l)"
+msgstr "Evening milk yield (L)"
 
 #: apps/species_cattle_dairy/models.py
 msgid "Суточный надой (л)"
-msgstr "Daily milk yield (l)"
+msgstr "Daily milk yield (L)"
 
 #: apps/species_cattle_dairy/models.py
 msgid "Жирность (%)"
@@ -6158,12 +6790,17 @@ msgid "Надои"
 msgstr "Milk yields"
 
 #: apps/species_cattle_dairy/models.py
+#, python-brace-format
+msgid "{animal} — {volume} л ({date})"
+msgstr "{animal} — {volume} L ({date})"
+
+#: apps/species_cattle_dairy/models.py
 msgid "Номер лактации"
 msgstr "Lactation number"
 
 #: apps/species_cattle_dairy/models.py
 msgid "Пиковый надой (л)"
-msgstr "Peak yield (l)"
+msgstr "Peak yield (L)"
 
 #: apps/species_cattle_dairy/models.py
 msgid "Дней в молоке"
@@ -6180,6 +6817,11 @@ msgstr "Lactation curve"
 #: apps/species_cattle_dairy/models.py
 msgid "Лактационные кривые"
 msgstr "Lactation curves"
+
+#: apps/species_cattle_dairy/models.py
+#, python-brace-format
+msgid "{animal} — лактация № {number}"
+msgstr "{animal} — lactation no. {number}"
 
 #: apps/species_cattle_dairy/models.py
 msgid "Искусственное"
@@ -6220,6 +6862,11 @@ msgstr "Horse passport"
 #: apps/species_equine/models.py
 msgid "Паспорта лошадей"
 msgstr "Horse passports"
+
+#: apps/species_equine/models.py
+#, python-brace-format
+msgid "Паспорт: {animal}"
+msgstr "Passport: {animal}"
 
 #: apps/species_equine/models.py
 msgid "Кузнец"
@@ -6334,6 +6981,11 @@ msgid "Стрижки"
 msgstr "Shearings"
 
 #: apps/species_mrs/models.py
+#, python-brace-format
+msgid "{animal} — {weight} кг шерсти ({date})"
+msgstr "{animal} — {weight} kg of wool ({date})"
+
+#: apps/species_mrs/models.py
 msgid "Экстерьер (балл)"
 msgstr "Exterior (score)"
 
@@ -6356,6 +7008,11 @@ msgstr "Grading"
 #: apps/species_mrs/models.py
 msgid "Бонитировки"
 msgstr "Gradings"
+
+#: apps/species_mrs/models.py
+#, python-brace-format
+msgid "{animal} — класс {grade} ({date})"
+msgstr "{animal} — grade {grade} ({date})"
 
 #: apps/veterinary/apps.py templates/base.html
 #: templates/core/animal_detail.html
@@ -6531,10 +7188,6 @@ msgstr "Planned activity created: {sched}"
 #: templates/rations/feeding_report.html
 msgid "Нет данных"
 msgstr "No data"
-
-#: templates/_partials/language_switcher.html
-msgid "Язык интерфейса"
-msgstr "Interface language"
 
 #: templates/accounts/admin_settings.html
 msgid "Настройки хозяйства — АСТРА"
@@ -6916,8 +7569,9 @@ msgstr "No RFID"
 
 #: templates/analytics/farm_health.html
 #, python-format
-msgid "%(pct)s%% — нет ни legacy, ни identifier-RFID"
-msgstr "%(pct)s%% — neither legacy nor identifier RFID"
+msgid "%(pct)s%% — нет RFID ни в старом поле, ни среди идентификаторов"
+msgstr ""
+"%(pct)s%% — no RFID either in the legacy field or among the identifiers"
 
 #: templates/analytics/farm_health.html
 msgid "Просроченные процедуры"
@@ -6942,16 +7596,16 @@ msgid "Цель: ≥ 90%% за последние 365 дней"
 msgstr "Target: ≥ 90%% over the last 365 days"
 
 #: templates/analytics/farm_health.html
-msgid "Среднесуточный привес (ADG) по группам — 90 дней"
-msgstr "Average daily gain (ADG) by group — 90 days"
+msgid "Среднесуточный привес по группам — 90 дней"
+msgstr "Average daily gain by group — 90 days"
 
 #: templates/analytics/farm_health.html
 msgid "Животных в расчёте"
 msgstr "Animals in calculation"
 
 #: templates/analytics/farm_health.html
-msgid "ADG, кг/день"
-msgstr "ADG, kg/day"
+msgid "Привес, кг/сутки"
+msgstr "Gain, kg/day"
 
 #: templates/analytics/farm_health.html
 msgid "Недостаточно данных: нужно ≥ 2 взвешиваний на животное за 90 дней."
@@ -6967,12 +7621,12 @@ msgid "Больных и карантинных нет."
 msgstr "No sick or quarantined animals."
 
 #: templates/analytics/farm_health.html
-msgid "Состояние Outbox (Хорриот / ВетИС)"
-msgstr "Outbox status (Herriot / VetIS)"
+msgid "Очередь отправки в ВетИС (Хорриот)"
+msgstr "VetIS send queue (Herriot)"
 
 #: templates/analytics/farm_health.html
-msgid "С ошибками (retry)"
-msgstr "With errors (retry)"
+msgid "С ошибками (повтор)"
+msgstr "With errors (retrying)"
 
 #: templates/analytics/farm_health.html
 msgid "Старейшая ошибка"
@@ -7146,7 +7800,7 @@ msgstr "Cameras and CV"
 msgid "Подсчёт поголовья"
 msgstr "Head counting"
 
-#: templates/base.html
+#: templates/base.html templates/cv/video_processing.html
 msgid "Обработка видео"
 msgstr "Video processing"
 
@@ -7245,12 +7899,12 @@ msgid "— не указан —"
 msgstr "— not specified —"
 
 #: templates/cameras/capture.html
-msgid "Animal ID (опционально)"
+msgid "ID животного (необязательно)"
 msgstr "Animal ID (optional)"
 
 #: templates/cameras/capture.html
-msgid "UUID или пусто = unknown"
-msgstr "UUID or empty = unknown"
+msgid "UUID или пусто — неизвестное животное"
+msgstr "UUID, or empty for an unknown animal"
 
 #: templates/cameras/capture.html
 msgid "Напр. Утро, корпус А"
@@ -7273,15 +7927,19 @@ msgid "сессия не начата"
 msgstr "session not started"
 
 #: templates/cameras/capture.html
+msgid "Просмотр в реальном времени (MJPEG)"
+msgstr "Live view (MJPEG)"
+
+#: templates/cameras/capture.html
 msgid "Включить"
 msgstr "Turn on"
 
 #: templates/cameras/capture.html
-msgid "Preview выключен — выберите камеру и нажмите «Включить»"
+msgid "Просмотр выключен — выберите камеру и нажмите «Включить»"
 msgstr "Preview is off — select a camera and click \"Turn on\""
 
 #: templates/cameras/capture.html
-msgid "Depth-снимок"
+msgid "Снимок глубины"
 msgstr "Depth capture"
 
 #: templates/cameras/capture.html
@@ -7289,8 +7947,13 @@ msgid "Карта точек"
 msgstr "Point map"
 
 #: templates/cameras/capture.html
-msgid "Облако точек (raw)"
+msgid "Облако точек (исходное)"
 msgstr "Point cloud (raw)"
+
+#: templates/cameras/capture.html templates/cameras/multi.html
+#: templates/cameras/recordings.html
+msgid "Цвет + глубина"
+msgstr "Colour + depth"
 
 #: templates/cameras/capture.html
 msgid "Длительность (сек, опц.)"
@@ -7342,6 +8005,10 @@ msgstr "Starting the session…"
 msgid "Ошибка:"
 msgstr "Error:"
 
+#: templates/cameras/capture.html templates/cameras/session_detail.html
+msgid "Хранилище"
+msgstr "Storage"
+
 #: templates/cameras/capture.html
 msgid "Не удалось завершить сессию."
 msgstr "Could not finish the session."
@@ -7350,9 +8017,11 @@ msgstr "Could not finish the session."
 msgid "RGB снимок"
 msgstr "RGB capture"
 
-#: templates/cameras/capture.html
-msgid "Depth снимок"
-msgstr "Depth capture"
+#: templates/cameras/capture.html templates/cameras/point_clouds.html
+#: templates/cameras/recordings.html templates/cameras/session_detail.html
+#: templates/cv/health.html
+msgid "имитация"
+msgstr "simulated"
 
 #: templates/cameras/capture.html templates/cis/dashboard.html
 msgid "файл"
@@ -7391,7 +8060,7 @@ msgid "Выключить"
 msgstr "Turn off"
 
 #: templates/cameras/capture.html
-msgid "Preview выключен"
+msgid "Просмотр выключен"
 msgstr "Preview is off"
 
 #: templates/cameras/capture.html
@@ -7427,12 +8096,13 @@ msgid "Камеры — АСТРА"
 msgstr "Cameras — ASTRA"
 
 #: templates/cameras/list.html
-msgid "Файл media/cv_demo/sample.mp4 не найден. См. инструкцию по генерации."
+msgid "Файл media/cv_demo/sample.mp4 не найден — см. инструкцию по созданию."
 msgstr ""
-"File media/cv_demo/sample.mp4 not found. See the generation instructions."
+"File media/cv_demo/sample.mp4 not found — see the instructions for creating "
+"it."
 
 #: templates/cameras/list.html
-msgid "Создать demo-камеру"
+msgid "Создать демо-камеру"
 msgstr "Create demo camera"
 
 #: templates/cameras/list.html
@@ -7448,7 +8118,7 @@ msgid "не найден. Сгенерируйте его командой:"
 msgstr "not found. Generate it with:"
 
 #: templates/cameras/list.html
-msgid "— после этого нажмите «Создать demo-камеру»."
+msgid "— после этого нажмите «Создать демо-камеру»."
 msgstr "— then click \"Create demo camera\"."
 
 #: templates/cameras/list.html
@@ -7460,6 +8130,10 @@ msgid "Возможности"
 msgstr "Capabilities"
 
 #: templates/cameras/list.html
+msgid "Глубина"
+msgstr "Depth"
+
+#: templates/cameras/list.html
 msgid "Проверить подключение"
 msgstr "Test connection"
 
@@ -7468,7 +8142,7 @@ msgid "Открыть поток"
 msgstr "Open stream"
 
 #: templates/cameras/list.html
-msgid "Превью в модалке"
+msgid "Просмотр в окне"
 msgstr "Preview in a dialog"
 
 #: templates/cameras/list.html
@@ -7476,7 +8150,7 @@ msgid "Камер пока нет. Для быстрого демо нажмит
 msgstr "No cameras yet. For a quick demo, click"
 
 #: templates/cameras/list.html
-msgid "«Создать demo-камеру»"
+msgid "«Создать демо-камеру»"
 msgstr "\"Create demo camera\""
 
 #: templates/cameras/list.html
@@ -7502,14 +8176,18 @@ msgid "Добавить камеру"
 msgstr "Add camera"
 
 #: templates/cameras/list.html
-msgid "Узнать через discovery"
-msgstr "Find out via discovery"
+msgid "Найти поиском камер"
+msgstr "Find with camera search"
 
 #: templates/cameras/list.html
-msgid "Напр. farm-01-edge"
-msgstr "E.g. farm-01-edge"
+msgid "Идентификатор агента"
+msgstr "Agent ID"
 
 #: templates/cameras/list.html
+msgid "Например, farm-01-edge"
+msgstr "For example, farm-01-edge"
+
+#: templates/cameras/list.html templates/core/animal_detail.html
 msgid "Закрыть"
 msgstr "Close"
 
@@ -7523,11 +8201,11 @@ msgstr "Searching…"
 
 #: templates/cameras/list.html
 msgid ""
-"Устройств не найдено. Mock-камера должна быть доступна по умолчанию. "
-"RealSense/ZED — нужно установить SDK на машине с web/camera-agent."
+"Устройств не найдено. Имитация камеры доступна по умолчанию; для RealSense и "
+"ZED установите SDK на компьютере с агентом камер."
 msgstr ""
-"No devices found. The mock camera should be available by default. RealSense/"
-"ZED require the SDK to be installed on the web/camera-agent machine."
+"No devices found. The camera simulator is available by default; for "
+"RealSense and ZED, install the SDK on the computer running the camera agent."
 
 #: templates/cameras/list.html
 msgid "есть"
@@ -7558,11 +8236,17 @@ msgstr "Network error:"
 
 #: templates/cameras/list.html
 msgid ""
-"Браузер заблокировал всплывающее окно — разрешите pop-up для предпросмотра."
-msgstr "The browser blocked the pop-up — allow pop-ups for the preview."
+"Браузер заблокировал всплывающее окно — разрешите всплывающие окна для "
+"просмотра."
+msgstr ""
+"The browser blocked the pop-up window — allow pop-ups to see the preview."
 
 #: templates/cameras/list.html
-msgid "MJPEG preview · закройте окно для остановки"
+msgid "Просмотр камеры"
+msgstr "Camera preview"
+
+#: templates/cameras/list.html
+msgid "Просмотр MJPEG · закройте окно, чтобы остановить"
 msgstr "MJPEG preview · close the window to stop"
 
 #: templates/cameras/list.html
@@ -7582,8 +8266,16 @@ msgid "Реестр ML-моделей"
 msgstr "ML model registry"
 
 #: templates/cameras/models.html
-msgid "— heuristic-модель для UI-демо, не для production-решений."
-msgstr "— a heuristic model for the UI demo, not for production decisions."
+msgid "базовая"
+msgstr "baseline"
+
+#: templates/cameras/models.html
+msgid "— эвристика для демонстрации, не для рабочих решений."
+msgstr "— a heuristic for demonstration, not for production decisions."
+
+#: templates/cameras/models.html
+msgid "требует обучения"
+msgstr "training required"
 
 #: templates/cameras/models.html
 msgid ""
@@ -7598,37 +8290,47 @@ msgid "; проверьте лицензии перед использовани
 msgstr "; check the licenses before use."
 
 #: templates/cameras/models.html
-msgid "Активные модели в БД (apps.cv.ModelVersion)"
-msgstr "Active models in the DB (apps.cv.ModelVersion)"
+msgid "Модели в базе данных"
+msgstr "Models in the database"
+
+#: templates/cameras/models.html
+msgid "Платформа"
+msgstr "Framework"
+
+#: templates/cameras/models.html
+msgid "Базовая"
+msgstr "Baseline"
 
 #: templates/cameras/models.html
 msgid "Моделей нет. Запустите"
 msgstr "No models. Run"
 
 #: templates/cameras/models.html
-msgid "либо используйте только baseline-эвристики из apps.cv.pipelines."
-msgstr "or use only the baseline heuristics from apps.cv.pipelines."
+msgid "либо используйте только встроенные эвристики."
+msgstr "or use only the built-in heuristics."
 
 #: templates/cameras/models.html
-msgid "Manifest скачиваемых моделей (models/manifest.json)"
-msgstr "Downloadable model manifest (models/manifest.json)"
+msgid "Список загружаемых моделей (models/manifest.json)"
+msgstr "Downloadable models (models/manifest.json)"
 
 #: templates/cameras/models.html
-msgid "Полный manifest читается через"
-msgstr "The full manifest is read via"
+msgid "Полный список выводит команда"
+msgstr "The full list is printed by"
 
 #: templates/cameras/models.html
 msgid ". Чтобы скачать выбранные модели:"
 msgstr ". To download the selected models:"
 
 #: templates/cameras/models.html
-msgid "default: только Apache-2.0"
-msgstr "default: Apache-2.0 only"
+msgid "по умолчанию — только Apache-2.0"
+msgstr "by default — Apache-2.0 only"
 
 #: templates/cameras/models.html
-msgid "включить AGPL-3.0 (Ultralytics YOLOv8) — нельзя в проприетарных SaaS"
+msgid ""
+"включить AGPL-3.0 (Ultralytics YOLOv8) — нельзя в закрытых облачных сервисах"
 msgstr ""
-"include AGPL-3.0 (Ultralytics YOLOv8) — not allowed in proprietary SaaS"
+"include AGPL-3.0 (Ultralytics YOLOv8) — not allowed in closed-source cloud "
+"services"
 
 #: templates/cameras/models.html
 msgid "скачать конкретную:"
@@ -7638,18 +8340,26 @@ msgstr "download a specific one:"
 msgid "зарегистрировать в БД после скачивания:"
 msgstr "register in the DB after downloading:"
 
+#: templates/cameras/models.html
+msgid "Ключ"
+msgstr "Key"
+
 #: templates/cameras/models.html templates/cameras/point_clouds.html
 #: templates/cameras/recordings.html templates/cameras/session_detail.html
 #: templates/core/animal_detail.html
 msgid "Размер"
 msgstr "Size"
 
+#: templates/cameras/models.html
+msgid "только по явному включению"
+msgstr "opt-in only"
+
 #: templates/cameras/multi.html
-msgid "Multi-camera запись — АСТРА"
+msgid "Запись с нескольких камер — АСТРА"
 msgstr "Multi-camera recording — ASTRA"
 
 #: templates/cameras/multi.html
-msgid "Multi-camera запись"
+msgid "Запись с нескольких камер"
 msgstr "Multi-camera recording"
 
 #: templates/cameras/multi.html
@@ -7657,8 +8367,8 @@ msgid "Настройка сессии"
 msgstr "Session setup"
 
 #: templates/cameras/multi.html
-msgid "Выберите камеры (Ctrl+click)"
-msgstr "Select cameras (Ctrl+click)"
+msgid "Выберите камеры (Ctrl + щелчок)"
+msgstr "Select cameras (Ctrl + click)"
 
 #: templates/cameras/multi.html
 msgid "Нет активных камер"
@@ -7670,19 +8380,23 @@ msgstr "Recording type"
 
 #: templates/cameras/multi.html
 msgid "Сек"
-msgstr "Sec"
+msgstr "Seconds"
 
 #: templates/cameras/multi.html
-msgid "Аппаратная (требует поддержки!)"
-msgstr "Hardware (support required!)"
+msgid "Аппаратная (нужна поддержка камерами)"
+msgstr "Hardware (cameras must support it)"
+
+#: templates/cameras/multi.html
+msgid "Аппаратная синхронизация"
+msgstr "Hardware sync"
 
 #: templates/cameras/multi.html
 msgid ""
-"работает только при наличии trigger-проводов между камерами. По умолчанию — "
-"software (точность ±20-100 мс)."
+"работает только при наличии проводов синхронизации между камерами. По "
+"умолчанию — программная (точность ±20–100 мс)."
 msgstr ""
-"works only with trigger wires between the cameras. Default is software "
-"(accuracy ±20-100 ms)."
+"works only with sync cables between the cameras. The default is software "
+"sync (accuracy ±20–100 ms)."
 
 #: templates/cameras/multi.html
 msgid "Режим сессии"
@@ -7721,7 +8435,11 @@ msgid "Кадры"
 msgstr "Frames"
 
 #: templates/cameras/multi.html
-msgid "Недавние multi-camera сессии"
+msgid "Сдвиг"
+msgstr "Offset"
+
+#: templates/cameras/multi.html
+msgid "Недавние сессии с нескольких камер"
 msgstr "Recent multi-camera sessions"
 
 #: templates/cameras/multi.html
@@ -7765,7 +8483,7 @@ msgid "Облаков точек пока нет."
 msgstr "No point clouds yet."
 
 #: templates/cameras/point_clouds.html
-msgid "Запустить реконструкцию (voxel 0.01м, фильтр шума)?"
+msgid "Запустить реконструкцию (воксель 0,01 м, фильтр шума)?"
 msgstr "Start reconstruction (voxel 0.01 m, noise filter)?"
 
 #: templates/cameras/recording_detail.html
@@ -7791,25 +8509,33 @@ msgid "Запись сохранена как последовательност
 msgstr "The recording is saved as a frame sequence (PNG):"
 
 #: templates/cameras/recording_detail.html
-msgid ". MP4-кодек был недоступен — используйте ffmpeg для конвертации."
-msgstr ". The MP4 codec was unavailable — use ffmpeg to convert."
+msgid ". Кодек MP4 был недоступен — сконвертируйте файл с помощью ffmpeg."
+msgstr ". The MP4 codec was unavailable — convert the file with ffmpeg."
 
 #: templates/cameras/recording_detail.html
 msgid "Видео-файл отсутствует (ещё пишется или не было RGB)."
 msgstr "No video file (still recording or there was no RGB)."
 
 #: templates/cameras/recording_detail.html
+msgid "Глубина:"
+msgstr "Depth:"
+
+#: templates/cameras/recording_detail.html
 #, python-format
 msgid "(%(depth_frames_count)s кадров)"
 msgstr "(%(depth_frames_count)s frames)"
+
+#: templates/cameras/recording_detail.html
+msgid "FPS (заданный / фактический)"
+msgstr "FPS (target / actual)"
 
 #: templates/cameras/recording_detail.html templates/cv_lab/live/list.html
 msgid "Длительность, с"
 msgstr "Duration, s"
 
 #: templates/cameras/recording_detail.html
-msgid "Кадров (всего / RGB / Depth)"
-msgstr "Frames (total / RGB / Depth)"
+msgid "Кадров (всего / цвет / глубина)"
+msgstr "Frames (total / colour / depth)"
 
 #: templates/cameras/recording_detail.html
 msgid "Разрешение"
@@ -7819,22 +8545,34 @@ msgstr "Resolution"
 msgid "Размер RGB, байт"
 msgstr "RGB size, bytes"
 
+#: templates/cameras/recording_detail.html templates/cameras/recordings.html
+msgid "Имитация"
+msgstr "Simulated"
+
 #: templates/cameras/recording_detail.html
 msgid "да,нет"
 msgstr "yes,no"
 
 #: templates/cameras/recording_detail.html
-msgid "Live статус"
+msgid "Несколько камер"
+msgstr "Multiple cameras"
+
+#: templates/cameras/recording_detail.html
+msgid "Статус в реальном времени"
 msgstr "Live status"
 
 #: templates/cameras/recording_detail.html
-msgid "подключение к SSE…"
-msgstr "connecting to SSE…"
+msgid "подключение к потоку событий…"
+msgstr "connecting to the event stream…"
 
 #: templates/cameras/recording_detail.html
 #, python-format
 msgid "Несмертельные ошибки (%(partial_errors)s)"
 msgstr "Non-fatal errors (%(partial_errors)s)"
+
+#: templates/cameras/recording_detail.html
+msgid "Манифест"
+msgstr "Manifest"
 
 #: templates/cameras/recording_detail.html
 msgid "Запись завершена."
@@ -7868,18 +8606,26 @@ msgstr "Recording history"
 msgid "— все —"
 msgstr "— all —"
 
+#: templates/cameras/recordings.html
+msgid "Цветное видео"
+msgstr "Colour video"
+
+#: templates/cameras/recordings.html
+msgid "Видео глубины"
+msgstr "Depth video"
+
 #: templates/cameras/recordings.html templates/cv_lab/home.html
 msgid "Обновить"
 msgstr "Refresh"
 
 #: templates/cameras/recordings.html
-msgid "Длит, с"
+msgid "Длит., с"
 msgstr "Dur., s"
 
 #: templates/cameras/recordings.html templates/core/animal_detail.html
 #: templates/veterinary/action_list.html
 msgid "Нет записей"
-msgstr "No recordings"
+msgstr "No records"
 
 #: templates/cameras/recordings.html
 msgid "Б"
@@ -8118,6 +8864,10 @@ msgid "Основные данные"
 msgstr "Main data"
 
 #: templates/core/animal_detail.html
+msgid "RFID (старое поле)"
+msgstr "RFID (legacy field)"
+
+#: templates/core/animal_detail.html
 msgid "Не назначена"
 msgstr "Not assigned"
 
@@ -8204,8 +8954,8 @@ msgid "Загрузить"
 msgstr "Upload"
 
 #: templates/core/animal_detail.html
-msgid "Макс. 25 МБ. Изображения, PDF, документы Office."
-msgstr "Max. 25 MB. Images, PDF, Office documents."
+msgid "До 25 МБ: изображения, PDF, документы Office."
+msgstr "Up to 25 MB: images, PDF, Office documents."
 
 #: templates/core/animal_detail.html
 msgid "Удалить файл?"
@@ -8338,6 +9088,16 @@ msgstr "New breed"
 msgid "Название породы *"
 msgstr "Breed name *"
 
+#: templates/core/breed_form.html
+msgid "Название на английском"
+msgstr "Name in English"
+
+#: templates/core/breed_form.html
+msgid ""
+"Показывается в английском интерфейсе. Если не заполнено — используется "
+"основное название."
+msgstr "Shown in the English interface. If empty, the main name is used."
+
 #: templates/core/breed_list.html
 msgid "Породы — АСТРА"
 msgstr "Breeds — ASTRA"
@@ -8426,6 +9186,10 @@ msgid "с колонками:"
 msgstr "with columns:"
 
 #: templates/core/import.html
+msgid "ГГГГ-ММ-ДД или ДД.ММ.ГГГГ"
+msgstr "YYYY-MM-DD or DD.MM.YYYY"
+
+#: templates/core/import.html
 msgid "(опционально)."
 msgstr "(optional)."
 
@@ -8486,6 +9250,14 @@ msgid "Новая сессия"
 msgstr "New session"
 
 #: templates/cv/counting.html
+msgid "Насчитано (вход / выход)"
+msgstr "Counted (in / out)"
+
+#: templates/cv/counting.html
+msgid "С поправками (вход / выход)"
+msgstr "Corrected (in / out)"
+
+#: templates/cv/counting.html
 msgid "Сессий подсчёта пока нет."
 msgstr "No counting sessions yet."
 
@@ -8502,8 +9274,8 @@ msgid "Линия (x1,y1,x2,y2 в пикселях)"
 msgstr "Line (x1,y1,x2,y2 in pixels)"
 
 #: templates/cv/counting.html
-msgid "Будет преобразовано в zone_config.line."
-msgstr "Will be converted to zone_config.line."
+msgid "Будет сохранено как линия подсчёта."
+msgstr "Will be saved as the counting line."
 
 #: templates/cv/counting.html
 msgid "Не удалось создать сессию. Попробуйте ещё раз."
@@ -8551,6 +9323,15 @@ msgid "События (%(events)s)"
 msgstr "Events (%(events)s)"
 
 #: templates/cv/counting_detail.html templates/cv/video_processing.html
+msgid "Трек"
+msgstr "Track"
+
+#: templates/cv/counting_detail.html
+msgid "Рамка"
+msgstr "Bounding box"
+
+#: templates/cv/counting_detail.html templates/cv/difficult_frames.html
+#: templates/cv/video_processing.html
 msgid "кадр"
 msgstr "frame"
 
@@ -8589,10 +9370,10 @@ msgstr "Missed"
 
 #: templates/cv/counting_detail.html
 msgid ""
-"Запустить алгоритм подсчёта на кадрах привязанной camera_session? "
+"Запустить алгоритм подсчёта на кадрах привязанной сессии съёмки? "
 "Существующие события перезапишутся."
 msgstr ""
-"Run the counting algorithm on the frames of the linked camera_session? "
+"Run the counting algorithm on the frames of the linked capture session? "
 "Existing events will be overwritten."
 
 #: templates/cv/difficult_frames.html
@@ -8606,12 +9387,12 @@ msgstr "Difficult frames log"
 #: templates/cv/difficult_frames.html
 msgid ""
 "Кадры, на которых модель сомневалась — отбираются автоматически по низкой "
-"уверенности, перекрытию боксов и потере треков. Используйте для разметки в "
+"уверенности, перекрытию рамок и потере треков. Используйте для разметки в "
 "CVAT/Label-Studio и дообучения модели."
 msgstr ""
 "Frames where the model was uncertain — selected automatically by low "
-"confidence, box overlap and lost tracks. Use them for annotation in CVAT/"
-"Label-Studio and model fine-tuning."
+"confidence, bounding box overlap and lost tracks. Use them for annotation in "
+"CVAT/Label Studio and for fine-tuning the model."
 
 #: templates/cv/difficult_frames.html
 msgid "— все причины —"
@@ -8629,6 +9410,10 @@ msgstr "Apply"
 #: templates/cv/difficult_frames.html
 msgid "нет превью"
 msgstr "no preview"
+
+#: templates/cv/difficult_frames.html templates/cv/video_processing.html
+msgid "уверенность"
+msgstr "confidence"
 
 #: templates/cv/difficult_frames.html
 msgid "к видео →"
@@ -8660,16 +9445,15 @@ msgstr "Important."
 
 #: templates/cv/health.html
 msgid ""
-"Это не медицинский диагноз. Шкала 1-5 описывает визуальную упитанность/"
-"кондицию (Body Condition Score). Для production-уровня требуется "
-"подключённая обученная модель и подтверждение экспертом-ветеринаром. Без "
-"обученной модели используется эвристический baseline; такие оценки помечены "
-"как"
+"Это не медицинский диагноз. Шкала 1–5 описывает упитанность животного на "
+"глаз (Body Condition Score, BCS). Для рабочего применения нужны обученная "
+"модель и подтверждение ветеринара. Без обученной модели используется "
+"эвристика; такие оценки помечены как «эвристика»."
 msgstr ""
-"This is not a medical diagnosis. The 1-5 scale describes visual body "
-"condition (Body Condition Score). Production use requires a connected "
-"trained model and confirmation by a veterinary expert. Without a trained "
-"model a heuristic baseline is used; such scores are marked as"
+"This is not a medical diagnosis. The 1–5 scale describes an animal’s visible "
+"body condition (Body Condition Score, BCS). Production use requires a "
+"trained model and confirmation by a veterinarian. Without a trained model a "
+"heuristic is used; such scores are marked \"heuristic\"."
 
 #: templates/cv/health.html
 msgid "Запустить новую оценку"
@@ -8687,8 +9471,8 @@ msgid "— выберите —"
 msgstr "— select —"
 
 #: templates/cv/health.html
-msgid "Animal ID (опц.)"
-msgstr "Animal ID (opt.)"
+msgid "ID животного (необяз.)"
+msgstr "Animal ID (optional)"
 
 #: templates/cv/health.html
 msgid "UUID или пусто"
@@ -8703,6 +9487,10 @@ msgid "Последние оценки"
 msgstr "Latest assessments"
 
 #: templates/cv/health.html
+msgid "исправлено вручную"
+msgstr "corrected manually"
+
+#: templates/cv/health.html
 msgid "снимок"
 msgstr "capture"
 
@@ -8714,6 +9502,10 @@ msgstr "No assessments yet."
 #, python-format
 msgid "Пояснение к оценке %(id)s"
 msgstr "Explanation of assessment %(id)s"
+
+#: templates/cv/health.html
+msgid "вес признака"
+msgstr "feature weight"
 
 #: templates/cv/health.html
 msgid "Оценка:"
@@ -8770,10 +9562,6 @@ msgid "Обработка видео — %(original_name)s"
 msgstr "Video processing — %(original_name)s"
 
 #: templates/cv/video_processing.html
-msgid "Live-обработка видео"
-msgstr "Live video processing"
-
-#: templates/cv/video_processing.html
 #, python-format
 msgid "· %(duration_sec)s с"
 msgstr "· %(duration_sec)s s"
@@ -8807,9 +9595,9 @@ msgstr "In the pen (IN−OUT)"
 msgid "Событий (всего)"
 msgstr "Events (total)"
 
-#: templates/cv/video_processing.html
-msgid "Последние события (live)"
-msgstr "Latest events (live)"
+#: templates/cv/video_processing.html templates/dashboard.html
+msgid "Последние события"
+msgstr "Latest events"
 
 #: templates/cv/video_processing.html
 msgid "Ожидание событий…"
@@ -8819,9 +9607,13 @@ msgstr "Waiting for events…"
 msgid "Параметры обработки"
 msgstr "Processing parameters"
 
-#: templates/cv/video_processing.html
+#: templates/cv/video_processing.html templates/cv/video_upload.html
 msgid "эвристика (без обученной модели)"
 msgstr "heuristic (no trained model)"
+
+#: templates/cv/video_processing.html
+msgid "шаг кадров"
+msgstr "frame step"
 
 #: templates/cv/video_processing.html
 msgid "Зона"
@@ -8951,8 +9743,8 @@ msgstr ""
 "it with an IN arrow."
 
 #: templates/cv/video_upload.html
-msgid "Сгенерировать MP4 с overlay (медленнее)"
-msgstr "Generate an MP4 with overlay (slower)"
+msgid "Создать видео с разметкой (медленнее)"
+msgstr "Create an annotated video (slower)"
 
 #: templates/cv/video_upload.html
 msgid "Загрузить и запустить"
@@ -8972,6 +9764,10 @@ msgid "Прогресс"
 msgstr "Progress"
 
 #: templates/cv/video_upload.html
+msgid "эвристика"
+msgstr "heuristic"
+
+#: templates/cv/video_upload.html
 #, python-format
 msgid "вошло / %(count_out)s вышло"
 msgstr "in / %(count_out)s out"
@@ -8981,8 +9777,8 @@ msgid "Пока нет загруженных видео. Используйте
 msgstr "No uploaded videos yet. Use the form on the left."
 
 #: templates/cv/video_upload.html
-msgid "Создаём UploadedVideo из demo и запускаем…"
-msgstr "Creating an UploadedVideo from the demo and starting…"
+msgid "Создаём видео из демо-ролика и запускаем…"
+msgstr "Creating a video from the demo clip and starting…"
 
 #: templates/cv/video_upload.html
 msgid "Сеть:"
@@ -9012,6 +9808,11 @@ msgstr "Runs"
 
 #: templates/cv_lab/_partials/session_tabs.html
 #: templates/cv_lab/session_detail.html
+msgid "Реальное время"
+msgstr "Live"
+
+#: templates/cv_lab/_partials/session_tabs.html
+#: templates/cv_lab/session_detail.html
 msgid "Дообучение"
 msgstr "Fine-tuning"
 
@@ -9021,9 +9822,9 @@ msgid "Разметка кадра #%(frame_index)s — %(name)s"
 msgstr "Annotating frame #%(frame_index)s — %(name)s"
 
 #: templates/cv_lab/datasets/annotator.html
-msgid "Konva-аннотатор: рисуйте bbox мышью, переключайте классы клавишами 1–9"
+msgid "Разметка кадров: рисуйте рамки мышью, переключайте классы клавишами 1–9"
 msgstr ""
-"Konva annotator: draw bboxes with the mouse, switch classes with keys 1–9"
+"Frame annotation: draw boxes with the mouse, switch classes with keys 1–9"
 
 #: templates/cv_lab/datasets/annotator.html
 msgid "К датасету"
@@ -9031,8 +9832,9 @@ msgstr "To the dataset"
 
 #: templates/cv_lab/datasets/annotator.html
 #, python-format
-msgid "Кадр %(item_index)s из %(items_total)s (frame_index=%(frame_index)s)"
-msgstr "Frame %(item_index)s of %(items_total)s (frame_index=%(frame_index)s)"
+msgid "Кадр %(item_index)s из %(items_total)s (номер в видео: %(frame_index)s)"
+msgstr ""
+"Frame %(item_index)s of %(items_total)s (video frame no. %(frame_index)s)"
 
 #: templates/cv_lab/datasets/annotator.html
 msgid "Предыдущий (←)"
@@ -9052,21 +9854,21 @@ msgstr ""
 
 #: templates/cv_lab/datasets/annotator.html
 msgid ""
-"Мышь: левая кнопка — нарисовать bbox; клик по bbox — выделить; Delete — "
-"удалить выделенный; Колесо — zoom; Пробел+drag — pan; Ctrl+Z — отменить "
-"(only client-side)."
+"Мышь: левая кнопка — нарисовать рамку; щелчок по рамке — выделить; Delete — "
+"удалить выделенную; колесо — масштаб; пробел + перетаскивание — сдвиг; "
+"Ctrl+Z — отменить (только в браузере)."
 msgstr ""
-"Mouse: left button — draw a bbox; click a bbox — select it; Delete — delete "
-"the selected one; Wheel — zoom; Space+drag — pan; Ctrl+Z — undo (client-side "
-"only)."
+"Mouse: left button — draw a box; click a box — select it; Delete — delete "
+"the selected box; wheel — zoom; Space + drag — pan; Ctrl+Z — undo (in the "
+"browser only)."
 
 #: templates/cv_lab/datasets/annotator.html
 msgid "Классы будут заданы автоматически. Текущий:"
 msgstr "Classes will be set automatically. Current:"
 
 #: templates/cv_lab/datasets/annotator.html
-msgid "bbox на кадре"
-msgstr "bboxes in the frame"
+msgid "рамки на кадре"
+msgstr "boxes in the frame"
 
 #: templates/cv_lab/datasets/detail.html
 #, python-format
@@ -9082,8 +9884,8 @@ msgid "Кадров"
 msgstr "Frames"
 
 #: templates/cv_lab/datasets/detail.html
-msgid "Разметок (bbox)"
-msgstr "Annotations (bbox)"
+msgid "Разметок (рамок)"
+msgstr "Annotations (boxes)"
 
 #: templates/cv_lab/datasets/detail.html templates/cv_lab/datasets/list.html
 msgid "Классов"
@@ -9092,6 +9894,14 @@ msgstr "Classes"
 #: templates/cv_lab/datasets/detail.html
 msgid "Импорт разметки"
 msgstr "Import annotations"
+
+#: templates/cv_lab/datasets/detail.html
+msgid "YOLO (архив ZIP)"
+msgstr "YOLO (ZIP archive)"
+
+#: templates/cv_lab/datasets/detail.html
+msgid "Pascal VOC (архив ZIP)"
+msgstr "Pascal VOC (ZIP archive)"
 
 #: templates/cv_lab/datasets/detail.html
 msgid "CSV (счётчики)"
@@ -9106,12 +9916,16 @@ msgid "Извлечь кадры из видео"
 msgstr "Extract frames from a video"
 
 #: templates/cv_lab/datasets/detail.html
+msgid "ID загруженного видео"
+msgstr "Uploaded video ID"
+
+#: templates/cv_lab/datasets/detail.html
 msgid "UUID видео"
 msgstr "Video UUID"
 
 #: templates/cv_lab/datasets/detail.html
-msgid "ID можно скопировать со страницы «Загрузка видео» (apps.cv)."
-msgstr "The ID can be copied from the \"Video upload\" page (apps.cv)."
+msgid "ID можно скопировать на странице «Загрузка видео»."
+msgstr "You can copy the ID on the \"Video upload\" page."
 
 #: templates/cv_lab/datasets/detail.html
 msgid "Кадр каждые N"
@@ -9119,7 +9933,7 @@ msgstr "Frame every N"
 
 #: templates/cv_lab/datasets/detail.html
 msgid "Макс. кадров"
-msgstr "Max. frames"
+msgstr "Max frames"
 
 #: templates/cv_lab/datasets/detail.html
 msgid "Извлечь"
@@ -9152,7 +9966,7 @@ msgstr "Starting extraction…"
 
 #: templates/cv_lab/datasets/detail.html
 msgid ""
-"Задача не началась за 1,5 минуты: проверьте, что запущен воркер фоновых "
+"Задача не началась за 1,5 минуты: проверьте, что запущен обработчик фоновых "
 "задач (celery-default), и обновите страницу."
 msgstr ""
 "The task has not started within 1.5 minutes: make sure the background task "
@@ -9164,10 +9978,11 @@ msgstr "Datasets — CV Lab"
 
 #: templates/cv_lab/datasets/list.html
 msgid ""
-"Импортируйте COCO/YOLO/Pascal VOC или CSV-счётчики; либо разметьте кадры "
-"вручную"
+"Импортируйте разметку COCO, YOLO, Pascal VOC или счётчики CSV — либо "
+"разметьте кадры вручную"
 msgstr ""
-"Import COCO/YOLO/Pascal VOC or CSV counters, or annotate frames manually"
+"Import COCO, YOLO or Pascal VOC annotations or CSV counts — or annotate "
+"frames manually"
 
 #: templates/cv_lab/datasets/list.html templates/cv_lab/runs/list.html
 msgid "Все сессии"
@@ -9199,8 +10014,8 @@ msgid "Лаборатория CV — АСТРА"
 msgstr "CV Lab — ASTRA"
 
 #: templates/cv_lab/home.html
-msgid "Оценка качества моделей, дообучение и live-телеметрия"
-msgstr "Model quality assessment, fine-tuning and live telemetry"
+msgid "Оценка качества моделей, дообучение и телеметрия в реальном времени"
+msgstr "Model quality evaluation, fine-tuning and live telemetry"
 
 #: templates/cv_lab/home.html
 msgid "не обнаружена — работа на CPU"
@@ -9260,6 +10075,10 @@ msgid "недоступен — %(reason)s"
 msgstr "unavailable — %(reason)s"
 
 #: templates/cv_lab/home.html
+msgid "провайдеры:"
+msgstr "providers:"
+
+#: templates/cv_lab/home.html
 #, python-format
 msgid "Обновлено: %(collected_at)s"
 msgstr "Updated: %(collected_at)s"
@@ -9271,50 +10090,54 @@ msgstr "Quick start"
 #: templates/cv_lab/home.html
 msgid ""
 "Создайте сессию выбранного типа. Внутри сессии будут датасеты, прогоны и "
-"метрики (доступны со следующих этапов)."
+"метрики."
 msgstr ""
 "Create a session of the selected type. The session will hold datasets, runs "
 "and metrics."
 
-#: templates/cv_lab/home.html
-msgid "Live с камеры"
-msgstr "Live from a camera"
-
 #: templates/cv_lab/live/detail.html
 #, python-format
-msgid "Live: %(camera)s — Лаборатория CV"
+msgid "Реальное время: %(camera)s — Лаборатория CV"
 msgstr "Live: %(camera)s — CV Lab"
 
 #: templates/cv_lab/live/detail.html
-msgid "Live-телеметрия модели"
+msgid "Телеметрия модели в реальном времени"
 msgstr "Live model telemetry"
 
 #: templates/cv_lab/live/detail.html
-msgid "Last frame с overlay"
-msgstr "Last frame with overlay"
+msgid "Последний кадр с разметкой"
+msgstr "Latest annotated frame"
 
 #: templates/cv_lab/live/detail.html templates/cv_lab/runs/detail.html
 msgid "Запустить"
 msgstr "Start"
 
+#: templates/cv_lab/live/detail.html
+msgid "FPS (скользящее среднее)"
+msgstr "FPS (rolling average)"
+
+#: templates/cv_lab/live/detail.html
+msgid "Задержка (скользящее среднее)"
+msgstr "Latency (rolling average)"
+
 #: templates/cv_lab/live/list.html
-msgid "Live-сессии — Лаборатория CV"
+msgid "Сессии в реальном времени — Лаборатория CV"
 msgstr "Live sessions — CV Lab"
 
 #: templates/cv_lab/live/list.html
-msgid "Live-сессии"
+msgid "Сессии в реальном времени"
 msgstr "Live sessions"
 
 #: templates/cv_lab/live/list.html
-msgid "Подключение модели к камере + телеметрия FPS/latency/GPU"
-msgstr "Connecting a model to a camera + FPS/latency/GPU telemetry"
+msgid "Подключение модели к камере и телеметрия: FPS, задержка, GPU"
+msgstr "Connect a model to a camera with telemetry: FPS, latency, GPU"
 
 #: templates/cv_lab/live/list.html
-msgid "Новая live-сессия"
+msgid "Новая сессия в реальном времени"
 msgstr "New live session"
 
 #: templates/cv_lab/live/list.html
-msgid "Live-сессий нет"
+msgid "Сессий в реальном времени нет"
 msgstr "No live sessions"
 
 #: templates/cv_lab/live/list.html
@@ -9322,8 +10145,8 @@ msgid "Создайте первую — выберите камеру и мод
 msgstr "Create the first one — choose a camera and a model."
 
 #: templates/cv_lab/live/list.html templates/cv_lab/runs/list.html
-msgid "ID модели (ModelVersion UUID)"
-msgstr "Model ID (ModelVersion UUID)"
+msgid "ID модели (UUID)"
+msgstr "Model ID (UUID)"
 
 #: templates/cv_lab/live/list.html templates/cv_lab/training/list.html
 msgid "Создать и запустить"
@@ -9331,8 +10154,8 @@ msgstr "Create and start"
 
 #: templates/cv_lab/reports/run.html
 #, python-format
-msgid "Отчёт LabRun %(id)s"
-msgstr "LabRun report %(id)s"
+msgid "Отчёт о прогоне %(id)s"
+msgstr "Run report %(id)s"
 
 #: templates/cv_lab/reports/run.html
 msgid "Отчёт по прогону модели"
@@ -9361,16 +10184,32 @@ msgstr "Frames: %(n_frames)s · Predictions: %(n_predictions)s"
 msgid "Метрики качества"
 msgstr "Quality metrics"
 
+#: templates/cv_lab/reports/run.html
+msgid "Точность (precision)"
+msgstr "Precision"
+
+#: templates/cv_lab/reports/run.html
+msgid "Полнота (recall)"
+msgstr "Recall"
+
 #: templates/cv_lab/reports/run.html templates/cv_lab/runs/detail.html
-msgid "Latency p95, мс"
+msgid "Задержка p95, мс"
 msgstr "Latency p95, ms"
 
-#: templates/cv_lab/reports/run.html templates/cv_lab/runs/detail.html
-msgid "Precision-Recall кривая"
-msgstr "Precision-Recall curve"
+#: templates/cv_lab/reports/run.html
+msgid "Средняя уверенность"
+msgstr "Average confidence"
 
 #: templates/cv_lab/reports/run.html templates/cv_lab/runs/detail.html
-msgid "Распределение confidence"
+msgid "Кривая точность–полнота"
+msgstr "Precision–recall curve"
+
+#: templates/cv_lab/reports/run.html templates/cv_lab/runs/detail.html
+msgid "Матрица ошибок"
+msgstr "Confusion matrix"
+
+#: templates/cv_lab/reports/run.html templates/cv_lab/runs/detail.html
+msgid "Распределение уверенности"
 msgstr "Confidence distribution"
 
 #: templates/cv_lab/runs/detail.html
@@ -9398,11 +10237,11 @@ msgid "Отменить"
 msgstr "Cancel"
 
 #: templates/cv_lab/runs/detail.html
-msgid "ROC кривая"
+msgid "ROC-кривая"
 msgstr "ROC curve"
 
 #: templates/cv_lab/runs/detail.html
-msgid "Latency по кадрам"
+msgid "Задержка по кадрам"
 msgstr "Latency per frame"
 
 #: templates/cv_lab/runs/detail.html
@@ -9410,32 +10249,32 @@ msgid "Распределение классов"
 msgstr "Class distribution"
 
 #: templates/cv_lab/runs/detail.html
-msgid "Нет ground truth — PR-кривая недоступна."
-msgstr "No ground truth — the PR curve is unavailable."
+msgid "Нет эталонной разметки — кривая точность–полнота недоступна."
+msgstr "No ground truth — the precision–recall curve is unavailable."
 
 #: templates/cv_lab/runs/detail.html
-msgid "Нет ground truth — ROC недоступна."
-msgstr "No ground truth — ROC is unavailable."
+msgid "Нет эталонной разметки — ROC-кривая недоступна."
+msgstr "No ground truth — the ROC curve is unavailable."
 
 #: templates/cv_lab/runs/detail.html
-msgid "Нет данных confidence."
+msgid "Нет данных об уверенности."
 msgstr "No confidence data."
 
 #: templates/cv_lab/runs/detail.html
-msgid "# кадра"
-msgstr "# frame"
+msgid "Номер кадра"
+msgstr "Frame no."
 
 #: templates/cv_lab/runs/detail.html
-msgid "Нет данных latency."
+msgid "Нет данных о задержке."
 msgstr "No latency data."
 
 #: templates/cv_lab/runs/detail.html
-msgid "Нет ground truth — confusion matrix недоступна."
+msgid "Нет эталонной разметки — матрица ошибок недоступна."
 msgstr "No ground truth — the confusion matrix is unavailable."
 
 #: templates/cv_lab/runs/detail.html
-msgid "# предсказаний"
-msgstr "# predictions"
+msgid "Число предсказаний"
+msgstr "Number of predictions"
 
 #: templates/cv_lab/runs/detail.html
 msgid "Нет данных по классам."
@@ -9467,17 +10306,17 @@ msgstr "Create the first run — choose a model and a dataset."
 
 #: templates/cv_lab/runs/list.html templates/cv_lab/training/list.html
 #, python-format
-msgid "%(name)s (%(num_items)s кадров, %(num_annotations)s bbox)"
-msgstr "%(name)s (%(num_items)s frames, %(num_annotations)s bbox)"
+msgid "%(name)s (кадров: %(num_items)s, рамок: %(num_annotations)s)"
+msgstr "%(name)s (frames: %(num_items)s, boxes: %(num_annotations)s)"
 
 #: templates/cv_lab/runs/list.html
 #, python-format
 msgid ""
-"UUID можно найти в /admin/cv/modelversion/. Всего моделей в реестре: "
-"%(model_versions_count)s."
+"UUID модели — в разделе «Модели» служебной админки (/admin/cv/"
+"modelversion/). Всего моделей: %(model_versions_count)s."
 msgstr ""
-"The UUID can be found at /admin/cv/modelversion/. Models in the registry: "
-"%(model_versions_count)s."
+"The model UUID is in the Models section of the admin site (/admin/cv/"
+"modelversion/). Models in total: %(model_versions_count)s."
 
 #: templates/cv_lab/runs/list.html
 msgid "IoU для оценки (0..1)"
@@ -9497,8 +10336,8 @@ msgid "Архивировать"
 msgstr "Archive"
 
 #: templates/cv_lab/session_detail.html
-msgid "Эта сессия — каркас. Со следующих этапов появятся вкладки:"
-msgstr "This session is a skeleton. The following tabs are available:"
+msgid "В сессии доступны разделы:"
+msgstr "The session has these sections:"
 
 #: templates/cv_lab/session_detail.html
 msgid "(импорт + аннотатор),"
@@ -9509,8 +10348,8 @@ msgid "(метрики),"
 msgstr "(metrics),"
 
 #: templates/cv_lab/session_detail.html
-msgid "(FPS/latency с камер),"
-msgstr "(FPS/latency from cameras),"
+msgid "(FPS и задержка с камер),"
+msgstr "(FPS and latency from cameras),"
 
 #: templates/cv_lab/session_detail.html
 msgid "Аудит-лог"
@@ -9579,8 +10418,8 @@ msgid "Запустить оценку новой модели"
 msgstr "Evaluate the new model"
 
 #: templates/cv_lab/training/detail.html
-msgid "Loss по эпохам"
-msgstr "Loss per epoch"
+msgid "Функция потерь по эпохам"
+msgstr "Loss by epoch"
 
 #: templates/cv_lab/training/detail.html
 msgid "mAP по эпохам"
@@ -9595,8 +10434,11 @@ msgid "Дообучение моделей"
 msgstr "Model fine-tuning"
 
 #: templates/cv_lab/training/list.html
-msgid "YOLO fine-tuning на размеченных датасетах. MLflow-трекинг включён."
-msgstr "YOLO fine-tuning on annotated datasets. MLflow tracking is enabled."
+msgid ""
+"Дообучение YOLO на размеченных наборах данных. Эксперименты записываются в "
+"MLflow."
+msgstr ""
+"YOLO fine-tuning on annotated datasets. Experiments are logged to MLflow."
 
 #: templates/cv_lab/training/list.html
 msgid "Новая задача дообучения"
@@ -9615,17 +10457,25 @@ msgid "Создайте первую — выберите базовую мод�
 msgstr "Create the first one — choose a base model and an annotated dataset."
 
 #: templates/cv_lab/training/list.html
-msgid "Базовая модель (UUID ModelVersion)"
-msgstr "Base model (ModelVersion UUID)"
+msgid "Базовая модель (UUID)"
+msgstr "Base model (UUID)"
 
 #: templates/cv_lab/training/list.html
 #, python-format
 msgid ""
-"Найти UUID можно в /admin/cv/modelversion/. Моделей в реестре: "
-"%(models_count)s."
+"UUID модели — в разделе «Модели» служебной админки (/admin/cv/"
+"modelversion/). Всего моделей: %(models_count)s."
 msgstr ""
-"The UUID can be found at /admin/cv/modelversion/. Models in the registry: "
-"%(models_count)s."
+"The model UUID is in the Models section of the admin site (/admin/cv/"
+"modelversion/). Models in total: %(models_count)s."
+
+#: templates/cv_lab/training/list.html
+msgid "Размер пакета (batch)"
+msgstr "Batch size"
+
+#: templates/cv_lab/training/list.html
+msgid "Размер изображения (imgsz)"
+msgstr "Image size (imgsz)"
 
 #: templates/cv_lab/training/list.html
 msgid "Включить аугментации"
@@ -9709,10 +10559,6 @@ msgid "Добавьте первое животное"
 msgstr "Add the first animal"
 
 #: templates/dashboard.html
-msgid "Последние события"
-msgstr "Latest events"
-
-#: templates/dashboard.html
 msgid "Нет событий."
 msgstr "No events."
 
@@ -9732,7 +10578,7 @@ msgstr "stock %(stock)s %(unit)s"
 #: templates/dashboard.html
 #, python-format
 msgid "%(days)s дн."
-msgstr "%(days)s d."
+msgstr "%(days)s days"
 
 #: templates/dashboard.html
 msgid "Запасов хватит больше чем на две недели."
@@ -9807,7 +10653,7 @@ msgstr "Not current"
 
 #: templates/events/weighing_list.html
 msgid "Комм."
-msgstr "Comm."
+msgstr "Comment"
 
 #: templates/feed/batch_list.html
 msgid "Партии кормов — АСТРА"
@@ -9906,7 +10752,7 @@ msgstr "Days left"
 #: templates/feed/dashboard.html
 #, python-format
 msgid "%(days_remaining)s д."
-msgstr "%(days_remaining)s d."
+msgstr "%(days_remaining)s days"
 
 #: templates/feed/dashboard.html
 msgid "Нет данных о расходе"
@@ -10003,8 +10849,8 @@ msgid "Выдача корма — АСТРА"
 msgstr "Feed issue — ASTRA"
 
 #: templates/feed/issue_form.html
-msgid "Выдача корма (FIFO)"
-msgstr "Feed issue (FIFO)"
+msgid "Выдача корма"
+msgstr "Feed issue"
 
 #: templates/feed/issue_form.html
 msgid "Списание со склада по правилу «первая партия — первая выдаётся»."
@@ -10110,8 +10956,10 @@ msgid "Оформление прихода"
 msgstr "Record a receipt"
 
 #: templates/feed/purchase_form.html
-msgid "Создаст партию + движение PURCHASE + обновит остаток."
-msgstr "Creates a batch + a PURCHASE movement + updates the stock."
+msgid "Будет создана партия, записан приход и обновлён остаток на складе."
+msgstr ""
+"A batch will be created, the receipt recorded and the warehouse stock "
+"updated."
 
 #: templates/feed/purchase_form.html
 msgid "Что и сколько"
@@ -10454,8 +11302,9 @@ msgid "Затраты — АСТРА"
 msgstr "Costs — ASTRA"
 
 #: templates/finance/cost_entry_list.html
-msgid "Иммутабельный журнал затрат. Корректировка — отдельной записью."
-msgstr "Immutable cost journal. Corrections are separate entries."
+msgid "Журнал затрат не редактируется: исправления вносятся отдельной записью."
+msgstr ""
+"The cost journal cannot be edited: corrections are added as separate entries."
 
 #: templates/finance/cost_entry_list.html templates/finance/revenue_list.html
 msgid "общая"
@@ -10543,15 +11392,16 @@ msgstr "Source *"
 
 #: templates/finance/revenue_form.html
 msgid "кг, л, гол"
-msgstr "kg, l, head"
+msgstr "kg, L, head"
 
 #: templates/finance/revenue_list.html
 msgid "Выручка — АСТРА"
 msgstr "Revenue — ASTRA"
 
 #: templates/finance/revenue_list.html
-msgid "Иммутабельный журнал поступлений от продажи продукции и животных."
-msgstr "Immutable journal of income from sales of products and animals."
+msgid "Журнал поступлений от продажи продукции и животных не редактируется."
+msgstr ""
+"The journal of income from sales of products and animals cannot be edited."
 
 #: templates/finance/revenue_list.html
 msgid ""
@@ -10647,8 +11497,7 @@ msgstr "disabled"
 #: templates/integration/outbox_list.html
 msgid "). События учёта копятся в очереди и уйдут после включения интеграции."
 msgstr ""
-"). Records events are queued and will be sent once the integration is "
-"enabled."
+"). Records are queued and will be sent once the integration is enabled."
 
 #: templates/integration/outbox_list.html
 msgid "симулятора"
@@ -10759,7 +11608,7 @@ msgstr "No open discrepancies."
 
 #: templates/iot/device_detail.html
 #, python-format
-msgid "%(name)s — IoT-устройство"
+msgid "%(name)s — устройство IoT"
 msgstr "%(name)s — IoT device"
 
 #: templates/iot/device_detail.html
@@ -10767,8 +11616,8 @@ msgid "Свежесть"
 msgstr "Freshness"
 
 #: templates/iot/device_detail.html
-msgid "в эфире"
-msgstr "on air"
+msgid "на связи"
+msgstr "online"
 
 #: templates/iot/device_detail.html
 msgid "молчит &gt; 5 мин"
@@ -10787,6 +11636,10 @@ msgid "Последние сообщения"
 msgstr "Latest messages"
 
 #: templates/iot/device_detail.html
+msgid "последние 50"
+msgstr "latest 50"
+
+#: templates/iot/device_detail.html
 msgid "Время измерения"
 msgstr "Measurement time"
 
@@ -10799,12 +11652,8 @@ msgid "Устройство ещё не присылало сообщений ч
 msgstr "The device has not sent any messages via MQTT yet."
 
 #: templates/iot/device_list.html
-msgid "IoT-устройства — АСТРА"
+msgid "Устройства IoT — АСТРА"
 msgstr "IoT devices — ASTRA"
-
-#: templates/iot/device_list.html
-msgid "IoT-устройства"
-msgstr "IoT devices"
 
 #: templates/iot/device_list.html
 msgid "Датчики, контроллеры, болюсы и прочее оборудование фермы."
@@ -10812,7 +11661,7 @@ msgstr "Sensors, controllers, boluses and other farm equipment."
 
 #: templates/iot/device_list.html
 msgid "Устройства, не выходившие на связь более часа"
-msgstr "Devices that have not been in contact for more than an hour"
+msgstr "Devices that have been offline for more than an hour"
 
 #: templates/iot/device_list.html
 #, python-format
@@ -10828,15 +11677,15 @@ msgid "Пагинация"
 msgstr "Pagination"
 
 #: templates/iot/device_list.html
-msgid "Нет IoT-устройств"
+msgid "Нет устройств IoT"
 msgstr "No IoT devices"
 
 #: templates/iot/device_list.html
 msgid ""
-"Устройства появятся здесь, когда они зарегистрируются через MQTT-провижининг "
+"Устройства появятся здесь, когда они зарегистрируются автоматически по MQTT "
 "или будут добавлены администратором через API."
 msgstr ""
-"Devices will appear here when they register via MQTT provisioning or are "
+"Devices will appear here when they register automatically via MQTT or are "
 "added by an administrator via the API."
 
 #: templates/notifications/list.html
@@ -11029,11 +11878,13 @@ msgstr "What will happen:"
 
 #: templates/rations/feeding_form.html
 msgid ""
-"для каждой строки рациона будет вызван FIFO-выдача; затраты сохранятся в "
-"финансах. Если запасов не хватает — операция откатится."
+"по каждой строке рациона корм спишется со склада, начиная с самых старых "
+"партий; затраты сохранятся в финансах. Если запасов не хватает, ничего не "
+"спишется."
 msgstr ""
-"a FIFO issue will be performed for every ration line; costs will be saved in "
-"finance. If stocks are insufficient, the operation is rolled back."
+"for every ration line, feed is written off from the warehouse starting with "
+"the oldest batches; the costs are saved in Finance. If stock is "
+"insufficient, nothing is written off."
 
 #: templates/rations/feeding_form.html
 msgid "Дата кормления *"
@@ -11112,8 +11963,8 @@ msgid "Вид животных"
 msgstr "Animal species"
 
 #: templates/rations/form.html
-msgid "После создания вы сможете добавить кормовые позиции (RationLine)."
-msgstr "After creating it, you can add feed items (RationLine)."
+msgid "После создания можно будет добавить корма в рацион."
+msgstr "After creating the ration you can add feeds to it."
 
 #: templates/rations/line_form.html
 msgid "Добавить корм в рацион — АСТРА"
@@ -11260,7 +12111,7 @@ msgstr "Withdrawal (meat)"
 #: templates/veterinary/action_detail.html templates/veterinary/drug_list.html
 #, python-format
 msgid "%(withdrawal_period_meat_days)s дн."
-msgstr "%(withdrawal_period_meat_days)s d."
+msgstr "%(withdrawal_period_meat_days)s days"
 
 #: templates/veterinary/action_detail.html
 msgid "Каренция (молоко)"
@@ -11269,7 +12120,7 @@ msgstr "Withdrawal (milk)"
 #: templates/veterinary/action_detail.html templates/veterinary/drug_list.html
 #, python-format
 msgid "%(withdrawal_period_milk_days)s дн."
-msgstr "%(withdrawal_period_milk_days)s d."
+msgstr "%(withdrawal_period_milk_days)s days"
 
 #: templates/veterinary/action_form.html
 msgid "Новое вет. действие — АСТРА"

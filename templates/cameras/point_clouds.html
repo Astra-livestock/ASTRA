@@ -28,13 +28,13 @@
           <td><a href="{% url 'cameras:session_detail' pc.session_id %}">{{ pc.session.name|default:pc.session.id }}</a></td>
           <td>
             {{ pc.get_kind_display }}
-            {% if pc.is_mock %}<span class="badge bg-warning text-dark">mock</span>{% endif %}
+            {% if pc.is_mock %}<span class="badge bg-warning text-dark">{% translate "имитация" %}</span>{% endif %}
           </td>
           <td>{{ pc.file_format|upper }}</td>
           <td>{{ pc.num_points|default:"—" }}</td>
           <td>{{ pc.size_bytes|filesizeformat }}</td>
           <td>{{ pc.camera.name }}</td>
-          <td class="text-muted">{{ pc.captured_at|date:"d.m.Y H:i:s" }}</td>
+          <td class="text-muted">{{ pc.captured_at|date:"DATETIME_FORMAT" }}</td>
           <td>
             <a href="{% url 'cameras:point_cloud_file' pc.id %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-download"></i></a>
             {% if pc.kind == 'raw' %}
@@ -56,7 +56,7 @@ function csrf() {
     return document.querySelector('meta[name="csrf-token"]')?.content || '';
   }
 async function reconstruct(id){
-  if (!confirm('{{ _("Запустить реконструкцию (voxel 0.01м, фильтр шума)?")|escapejs }}')) return;
+  if (!confirm('{{ _("Запустить реконструкцию (воксель 0,01 м, фильтр шума)?")|escapejs }}')) return;
   const r = await fetch('/api/point-clouds/'+id+'/reconstruct/', {
     method:'POST',
     credentials:'same-origin',

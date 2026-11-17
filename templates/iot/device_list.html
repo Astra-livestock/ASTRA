@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{% translate "IoT-устройства — АСТРА" %}{% endblock %}
+{% block title %}{% translate "Устройства IoT — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
-    <h1 class="page-header__title"><i class="bi bi-cpu"></i> {% translate "IoT-устройства" %}</h1>
+    <h1 class="page-header__title"><i class="bi bi-cpu"></i> {% translate "Устройства IoT" %}</h1>
     <div class="page-header__subtitle">{% translate "Датчики, контроллеры, болюсы и прочее оборудование фермы." %}</div>
   </div>
   <div class="page-header__actions">
@@ -83,7 +83,7 @@
         </td>
         <td class="text-mono text-small">{{ d.firmware_version|default:"—" }}</td>
         <td class="text-small text-muted">
-          {% if d.last_seen_at %}{{ d.last_seen_at|date:"d.m.Y H:i:s" }}{% else %}—{% endif %}
+          {% if d.last_seen_at %}{{ d.last_seen_at|date:"DATETIME_FORMAT" }}{% else %}—{% endif %}
         </td>
       </tr>
       {% endfor %}
@@ -114,6 +114,6 @@
 {% endif %}
 
 {% else %}
-{% include "_partials/empty_state.html" with icon="bi-cpu" title=_("Нет IoT-устройств") text=_("Устройства появятся здесь, когда они зарегистрируются через MQTT-провижининг или будут добавлены администратором через API.") %}
+{% include "_partials/empty_state.html" with icon="bi-cpu" title=_("Нет устройств IoT") text=_("Устройства появятся здесь, когда они зарегистрируются автоматически по MQTT или будут добавлены администратором через API.") %}
 {% endif %}
 {% endblock %}

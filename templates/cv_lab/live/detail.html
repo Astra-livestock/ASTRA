@@ -2,16 +2,16 @@
 {% load i18n %}
 {% load static %}
 
-{% block title %}{% blocktranslate with camera=live_session.camera %}Live: {{ camera }} — Лаборатория CV{% endblocktranslate %}{% endblock %}
+{% block title %}{% blocktranslate with camera=live_session.camera %}Реальное время: {{ camera }} — Лаборатория CV{% endblocktranslate %}{% endblock %}
 
 {% block content %}
-{% include "_partials/page_header.html" with title=live_session.camera subtitle=_("Live-телеметрия модели") icon="bi-broadcast" %}
+{% include "_partials/page_header.html" with title=live_session.camera subtitle=_("Телеметрия модели в реальном времени") icon="bi-broadcast" %}
 
 {% include "cv_lab/_partials/session_tabs.html" with session=session active="live" %}
 
 <div class="row g-3 mb-3">
   <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-speedometer2" tone="primary" label="FPS" value="—" %}</div>
-  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-clock" tone="warning" label=_("Latency, мс") value="—" %}</div>
+  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-clock" tone="warning" label=_("Задержка, мс") value="—" %}</div>
   <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-cpu" tone="info" label="CPU, %" value="—" %}</div>
   <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-percent" tone="success" label="Avg confidence" value="—" %}</div>
 </div>
@@ -20,7 +20,7 @@
   <div class="col-lg-7">
     <div class="card">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <span><i class="bi bi-camera-video"></i> {% translate "Last frame с overlay" %}</span>
+        <span><i class="bi bi-camera-video"></i> {% translate "Последний кадр с разметкой" %}</span>
         <span id="liveStatusBadge" class="badge bg-secondary">{{ live_session.get_status_display }}</span>
       </div>
       <div class="card-body p-0">
@@ -38,11 +38,11 @@
   </div>
   <div class="col-lg-5">
     <div class="card mb-3">
-      <div class="card-header"><i class="bi bi-graph-up"></i> Rolling FPS</div>
+      <div class="card-header"><i class="bi bi-graph-up"></i> {% translate "FPS (скользящее среднее)" %}</div>
       <div class="card-body"><div id="fpsChart" style="height: 200px;"></div></div>
     </div>
     <div class="card">
-      <div class="card-header"><i class="bi bi-bar-chart"></i> Rolling latency</div>
+      <div class="card-header"><i class="bi bi-bar-chart"></i> {% translate "Задержка (скользящее среднее)" %}</div>
       <div class="card-body"><div id="latencyChart" style="height: 200px;"></div></div>
     </div>
   </div>

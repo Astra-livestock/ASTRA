@@ -21,7 +21,7 @@
           {% else %}
             <div class="alert alert-info py-2 small">
               {% translate "Запись сохранена как последовательность кадров (PNG):" %} <code>{{ recording.rgb_file_path }}</code>{% blocktranslate trimmed %}.
-              MP4-кодек был недоступен — используйте ffmpeg для конвертации.{% endblocktranslate %}
+              Кодек MP4 был недоступен — сконвертируйте файл с помощью ffmpeg.{% endblocktranslate %}
             </div>
           {% endif %}
         {% endif %}
@@ -31,7 +31,7 @@
 
       {% if recording.depth_dir_path %}
         <div class="mt-3">
-          <strong>Depth:</strong> <code>{{ recording.depth_dir_path }}</code> {% blocktranslate with depth_frames_count=recording.depth_frames_count %}({{ depth_frames_count }} кадров){% endblocktranslate %}
+          <strong>{% translate "Глубина:" %}</strong> <code>{{ recording.depth_dir_path }}</code> {% blocktranslate with depth_frames_count=recording.depth_frames_count %}({{ depth_frames_count }} кадров){% endblocktranslate %}
         </div>
       {% endif %}
     </div>
@@ -44,19 +44,19 @@
             <tr><th>{% translate "Камера" %}</th><td>{{ recording.camera.name }} ({{ recording.camera.get_kind_display }})</td></tr>
             <tr><th>{% translate "Тип" %}</th><td>{{ recording.get_kind_display }}</td></tr>
             <tr><th>{% translate "Статус" %}</th><td><span class="badge bg-secondary">{{ recording.get_status_display }}</span></td></tr>
-            <tr><th>Backend</th><td><code>{{ recording.backend|default:"—" }}</code></td></tr>
-            <tr><th>FPS (target / actual)</th><td>{{ recording.fps_target }} / {{ recording.fps_actual|default:"—"|floatformat:"2g" }}</td></tr>
+            <tr><th>{% translate "Способ записи" %}</th><td><code>{{ recording.backend|default:"—" }}</code></td></tr>
+            <tr><th>{% translate "FPS (заданный / фактический)" %}</th><td>{{ recording.fps_target }} / {{ recording.fps_actual|default:"—"|floatformat:"2g" }}</td></tr>
             <tr><th>{% translate "Длительность, с" %}</th><td>{{ recording.duration_sec|default:"—"|floatformat:1 }}</td></tr>
-            <tr><th>{% translate "Кадров (всего / RGB / Depth)" %}</th><td>{{ recording.frames_count }} / {{ recording.rgb_frames_count }} / {{ recording.depth_frames_count }}</td></tr>
+            <tr><th>{% translate "Кадров (всего / цвет / глубина)" %}</th><td>{{ recording.frames_count }} / {{ recording.rgb_frames_count }} / {{ recording.depth_frames_count }}</td></tr>
             <tr><th>{% translate "Разрешение" %}</th><td>{{ recording.width|default:"—" }}x{{ recording.height|default:"—" }}</td></tr>
             <tr><th>{% translate "Размер RGB, байт" %}</th><td>{{ recording.size_bytes|default:"—" }}</td></tr>
             <tr><th>SHA-256</th><td><small><code>{{ recording.checksum_sha256|default:"—" }}</code></small></td></tr>
-            <tr><th>Mock</th><td>{{ recording.is_mock|yesno:_("да,нет") }}</td></tr>
+            <tr><th>{% translate "Имитация" %}</th><td>{{ recording.is_mock|yesno:_("да,нет") }}</td></tr>
             {% if recording.camera_session_id %}
             <tr><th>{% translate "Сессия" %}</th><td><a href="{% url 'cameras:session_detail' recording.camera_session_id %}">{{ recording.camera_session_id }}</a></td></tr>
             {% endif %}
             {% if recording.multi_session_id %}
-            <tr><th>Multi-camera</th><td><code>{{ recording.multi_session_id }}</code></td></tr>
+            <tr><th>{% translate "Несколько камер" %}</th><td><code>{{ recording.multi_session_id }}</code></td></tr>
             {% endif %}
           </tbody>
         </table>
@@ -66,8 +66,8 @@
 
   <div class="col-lg-5">
     <div class="card p-3 mb-3">
-      <h6>{% translate "Live статус" %}</h6>
-      <div id="liveStatus" class="small text-muted">{% translate "подключение к SSE…" %}</div>
+      <h6>{% translate "Статус в реальном времени" %}</h6>
+      <div id="liveStatus" class="small text-muted">{% translate "подключение к потоку событий…" %}</div>
     </div>
 
     {% if recording.error_message %}
@@ -86,7 +86,7 @@
     {% endif %}
 
     <div class="card p-3">
-      <h6>Manifest</h6>
+      <h6>{% translate "Манифест" %}</h6>
       <pre class="small bg-light p-2" style="max-height:400px;overflow:auto;">{{ manifest|pprint }}</pre>
     </div>
   </div>

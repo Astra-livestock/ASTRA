@@ -5,6 +5,8 @@ from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy
 
+from apps.core.i18n import short_datetime
+
 from .managers import UserManager
 
 
@@ -22,7 +24,7 @@ class Tenant(models.Model):
     maintenance_mode = models.BooleanField(
         gettext_lazy("Режим обслуживания"),
         default=False,
-        help_text=gettext_lazy("При True все write-запросы возвращают 503"),
+        help_text=gettext_lazy("Если включено, все запросы на изменение получают ответ 503"),
     )
     # --- Страновой профиль: валюта, выгрузки в гос-системы СНГ, форматы (модули finance и cis) ---
     country_code = models.CharField(
@@ -85,6 +87,11 @@ class User(AbstractBaseUser, PermissionsMixin):
     is_staff = models.BooleanField(gettext_lazy("Доступ к админке"), default=False)
     last_login = models.DateTimeField(gettext_lazy("Последний вход"), null=True, blank=True)
     date_joined = models.DateTimeField(gettext_lazy("Дата регистрации"), default=timezone.now)
+    language = models.CharField(
+        gettext_lazy("Язык интерфейса"), max_length=8, blank=True,
+        choices=[("ru", "Русский"), ("en", "English")],
+        help_text=gettext_lazy("Запоминается при переключении языка; на нём приходят письма."),
+    )
 
     objects = UserManager()
 
@@ -120,7 +127,7 @@ class UserActionLog(models.Model):
     object_id = models.UUIDField(gettext_lazy("ID объекта"), null=True, blank=True)
     ip_address = models.GenericIPAddressField(gettext_lazy("IP-адрес"), null=True, blank=True)
     user_agent = models.TextField("User-Agent", blank=True)
-    is_support = models.BooleanField(gettext_lazy("Действие от support"), default=False)
+    is_support = models.BooleanField(gettext_lazy("Действие службы поддержки"), default=False)
     metadata = models.JSONField(gettext_lazy("Доп. данные"), default=dict, blank=True)
     tenant = models.ForeignKey(
         Tenant,
@@ -140,7 +147,7 @@ class UserActionLog(models.Model):
         # enforced at service layer
 
     def __str__(self):
-        return f"{self.user} — {self.action} — {self.timestamp}"
+        return f"{self.user} — {self.action} — {short_datetime(self.timestamp)}"
 
     def save(self, *args, **kwargs):
         if self.pk and UserActionLog.objects.filter(pk=self.pk).exists():

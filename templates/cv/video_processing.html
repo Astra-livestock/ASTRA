@@ -4,7 +4,7 @@
 {% block content %}
 <div class="page-header">
     <div>
-        <h1 class="page-header__title">{% translate "Live-обработка видео" %}</h1>
+        <h1 class="page-header__title">{% translate "Обработка видео" %}</h1>
         <p class="page-header__subtitle">
             <code>{{ video.original_name|default:video.id }}</code> · {{ video.size_bytes|filesizeformat }}
             {% if video.duration_sec %} {% blocktranslate with duration_sec=video.duration_sec|floatformat:1 %}· {{ duration_sec }} с{% endblocktranslate %}{% endif %}
@@ -98,11 +98,11 @@
     {# ============ RIGHT COLUMN ============ #}
     <div class="col-12 col-xl-4">
         <div class="page-section">
-            <h2 class="page-section__title">{% translate "Последние события (live)" %}</h2>
+            <h2 class="page-section__title">{% translate "Последние события" %}</h2>
         </div>
         <div class="table-responsive" style="max-height: 260px; overflow-y: auto;">
             <table class="table table-sm table-striped mb-0" id="recentEventsTable">
-                <thead><tr><th>frame</th><th>track</th><th>{% translate "Направление" %}</th><th>conf</th></tr></thead>
+                <thead><tr><th>{% translate "Кадр" %}</th><th>{% translate "Трек" %}</th><th>{% translate "Направление" %}</th><th>{% translate "Уверенность" %}</th></tr></thead>
                 <tbody id="recentEventsBody">
                     <tr><td colspan="4" class="text-center text-muted py-3"><em>{% translate "Ожидание событий…" %}</em></td></tr>
                 </tbody>
@@ -118,11 +118,11 @@
                 {% if video.model_version %}{{ video.model_version.name }}@{{ video.model_version.version }}
                 {% else %}<span class="badge badge-soft">{% translate "эвристика (без обученной модели)" %}</span>{% endif %}
             </dd>
-            <dt class="col-sm-5">{% translate "Режим" %}</dt><dd class="col-sm-7">{{ video.get_mode_display }} · skip={{ video.frame_skip }}</dd>
+            <dt class="col-sm-5">{% translate "Режим" %}</dt><dd class="col-sm-7">{{ video.get_mode_display }} · {% translate "шаг кадров" %} {{ video.frame_skip }}</dd>
             <dt class="col-sm-5">{% translate "Направление" %}</dt><dd class="col-sm-7">{{ video.get_direction_display }}</dd>
             <dt class="col-sm-5">{% translate "Зона" %}</dt><dd class="col-sm-7"><code style="font-size:0.7rem">{{ video.zone_config|default:"—" }}</code></dd>
-            <dt class="col-sm-5">{% translate "Создано" %}</dt><dd class="col-sm-7">{{ video.created_at|date:"d.m.Y H:i:s" }}</dd>
-            <dt class="col-sm-5">{% translate "Завершено" %}</dt><dd class="col-sm-7">{{ video.finished_at|date:"d.m.Y H:i:s"|default:"—" }}</dd>
+            <dt class="col-sm-5">{% translate "Создано" %}</dt><dd class="col-sm-7">{{ video.created_at|date:"DATETIME_FORMAT" }}</dd>
+            <dt class="col-sm-5">{% translate "Завершено" %}</dt><dd class="col-sm-7">{{ video.finished_at|date:"DATETIME_FORMAT"|default:"—" }}</dd>
         </dl>
 
         <div class="page-section mt-4">
@@ -139,7 +139,7 @@
             {% endif %}
             {% if video.overlay_video_path %}
                 <a class="btn btn-sm btn-outline-success" href="{{ MEDIA_URL }}{{ video.overlay_video_path }}" target="_blank">
-                    <i class="bi bi-film"></i> Overlay MP4
+                    <i class="bi bi-film"></i> {% translate "Видео с разметкой" %}
                 </a>
             {% endif %}
         </div>
@@ -157,7 +157,7 @@
                     {% endif %}
                     <div class="card-body p-2">
                         <small class="text-muted">{{ df.get_reason_display }}</small><br>
-                        <small>frame={{ df.frame_index }} · conf={{ df.confidence|floatformat:"2g" }}</small>
+                        <small>{% translate "кадр" %} {{ df.frame_index }} · {% translate "уверенность" %} {{ df.confidence|floatformat:"2g" }}</small>
                     </div>
                 </div>
             </div>

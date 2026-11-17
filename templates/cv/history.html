@@ -24,7 +24,7 @@
       <tbody>
         {% for run in runs %}
         <tr>
-          <td>{{ run.created_at|date:"d.m.Y H:i:s" }}</td>
+          <td>{{ run.created_at|date:"DATETIME_FORMAT" }}</td>
           <td>{{ run.model_version.name }}@{{ run.model_version.version }}</td>
           <td>{{ run.model_version.get_task_display }}</td>
           <td>

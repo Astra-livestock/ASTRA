@@ -20,6 +20,8 @@ from django.db import models
 from django.utils.translation import gettext, gettext_lazy
 from simple_history.models import HistoricalRecords
 
+from apps.core.i18n import short_datetime
+
 
 # ---------------------------------------------------------------------------
 # CameraDevice — физическая камера, известная системе.
@@ -38,7 +40,7 @@ class CameraDevice(models.Model):
         REALSENSE_D435 = "realsense_d435", "Intel RealSense D435"
         REALSENSE_D435I = "realsense_d435i", "Intel RealSense D435i"
         REALSENSE_D455 = "realsense_d455", "Intel RealSense D455"
-        WEBCAM = "webcam", "USB Webcam (UVC)"
+        WEBCAM = "webcam", gettext_lazy("USB-камера (UVC)")
         RTSP = "rtsp", gettext_lazy("IP-камера (RTSP)")
         # Видеофайл «как камера» — для демонстрации без железа. Кадры
         # читаются по кругу из локального mp4/avi/mov.
@@ -66,15 +68,15 @@ class CameraDevice(models.Model):
         gettext_lazy("Серийный номер"),
         max_length=100,
         blank=True,
-        help_text=gettext_lazy("Серийник из SDK; для mock — произвольный."),
+        help_text=gettext_lazy("Серийный номер из SDK; для имитации камеры — любой."),
     )
     agent_id = models.CharField(
-        gettext_lazy("Идентификатор camera-agent"),
+        gettext_lazy("Идентификатор агента камер"),
         max_length=100,
         blank=True,
         help_text=(
-            gettext_lazy("ID локального camera-agent, к которому физически подключена камера. "
-            "Web-сервер не имеет прямого USB-доступа — команды идут через агента.")
+            gettext_lazy("Идентификатор локального агента камер, к которому подключена камера. "
+            "У веб-сервера нет прямого доступа к USB — команды идут через агента.")
         ),
     )
     location = models.ForeignKey(
@@ -117,7 +119,7 @@ class CameraDevice(models.Model):
         choices=Status.choices,
         default=Status.UNKNOWN,
     )
-    last_heartbeat_at = models.DateTimeField(gettext_lazy("Последний heartbeat"), null=True, blank=True)
+    last_heartbeat_at = models.DateTimeField(gettext_lazy("Последний сигнал"), null=True, blank=True)
     last_error = models.TextField(gettext_lazy("Последняя ошибка"), blank=True)
 
     # Конфигурация (intrinsics/extrinsics, кастомные параметры SDK)
@@ -300,7 +302,7 @@ class Capture(models.Model):
 
     class Kind(models.TextChoices):
         RGB = "rgb", gettext_lazy("RGB-фото")
-        DEPTH = "depth", gettext_lazy("Depth-карта")
+        DEPTH = "depth", gettext_lazy("Карта глубины")
         POINT_MAP = "point_map", gettext_lazy("Карта точек (визуализация)")
         IR = "ir", gettext_lazy("ИК-кадр")
         MASK = "mask", gettext_lazy("Маска сегментации")
@@ -363,7 +365,7 @@ class Capture(models.Model):
         on_delete=models.SET_NULL,
         related_name="derived_captures",
         verbose_name=gettext_lazy("Исходный снимок"),
-        help_text=gettext_lazy("Для производных кадров (визуализация глубины из depth, и т.д.)."),
+        help_text=gettext_lazy("Для производных кадров (визуализация глубины и т. п.)."),
     )
 
     metadata_json = models.JSONField(
@@ -374,9 +376,9 @@ class Capture(models.Model):
     )
 
     is_mock = models.BooleanField(
-        gettext_lazy("Сгенерировано mock-адаптером"),
+        gettext_lazy("Создано имитацией камеры"),
         default=False,
-        help_text=gettext_lazy("True → результат не должен использоваться для production-выводов."),
+        help_text=gettext_lazy("Если отмечено — результат нельзя использовать для рабочих выводов."),
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -392,7 +394,7 @@ class Capture(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.get_kind_display()} {self.captured_at:%Y-%m-%d %H:%M:%S}"
+        return f"{self.get_kind_display()} {short_datetime(self.captured_at)}"
 
     def save(self, *args, **kwargs):
         # Снимки иммутабельны: после создания нельзя менять file_path/kind/checksum.
@@ -405,7 +407,7 @@ class Capture(models.Model):
                     for f in immutable_fields:
                         if getattr(original, f) != getattr(self, f):
                             raise ValueError(
-                                gettext('Поле {f} нельзя изменять у существующего Capture (иммутабельно).').format(f=f),
+                                gettext('Поле {f} у существующего снимка изменять нельзя.').format(f=f),
                             )
         super().save(*args, **kwargs)
 
@@ -424,7 +426,7 @@ class Capture(models.Model):
                 raise ValidationError({"file_path": gettext("Недопустимый путь (path traversal).")})
 
     def delete(self, *args, **kwargs):
-        raise ValueError(gettext("Удаление Capture запрещено. Используйте архивирование сессии."))
+        raise ValueError(gettext("Удалять снимки запрещено. Архивируйте сессию."))
 
 
 # ---------------------------------------------------------------------------
@@ -499,7 +501,7 @@ class PointCloud(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="point_clouds_from_depth",
-        verbose_name=gettext_lazy("Исходный depth"),
+        verbose_name=gettext_lazy("Исходная глубина"),
     )
     parent_cloud = models.ForeignKey(
         "self",
@@ -508,7 +510,7 @@ class PointCloud(models.Model):
         on_delete=models.SET_NULL,
         related_name="derived_clouds",
         verbose_name=gettext_lazy("Исходное облако"),
-        help_text=gettext_lazy("Для reconstructed/downsampled — ссылка на raw-облако."),
+        help_text=gettext_lazy("Для восстановленного или прореженного облака — ссылка на исходное."),
     )
 
     captured_at = models.DateTimeField(gettext_lazy("Время съёмки"), db_index=True)
@@ -526,7 +528,7 @@ class PointCloud(models.Model):
         blank=True,
         on_delete=models.SET_NULL,
         related_name="point_clouds",
-        verbose_name=gettext_lazy("Версия модели (для reconstructed)"),
+        verbose_name=gettext_lazy("Версия модели (для восстановленного облака)"),
     )
 
     is_mock = models.BooleanField("Mock", default=False)
@@ -543,7 +545,7 @@ class PointCloud(models.Model):
         ]
 
     def __str__(self):
-        return f"PointCloud {self.kind} {self.id}"
+        return gettext("Облако точек ({kind}) {id}").format(kind=self.get_kind_display(), id=self.id)
 
     def save(self, *args, **kwargs):
         if not self._state.adding:
@@ -554,7 +556,7 @@ class PointCloud(models.Model):
                     for f in ("file_path", "kind", "checksum_sha256", "session_id", "camera_id"):
                         if getattr(original, f) != getattr(self, f):
                             raise ValueError(
-                                gettext('Поле {f} нельзя изменять у существующего PointCloud.').format(f=f),
+                                gettext('Поле {f} у существующего облака точек изменять нельзя.').format(f=f),
                             )
         super().save(*args, **kwargs)
 
@@ -572,7 +574,7 @@ class PointCloud(models.Model):
                 raise ValidationError({"file_path": gettext("Недопустимый путь (path traversal).")})
 
     def delete(self, *args, **kwargs):
-        raise ValueError(gettext("Удаление PointCloud запрещено."))
+        raise ValueError(gettext("Удалять облака точек запрещено."))
 
 
 # ---------------------------------------------------------------------------
@@ -609,8 +611,8 @@ class MultiCameraSession(models.Model):
         CANCELLED = "cancelled", gettext_lazy("Отменена")
 
     class SyncMode(models.TextChoices):
-        SOFTWARE = "software", gettext_lazy("Программная (timestamps)")
-        HARDWARE = "hardware", gettext_lazy("Аппаратная (trigger)")
+        SOFTWARE = "software", gettext_lazy("Программная (по меткам времени)")
+        HARDWARE = "hardware", gettext_lazy("Аппаратная (по сигналу синхронизации)")
         NONE = "none", gettext_lazy("Без синхронизации")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -628,7 +630,7 @@ class MultiCameraSession(models.Model):
         max_length=20,
         choices=SyncMode.choices,
         default=SyncMode.SOFTWARE,
-        help_text=gettext_lazy("HARDWARE — только если все камеры поддерживают и подключены к trigger-пину."),
+        help_text=gettext_lazy("Аппаратная — только если все камеры её поддерживают и подключены к линии синхронизации."),
     )
     species = models.ForeignKey(
         "core.Species",
@@ -678,8 +680,8 @@ class MultiCameraSession(models.Model):
     history = HistoricalRecords()
 
     class Meta:
-        verbose_name = gettext_lazy("Multi-camera сессия")
-        verbose_name_plural = gettext_lazy("Multi-camera сессии")
+        verbose_name = gettext_lazy("Сессия с нескольких камер")
+        verbose_name_plural = gettext_lazy("Сессии с нескольких камер")
         ordering = ["-created_at"]
         indexes = [
             models.Index(fields=["tenant", "status", "-created_at"], name="mcs_tenant_status_idx"),
@@ -721,7 +723,7 @@ class RecordingSession(models.Model):
 
     class Kind(models.TextChoices):
         RGB_VIDEO = "rgb_video", gettext_lazy("RGB видео")
-        DEPTH_VIDEO = "depth_video", gettext_lazy("Depth последовательность")
+        DEPTH_VIDEO = "depth_video", gettext_lazy("Последовательность глубины")
         RGB_PLUS_DEPTH = "rgb_plus_depth", "RGB + Depth"
         IR_VIDEO = "ir_video", gettext_lazy("ИК видео")
 
@@ -754,7 +756,7 @@ class RecordingSession(models.Model):
         on_delete=models.PROTECT,
         related_name="recordings",
         verbose_name=gettext_lazy("Сессия съёмки"),
-        help_text=gettext_lazy("Опционально привязывается к CameraSession для группировки."),
+        help_text=gettext_lazy("Можно привязать к сессии съёмки для группировки."),
     )
     multi_session = models.ForeignKey(
         MultiCameraSession,
@@ -762,13 +764,13 @@ class RecordingSession(models.Model):
         blank=True,
         on_delete=models.PROTECT,
         related_name="recordings",
-        verbose_name=gettext_lazy("Multi-camera сессия"),
+        verbose_name=gettext_lazy("Сессия с нескольких камер"),
     )
 
     kind = models.CharField(gettext_lazy("Тип"), max_length=20, choices=Kind.choices, default=Kind.RGB_VIDEO)
     status = models.CharField(gettext_lazy("Статус"), max_length=20, choices=Status.choices, default=Status.PENDING)
     backend = models.CharField(
-        gettext_lazy("Backend записи"),
+        gettext_lazy("Способ записи"),
         max_length=50,
         blank=True,
         help_text=gettext_lazy("opencv-mp4, png-sequence, sdk-native, и т.д."),
@@ -785,7 +787,7 @@ class RecordingSession(models.Model):
     # Результаты
     frames_count = models.PositiveIntegerField(gettext_lazy("Кадров записано"), default=0)
     rgb_frames_count = models.PositiveIntegerField(gettext_lazy("RGB-кадров"), default=0)
-    depth_frames_count = models.PositiveIntegerField(gettext_lazy("Depth-кадров"), default=0)
+    depth_frames_count = models.PositiveIntegerField(gettext_lazy("Кадров глубины"), default=0)
     duration_sec = models.FloatField(gettext_lazy("Длительность (сек)"), null=True, blank=True)
     size_bytes = models.PositiveBigIntegerField(gettext_lazy("Размер (байт)"), null=True, blank=True)
     checksum_sha256 = models.CharField(gettext_lazy("SHA-256 RGB-файла"), max_length=64, blank=True)
@@ -793,7 +795,7 @@ class RecordingSession(models.Model):
     # Хранение
     storage_prefix = models.CharField(gettext_lazy("Префикс хранилища"), max_length=512, blank=True)
     rgb_file_path = models.CharField(gettext_lazy("Путь к RGB-файлу"), max_length=1024, blank=True)
-    depth_dir_path = models.CharField(gettext_lazy("Путь к папке depth"), max_length=1024, blank=True)
+    depth_dir_path = models.CharField(gettext_lazy("Путь к папке кадров глубины"), max_length=1024, blank=True)
     manifest_path = models.CharField(gettext_lazy("Путь к manifest.json"), max_length=1024, blank=True)
 
     started_at = models.DateTimeField(gettext_lazy("Начало"), null=True, blank=True)
@@ -801,12 +803,12 @@ class RecordingSession(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     # Worker tracking (только для активных записей; для архива — пусто)
-    worker_id = models.CharField(gettext_lazy("ID worker'а"), max_length=100, blank=True)
+    worker_id = models.CharField(gettext_lazy("ID обработчика"), max_length=100, blank=True)
     error_message = models.TextField(gettext_lazy("Сообщение об ошибке"), blank=True)
     partial_errors = models.JSONField(gettext_lazy("Несмертельные ошибки"), default=list, blank=True)
 
     metadata_json = models.JSONField(gettext_lazy("Метаданные"), default=dict, blank=True)
-    is_mock = models.BooleanField(gettext_lazy("Записано mock-адаптером"), default=False)
+    is_mock = models.BooleanField(gettext_lazy("Записано имитацией камеры"), default=False)
 
     history = HistoricalRecords()
 
@@ -821,7 +823,8 @@ class RecordingSession(models.Model):
         ]
 
     def __str__(self):
-        return f"Recording {self.kind} {self.status} ({self.id})"
+        return gettext("Запись ({kind}, {status}) {id}").format(
+            kind=self.get_kind_display(), status=self.get_status_display(), id=self.id)
 
     def save(self, *args, **kwargs):
         if not self.storage_prefix:
@@ -835,7 +838,7 @@ class RecordingSession(models.Model):
         if self.camera_session_id and self.camera_session.tenant_id != self.tenant_id:
             raise ValidationError({"camera_session": gettext("Сессия съёмки принадлежит другому хозяйству.")})
         if self.multi_session_id and self.multi_session.tenant_id != self.tenant_id:
-            raise ValidationError({"multi_session": gettext("Multi-camera сессия принадлежит другому хозяйству.")})
+            raise ValidationError({"multi_session": gettext("Сессия с нескольких камер принадлежит другому хозяйству.")})
         for field_name in ("rgb_file_path", "depth_dir_path", "manifest_path", "storage_prefix"):
             v = getattr(self, field_name, "")
             if v:
@@ -874,7 +877,7 @@ class MultiCameraSessionDevice(models.Model):
         MultiCameraSession,
         on_delete=models.CASCADE,
         related_name="devices",
-        verbose_name=gettext_lazy("Multi-camera сессия"),
+        verbose_name=gettext_lazy("Сессия с нескольких камер"),
     )
     camera = models.ForeignKey(
         CameraDevice,
@@ -900,19 +903,19 @@ class MultiCameraSessionDevice(models.Model):
         gettext_lazy("Смещение старта (мс)"),
         null=True,
         blank=True,
-        help_text=gettext_lazy("Сколько мс прошло от глобального start_at до начала записи этой камеры."),
+        help_text=gettext_lazy("Сколько миллисекунд прошло от общего старта до начала записи этой камеры."),
     )
     avg_frame_offset_ms = models.FloatField(
-        gettext_lazy("Средний дрифт кадров (мс)"),
+        gettext_lazy("Средний сдвиг кадров (мс)"),
         null=True,
         blank=True,
-        help_text=gettext_lazy("Только для software sync — оценка по timestamps."),
+        help_text=gettext_lazy("Только для программной синхронизации — оценка по меткам времени."),
     )
     error_message = models.TextField(gettext_lazy("Сообщение об ошибке"), blank=True)
 
     class Meta:
-        verbose_name = gettext_lazy("Камера multi-сессии")
-        verbose_name_plural = gettext_lazy("Камеры multi-сессий")
+        verbose_name = gettext_lazy("Камера сессии с нескольких камер")
+        verbose_name_plural = gettext_lazy("Камеры сессий с нескольких камер")
         ordering = ["multi_session", "camera"]
         constraints = [
             models.UniqueConstraint(
@@ -925,7 +928,7 @@ class MultiCameraSessionDevice(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.multi_session_id}/{self.camera_id} [{self.status}]"
+        return f"{self.multi_session_id}/{self.camera_id} [{self.get_status_display()}]"
 
     def clean(self):
         super().clean()

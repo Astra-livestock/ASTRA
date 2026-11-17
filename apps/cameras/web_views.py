@@ -34,7 +34,7 @@ logger = logging.getLogger(__name__)
 
 # Имя дефолтной demo-камеры. Серийник — фиксированный, чтобы повторный клик
 # «Создать demo-камеру» не плодил дубли.
-DEMO_CAMERA_NAME = gettext_lazy("Demo камера (видеофайл)")
+DEMO_CAMERA_NAME = gettext_lazy("Демо-камера (видеофайл)")
 DEMO_CAMERA_SERIAL = "demo-video-file-001"
 DEMO_CAMERA_FILE_REL = "cv_demo/sample.mp4"
 
@@ -65,7 +65,7 @@ def _user_tenant(request):
 def _check_tenant_or_403(request, obj):
     tenant = _user_tenant(request)
     if not tenant:
-        return HttpResponseForbidden(gettext("Tenant не определён."))
+        return HttpResponseForbidden(gettext("Хозяйство не определено."))
     if obj.tenant_id != tenant.id:
         return HttpResponseForbidden(gettext("Доступ запрещён."))
     return None
@@ -110,8 +110,8 @@ class EnsureDemoCameraView(_PageAccess, View):
         if not demo_rel:
             messages.error(
                 request,
-                gettext("Файл demo-видео не найден. Сгенерируйте его командой "
-                "`python scripts/generate_sample_video.py` (внутри web-контейнера: "
+                gettext("Файл демо-видео не найден. Сгенерируйте его командой "
+                "`python scripts/generate_sample_video.py` (в контейнере web: "
                 "`docker compose exec web python scripts/generate_sample_video.py`)."),
             )
             return redirect("cameras:list")
@@ -161,7 +161,7 @@ class EnsureDemoCameraView(_PageAccess, View):
         action = gettext("создана") if created else gettext("обновлена")
         messages.success(
             request,
-            gettext('Demo-камера «{name}» {action}. Перейдите на «Открыть поток» для preview.').format(name=cam.name, action=action),
+            gettext('Демо-камера «{name}» {action}. Нажмите «Открыть поток», чтобы увидеть изображение.').format(name=cam.name, action=action),
         )
         return redirect("cameras:list")
 

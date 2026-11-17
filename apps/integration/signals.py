@@ -21,6 +21,7 @@
 import structlog
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
+from django.utils.translation import gettext
 
 from .mappers import (
     map_animal_to_herriot,
@@ -71,7 +72,8 @@ def _map_or_dead_letter(instance, mapper, event_type, entity_type):
             {"mapper_error": f"{type(exc).__name__}: {exc}", "entity_id": str(instance.pk)},
             entity_type=entity_type, entity_id=instance.pk,
             status=OutboxEvent.EventStatus.DEAD_LETTER,
-            error=f"Не удалось сформировать данные для ВетИС: {type(exc).__name__}: {exc}",
+            error=gettext("Не удалось сформировать данные для ВетИС: {error}").format(
+                error=f"{type(exc).__name__}: {exc}"),
         )
         return None
 
@@ -91,7 +93,8 @@ def _handle_chain_event(instance, *, base, entity_type, mapper) -> None:
     if original_outbox is not None and original_outbox.status in not_sent_yet:
         if is_cancel:
             original_outbox.status = OutboxEvent.EventStatus.CANCELLED
-            original_outbox.error = f"Событие учёта отменено ({instance.pk}) до отправки в ВетИС."
+            original_outbox.error = gettext("Событие учёта отменено ({id}) до отправки в ВетИС.").format(
+                id=instance.pk)
             original_outbox.next_retry_at = None
             original_outbox.save(update_fields=["status", "error", "next_retry_at", "updated_at"])
             return
@@ -129,9 +132,12 @@ def _handle_chain_event(instance, *, base, entity_type, mapper) -> None:
         entity_type=entity_type, entity_id=instance.pk,
         status=OutboxEvent.EventStatus.MANUAL,
         error=(
-            f"Исходное событие уже передано в ВетИС (статус «{original_outbox.get_status_display()}»). "
-            f"{'Отмену' if is_cancel else 'Исправление'} нужно внести в ВетИС вручную, затем закрыть событие."
-        ),
+            gettext("Исходное событие уже передано в ВетИС (статус «{status}»). Отмену нужно внести "
+                    "в ВетИС вручную, затем закрыть событие.")
+            if is_cancel else
+            gettext("Исходное событие уже передано в ВетИС (статус «{status}»). Исправление нужно внести "
+                    "в ВетИС вручную, затем закрыть событие.")
+        ).format(status=original_outbox.get_status_display()),
     )
 
 
@@ -218,7 +224,8 @@ def on_animal_created(sender, instance, created, **kwargs):
         _create(
             instance.tenant, "animal.updated", payload, entity_type="animal", entity_id=instance.pk,
             status=OutboxEvent.EventStatus.MANUAL,
-            error=f"Изменены поля ({labels}), которые ВетИС не позволяет менять заявкой — внесите вручную.",
+            error=gettext("Изменены поля ({fields}), которые ВетИС не позволяет менять заявкой — "
+                          "внесите изменения вручную.").format(fields=labels),
         )
 
 
@@ -238,5 +245,5 @@ def on_identifier_removed(sender, instance, created, update_fields=None, **kwarg
          "removed_at": str(instance.removed_at or "")},
         entity_type="identifier", entity_id=instance.pk,
         status=OutboxEvent.EventStatus.MANUAL,
-        error="Идентификатор снят в АСТРА — отметьте снятие средства маркирования в Хорриот вручную.",
+        error=gettext("Идентификатор снят в АСТРА — отметьте снятие средства маркирования в Хорриот вручную."),
     )

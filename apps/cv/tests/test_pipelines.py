@@ -173,7 +173,7 @@ class TestBaselineHealthScorer:
         r = scorer.score(rgb=None)
         assert r.score == 3
         assert r.confidence < 0.3
-        assert "RGB" in r.explanation or "baseline" in r.explanation.lower()
+        assert "цветного снимка" in r.explanation
         assert r.source == "baseline_heuristic"
 
     def test_score_with_dark_silhouette(self):

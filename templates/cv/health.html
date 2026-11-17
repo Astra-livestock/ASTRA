@@ -8,9 +8,9 @@
 </div>
 
 <div class="alert alert-warning small">
-  <strong>{% translate "Важно." %}</strong> {% blocktranslate trimmed %}Это не медицинский диагноз. Шкала 1-5 описывает визуальную упитанность/кондицию (Body Condition Score).
-  Для production-уровня требуется подключённая обученная модель и подтверждение экспертом-ветеринаром.
-  Без обученной модели используется эвристический baseline; такие оценки помечены как{% endblocktranslate %} <code>baseline_heuristic</code>.
+  <strong>{% translate "Важно." %}</strong> {% blocktranslate trimmed %}Это не медицинский диагноз. Шкала 1–5 описывает упитанность животного на глаз (Body Condition Score, BCS).
+  Для рабочего применения нужны обученная модель и подтверждение ветеринара.
+  Без обученной модели используется эвристика; такие оценки помечены как «эвристика».{% endblocktranslate %}
 </div>
 
 <div class="card p-3 mb-3">
@@ -21,18 +21,18 @@
       <select class="form-select form-select-sm" name="capture_id" required>
         <option value="">{% translate "— выберите —" %}</option>
         {% for c in captures %}
-        <option value="{{ c.id }}">{{ c.captured_at|date:"d.m H:i" }} · {{ c.session.name|default:c.session_id|truncatechars:8 }}{% if c.is_mock %} [mock]{% endif %}</option>
+        <option value="{{ c.id }}">{{ c.captured_at|date:"SHORT_DATETIME_FORMAT" }} · {{ c.session.name|default:c.session_id|truncatechars:8 }}{% if c.is_mock %} [{% translate "имитация" %}]{% endif %}</option>
         {% endfor %}
       </select>
     </div>
     <div class="col-md-3">
       <label class="form-label small">{% translate "Вид" %}</label>
       <select class="form-select form-select-sm" name="species_id" required>
-        {% for sp in species_list %}<option value="{{ sp.id }}">{{ sp.name }}</option>{% endfor %}
+        {% for sp in species_list %}<option value="{{ sp.id }}">{{ sp.label }}</option>{% endfor %}
       </select>
     </div>
     <div class="col-md-3">
-      <label class="form-label small">{% translate "Animal ID (опц.)" %}</label>
+      <label class="form-label small">{% translate "ID животного (необяз.)" %}</label>
       <input class="form-control form-control-sm" name="animal_id" placeholder="{% translate "UUID или пусто" %}">
     </div>
     <div class="col-md-2 d-flex align-items-end">
@@ -54,8 +54,8 @@
           <th>{% translate "Когда" %}</th>
           <th>{% translate "Животное" %}</th>
           <th>{% translate "Вид" %}</th>
-          <th>Score</th>
-          <th>Conf</th>
+          <th>{% translate "Оценка" %}</th>
+          <th>{% translate "Уверенность" %}</th>
           <th>{% translate "Источник" %}</th>
           <th>{% translate "Кадр" %}</th>
           <th>{% translate "Корректировка" %}</th>
@@ -64,9 +64,9 @@
       <tbody>
         {% for a in assessments %}
         <tr>
-          <td>{{ a.assessed_at|date:"d.m.Y H:i" }}</td>
+          <td>{{ a.assessed_at|date:"SHORT_DATETIME_FORMAT" }}</td>
           <td>{% if a.animal %}{{ a.animal.inventory_number }}{% else %}<code>{{ a.unknown_animal_ref|default:"unknown" }}</code>{% endif %}</td>
-          <td>{{ a.species.name }}</td>
+          <td>{{ a.species.label }}</td>
           <td>
             <span class="badge bg-{% if a.score <= 2 %}danger{% elif a.score == 3 %}success{% elif a.score >= 4 %}warning text-dark{% endif %}" style="font-size:1rem">
               {{ a.score }}/5
@@ -75,7 +75,7 @@
           <td>{{ a.confidence|floatformat:"2g"|default:"—" }}</td>
           <td>
             <span class="badge bg-light text-dark">{{ a.get_source_display }}</span>
-            {% if a.manual_override %}<span class="badge bg-info">override</span>{% endif %}
+            {% if a.manual_override %}<span class="badge bg-info">{% translate "исправлено вручную" %}</span>{% endif %}
           </td>
           <td>{% if a.source_capture %}<a href="{% url 'cameras:capture_file' a.source_capture_id %}" target="_blank">{% translate "снимок" %}</a>{% else %}—{% endif %}</td>
           <td>
@@ -100,7 +100,7 @@
     {% if a.evidence_json.items %}
     <ul class="ms-3">
       {% for item in a.evidence_json.items %}
-      <li><code>{{ item.feature_code }}</code>: {{ item.value_text|default:item.value_numeric|default:"—" }} {% if item.weight %}(weight={{ item.weight }}){% endif %}</li>
+      <li><code>{{ item.feature_code }}</code>: {{ item.value_text|default:item.value_numeric|default:"—" }} {% if item.weight %}({% translate "вес признака" %} {{ item.weight }}){% endif %}</li>
       {% endfor %}
     </ul>
     {% endif %}

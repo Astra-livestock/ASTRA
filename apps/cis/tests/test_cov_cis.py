@@ -81,7 +81,7 @@ class TestJobs:
         assert profile.code == "UZ" and "UZS" in str(profile)
         assert services.get_or_create_country_profile("UZ") == profile
         job = GovExportJob(country_code="RU", gov_system="vetis", job_type="full", status="draft")
-        assert str(job) == "RU/vetis: full [draft]"
+        assert str(job) == "RU/ВетИС / Хорриот (РФ): Полная выгрузка [Черновик]"
 
 
 class TestFormatting:

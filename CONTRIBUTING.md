@@ -1,3 +1,5 @@
+**Русский** | [English](CONTRIBUTING.en.md)
+
 # Участие в разработке АСТРА
 
 ## Окружение
@@ -21,6 +23,8 @@ python manage.py migrate
 python manage.py seed_test_data
 ```
 
+С ключом `--language en` демо-данные создаются на английском.
+
 ## Порядок работы
 
 1. Ветка от `main`: `feature/<кратко>`, `fix/<кратко>`.
@@ -41,6 +45,7 @@ python manage.py seed_test_data
 | Миграции синхронны с моделями | `python manage.py makemigrations --check --dry-run` |
 | Схема API актуальна (если менялся API) | `python manage.py spectacular --file docs/openapi.yaml` |
 | Переводы (если менялся текст интерфейса) | `bash scripts/update-translations.sh`, затем перевод в `locale/en/LC_MESSAGES/*.po` |
+| Документация на обоих языках (если менялась) | правка `docs/*.md` и `docs/en/*.md` вместе |
 | Запись в `CHANGELOG.md`, раздел `[Unreleased]` | вручную |
 
 Строки, которые нельзя выполнить в тестовом окружении, исключаются из
@@ -60,7 +65,9 @@ python manage.py seed_test_data
   указанием причины, без UPDATE/DELETE.
 - **Время — с часовым поясом** (`django.utils.timezone`, правило ruff DTZ).
 - **Тексты интерфейса** — через `gettext` / `{% translate %}`; русский текст
-  вне тегов перевода не пройдёт `apps/core/tests/test_i18n.py`.
+  вне тегов перевода не пройдёт `apps/core/tests/test_i18n.py`. Исходный язык
+  интерфейса — русский; у каждой строки должен быть английский перевод в
+  `locale/en`.
 - **Секреты** — только из переменных окружения или файлов `*_FILE`, не в коде
   и не в репозитории. Абсолютные пути машины разработчика в репозиторий не
   попадают.
@@ -71,7 +78,7 @@ python manage.py seed_test_data
 ## Выпуск версии
 
 1. Перенести записи из `[Unreleased]` в новый раздел `## [X.Y.Z] — дата`
-   `CHANGELOG.md`, дописать «Действия при обновлении».
+   в `CHANGELOG.md` и `CHANGELOG.en.md`, дописать «Действия при обновлении».
 2. Обновить версию в `config/settings/base.py` (`SPECTACULAR_SETTINGS["VERSION"]`)
    и схему `docs/openapi.yaml`.
 3. Тег `vX.Y.Z` на коммите в `main`. Workflow

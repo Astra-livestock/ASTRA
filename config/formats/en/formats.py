@@ -1,0 +1,5 @@
+"""Date formats for the English interface: unambiguous day-month order, 24-hour clock."""
+SHORT_DATE_FORMAT = "j M Y"
+SHORT_DATETIME_FORMAT = "j M Y, H:i"
+DATETIME_FORMAT = "j M Y, H:i:s"
+TIME_FORMAT = "H:i:s"

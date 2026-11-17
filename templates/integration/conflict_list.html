@@ -33,15 +33,15 @@
             {% else %}
               <span class="badge" style="background: var(--clr-ochre);">{% translate "Ожидает" %}</span>
             {% endif %}
-            <strong>{{ c.entity_type }}</strong>
-            <span class="text-muted">{% translate "/ поле:" %} <code>{{ c.field }}</code></span>
+            <strong>{{ c.entity_label }}</strong>
+            <span class="text-muted">{% translate "/ поле:" %} {{ c.field_label }}</span>
           </div>
 
           <div class="row g-3 mb-2">
             <div class="col-md-5">
               <div class="p-2 rounded" style="background: rgba(47,107,59,.08); border: 1px solid rgba(47,107,59,.2);">
                 <small class="text-muted d-block mb-1"><i class="bi bi-database"></i> {% translate "Локальное значение" %}</small>
-                <strong style="color: var(--clr-green-text);">{{ c.local_value }}</strong>
+                <strong style="color: var(--clr-green-text);">{{ c.local_display }}</strong>
               </div>
             </div>
             <div class="col-md-2 d-flex align-items-center justify-content-center">
@@ -50,16 +50,16 @@
             <div class="col-md-5">
               <div class="p-2 rounded" style="background: rgba(184,132,58,.08); border: 1px solid rgba(184,132,58,.2);">
                 <small class="text-muted d-block mb-1"><i class="bi bi-cloud"></i> {% translate "Удалённое значение" %}</small>
-                <strong style="color: var(--clr-ochre);">{{ c.remote_value }}</strong>
+                <strong style="color: var(--clr-ochre);">{{ c.remote_display }}</strong>
               </div>
             </div>
           </div>
 
           <small class="text-muted">
             {% translate "ID сущности:" %} <code>{{ c.entity_id|truncatechars:12 }}</code>
-            {% blocktranslate with created_at=c.created_at|date:"d.m.Y H:i" %}&middot; Создан: {{ created_at }}{% endblocktranslate %}
+            {% blocktranslate with created_at=c.created_at|date:"SHORT_DATETIME_FORMAT" %}&middot; Создан: {{ created_at }}{% endblocktranslate %}
             {% if c.resolved_at %}
-              {% blocktranslate trimmed with resolved_at=c.resolved_at|date:"d.m.Y H:i" resolved_by=c.resolved_by|default:_("авто") get_resolution_display=c.get_resolution_display %}&middot; Разрешён: {{ resolved_at }}
+              {% blocktranslate trimmed with resolved_at=c.resolved_at|date:"SHORT_DATETIME_FORMAT" resolved_by=c.resolved_by|default:_("авто") get_resolution_display=c.get_resolution_display %}&middot; Разрешён: {{ resolved_at }}
               ({{ resolved_by }}, {{ get_resolution_display }}){% endblocktranslate %}
             {% endif %}
           </small>

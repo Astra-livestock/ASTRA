@@ -22,6 +22,8 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from django.utils.translation import gettext
+
 logger = logging.getLogger(__name__)
 
 
@@ -340,7 +342,7 @@ class _OnnxHealthBackend(_BaseHealthScoringBackend):
         import numpy as np
 
         if rgb is None:
-            return {"score": 3, "confidence": 0.0, "explanation": "RGB отсутствует — модель не запущена."}
+            return {"score": 3, "confidence": 0.0, "explanation": gettext("Нет цветного снимка — модель не запускалась.")}
         input_size = int(self.config.get("input_size", 224))
         from PIL import Image
 
@@ -360,8 +362,10 @@ class _OnnxHealthBackend(_BaseHealthScoringBackend):
         return {
             "score": score,
             "confidence": conf,
-            "explanation": f"Модель {self.config.get('name', 'onnx')} выдала score={score}, conf={conf:.2f}.",
-            "evidence": [{"feature_code": "model_output", "feature_label": "Выход модели", "value_numeric": float(score)}],
+            "explanation": gettext("Модель {name}: оценка {score}, уверенность {confidence}.").format(
+                name=self.config.get("name", "onnx"), score=score, confidence=f"{conf:.2f}"),
+            "evidence": [{"feature_code": "model_output", "feature_label": gettext("Выход модели"),
+                          "value_numeric": float(score)}],
         }
 
 
@@ -376,7 +380,7 @@ class _TorchHealthBackend(_BaseHealthScoringBackend):
             import torch
 
             if rgb is None:
-                return {"score": 3, "confidence": 0.0, "explanation": "RGB отсутствует."}
+                return {"score": 3, "confidence": 0.0, "explanation": gettext("Нет цветного снимка.")}
             x = torch.from_numpy(rgb.astype("float32").transpose(2, 0, 1) / 255.0).unsqueeze(0)
             with torch.no_grad():
                 out = self.module(x)
@@ -392,12 +396,12 @@ class _TorchHealthBackend(_BaseHealthScoringBackend):
             return {
                 "score": score,
                 "confidence": conf,
-                "explanation": f"TorchScript модель выдала score={score}.",
+                "explanation": gettext("Модель TorchScript: оценка {score}.").format(score=score),
                 "evidence": [],
             }
         except Exception as exc:
             logger.warning("Torch health score failed: %s", exc)
-            return {"score": 3, "confidence": 0.0, "explanation": "Ошибка модели."}
+            return {"score": 3, "confidence": 0.0, "explanation": gettext("Ошибка модели.")}
 
 
 def _softmax(x):

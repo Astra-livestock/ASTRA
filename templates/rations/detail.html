@@ -6,7 +6,7 @@
 <div class="page-header">
   <div><h1 class="page-header__title"><i class="bi bi-clipboard-data"></i> {{ ration.name }}</h1>
     <div class="page-header__subtitle">
-      {% if ration.target_species %}{{ ration.target_species.name }} · {% endif %}
+      {% if ration.target_species %}{{ ration.target_species.label }} · {% endif %}
       {{ ration.get_target_status_display }}
     </div>
   </div>
@@ -59,8 +59,8 @@
         {% for a in assignments %}
         <tr>
           <td>{{ a.housing_group.name }}</td>
-          <td>{{ a.start_date|date:"d.m.Y" }}</td>
-          <td>{{ a.end_date|date:"d.m.Y"|default:"—" }}</td>
+          <td>{{ a.start_date|date:"SHORT_DATE_FORMAT" }}</td>
+          <td>{{ a.end_date|date:"SHORT_DATE_FORMAT"|default:"—" }}</td>
           <td class="text-end">{{ a.head_count }}</td>
           <td>{% if a.is_active %}<span class="badge bg-success">{% translate "Активно" %}</span>{% else %}<span class="badge bg-secondary">{% translate "Архив" %}</span>{% endif %}</td>
         </tr>

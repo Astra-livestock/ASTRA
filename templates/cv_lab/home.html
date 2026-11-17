@@ -5,7 +5,7 @@
 {% block title %}{% translate "Лаборатория CV — АСТРА" %}{% endblock %}
 
 {% block content %}
-{% include "_partials/page_header.html" with title=_("Лаборатория CV") subtitle=_("Оценка качества моделей, дообучение и live-телеметрия") icon="bi-flask" %}
+{% include "_partials/page_header.html" with title=_("Лаборатория CV") subtitle=_("Оценка качества моделей, дообучение и телеметрия в реальном времени") icon="bi-flask" %}
 
 <div class="row g-3 mb-4">
   <div class="col-md-3">
@@ -54,7 +54,7 @@
                     <td><a href="{% url 'cv_lab:session_detail' s.id %}">{{ s.name }}</a></td>
                     <td><span class="badge bg-secondary">{{ s.get_kind_display }}</span></td>
                     <td>{{ s.get_status_display }}</td>
-                    <td>{{ s.created_at|date:"d.m.Y H:i" }}</td>
+                    <td>{{ s.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
                   </tr>
                 {% endfor %}
               </tbody>
@@ -98,7 +98,7 @@
           </div>
           <div><strong>ONNX Runtime:</strong>
             {% if snapshot.onnxruntime.installed %}
-              {{ snapshot.onnxruntime.version }}, providers: {{ snapshot.onnxruntime.providers|join:", " }}
+              {{ snapshot.onnxruntime.version }}, {% translate "провайдеры:" %} {{ snapshot.onnxruntime.providers|join:", " }}
             {% else %}{% translate "не установлен" %}{% endif %}
           </div>
           <hr>
@@ -123,14 +123,14 @@
       <div class="card-body">
         <p class="small text-muted mb-3">
           {% blocktranslate trimmed %}Создайте сессию выбранного типа. Внутри сессии будут датасеты, прогоны
-          и метрики (доступны со следующих этапов).{% endblocktranslate %}
+          и метрики.{% endblocktranslate %}
         </p>
         <div class="d-grid gap-2">
           <a href="{% url 'cv_lab:session_list' %}?kind=offline_video" class="btn btn-outline-primary">
             <i class="bi bi-film"></i> {% translate "Офлайн-анализ видео" %}
           </a>
           <a href="{% url 'cv_lab:session_list' %}?kind=live_camera" class="btn btn-outline-primary">
-            <i class="bi bi-broadcast"></i> {% translate "Live с камеры" %}
+            <i class="bi bi-broadcast"></i> {% translate "Камера в реальном времени" %}
           </a>
           <a href="{% url 'cv_lab:session_list' %}?kind=training" class="btn btn-outline-primary">
             <i class="bi bi-mortarboard"></i> {% translate "Дообучение модели" %}

@@ -18,8 +18,8 @@
       <tr>
         <td><a href="{% url 'ration_detail' a.ration.pk %}">{{ a.ration.name }}</a></td>
         <td>{{ a.housing_group.name }}</td>
-        <td>{{ a.start_date|date:"d.m.Y" }}</td>
-        <td>{{ a.end_date|date:"d.m.Y"|default:"—" }}</td>
+        <td>{{ a.start_date|date:"SHORT_DATE_FORMAT" }}</td>
+        <td>{{ a.end_date|date:"SHORT_DATE_FORMAT"|default:"—" }}</td>
         <td class="text-end">{{ a.head_count }}</td>
         <td>{% if a.is_active %}<span class="badge bg-success">{% translate "Активно" %}</span>{% else %}<span class="badge bg-secondary">{% translate "Архив" %}</span>{% endif %}</td>
         <td class="text-small text-muted">{{ a.assigned_by.email|default:"—" }}</td>

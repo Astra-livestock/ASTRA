@@ -77,9 +77,9 @@ def start_recording_session(
     if camera.tenant_id != tenant.id:
         raise ValueError(gettext("Камера принадлежит другому хозяйству."))
     if camera_session is not None and camera_session.tenant_id != tenant.id:
-        raise ValueError(gettext("CameraSession принадлежит другому хозяйству."))
+        raise ValueError(gettext("Сессия съёмки принадлежит другому хозяйству."))
     if multi_session is not None and multi_session.tenant_id != tenant.id:
-        raise ValueError(gettext("MultiCameraSession принадлежит другому хозяйству."))
+        raise ValueError(gettext("MultiСессия съёмки принадлежит другому хозяйству."))
 
     if kind not in {c.value for c in RecordingSession.Kind}:
         raise ValueError(f"Unknown recording kind: {kind!r}")
@@ -327,13 +327,13 @@ def start_multi_camera_session(
     """
     cameras = list(cameras)
     if not cameras:
-        raise ValueError(gettext("Нужно хотя бы одно устройство в multi-camera сессии."))
+        raise ValueError(gettext("В сессии с нескольких камер нужна хотя бы одна камера."))
     for cam in cameras:
         if cam.tenant_id != tenant.id:
             raise ValueError(gettext('Камера {id} принадлежит другому хозяйству.').format(id=cam.id))
     if species is not None and getattr(species, "tenant_id", None) and species.tenant_id != tenant.id:
         # Species — обычно глобальный справочник, но проверим на всякий случай.
-        raise ValueError(gettext("Species принадлежит другому хозяйству."))
+        raise ValueError(gettext("Вид принадлежит другому хозяйству."))
     if location is not None and location.tenant_id != tenant.id:
         raise ValueError(gettext("Локация принадлежит другому хозяйству."))
     if sync_mode not in {c.value for c in MultiCameraSession.SyncMode}:

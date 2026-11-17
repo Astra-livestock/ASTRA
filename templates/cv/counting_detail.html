@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0"><i class="bi bi-people"></i> {% blocktranslate with name=session.species.name get_direction_display=session.get_direction_display %}Подсчёт {{ name }} · {{ get_direction_display }}{% endblocktranslate %}</h4>
+  <h4 class="mb-0"><i class="bi bi-people"></i> {% blocktranslate with name=session.species.label get_direction_display=session.get_direction_display %}Подсчёт {{ name }} · {{ get_direction_display }}{% endblocktranslate %}</h4>
   <a href="{% url 'cv:counting' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> {% translate "К списку" %}</a>
 </div>
 
@@ -13,7 +13,7 @@
     <div class="col-md-3"><strong>{% translate "Статус" %}</strong><div>{{ session.get_status_display }}</div></div>
     <div class="col-md-3"><strong>{% translate "Камера" %}</strong><div>{{ session.camera.name }}</div></div>
     <div class="col-md-3"><strong>{% translate "Модель" %}</strong><div>{{ session.model_version|default:"baseline / heuristic" }}</div></div>
-    <div class="col-md-3"><strong>Confidence</strong><div>{{ session.confidence|floatformat:"2g"|default:"—" }}</div></div>
+    <div class="col-md-3"><strong>{% translate "Уверенность" %}</strong><div>{{ session.confidence|floatformat:"2g"|default:"—" }}</div></div>
   </div>
 </div>
 
@@ -58,11 +58,11 @@
 <div class="card p-3 mb-3">
   <div class="table-responsive">
     <table class="table table-sm">
-      <thead><tr><th>{% translate "Время" %}</th><th>Track</th><th>{% translate "Направление" %}</th><th>Confidence</th><th>BBox</th><th>{% translate "Кадр" %}</th></tr></thead>
+      <thead><tr><th>{% translate "Время" %}</th><th>{% translate "Трек" %}</th><th>{% translate "Направление" %}</th><th>{% translate "Уверенность" %}</th><th>{% translate "Рамка" %}</th><th>{% translate "Кадр" %}</th></tr></thead>
       <tbody>
         {% for ev in events %}
         <tr>
-          <td>{{ ev.occurred_at|date:"H:i:s" }}</td>
+          <td>{{ ev.occurred_at|date:"TIME_FORMAT" }}</td>
           <td><code>{{ ev.track_id }}</code></td>
           <td>{{ ev.get_direction_display }}</td>
           <td>{{ ev.confidence|floatformat:"2g" }}</td>
@@ -85,7 +85,7 @@
       <tbody>
         {% for c in corrections %}
         <tr>
-          <td>{{ c.created_at|date:"d.m.Y H:i" }}</td>
+          <td>{{ c.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
           <td>{{ c.corrected_by.email }}</td>
           <td>{{ c.before_count_in }} / {{ c.before_count_out }}</td>
           <td>{{ c.after_count_in }} / {{ c.after_count_out }}</td>
@@ -149,7 +149,7 @@ function csrf() {
     return document.querySelector('meta[name="csrf-token"]')?.content || '';
   }
 async function runPipeline(){
-  if (!confirm('{{ _("Запустить алгоритм подсчёта на кадрах привязанной camera_session? Существующие события перезапишутся.")|escapejs }}')) return;
+  if (!confirm('{{ _("Запустить алгоритм подсчёта на кадрах привязанной сессии съёмки? Существующие события перезапишутся.")|escapejs }}')) return;
   const r = await fetch('/api/counting-sessions/{{ session.id }}/run/', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json','X-CSRFToken':csrf()}, body:'{}'});
   if (!r.ok){ const d = await r.json().catch(()=>({})); alert(JSON.stringify(d)); return; }
   location.reload();

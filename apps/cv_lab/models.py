@@ -10,7 +10,7 @@ import uuid
 
 from django.conf import settings
 from django.db import models
-from django.utils.translation import gettext_lazy
+from django.utils.translation import gettext, gettext_lazy
 
 
 class LabSession(models.Model):
@@ -22,7 +22,7 @@ class LabSession(models.Model):
 
     class Kind(models.TextChoices):
         OFFLINE_VIDEO = "offline_video", gettext_lazy("Офлайн-анализ видео")
-        LIVE_CAMERA = "live_camera", gettext_lazy("Live-камера")
+        LIVE_CAMERA = "live_camera", gettext_lazy("Камера в реальном времени")
         TRAINING = "training", gettext_lazy("Дообучение модели")
 
     class Status(models.TextChoices):
@@ -146,7 +146,7 @@ class LabDataset(models.Model):
     """
 
     class Kind(models.TextChoices):
-        BBOX_DETECTION = "bbox_detection", gettext_lazy("Детекция (bbox)")
+        BBOX_DETECTION = "bbox_detection", gettext_lazy("Обнаружение (рамка)")
         COUNTING_GT = "counting_gt", gettext_lazy("GT счётчиков")
         MIXED = "mixed", gettext_lazy("Смешанный")
 
@@ -187,7 +187,7 @@ class LabDataset(models.Model):
     )
     num_classes = models.PositiveIntegerField(gettext_lazy("Число классов"), default=0)
     num_items = models.PositiveIntegerField(gettext_lazy("Число кадров"), default=0)
-    num_annotations = models.PositiveIntegerField(gettext_lazy("Число bbox-разметок"), default=0)
+    num_annotations = models.PositiveIntegerField(gettext_lazy("Число рамок разметки"), default=0)
     description = models.TextField(gettext_lazy("Описание"), blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -243,7 +243,7 @@ class LabDatasetItem(models.Model):
         LabDataset, on_delete=models.CASCADE, related_name="items", verbose_name=gettext_lazy("Датасет")
     )
     frame_index = models.IntegerField(gettext_lazy("Индекс кадра"), default=0)
-    timestamp_sec = models.FloatField(gettext_lazy("Timestamp (с)"), null=True, blank=True)
+    timestamp_sec = models.FloatField(gettext_lazy("Метка времени, с"), null=True, blank=True)
     source_video = models.ForeignKey(
         "cv.UploadedVideo",
         on_delete=models.SET_NULL,
@@ -258,7 +258,7 @@ class LabDatasetItem(models.Model):
         null=True,
         blank=True,
         related_name="lab_dataset_items",
-        verbose_name=gettext_lazy("Источник: capture"),
+        verbose_name=gettext_lazy("Источник: снимок камеры"),
     )
     image = models.ImageField(
         gettext_lazy("Кадр"),
@@ -313,7 +313,7 @@ class LabAnnotation(models.Model):
     class_id = models.PositiveSmallIntegerField(gettext_lazy("ID класса"), default=0)
     class_name = models.CharField(gettext_lazy("Название класса"), max_length=100, default="sheep")
     bbox_json = models.JSONField(
-        gettext_lazy("bbox (норм. 0..1 + абс.)"),
+        gettext_lazy("Рамка (нормированная 0…1 и в пикселях)"),
         default=dict,
         help_text='{"norm": [x1,y1,x2,y2], "abs": [x1,y1,x2,y2]}',
     )
@@ -332,8 +332,8 @@ class LabAnnotation(models.Model):
     updated_at = models.DateTimeField(gettext_lazy("Обновлён"), auto_now=True)
 
     class Meta:
-        verbose_name = gettext_lazy("Аннотация (bbox)")
-        verbose_name_plural = gettext_lazy("Аннотации (bbox)")
+        verbose_name = gettext_lazy("Разметка (рамка)")
+        verbose_name_plural = gettext_lazy("Разметка (рамки)")
         ordering = ["item", "id"]
         indexes = [
             models.Index(fields=["item"], name="lab_annot_item_idx"),
@@ -514,7 +514,7 @@ class LabPrediction(models.Model):
     score = models.FloatField("Confidence", default=0.0)
     class_id = models.PositiveSmallIntegerField(gettext_lazy("Класс"), default=0)
     class_name = models.CharField(gettext_lazy("Имя класса"), max_length=100, default="object")
-    latency_ms = models.FloatField(gettext_lazy("Latency, мс"), default=0.0)
+    latency_ms = models.FloatField(gettext_lazy("Задержка, мс"), default=0.0)
     created_at = models.DateTimeField(gettext_lazy("Создан"), auto_now_add=True)
 
     class Meta:
@@ -527,7 +527,8 @@ class LabPrediction(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.run_id}: кадр {self.frame_index}, score {self.score:.2f}"
+        return gettext("{run}: кадр {frame}, оценка {score}").format(
+            run=self.run_id, frame=self.frame_index, score=f"{self.score:.2f}")
 
 
 class LabMetricSnapshot(models.Model):
@@ -563,7 +564,7 @@ class LabMetricSnapshot(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.get_kind_display()} for {self.run}"
+        return gettext("{kind}: {run}").format(kind=self.get_kind_display(), run=self.run)
 
     def save(self, *args, **kwargs):
         # Метрики при вырожденных данных (один класс, нет разметки) дают NaN/inf,
@@ -627,12 +628,12 @@ class LabLiveSession(models.Model):
     created_at = models.DateTimeField(gettext_lazy("Создана"), auto_now_add=True)
 
     class Meta:
-        verbose_name = gettext_lazy("Live-сессия лаборатории")
-        verbose_name_plural = gettext_lazy("Live-сессии лаборатории")
+        verbose_name = gettext_lazy("Сессия лаборатории в реальном времени")
+        verbose_name_plural = gettext_lazy("Сессии лаборатории в реальном времени")
         ordering = ["-created_at"]
 
     def __str__(self):
-        return f"Live: {self.camera} + {self.model_version}"
+        return gettext("Реальное время: {camera} + {model}").format(camera=self.camera, model=self.model_version)
 
     @property
     def tenant_id(self):
@@ -654,8 +655,8 @@ class LabLiveTick(models.Model):
     )
     ts = models.DateTimeField(gettext_lazy("Время"), auto_now_add=True, db_index=True)
     fps_instant = models.FloatField("FPS", default=0.0)
-    latency_ms = models.FloatField(gettext_lazy("Latency, мс"), default=0.0)
-    num_detections = models.PositiveIntegerField(gettext_lazy("Кол-во детекций"), default=0)
+    latency_ms = models.FloatField(gettext_lazy("Задержка, мс"), default=0.0)
+    num_detections = models.PositiveIntegerField(gettext_lazy("Число детекций"), default=0)
     avg_confidence = models.FloatField("Avg confidence", default=0.0)
     cpu_pct = models.FloatField("CPU, %", default=0.0)
     gpu_pct = models.FloatField("GPU, %", null=True, blank=True)
@@ -676,7 +677,8 @@ class LabLiveTick(models.Model):
 # ---------------------------------------------------------------------------
 
     def __str__(self):
-        return f"{self.live_session_id} @ {self.ts:%H:%M:%S}: {self.num_detections} детекций"
+        return gettext("{session} в {time}: детекций — {count}").format(
+            session=self.live_session_id, time=f"{self.ts:%H:%M:%S}", count=self.num_detections)
 
 
 class LabTrainingJob(models.Model):
@@ -747,7 +749,8 @@ class LabTrainingJob(models.Model):
         ]
 
     def __str__(self):
-        return f"Training {self.base_model_version} → {self.status}"
+        return gettext("Дообучение {model} → {status}").format(
+            model=self.base_model_version, status=self.get_status_display())
 
     @property
     def tenant_id(self):
@@ -782,5 +785,5 @@ class LabTrainingMetric(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.job_id}: эпоха {self.epoch}"
+        return gettext("{job}: эпоха {epoch}").format(job=self.job_id, epoch=self.epoch)
 

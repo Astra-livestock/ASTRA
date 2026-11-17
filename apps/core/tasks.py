@@ -51,12 +51,15 @@ def import_animals_task(self, file_path: str, user_id: str, tenant_id: str, task
             progress=lambda n, t: _progress(task_key, user_id, gettext('Обработано {n} из {t}...').format(n=n, t=t), total=t, processed=n),
         )
         status = "success" if not errors else ("warning" if created else "danger")
-        message = gettext('Импортировано: {created}. Ошибок: {len}.').format(created=created, len=len(errors))
-        if len(errors) > 50:
-            message += gettext(' Показаны первые 50 ошибок из {len}.').format(len=len(errors))  # M11
-        _save_result(task_key, status, message, errors[:50], user_id)
+        def summary():
+            text = gettext("Импортировано: {created}. Ошибок: {len}.").format(created=created, len=len(errors))
+            if len(errors) > 50:
+                text += gettext(" Показаны первые 50 ошибок из {len}.").format(len=len(errors))
+            return text
+
+        _save_result(task_key, status, summary(), errors[:50], user_id)
         create_notification(
-            user=user, title=gettext("Импорт завершён"), message=message,
+            user=user, title=lambda: gettext("Импорт завершён"), message=summary,
             notification_type="import_complete", tenant=tenant,
         )
         logger.info("import_completed", fmt=fmt, created=created, errors=len(errors), user=str(user))

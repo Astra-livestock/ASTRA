@@ -61,7 +61,7 @@
       <tbody>
         {% for a in actions %}
         <tr>
-          <td>{{ a.event_date|date:"d.m.Y" }}</td>
+          <td>{{ a.event_date|date:"SHORT_DATE_FORMAT" }}</td>
           <td><a href="{% url 'vet_action_detail' a.pk %}">{{ a.animal }}</a></td>
           <td>
             <span class="badge bg-info text-dark">{{ a.get_action_type_display }}</span>
@@ -85,7 +85,7 @@
       <a href="{% url 'vet_action_detail' a.pk %}" style="font-weight: 700; color: var(--clr-green-text);">{{ a.animal }}</a>
       <span class="badge bg-info text-dark">{{ a.get_action_type_display }}</span>
     </div>
-    <div class="row-detail"><span class="label">{% translate "Дата" %}</span><span>{{ a.event_date|date:"d.m.Y" }}</span></div>
+    <div class="row-detail"><span class="label">{% translate "Дата" %}</span><span>{{ a.event_date|date:"SHORT_DATE_FORMAT" }}</span></div>
     <div class="row-detail"><span class="label">{% translate "Препарат" %}</span><span>{{ a.drug.name|default:"—" }}</span></div>
     {% if a.diagnosis %}<div class="row-detail"><span class="label">{% translate "Диагноз" %}</span><span>{{ a.diagnosis|truncatewords:6 }}</span></div>{% endif %}
     <div class="row-detail"><span class="label">{% translate "Записал" %}</span><span>{{ a.recorded_by|default:"—" }}</span></div>

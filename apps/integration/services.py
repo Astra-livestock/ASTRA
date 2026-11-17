@@ -264,7 +264,8 @@ class VetisOutboxProcessor:
         except Exception as exc:
             event.result_payload = {**(event.result_payload or {}), "on_complete_failed": True}
             event.save(update_fields=["result_payload", "updated_at"])
-            event.mark_manual(f"Ответ ВетИС принят, но не сохранён локально: {type(exc).__name__}: {exc}")
+            event.mark_manual(gettext("Ответ ВетИС принят, но не сохранён локально: {error}").format(
+                error=f"{type(exc).__name__}: {exc}"))
             self._log_sync(event, "on_complete", status="error", error=str(exc))
             logger.error("outbox_on_complete_failed", event_id=str(event.id), error=str(exc), exc_info=True)
             return False
@@ -412,14 +413,16 @@ def retry_outbox_event(event: OutboxEvent) -> str:
         if spec and spec.on_complete and not VetisOutboxProcessor(client=object())._apply_on_complete(
             event, spec, result,
         ):
-            return "повторное сохранение ответа не удалось — см. ошибку события"
+            return gettext("повторное сохранение ответа не удалось — см. ошибку события")
         payload = {k: v for k, v in (event.result_payload or {}).items() if k != "on_complete_failed"}
         event.mark_sent(result=payload)
-        return "ответ ВетИС сохранён"
+        return gettext("ответ ВетИС сохранён")
 
     new_transaction = event.status in (OutboxEvent.EventStatus.REJECTED, OutboxEvent.EventStatus.EXPIRED)
     event.reset_for_retry(new_transaction=new_transaction)
-    return "возвращено в очередь отправки" + (" (новая заявка)" if new_transaction else "")
+    if new_transaction:
+        return gettext("возвращено в очередь отправки (новая заявка)")
+    return gettext("возвращено в очередь отправки")
 
 
 def poll_outbox_event(event: OutboxEvent):

@@ -1,6 +1,6 @@
 from datetime import UTC
 
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_lazy
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import generics, status, viewsets
@@ -31,7 +31,7 @@ from .services import log_action
                                                         "refresh": drf_serializers.CharField(),
                                                         "user": UserSerializer()}),
                400: OpenApiTypes.OBJECT, 401: OpenApiTypes.OBJECT, 429: OpenApiTypes.OBJECT},
-    summary="Вход: пара JWT (access 8 ч, refresh 7 дн.)",
+    summary=gettext_lazy("Вход: пара JWT (access 8 ч, refresh 7 дн.)"),
 )
 class LoginView(APIView):
     """POST /api/auth/login/ — получить JWT-токены."""
@@ -64,7 +64,7 @@ class LoginView(APIView):
 @extend_schema(
     request=inline_serializer("LogoutRequest", {"refresh": drf_serializers.CharField()}),
     responses={205: None, 400: OpenApiTypes.OBJECT},
-    summary="Выход: отзыв refresh и текущего access-токена",
+    summary=gettext_lazy("Выход: отзыв refresh и текущего access-токена"),
 )
 class LogoutView(APIView):
     """

@@ -11,8 +11,8 @@
 </div>
 
 <div class="alert alert-info">
-  <strong>{% translate "Что произойдёт:" %}</strong> {% blocktranslate trimmed %}для каждой строки рациона будет вызван FIFO-выдача;
-  затраты сохранятся в финансах. Если запасов не хватает — операция откатится.{% endblocktranslate %}
+  <strong>{% translate "Что произойдёт:" %}</strong> {% blocktranslate trimmed %}по каждой строке рациона корм спишется со склада, начиная с самых старых партий;
+  затраты сохранятся в финансах. Если запасов не хватает, ничего не спишется.{% endblocktranslate %}
 </div>
 
 <form method="post" class="card card-form">

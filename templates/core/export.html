@@ -24,7 +24,7 @@
         <select name="species" class="form-select">
           <option value="">{% translate "Все" %}</option>
           {% for s in species_list %}
-          <option value="{{ s.code }}">{{ s.name }}</option>
+          <option value="{{ s.code }}">{{ s.label }}</option>
           {% endfor %}
         </select>
       </div>

@@ -100,7 +100,7 @@ class FeedStockService:
             document_no=out_movement.document_no,
             recorded_by=out_movement.recorded_by,
             tenant=out_movement.tenant,
-            note=f"Парный приход к {out_movement.id}",
+            note=gettext("Парный приход к {id}").format(id=out_movement.id),
         )
 
         balance, _ = (

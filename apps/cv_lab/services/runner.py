@@ -258,10 +258,10 @@ def _execute_inner(run: LabRun) -> dict[str, Any]:
         total = 0
         # (Поддержка видео-источника будет расширена в этапе 4 — counting_runner.)
     else:
-        raise ValueError(gettext("LabRun должен иметь либо dataset, либо uploaded_video."))
+        raise ValueError(gettext("Для прогона нужен датасет или загруженное видео."))
 
     if total == 0:
-        raise ValueError(gettext("LabRun: нет кадров для прогона."))
+        raise ValueError(gettext("Нет кадров для прогона."))
 
     mlflow_run_id = _mlflow_start(run)
     if mlflow_run_id:

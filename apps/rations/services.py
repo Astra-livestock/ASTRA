@@ -69,7 +69,7 @@ def feed_group(req: FeedingRequest) -> FeedingRecord:
 
     lines = list(req.assignment.ration.lines.select_related("feed_item").all())
     if not lines:
-        raise ValidationError(gettext("Рацион пуст: нет строк (RationLine)."))
+        raise ValidationError(gettext("Рацион пуст: в нём нет кормов."))
 
     movements_total = Decimal("0")
     expected_total = Decimal("0")
@@ -88,7 +88,7 @@ def feed_group(req: FeedingRequest) -> FeedingRecord:
             movement_date=req.fed_at,
             consumed_by_group_id=req.assignment.housing_group_id,
             document_no=req.document_no or f"ration:{req.assignment.id}",
-            note=req.note or f"Выдача рациона {req.assignment.ration.name}",
+            note=req.note or gettext("Выдача рациона «{name}»").format(name=req.assignment.ration.name),
             user=req.user,
         ))
         for m in movs:
@@ -117,7 +117,8 @@ def feed_group(req: FeedingRequest) -> FeedingRecord:
         amount=feeding.actual_cost,
         currency=feeding.currency,
         event_date=req.fed_at,
-        description=f"Кормление: {req.assignment.ration.name} ({head_count} гол.)",
+        description=gettext("Кормление: {name} ({count} гол.)").format(
+            name=req.assignment.ration.name, count=head_count),
         source_type="feeding_record",
         source_id=feeding.id,
         user=req.user,

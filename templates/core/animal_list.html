@@ -38,7 +38,7 @@
       <select name="species" class="form-select form-select-sm">
         <option value="">{% translate "Все" %}</option>
         {% for s in species_list %}
-        <option value="{{ s.id }}" {% if request.GET.species == s.id|slugify %}selected{% endif %}>{{ s.name }}</option>
+        <option value="{{ s.id }}" {% if request.GET.species == s.id|slugify %}selected{% endif %}>{{ s.label }}</option>
         {% endfor %}
       </select>
     </div>
@@ -95,10 +95,10 @@
         <tr>
           <td><a href="{% url 'animal_detail' animal.pk %}"><strong>{{ animal.inventory_number }}</strong></a></td>
           <td>{{ animal.name|default:"—" }}</td>
-          <td>{{ animal.species.name }}</td>
-          <td>{{ animal.breed.name }}</td>
+          <td>{{ animal.species.label }}</td>
+          <td>{{ animal.breed.label }}</td>
           <td>{{ animal.get_sex_display }}</td>
-          <td>{{ animal.date_of_birth|date:"d.m.Y" }}</td>
+          <td>{{ animal.date_of_birth|date:"SHORT_DATE_FORMAT" }}</td>
           <td>{{ animal.current_group.name|default:"—" }}</td>
           <td>{% if animal.last_weight %}{% blocktranslate with last_weight=animal.last_weight %}{{ last_weight }} кг{% endblocktranslate %}{% else %}—{% endif %}</td>
           <td>
@@ -157,7 +157,7 @@
       <span class="badge bg-light text-dark badge-status">{{ animal.get_status_display }}</span>
       {% endif %}
     </div>
-    <div class="card-detail"><span class="label">{% translate "Вид / Порода" %}</span><span>{{ animal.species.name }} — {{ animal.breed.name }}</span></div>
+    <div class="card-detail"><span class="label">{% translate "Вид / Порода" %}</span><span>{{ animal.species.label }} — {{ animal.breed.label }}</span></div>
     <div class="card-detail"><span class="label">{% translate "Пол" %}</span><span>{{ animal.get_sex_display }}</span></div>
     <div class="card-detail"><span class="label">{% translate "Группа" %}</span><span>{{ animal.current_group.name|default:"—" }}</span></div>
     <div class="card-detail"><span class="label">{% translate "Вес" %}</span><span>{% if animal.last_weight %}{% blocktranslate with last_weight=animal.last_weight %}{{ last_weight }} кг{% endblocktranslate %}{% else %}—{% endif %}</span></div>

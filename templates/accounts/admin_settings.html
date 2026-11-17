@@ -67,7 +67,7 @@
         <div class="table-responsive">
           <table class="table table-sm mb-0">
             <tr><td class="text-muted">{% translate "ID хозяйства" %}</td><td><code>{{ tenant.id }}</code></td></tr>
-            <tr><td class="text-muted">{% translate "Создано" %}</td><td>{{ tenant.created_at|date:"d.m.Y H:i" }}</td></tr>
+            <tr><td class="text-muted">{% translate "Создано" %}</td><td>{{ tenant.created_at|date:"SHORT_DATETIME_FORMAT" }}</td></tr>
             <tr><td class="text-muted">{% translate "Пользователей" %}</td><td>{{ user_count }}</td></tr>
             <tr><td class="text-muted">{% translate "Статус" %}</td><td>{% if tenant.is_active %}<span class="badge bg-success">{% translate "Активно" %}</span>{% else %}<span class="badge bg-danger">{% translate "Неактивно" %}</span>{% endif %}</td></tr>
           </table>

@@ -1,3 +1,5 @@
+**Русский** | [English](en/API.md)
+
 # REST API
 
 ## Карта API
@@ -16,6 +18,7 @@
   - 405 — изменение или удаление события (только коррекция и отмена);
   - 429 — лимит: 30 запросов/мин без входа, 300/мин на пользователя; блокировка входа после `LOGIN_MAX_FAILURES` неудач;
   - 503 — хозяйство в режиме обслуживания.
+- Тексты в ответах — на языке из заголовка `Accept-Language` (`ru` или `en`).
 
 ```bash
 curl -k -X POST https://localhost/api/auth/login/ -H "Content-Type: application/json" -d '{"email": "admin@astra.local", "password": "testpass123"}'

@@ -6,7 +6,7 @@
 <div class="page-header">
   <div>
     <h1 class="page-header__title"><i class="bi bi-diagram-3"></i> {{ batch.name }}</h1>
-    <div class="page-header__subtitle">{% blocktranslate with get_batch_type_display=batch.get_batch_type_display get_status_display=batch.get_status_display start_date=batch.start_date|date:"d.m.Y" %}{{ get_batch_type_display }} · {{ get_status_display }} · с {{ start_date }}{% endblocktranslate %}</div>
+    <div class="page-header__subtitle">{% blocktranslate with get_batch_type_display=batch.get_batch_type_display get_status_display=batch.get_status_display start_date=batch.start_date|date:"SHORT_DATE_FORMAT" %}{{ get_batch_type_display }} · {{ get_status_display }} · с {{ start_date }}{% endblocktranslate %}</div>
   </div>
   <div class="page-header__actions"><a href="{% url 'batch_list' %}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> {% translate "К списку" %}</a></div>
 </div>
@@ -26,7 +26,7 @@
       <div class="table-responsive"><table class="table table-striped mb-0">
         <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Категория" %}</th><th class="text-end">{% translate "Сумма" %}</th></tr></thead>
         <tbody>
-          {% for c in costs %}<tr><td>{{ c.event_date|date:"d.m.Y" }}</td><td>{{ c.category.name|default:"—" }}</td><td class="text-end text-mono">{{ c.amount|floatformat:"2g" }}</td></tr>{% endfor %}
+          {% for c in costs %}<tr><td>{{ c.event_date|date:"SHORT_DATE_FORMAT" }}</td><td>{{ c.category.label|default:"—" }}</td><td class="text-end text-mono">{{ c.amount|floatformat:"2g" }}</td></tr>{% endfor %}
         </tbody>
       </table></div>
       {% else %}<div class="card-body">{% include "_partials/empty_state.html" with icon="bi-coin" title=_("Нет затрат") text=_("К этой партии затрат пока не привязано.") %}</div>{% endif %}
@@ -39,7 +39,7 @@
       <div class="table-responsive"><table class="table table-striped mb-0">
         <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Источник" %}</th><th class="text-end">{% translate "Сумма" %}</th></tr></thead>
         <tbody>
-          {% for r in revenue %}<tr><td>{{ r.event_date|date:"d.m.Y" }}</td><td>{{ r.get_source_display }}</td><td class="text-end text-mono">{{ r.amount|floatformat:"2g" }}</td></tr>{% endfor %}
+          {% for r in revenue %}<tr><td>{{ r.event_date|date:"SHORT_DATE_FORMAT" }}</td><td>{{ r.get_source_display }}</td><td class="text-end text-mono">{{ r.amount|floatformat:"2g" }}</td></tr>{% endfor %}
         </tbody>
       </table></div>
       {% else %}<div class="card-body">{% include "_partials/empty_state.html" with icon="bi-graph-up-arrow" title=_("Нет выручки") text=_("К этой партии выручки пока не привязано.") %}</div>{% endif %}

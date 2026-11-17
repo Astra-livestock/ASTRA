@@ -1,0 +1,353 @@
+[Русский](CHANGELOG.md) | **English**
+
+# Changelog
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Before updating a server, read the version's **"Upgrade steps"** section.
+
+## [Unreleased]
+
+### Upgrade steps
+
+1. Make a backup: `docker compose exec web python manage.py backup_now`.
+2. `docker compose up -d --build`. New migrations are applied when `web` starts;
+   they fill in the English names of existing species, breeds and cost
+   categories automatically. Breeds added by hand can be translated in the breed
+   directory ("Name in English" field).
+
+### Added
+
+- **The whole project in two languages.** Species, breeds and cost categories
+  store English names (`name_en`); notifications keep their title and text in
+  both languages. The selected language is saved in the profile
+  (`User.language`): emails are sent in it, and it is restored when the user
+  signs in on another device.
+- Dates, times and amounts are shown in the format of the selected language
+  (`config/formats`).
+- An English demo farm: `seed_test_data --language en`, or `DEMO_LANGUAGE=en`
+  for the Docker stand.
+- English documentation: `docs/en/`, `CONTRIBUTING.en.md`, `SECURITY.en.md`,
+  `CHANGELOG.en.md`; issue and pull request templates in both languages; release
+  notes on GitHub in both languages.
+- The MIT license (`LICENSE`). The `trainer` image still includes Ultralytics
+  YOLO under AGPL-3.0 — see the README, "License".
+- **One-command start.** `docker compose up -d --build` without a `.env` file
+  brings up a demo stand with test data (`DEMO_DATA` defaults to `true`; the
+  `.env.example` template for a production server has `false`).
+- README in Russian and English (`README.en.md`) with screenshots; details moved
+  to `docs/DEPLOYMENT.md`, `docs/DEVELOPMENT.md`, `docs/API.md`,
+  `docs/DATA_MODEL.md`. Added `CITATION.cff`.
+- The counting line on the video processing frame is marked with an IN arrow;
+  the upload form explains which side of the line counts as the way in.
+
+### Changed
+
+- Russian interface wording without anglicisms and internal names (bbox,
+  overlay, live, multi-camera, immutable, `CostEntry`, etc.); the English
+  translation was proofread in full, with about 300 new strings added.
+- Object labels in the admin site are translated, and their dates use the
+  interface language format.
+
+### Fixed
+
+- Server check messages, VetIS, finance and feed messages, field labels in
+  reconciliation conflicts, product units and the country name in government
+  reporting were shown only in Russian.
+- **The "gate entry" demo clip was counted as an exit:** the recommended
+  counting line pointed so that movement from left to right counted as OUT. The
+  line was reversed — entry now counts as IN.
+- **Camera, CV and CV Lab pages did not load data.** The API accepted only JWT,
+  while the pages call it with the session cookie — the lists of cameras,
+  recordings, videos and counting sessions got 401. Session authentication was
+  added to the default authentication classes (JWT stays first: an anonymous
+  request still gets 401 with `WWW-Authenticate: Bearer`), and CSRF is checked.
+- **Buttons on these pages could not change anything.** JavaScript read the CSRF
+  token from a cookie, but the `csrftoken` cookie is HttpOnly. The token is now
+  provided in `<meta name="csrf-token">` of the base template.
+- **Processing of an uploaded video did not start** (415): the video API
+  accepted only multipart, while the page starts processing with a JSON request.
+- **Video was not processed on a fresh installation:** processing required the
+  farm to already have a camera. Now an inactive virtual camera "Uploaded
+  videos" is created when there are no cameras.
+- The "CSV" and "Overlay MP4" links on a processed video page led to 404: the
+  templates had no `MEDIA_URL` (the `media` context processor is now enabled).
+- **CV files did not open (404):** protected serving of `/media/` knew only
+  attachments, photos and PDFs. Now source videos, CSV and annotated videos,
+  difficult frames, dataset frames, the live processing preview, camera
+  recordings and lab reports open for their own farm; another farm still gets 404.
+- **Analytics dashboard:** the average weight is drawn as a separate line for
+  each species (sheep and cattle are not mixed); a loading error shows a message
+  instead of an empty chart; the events block no longer breaks labels in a narrow
+  column.
+- **Waiting for background tasks no longer hangs:** Excel import, PDF
+  generation, dataset progress and CV runs stop with a clear message if a task
+  is lost or does not start.
+- Dates on the camera recordings page are shown in the interface language.
+- **Video counting without a trained model always gave 0:** the heuristic
+  detector's confidence never reached the threshold. Now an animal that takes
+  up a few percent of the frame passes the default threshold.
+- **The page of a finished video reloaded endlessly.** Statuses, stages and
+  event directions are shown in the interface language; the "Stop" button is
+  hidden for finished processing.
+- The live processing preview was not saved if the path to the `media` folder
+  contained non-ASCII characters (Windows).
+- Amounts and stock are shown with thousands separators and short units (kg, t,
+  L, pcs) on the finance, feed warehouse and ration pages.
+- Some components lacked styles (page headers, metric cards, empty states, soft
+  badges) — the styling was restored.
+- Wide tables scroll horizontally on a phone; the language switch in the mobile
+  header is readable on the dark background.
+- The memory usage label in the CV Lab showed " MB" without numbers.
+- The browser tab icon (a request for `/favicon.ico` returned 404).
+- A typo in the reasons for difficult frames (Russian interface).
+
+## [2.1.0] — 2026-11-14
+
+English interface, a release kit (user guide, security policy, automatic
+release publishing), demo data for every farm section, and tests covering all
+application code. Bugs found while bringing coverage to 100 % were fixed — see
+"Fixed".
+
+### Upgrade steps
+
+1. Make a backup: `docker compose exec web python manage.py backup_now`.
+2. `docker compose up -d --build` — the `locale/` folder is part of the image.
+   There are no new migrations or environment variables.
+
+### Added
+
+- **English interface.** An RU / EN switch in the side menu, in the phone header
+  and on the sign-in and registration pages (a cookie for a year). All pages,
+  messages, form and API errors, model and admin labels, and texts in page
+  scripts and the CV annotation editor are translated — about 2600 strings
+  (`locale/en`). The interface is Russian by default; the REST API answers in
+  the `Accept-Language` language; background tasks (PDF, import) run in the
+  language of the user who started them.
+- `scripts/update-translations.sh` updates and compiles the translation
+  catalogs; the test `apps/core/tests/test_i18n.py` checks that the catalog is
+  complete and that there is no Russian text outside translation tags.
+- A release kit: a user guide (`docs/USER_GUIDE.md`), `CONTRIBUTING.md`, a
+  vulnerability reporting policy (`SECURITY.md`), issue and pull request
+  templates. The `release.yml` workflow, triggered by a `vX.Y.Z` tag, checks the
+  version, builds a source archive, CycloneDX SBOMs of the dependencies and the
+  image, SHA-256 checksums, and publishes a GitHub Release with notes from this
+  file.
+- Demo data (`seed_test_data`) for feed, rations, finance, sensors and
+  government reporting: feed warehouses and batches with a transfer, a ration
+  with a week of issues, revenue and costs, scales and a climate sensor with
+  readings, an animal registry export. These sections used to be empty on the
+  demo stand.
+- Tests: 100 % line coverage of application code (the CI threshold was raised
+  from 80 %).
+
+### Fixed
+
+- Finance API: creating a cost centre, cost category, production batch, batch
+  member or cost allocation
+  (`POST /api/cost-centers/`, `/api/cost-categories/`, `/api/production-batches/`,
+  `/api/batch-animals/`, `/api/cost-allocations/`) ended with a 500 error.
+- A cost centre and a production batch could reference a parent centre of
+  another farm; such a link is now rejected, as for other records.
+- Actions in the "Government reporting", "Feed", "Finance" and "Rations"
+  sections were written to the audit log with the nginx proxy address instead
+  of the user's address.
+- An export to government systems of the "transfers", "disposals",
+  "identification devices" or "full" type (via the API) silently contained the
+  animal registry; now the task fails with "type is not supported yet".
+- The administrator received a VetIS exchange problem notification as many
+  times as there were new problem events — now there is one summary per farm.
+- mAP in the CV Lab was computed differently depending on the environment: with
+  PyTorch installed — via torchmetrics, without it — via COCOeval (a difference
+  of up to 0.05). Now the reference COCOeval is always used.
+- The ROC curve with a single class in the annotations was shown with
+  AUC = NaN; the metric is now marked as unavailable.
+- If the weights of a counting or condition scoring model failed to load (no
+  runtime, no file or a wrong format), counting silently returned zero and
+  condition scoring returned a 500 error. Now the heuristic is used and a warning
+  is logged.
+- The email subject and the import page titles still had the old product name.
+- The live preview of uploaded video processing did not appear: the temporary
+  frame file had the `.jpg.tmp` extension, and OpenCV refused to write it.
+- The "Stop" button of a CV Lab live session did not stop the session before
+  the end of the set duration: the loop did not re-read the status from the
+  database.
+- An uploaded dataset import file (COCO/YOLO/VOC/CSV) stayed in the server's
+  temporary folder; it is now deleted after the import.
+- The run PDF report failed if the confidence histogram did not have exactly one
+  more bin edge than bins; such a histogram is now skipped.
+- Reconstructing a coloured point cloud without open3d failed if the filter
+  removed at least one outlier: the points were filtered but the colours were not.
+- Partial errors of background recording (dropped frames, file write failures)
+  did not reach `RecordingSession.partial_errors`.
+- Recording with depth (`depth_video`, `rgb_plus_depth`) on a camera without a
+  depth sensor (USB, RTSP, video file) now runs as `rgb_video` right away, as
+  documented, instead of accumulating capture errors.
+- "Camera busy": waiting for an already open camera that is busy with a
+  recording or a capture is now limited by the request timeout instead of
+  lasting forever.
+- Stopping a partially finished (PARTIAL) multi-camera session again stopped
+  its recordings once more and overwrote the result.
+
+## [2.0.0] — 2026-11-12
+
+New farm modules — cameras and computer vision with model training and
+fine-tuning, IoT sensors, feeding, finance, exports to government systems of CIS
+countries — and a lot of work on security, data reliability, operations, tests
+and documentation.
+
+### Upgrade steps
+
+1. **Make a backup** before updating: `docker compose exec web python manage.py backup_now`.
+2. **Redis now has a password.** Set `REDIS_PASSWORD` in `.env` (otherwise the
+   default value is used and a warning is printed at startup).
+3. **`docker compose up -d --build`** recreates all services, including `db`: it
+   got `pg_hba.conf` (the replication permission for base backups) and access to
+   the backup volume. If WAL archiving was configured before version `687791e`,
+   `db` must be recreated in any case.
+4. **Make the first base backup right away** (otherwise PITR is unavailable until
+   Sunday): `docker compose exec web python manage.py shell -c "from apps.monitoring.tasks import weekly_base_backup; weekly_base_backup()"`.
+5. **`WAL_ARCHIVE_DAYS`**: if `.env` has `7`, raise it to `30` — the limit must
+   be greater than `7 × BASE_BACKUP_KEEP` days.
+6. **`DEMO_DATA`** is now `false` in the template, and demo data is loaded only
+   into an empty database. Deleted demo accounts are no longer restored.
+7. **`HERRIOT_ENABLED=False` no longer loses events**: they pile up in PENDING
+   and are sent once it is enabled. If the integration was turned off, all
+   accumulated events go to VetIS after it is turned on.
+8. **`VETIS_BASE_URL`** is not derived from `VETIS_ENV` — set the production
+   address for `prod` (check `integration.W002`).
+9. **`scripts/deploy.sh`** installs only a commit with a successful CI run:
+   `gh auth login` is needed on the server (or `--force`).
+10. Running outside Docker with `config.settings.prod`: `ALLOWED_HOSTS` is
+    required (an empty value is a configuration error).
+11. Migration `core/0008` leaves an animal with a single primary identifier
+    (extra "primary" flags are cleared, the records are kept).
+12. **New modules** create their tables with migrations when `web` starts; the CIS
+    country directory is filled by migration `cis/0002`. The new farm field
+    "country" defaults to `RU`.
+13. **The roles** `owner` and `accountant` are new; existing users' permissions
+    do not change. See the README, "Roles and permissions".
+14. **`celery-default`** listens to the `default,cv,cv_lab` queues — it is
+    recreated by `docker compose up -d --build`.
+15. **Model training** is a separate service: `docker compose --profile training
+    up -d --build celery-trainer` (an image of ~3 GB, PyTorch CPU and Ultralytics
+    under AGPL-3.0 — `docs/CV.md`, "Licenses"). Without it, training jobs wait in
+    the queue and everything else works.
+16. **IoT sensors** — the `iot` profile: before the first start set
+    `MQTT_PASSWORD` (and `MQTT_ENABLED=True` to check the broker in
+    `/api/health/`), then `docker compose --profile iot up -d`. The procedure is
+    in `mosquitto/README.md`.
+17. The `CHANNELS_ENABLED` flag was removed (it was not used); the line can be
+    deleted from `.env`.
+
+### New modules
+
+- **Cameras and computer vision** (`cameras`, `cv`, `cv_lab`): USB and IP (RTSP)
+  cameras, Intel RealSense, ZED 2i and video files; a camera agent for another
+  computer; counting animals at a passage (detector, tracker, line) with operator
+  confirmation; video processing; body condition scoring.
+- **CV Lab**: datasets (YOLO/COCO/VOC/CSV import, frames from video and cameras),
+  built-in annotation, model runs and metrics (mAP by the reference COCOeval,
+  PR/ROC, a confusion matrix, counting MAE), a PDF report.
+- **Training and fine-tuning** of YOLO models in a separate `trainer` image: a 20 %
+  validation split (deterministic), per-epoch metrics, fine-tuning from the
+  previous version's `.pt`, export to ONNX and registration of a new model version
+  (draft → validation → "in production"). The main image runs the model with ONNX
+  Runtime — without PyTorch and Ultralytics. Verified with real training: the
+  result matches Ultralytics output to the pixel.
+- **IoT sensors** (`iot`, the `iot` profile): the Mosquitto broker, an account and
+  ACL for every device (`mosquitto_provision`), telemetry intake with replay
+  protection, immutable records (a database trigger), the "IoT sensors" page.
+- **Feeding** (`feed`, `rations`): a feed warehouse — batches, expiry dates,
+  movements, stock, the feeding horizon, a "Feed running low" widget; rations and
+  their assignment to groups.
+- **Finance** (`finance`): cost centres and categories, costs and revenue,
+  production batches, production cost; CSV export.
+- **CIS government reporting** (`cis`): country profiles (RU, KZ, BY, UZ, KG),
+  export files for government systems (CSV/JSON/XML), a submission log.
+- The `owner` and `accountant` roles; module permissions in the single RBAC matrix.
+
+### Security
+
+- `/media/` files only after sign-in and a farm check (X-Accel-Redirect).
+- Farm isolation: FKs are limited to the user's farm in serializers and checked in
+  `save()` of every model with a farm, including species-specific events.
+- Sign-in brute-force protection; revocation of the access token on sign-out; a
+  separate key for service tokens; password validators on every path.
+- CSP without external sources (vendored static files), a safe XML parser for
+  VetIS responses, Redis with a password, secrets from files (`*_FILE`), keys with
+  mode `600`.
+- Threat model — `docs/SECURITY.md`.
+
+### Data and records
+
+- Correction/cancellation only through `/correct/` and `/cancel/`; the original
+  event is locked, so concurrent corrections no longer fork the chain.
+- Cancelling a culling restores the previous status (sick, quarantine).
+- Cancelled and replaced events are excluded from analytics.
+- Excel/SELEKS import in the background, row-by-row errors, no failure on
+  concurrent imports.
+
+### VetIS
+
+- An honest outbox: retries for up to ~1.5 days, DEAD_LETTER, MANUAL, CANCELLED;
+  the `/sync/outbox/` page with "Retry" and reconciliation conflicts; `vetis_retry`.
+- A strict payload contract (pydantic), GUIDs only from `VetisEntityRef`.
+
+### Operations
+
+- Verified backups, encryption, export to an external medium, a safe
+  `restore.sh`; a weekly base backup and PITR (`scripts/pitr_restore.sh`).
+- Monitoring with notifications to the administrator; healthchecks for every
+  service; an nginx maintenance page; `deploy.sh` with a CI gate and rollback.
+- JSON logs (UTC), including Celery; Docker log rotation; resource limits.
+- Images pinned by digest, Python packages by hash; a multi-stage image.
+
+### Dependencies
+
+- Celery 5.7, kombu 5.7 (`[redis]`), redis-py 8.1, psycopg 3.3, structlog 26,
+  django-structlog 11, gunicorn 27, drf-spectacular 0.30 and others.
+
+### API
+
+- OpenAPI: `/api/schema/`, Swagger UI `/api/docs/`, `docs/openapi.yaml`.
+- An invalid UUID in a filter returns 400 instead of 500; pagination of history
+  and attachments.
+- In production — JSON only (the Browsable API in dev); the `phase` field was
+  removed from `/api/health/`.
+
+### Quality
+
+- ~1750 tests (concurrency, PDF, commands, species modules, "closed by default",
+  forms, OpenAPI, the training pipeline, ONNX inference, MQTT, existence of every
+  template), coverage ≥ 80 % in CI, ruff (DTZ/B/S110/DJ), mypy + django-stubs,
+  ShellCheck, Hadolint, a stack smoke test, Trivy, a Locust load test.
+
+## [1.7.0] — 2026-11-09
+
+### Upgrade steps
+
+- **Dev environment:** `docker-compose.dev.yml` got the project name `astra-dev`.
+  The volumes are now `astra-dev_pg_data_dev`; the old local database in the
+  `<folder>_pg_data_dev` volume is no longer attached. Move it
+  (`pg_dump`/`pg_restore`) or delete it: `docker volume rm diplom_pg_data_dev`.
+  The default dev database password is `astra_db_password` (it used to be
+  `FarmSecure2026!`).
+- **Production compose:** ports 5432 and 6379 are no longer published on the
+  host. External tools (pgAdmin, backups from the host) go through
+  `docker compose exec db …` or an SSH tunnel.
+- **Horse species module:** `species_horse` → `species_equine`. If
+  `Tenant.species_modules` still holds the old code, select the modules again in
+  "Administration → Settings".
+- `celery` without `DJANGO_SETTINGS_MODULE` uses `config.settings.dev`; in Docker
+  the value is set explicitly.
+
+### Added
+
+- VetIS.API integration: AMS state machine, SOAP/WS-Security, dictionaries,
+  reconciliation, simulator.
+- One-command installation, automatic generation of `SECRET_KEY` and the
+  certificate.
+
+## [1.6.0] — 2026-04-12
+
+- PWA tag scanner, herd health dashboard, security and data isolation fixes.

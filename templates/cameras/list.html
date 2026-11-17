@@ -9,8 +9,8 @@
     {# DEMO: одна кнопка чтобы получить готовую video_file-камеру для показа. #}
     <form method="post" action="{% url 'cameras:ensure_demo' %}" class="d-inline">
       {% csrf_token %}
-      <button type="submit" class="btn btn-success" {% if not demo_video_available %}disabled title="{% translate "Файл media/cv_demo/sample.mp4 не найден. См. инструкцию по генерации." %}"{% endif %}>
-        <i class="bi bi-play-circle"></i> {% translate "Создать demo-камеру" %}
+      <button type="submit" class="btn btn-success" {% if not demo_video_available %}disabled title="{% translate "Файл media/cv_demo/sample.mp4 не найден — см. инструкцию по созданию." %}"{% endif %}>
+        <i class="bi bi-play-circle"></i> {% translate "Создать демо-камеру" %}
       </button>
     </form>
     <button class="btn btn-outline-primary" onclick="discoverDevices()">
@@ -30,7 +30,7 @@
   {% translate "Демо-источник" %} <code>{{ demo_video_path|default:"media/cv_demo/sample.mp4" }}</code> {% blocktranslate trimmed %}не найден.
   Сгенерируйте его командой:{% endblocktranslate %}
   <code>docker compose exec web python scripts/generate_sample_video.py</code>
-  {% translate "— после этого нажмите «Создать demo-камеру»." %}
+  {% translate "— после этого нажмите «Создать демо-камеру»." %}
 </div>
 {% endif %}
 
@@ -44,7 +44,7 @@
           <th>{% translate "Серийник" %}</th>
           <th>{% translate "Статус" %}</th>
           <th>{% translate "Возможности" %}</th>
-          <th>Heartbeat</th>
+          <th>{% translate "Последний сигнал" %}</th>
           <th></th>
         </tr>
       </thead>
@@ -64,11 +64,11 @@
           </td>
           <td>
             {% if cam.supports_rgb %}<span class="badge bg-light text-dark">RGB</span>{% endif %}
-            {% if cam.supports_depth %}<span class="badge bg-light text-dark">Depth</span>{% endif %}
-            {% if cam.supports_point_cloud %}<span class="badge bg-light text-dark">PCL</span>{% endif %}
+            {% if cam.supports_depth %}<span class="badge bg-light text-dark">{% translate "Глубина" %}</span>{% endif %}
+            {% if cam.supports_point_cloud %}<span class="badge bg-light text-dark">{% translate "Облако точек" %}</span>{% endif %}
             {% if cam.supports_imu %}<span class="badge bg-light text-dark">IMU</span>{% endif %}
           </td>
-          <td class="text-muted">{% if cam.last_heartbeat_at %}{{ cam.last_heartbeat_at|date:"d.m.Y H:i:s" }}{% else %}—{% endif %}</td>
+          <td class="text-muted">{% if cam.last_heartbeat_at %}{{ cam.last_heartbeat_at|date:"DATETIME_FORMAT" }}{% else %}—{% endif %}</td>
           <td>
             <div class="d-flex gap-1">
               <button class="btn btn-sm btn-outline-secondary" onclick="checkHealth('{{ cam.id }}')" title="{% translate "Проверить подключение" %}">
@@ -77,7 +77,7 @@
               <a class="btn btn-sm btn-outline-success" href="{% url 'cameras:capture' %}?camera={{ cam.id }}" title="{% translate "Открыть поток" %}">
                 <i class="bi bi-play-fill"></i>
               </a>
-              <button class="btn btn-sm btn-outline-primary" onclick="openPreview('{{ cam.id }}')" title="{% translate "Превью в модалке" %}">
+              <button class="btn btn-sm btn-outline-primary" onclick="openPreview('{{ cam.id }}')" title="{% translate "Просмотр в окне" %}">
                 <i class="bi bi-eye"></i>
               </button>
             </div>
@@ -85,7 +85,7 @@
         </tr>
         {% empty %}
         <tr><td colspan="7" class="text-center text-muted py-4">
-          {% translate "Камер пока нет. Для быстрого демо нажмите" %} <strong>{% translate "«Создать demo-камеру»" %}</strong> {% blocktranslate trimmed %}— система подключит локальный видеофайл как «виртуальную камеру».
+          {% translate "Камер пока нет. Для быстрого демо нажмите" %} <strong>{% translate "«Создать демо-камеру»" %}</strong> {% blocktranslate trimmed %}— система подключит локальный видеофайл как «виртуальную камеру».
           Для реального оборудования — «Поиск камер» (USB / RealSense / ZED) или «Добавить» (RTSP/IP вручную).{% endblocktranslate %}
         </td></tr>
         {% endfor %}
@@ -124,11 +124,11 @@
           </div>
           <div class="mb-3">
             <label class="form-label">{% translate "Серийный номер" %}</label>
-            <input class="form-control" name="serial_number" placeholder="{% translate "Узнать через discovery" %}">
+            <input class="form-control" name="serial_number" placeholder="{% translate "Найти поиском камер" %}">
           </div>
           <div class="mb-3">
-            <label class="form-label">Agent ID</label>
-            <input class="form-control" name="agent_id" placeholder="{% translate "Напр. farm-01-edge" %}">
+            <label class="form-label">{% translate "Идентификатор агента" %}</label>
+            <input class="form-control" name="agent_id" placeholder="{% translate "Например, farm-01-edge" %}">
           </div>
           <div class="row">
             <div class="col-md-6 form-check ms-2">
@@ -137,11 +137,11 @@
             </div>
             <div class="col-md-6 form-check">
               <input class="form-check-input" type="checkbox" name="supports_depth" id="sdepth">
-              <label class="form-check-label" for="sdepth">Depth</label>
+              <label class="form-check-label" for="sdepth">{% translate "Глубина" %}</label>
             </div>
             <div class="col-md-6 form-check ms-2">
               <input class="form-check-input" type="checkbox" name="supports_point_cloud" id="spc">
-              <label class="form-check-label" for="spc">Point cloud</label>
+              <label class="form-check-label" for="spc">{% translate "Облако точек" %}</label>
             </div>
             <div class="col-md-6 form-check">
               <input class="form-check-input" type="checkbox" name="supports_imu" id="simu">
@@ -202,7 +202,7 @@ async function discoverDevices(){
     const r = await api('/api/cameras/discovery/');
     const d = await r.json();
     if (!d.devices || !d.devices.length){
-      target.innerHTML = '<div class="text-muted">{{ _("Устройств не найдено. Mock-камера должна быть доступна по умолчанию. RealSense/ZED — нужно установить SDK на машине с web/camera-agent.")|escapejs }}</div>';
+      target.innerHTML = '<div class="text-muted">{{ _("Устройств не найдено. Имитация камеры доступна по умолчанию; для RealSense и ZED установите SDK на компьютере с агентом камер.")|escapejs }}</div>';
       return;
     }
     target.innerHTML = d.devices.map(x => `
@@ -211,8 +211,8 @@ async function discoverDevices(){
         <code>${x.serial || '—'}</code>
         <span class="badge bg-${x.sdk_available ? 'success' : 'secondary'}">SDK ${x.sdk_available ? '{{ _("есть")|escapejs }}' : '{{ _("нет")|escapejs }}'}</span>
         ${x.supports_rgb ? '<span class="badge bg-light text-dark">RGB</span>' : ''}
-        ${x.supports_depth ? '<span class="badge bg-light text-dark">Depth</span>' : ''}
-        ${x.supports_point_cloud ? '<span class="badge bg-light text-dark">PCL</span>' : ''}
+        ${x.supports_depth ? '<span class="badge bg-light text-dark">{{ _("Глубина")|escapejs }}</span>' : ''}
+        ${x.supports_point_cloud ? '<span class="badge bg-light text-dark">{{ _("Облако точек")|escapejs }}</span>' : ''}
         ${x.error ? `<div class="text-danger small">${x.error}</div>` : ''}
       </div>
     `).join('');
@@ -230,7 +230,7 @@ async function checkHealth(id){
     const d = await r.json();
     let txt = '{{ _("Статус:")|escapejs }} '+(d.status || '—');
     if (d.last_error) txt += ' {{ _("· Ошибка:")|escapejs }} '+d.last_error;
-    if (d.last_heartbeat_at) txt += ' · Heartbeat: '+d.last_heartbeat_at;
+    if (d.last_heartbeat_at) txt += ' · {{ _("Последний сигнал")|escapejs }}: '+d.last_heartbeat_at;
     showNotice(txt, d.status === 'online' ? 'success' : 'warning');
   } catch (e){
     showNotice('{{ _("Сетевая ошибка:")|escapejs }} '+e, 'danger');
@@ -240,11 +240,11 @@ function openPreview(id){
   // Простая модалка с MJPEG. Если камера недоступна — сервер вернёт error JPEG.
   const url = '/api/cameras/'+id+'/preview-mjpeg/?fps=8&quality=70&max_duration=120';
   const w = window.open('', '_blank', 'width=720,height=520');
-  if (!w){ showNotice('{{ _("Браузер заблокировал всплывающее окно — разрешите pop-up для предпросмотра.")|escapejs }}', 'warning'); return; }
+  if (!w){ showNotice('{{ _("Браузер заблокировал всплывающее окно — разрешите всплывающие окна для просмотра.")|escapejs }}', 'warning'); return; }
   w.document.write(
-    '<title>Preview camera</title>'+
+    '<title>{{ _("Просмотр камеры")|escapejs }}</title>'+
     '<body style="margin:0;background:#111;color:#fff;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;">'+
-    '<div style="padding:8px;">{{ _("MJPEG preview · закройте окно для остановки")|escapejs }}</div>'+
+    '<div style="padding:8px;">{{ _("Просмотр MJPEG · закройте окно, чтобы остановить")|escapejs }}</div>'+
     '<img src="'+url+'" style="max-width:100%;height:auto;background:#000;" '+
     'onerror="document.body.innerHTML=`<div style=&quot;padding:24px;color:#f88;&quot;>{{ _("Не удалось получить поток. Проверьте, что камера в статусе ONLINE и видеофайл существует.")|escapejs }}</div>`">'+
     '</body>'

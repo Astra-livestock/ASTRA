@@ -20,7 +20,7 @@
 </head>
 <body>
   <h1>{% blocktranslate with name=tenant.name %}Отчёт по стаду: {{ name }}{% endblocktranslate %}</h1>
-  <p style="color: #666; font-size: 11px;">{% blocktranslate with generated_at=generated_at|date:"d.m.Y H:i" %}Дата формирования: {{ generated_at }}{% endblocktranslate %}</p>
+  <p style="color: #666; font-size: 11px;">{% blocktranslate with generated_at=generated_at|date:"SHORT_DATETIME_FORMAT" %}Дата формирования: {{ generated_at }}{% endblocktranslate %}</p>
 
   <div class="stats-row">
     <div class="stat-box">

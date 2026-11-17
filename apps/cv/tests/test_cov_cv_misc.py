@@ -56,14 +56,14 @@ class TestModels:
         mv = ModelVersionFactory()
         session = counting_session(species)
         objects = [
-            (InferenceRun(model_version=mv), "InferenceRun"),
-            (session, "Counting"),
+            (InferenceRun(model_version=mv), "Запуск инференса"),
+            (session, "Подсчёт:"),
             (CountingEvent(direction="in", occurred_at=NOW), "03:04:05"),
-            (CountingCorrection(reason=CountingCorrection.Reason.choices[0][0], created_at=NOW), "2026-01-02"),
-            (HealthAssessment(score=4, unknown_animal_ref="tag-7", species=species), "BCS=4 for tag-7"),
-            (HealthAssessment(score=2, species=species), "unknown"),
+            (CountingCorrection(reason=CountingCorrection.Reason.choices[0][0], created_at=NOW), "02.01.2026"),
+            (HealthAssessment(score=4, unknown_animal_ref="tag-7", species=species), "BCS 4: tag-7"),
+            (HealthAssessment(score=2, species=species), "—"),
             (UploadedVideo(original_name="a.mp4"), "a.mp4"),
-            (DifficultFrame(reason=DifficultFrame.Reason.choices[0][0], frame_index=12), "frame=12"),
+            (DifficultFrame(reason=DifficultFrame.Reason.choices[0][0], frame_index=12), "Спорный кадр 12"),
             (HealthAssessmentEvidence(feature_label="Рёбра", value_numeric=0.5), "Рёбра: 0.5"),
         ]
         for obj, part in objects:

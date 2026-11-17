@@ -14,12 +14,12 @@
     <div class="col-md-3"><strong>{% translate "Камера" %}</strong><div>{{ session.camera.name }}</div></div>
     <div class="col-md-3"><strong>{% translate "Режим" %}</strong><div>{{ session.get_mode_display }}</div></div>
     <div class="col-md-3"><strong>{% translate "Оператор" %}</strong><div>{{ session.operator.email|default:"—" }}</div></div>
-    <div class="col-md-3 mt-2"><strong>{% translate "Старт" %}</strong><div>{{ session.started_at|date:"d.m.Y H:i:s" }}</div></div>
-    <div class="col-md-3 mt-2"><strong>{% translate "Финиш" %}</strong><div>{{ session.finished_at|date:"d.m.Y H:i:s" }}</div></div>
-    <div class="col-md-3 mt-2"><strong>{% translate "Вид" %}</strong><div>{{ session.species.name|default:"—" }}</div></div>
+    <div class="col-md-3 mt-2"><strong>{% translate "Старт" %}</strong><div>{{ session.started_at|date:"DATETIME_FORMAT" }}</div></div>
+    <div class="col-md-3 mt-2"><strong>{% translate "Финиш" %}</strong><div>{{ session.finished_at|date:"DATETIME_FORMAT" }}</div></div>
+    <div class="col-md-3 mt-2"><strong>{% translate "Вид" %}</strong><div>{{ session.species.label|default:"—" }}</div></div>
     <div class="col-md-3 mt-2"><strong>{% translate "Животное" %}</strong><div>{{ session.animal.inventory_number|default:"—" }}</div></div>
   </div>
-  <div class="mt-2"><strong>Storage</strong>: <code>{{ session.storage_prefix }}</code></div>
+  <div class="mt-2"><strong>{% translate "Хранилище" %}</strong>: <code>{{ session.storage_prefix }}</code></div>
   {% if session.comment %}<div class="mt-2"><strong>{% translate "Комментарий" %}</strong>: {{ session.comment }}</div>{% endif %}
 </div>
 
@@ -30,7 +30,7 @@
     <div class="card p-2">
       <div class="d-flex justify-content-between">
         <span class="small">{{ cap.get_kind_display }}</span>
-        {% if cap.is_mock %}<span class="badge bg-warning text-dark">mock</span>{% endif %}
+        {% if cap.is_mock %}<span class="badge bg-warning text-dark">{% translate "имитация" %}</span>{% endif %}
       </div>
       <a href="{% url 'cameras:capture_file' cap.id %}" target="_blank">
         {% if cap.mime_type|slice:":5" == "image" %}
@@ -39,7 +39,7 @@
           <div class="text-center text-muted py-3"><i class="bi bi-file-binary"></i><br>{{ cap.file_format }}</div>
         {% endif %}
       </a>
-      <div class="small text-muted">{{ cap.captured_at|date:"H:i:s" }} · {{ cap.size_bytes|filesizeformat }}</div>
+      <div class="small text-muted">{{ cap.captured_at|date:"TIME_FORMAT" }} · {{ cap.size_bytes|filesizeformat }}</div>
     </div>
   </div>
   {% empty %}
@@ -54,11 +54,11 @@
     <tbody>
       {% for pc in clouds %}
       <tr>
-        <td>{{ pc.get_kind_display }} {% if pc.is_mock %}<span class="badge bg-warning text-dark">mock</span>{% endif %}</td>
+        <td>{{ pc.get_kind_display }} {% if pc.is_mock %}<span class="badge bg-warning text-dark">{% translate "имитация" %}</span>{% endif %}</td>
         <td>{{ pc.file_format }}</td>
         <td>{{ pc.num_points|default:"—" }}</td>
         <td>{{ pc.size_bytes|filesizeformat }}</td>
-        <td>{{ pc.captured_at|date:"H:i:s" }}</td>
+        <td>{{ pc.captured_at|date:"TIME_FORMAT" }}</td>
         <td><a href="{% url 'cameras:point_cloud_file' pc.id %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-download"></i></a></td>
       </tr>
       {% empty %}

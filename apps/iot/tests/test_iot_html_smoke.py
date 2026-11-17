@@ -35,7 +35,7 @@ class TestIoTHTMLSmoke:
         body = resp.content.decode("utf-8")
         # Защитные маркеры из template'а:
         assert "bi-cpu" in body, "icon Bootstrap missing"
-        assert "IoT-устройств" in body, "page header missing"
+        assert "Устройства IoT" in body, "page header missing"
 
     def test_device_list_empty_state(self):
         """Empty tenant видит empty-state, не 500."""
@@ -44,6 +44,6 @@ class TestIoTHTMLSmoke:
         assert resp.status_code == 200
         body = resp.content.decode("utf-8")
         # Должен быть empty_state partial либо таблица
-        assert ("Нет IoT-устройств" in body) or ("<table" in body), (
+        assert ("Нет устройств IoT" in body) or ("<table" in body), (
             "expected empty state or table"
         )

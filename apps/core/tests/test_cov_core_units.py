@@ -96,7 +96,7 @@ class TestImportRows:
         species = SpeciesFactory()
         existing = BreedFactory(species=species, name="Гиссарская")
         real_filter = Breed.objects.filter
-        with mock.patch.object(Breed.objects, "filter", side_effect=[real_filter(pk=None), real_filter(pk=existing.pk)]), \
+        with mock.patch.object(Breed.objects, "filter", side_effect=[real_filter(pk=None), real_filter(pk=None)]), \
                 mock.patch.object(Breed.objects, "create", side_effect=IntegrityError("dup")), \
                 mock.patch.object(Breed.objects, "get", return_value=existing):
             assert importers._get_or_create_breed(species, "гиссарская") == existing

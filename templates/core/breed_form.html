@@ -15,7 +15,7 @@
     {% csrf_token %}
     {% if form.errors %}
     <div class="alert alert-danger">
-      <ul class="mb-0">{% for field, errors in form.errors.items %}{% for e in errors %}<li>{{ field }}: {{ e }}</li>{% endfor %}{% endfor %}</ul>
+      <ul class="mb-0">{% for field, errors in form.errors.items %}{% for e in errors %}<li>{{ e }}</li>{% endfor %}{% endfor %}</ul>
     </div>
     {% endif %}
     <div class="mb-3">
@@ -23,13 +23,18 @@
       <select name="species" class="form-select" required>
         <option value="">—</option>
         {% for s in species_list %}
-        <option value="{{ s.id }}" {% if form.species.value == s.id|slugify or form.species.value == s.id %}selected{% endif %}>{{ s.name }}</option>
+        <option value="{{ s.id }}" {% if form.species.value == s.id|slugify or form.species.value == s.id %}selected{% endif %}>{{ s.label }}</option>
         {% endfor %}
       </select>
     </div>
     <div class="mb-3">
       <label class="form-label">{% translate "Название породы *" %}</label>
       <input type="text" name="name" class="form-control" value="{{ form.name.value|default:'' }}" required>
+    </div>
+    <div class="mb-3">
+      <label class="form-label">{% translate "Название на английском" %}</label>
+      <input type="text" name="name_en" class="form-control" value="{{ form.name_en.value|default:'' }}">
+      <div class="form-text">{% translate "Показывается в английском интерфейсе. Если не заполнено — используется основное название." %}</div>
     </div>
     <div class="d-flex gap-2">
       <button type="submit" class="btn btn-primary"><i class="bi bi-check-lg"></i> {% translate "Сохранить" %}</button>

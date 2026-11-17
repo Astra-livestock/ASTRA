@@ -37,7 +37,7 @@
   {% for message in messages %}
   <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
     {{ message }}
-    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{% translate "Закрыть" %}"></button>
   </div>
   {% endfor %}
 {% endif %}
@@ -97,11 +97,11 @@
             </div>
             <div class="col-sm-6">
               <small class="text-muted">{% translate "Вид" %}</small>
-              <div>{{ animal.species.name }}</div>
+              <div>{{ animal.species.label }}</div>
             </div>
             <div class="col-sm-6">
               <small class="text-muted">{% translate "Порода" %}</small>
-              <div>{{ animal.breed.name }}</div>
+              <div>{{ animal.breed.label }}</div>
             </div>
             <div class="col-sm-6">
               <small class="text-muted">{% translate "Пол" %}</small>
@@ -109,7 +109,7 @@
             </div>
             <div class="col-sm-6">
               <small class="text-muted">{% translate "Дата рождения" %}</small>
-              <div>{{ animal.date_of_birth|date:"d.m.Y" }}</div>
+              <div>{{ animal.date_of_birth|date:"SHORT_DATE_FORMAT" }}</div>
             </div>
             <div class="col-sm-6">
               <small class="text-muted">{% translate "Статус" %}</small>
@@ -128,7 +128,7 @@
               </div>
             </div>
             <div class="col-sm-6">
-              <small class="text-muted">RFID (legacy)</small>
+              <small class="text-muted">{% translate "RFID (старое поле)" %}</small>
               <div>{{ animal.rfid_tag|default:"—" }}</div>
             </div>
             <div class="col-sm-6">
@@ -184,16 +184,16 @@
 
         <div class="card p-3 mb-3">
           <small class="text-muted">{% translate "Создано" %}</small>
-          <div>{{ animal.created_at|date:"d.m.Y H:i" }}</div>
+          <div>{{ animal.created_at|date:"SHORT_DATETIME_FORMAT" }}</div>
           <small class="text-muted mt-2">{% translate "Обновлено" %}</small>
-          <div>{{ animal.updated_at|date:"d.m.Y H:i" }}</div>
+          <div>{{ animal.updated_at|date:"SHORT_DATETIME_FORMAT" }}</div>
         </div>
 
         {% if herriot_sync %}
         <div class="card p-3 mb-3">
           <h6 class="mb-2"><i class="bi bi-cloud"></i> {% translate "Хорриот" %}</h6>
           <small class="text-muted">{% translate "Последняя синхронизация" %}</small>
-          <div>{{ herriot_sync.created_at|date:"d.m.Y H:i" }}</div>
+          <div>{{ herriot_sync.created_at|date:"SHORT_DATETIME_FORMAT" }}</div>
           <small class="text-muted mt-2">{% translate "Статус" %}</small>
           <div>
             {% if herriot_sync.status == "success" %}
@@ -284,7 +284,7 @@
             <tr{% if not ident.is_active %} class="text-muted"{% endif %}>
               <td>{{ ident.get_identifier_type_display }}</td>
               <td><code>{{ ident.value }}</code></td>
-              <td>{{ ident.applied_at|date:"d.m.Y" }}</td>
+              <td>{{ ident.applied_at|date:"SHORT_DATE_FORMAT" }}</td>
               <td>{{ ident.location_on_body|default:"—" }}</td>
               <td>
                 {% if ident.herriot_synced %}
@@ -298,7 +298,7 @@
                 {% if ident.is_active %}
                   <span class="badge bg-success">{% translate "Активен" %}</span>
                 {% else %}
-                  <span class="badge bg-secondary">{% blocktranslate with removed_at=ident.removed_at|date:"d.m.Y" %}Снят {{ removed_at }}{% endblocktranslate %}</span>
+                  <span class="badge bg-secondary">{% blocktranslate with removed_at=ident.removed_at|date:"SHORT_DATE_FORMAT" %}Снят {{ removed_at }}{% endblocktranslate %}</span>
                 {% endif %}
               </td>
               <td>
@@ -336,7 +336,7 @@
           <tbody>
           {% for w in weighings %}
           <tr{% if not w.is_effective %} class="text-decoration-line-through text-muted"{% endif %}>
-            <td>{{ w.event_date|date:"d.m.Y" }}</td>
+            <td>{{ w.event_date|date:"SHORT_DATE_FORMAT" }}</td>
             <td>{% blocktranslate with weight=w.weight %}{{ weight }} кг{% endblocktranslate %}</td>
             <td>{{ w.recorded_by|default:"—" }}</td>
             <td>{{ w.comment|truncatewords:5 }}</td>
@@ -371,7 +371,7 @@
           <tbody>
           {% for t in transfers %}
           <tr>
-            <td>{{ t.event_date|date:"d.m.Y" }}</td>
+            <td>{{ t.event_date|date:"SHORT_DATE_FORMAT" }}</td>
             <td>{{ t.from_group.name|default:"—" }}</td>
             <td>{{ t.to_group.name }}</td>
             <td>{{ t.recorded_by|default:"—" }}</td>
@@ -396,7 +396,7 @@
           <tbody>
             {% for s in upcoming_schedules %}
             <tr>
-              <td>{{ s.scheduled_date|date:"d.m.Y" }}</td>
+              <td>{{ s.scheduled_date|date:"SHORT_DATE_FORMAT" }}</td>
               <td>{{ s.get_action_type_display|default:s.action_type }}</td>
               <td>{{ s.drug.name|default:"—" }}</td>
               <td>
@@ -424,7 +424,7 @@
           <tbody>
             {% for a in vet_actions %}
             <tr{% if not a.is_effective %} class="text-decoration-line-through text-muted"{% endif %}>
-              <td>{{ a.event_date|date:"d.m.Y" }}</td>
+              <td>{{ a.event_date|date:"SHORT_DATE_FORMAT" }}</td>
               <td>{{ a.get_action_type_display|default:a.action_type }}</td>
               <td>{{ a.drug.name|default:"—" }}</td>
               <td>{{ a.dosage|default:"—" }}</td>
@@ -464,7 +464,7 @@
               <label class="form-label small">{% translate "Файл" %}</label>
               <input type="file" name="file" class="form-control form-control-sm" required
                      accept=".jpg,.jpeg,.png,.webp,.gif,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx,.ods,.odt,.txt,.csv">
-              <small class="text-muted">{% translate "Макс. 25 МБ. Изображения, PDF, документы Office." %}</small>
+              <small class="text-muted">{% translate "До 25 МБ: изображения, PDF, документы Office." %}</small>
             </div>
             <div class="col-md-6">
               <label class="form-label small">{% translate "Описание" %}</label>
@@ -504,7 +504,7 @@
                 {% else %}—{% endif %}
               </td>
               <td>{{ att.uploaded_by|default:"—" }}</td>
-              <td>{{ att.created_at|date:"d.m.Y H:i" }}</td>
+              <td>{{ att.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
               <td>
                 <form method="post" action="{% url 'attachment_delete' att.pk %}" class="d-inline" onsubmit="return confirm('{{ _("Удалить файл?")|escapejs }}');">
                   {% csrf_token %}
@@ -537,7 +537,7 @@
               <i class="bi bi-arrow-right mx-1 text-muted"></i>
               <strong>{{ gh.to_group.name }}</strong>
             </div>
-            <small class="text-muted">{{ gh.moved_at|date:"d.m.Y H:i" }} · {{ gh.moved_by|default:_("система") }}</small>
+            <small class="text-muted">{{ gh.moved_at|date:"SHORT_DATETIME_FORMAT" }} · {{ gh.moved_by|default:_("система") }}</small>
           </div>
         </li>
         {% endfor %}

@@ -49,8 +49,8 @@ class TestModelsClean:
         link = MultiCameraSessionDevice.objects.create(tenant=multi.tenant, multi_session=multi,
                                                        camera=CameraDeviceFactory(tenant=multi.tenant))
         for obj, part in ((session.camera, session.camera.name), (session, "session-"),
-                          (CaptureFactory(session=session), ""), (PointCloudFactory(session=session), "PointCloud"),
-                          (multi, "multi-session-"), (rec, "Recording"), (link, str(multi.id))):
+                          (CaptureFactory(session=session), ""), (PointCloudFactory(session=session), "Облако точек"),
+                          (multi, "multi-session-"), (rec, "Запись ("), (link, str(multi.id))):
             assert part in str(obj)
 
     def test_camera_session_species_and_foreign_location(self):

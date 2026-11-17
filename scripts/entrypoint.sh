@@ -59,8 +59,8 @@ if [ "$1" = "gunicorn" ]; then
     # демо-учётки не появляются снова.
     case "${DEMO_DATA:-false}" in
         1|true|True|TRUE|yes)
-            echo "=== Demo data (DEMO_DATA=${DEMO_DATA}) ==="
-            python manage.py seed_test_data --only-if-empty --allow-demo-passwords
+            echo "=== Demo data (DEMO_DATA=${DEMO_DATA}, DEMO_LANGUAGE=${DEMO_LANGUAGE:-ru}) ==="
+            python manage.py seed_test_data --only-if-empty --allow-demo-passwords --language "${DEMO_LANGUAGE:-ru}"
             ;;
     esac
 fi

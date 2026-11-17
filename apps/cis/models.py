@@ -193,7 +193,7 @@ class GovExportJob(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.country_code}/{self.gov_system}: {self.job_type} [{self.status}]"
+        return f"{self.country_code}/{self.get_gov_system_display()}: {self.get_job_type_display()} [{self.get_status_display()}]"
 
     def mark_ready(self, *, file_path: str, record_count: int):
         self.file_path = file_path

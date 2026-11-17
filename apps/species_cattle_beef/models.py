@@ -1,7 +1,8 @@
 from django.db import models
-from django.utils.translation import gettext_lazy
+from django.utils.translation import gettext, gettext_lazy
 from simple_history.models import HistoricalRecords
 
+from apps.core.i18n import short_date
 from apps.core.models import BaseEvent
 
 
@@ -21,7 +22,8 @@ class FeedingRecord(BaseEvent):
         verbose_name_plural = gettext_lazy("Кормления")
 
     def __str__(self):
-        return f"{self.animal} — {self.feed_type} {self.amount_kg} кг ({self.event_date})"
+        return gettext("{animal} — {feed} {amount} кг ({date})").format(
+            animal=self.animal, feed=self.feed_type, amount=self.amount_kg, date=short_date(self.event_date))
 
 
 class CarcassEvaluation(models.Model):
@@ -57,4 +59,5 @@ class CarcassEvaluation(models.Model):
         ordering = ["-evaluation_date"]
 
     def __str__(self):
-        return f"{self.animal} — {self.carcass_weight} кг ({self.evaluation_date})"
+        return gettext("{animal} — {weight} кг ({date})").format(
+            animal=self.animal, weight=self.carcass_weight, date=short_date(self.evaluation_date))

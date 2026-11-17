@@ -14,7 +14,7 @@
     {% include "_partials/stat_card.html" with icon="bi-image" tone="primary" label=_("Кадров") value=dataset.num_items %}
   </div>
   <div class="col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-bounding-box" tone="ochre" label=_("Разметок (bbox)") value=dataset.num_annotations %}
+    {% include "_partials/stat_card.html" with icon="bi-bounding-box" tone="ochre" label=_("Разметок (рамок)") value=dataset.num_annotations %}
   </div>
   <div class="col-md-3">
     {% include "_partials/stat_card.html" with icon="bi-tags" tone="info" label=_("Классов") value=dataset.num_classes %}
@@ -37,8 +37,8 @@
               <label class="form-label small">{% translate "Формат" %}</label>
               <select name="kind" class="form-select form-select-sm" required>
                 <option value="coco">COCO JSON</option>
-                <option value="yolo">YOLO zip</option>
-                <option value="voc">Pascal VOC zip</option>
+                <option value="yolo">{% translate "YOLO (архив ZIP)" %}</option>
+                <option value="voc">{% translate "Pascal VOC (архив ZIP)" %}</option>
                 <option value="csv">{% translate "CSV (счётчики)" %}</option>
               </select>
             </div>
@@ -71,9 +71,9 @@
       <div class="card-body">
         <form id="extractForm">
           <div class="mb-2">
-            <label class="form-label small">ID UploadedVideo</label>
+            <label class="form-label small">{% translate "ID загруженного видео" %}</label>
             <input type="text" name="uploaded_video_id" class="form-control form-control-sm" placeholder="{% translate "UUID видео" %}" required>
-            <div class="form-text">{% translate "ID можно скопировать со страницы «Загрузка видео» (apps.cv)." %}</div>
+            <div class="form-text">{% translate "ID можно скопировать на странице «Загрузка видео»." %}</div>
           </div>
           <div class="row g-2">
             <div class="col-6">
@@ -198,7 +198,7 @@
     if (!data || !data.stage) {
       waitedForStart += 1;
       if (waitedForStart > 90) {
-        stage.textContent = '{{ _("Задача не началась за 1,5 минуты: проверьте, что запущен воркер фоновых задач (celery-default), и обновите страницу.")|escapejs }}';
+        stage.textContent = '{{ _("Задача не началась за 1,5 минуты: проверьте, что запущен обработчик фоновых задач (celery-default), и обновите страницу.")|escapejs }}';
         return;
       }
       setTimeout(pollProgress, 1000);

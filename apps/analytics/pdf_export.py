@@ -55,7 +55,7 @@ def generate_herd_report_pdf(tenant, species=None) -> bytes:
     from django.db.models import Avg, Count, Q
     from django.utils import timezone
 
-    from apps.core.models import Animal
+    from apps.core.models import Animal, localize_rows
 
     qs = Animal.objects.filter(tenant=tenant)
     if species:
@@ -67,8 +67,8 @@ def generate_herd_report_pdf(tenant, species=None) -> bytes:
         avg_weight=Avg("last_weight"),
     )
 
-    by_species = list(
-        qs.values("species__name")
+    by_species = localize_rows(
+        qs.values("species__name", "species__name_en")
         .annotate(count=Count("id"), avg_weight=Avg("last_weight"))
         .order_by("-count")
     )

@@ -181,7 +181,7 @@
         addBboxShape(created);
         updateBboxCount();
       } catch (e) {
-        alert(gettext("Ошибка создания bbox:") + " " + e.message);
+        alert(gettext("Ошибка создания рамки:") + " " + e.message);
       }
     });
 

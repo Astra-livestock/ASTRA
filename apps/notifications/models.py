@@ -24,6 +24,8 @@ class Notification(models.Model):
     )
     title = models.CharField(gettext_lazy("Заголовок"), max_length=255)
     message = models.TextField(gettext_lazy("Сообщение"))
+    title_en = models.CharField(gettext_lazy("Заголовок (англ.)"), max_length=255, blank=True)
+    message_en = models.TextField(gettext_lazy("Сообщение (англ.)"), blank=True)
     notification_type = models.CharField(
         gettext_lazy("Тип"),
         max_length=30,
@@ -50,6 +52,19 @@ class Notification(models.Model):
     def __str__(self):
         status = "read" if self.is_read else "unread"
         return f"[{status}] {self.title} → {self.user}"
+
+    @property
+    def display_title(self) -> str:
+        """Заголовок на языке интерфейса."""
+        from apps.core.models import localized_name
+
+        return localized_name(self.title, self.title_en)
+
+    @property
+    def display_message(self) -> str:
+        from apps.core.models import localized_name
+
+        return localized_name(self.message, self.message_en)
 
 
 class NotificationRule(models.Model):

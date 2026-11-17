@@ -32,7 +32,7 @@
     {% include "_partials/stat_card.html" with icon="bi-speedometer" tone="primary" label="FPS p50" value=run.summary_json.fps_p50|default:"—"|floatformat:1 %}
   </div>
   <div class="col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-clock" tone="warning" label=_("Latency p95, мс") value=run.summary_json.latency_p95_ms|default:"—"|floatformat:1 %}
+    {% include "_partials/stat_card.html" with icon="bi-clock" tone="warning" label=_("Задержка p95, мс") value=run.summary_json.latency_p95_ms|default:"—"|floatformat:1 %}
   </div>
   <div class="col-md-3">
     {% include "_partials/stat_card.html" with icon="bi-percent" tone="success" label="Avg confidence" value=run.summary_json.confidence_avg|default:"—"|floatformat:3 %}
@@ -73,31 +73,31 @@
 <div class="row g-3">
   <div class="col-lg-6">
     <div class="card">
-      <div class="card-header"><i class="bi bi-graph-up"></i> {% translate "Precision-Recall кривая" %}</div>
+      <div class="card-header"><i class="bi bi-graph-up"></i> {% translate "Кривая точность–полнота" %}</div>
       <div class="card-body"><div id="prChart" style="height: 320px;"></div></div>
     </div>
   </div>
   <div class="col-lg-6">
     <div class="card">
-      <div class="card-header"><i class="bi bi-graph-up"></i> {% translate "ROC кривая" %}</div>
+      <div class="card-header"><i class="bi bi-graph-up"></i> {% translate "ROC-кривая" %}</div>
       <div class="card-body"><div id="rocChart" style="height: 320px;"></div></div>
     </div>
   </div>
   <div class="col-lg-6">
     <div class="card">
-      <div class="card-header"><i class="bi bi-bar-chart"></i> {% translate "Распределение confidence" %}</div>
+      <div class="card-header"><i class="bi bi-bar-chart"></i> {% translate "Распределение уверенности" %}</div>
       <div class="card-body"><div id="confChart" style="height: 280px;"></div></div>
     </div>
   </div>
   <div class="col-lg-6">
     <div class="card">
-      <div class="card-header"><i class="bi bi-activity"></i> {% translate "Latency по кадрам" %}</div>
+      <div class="card-header"><i class="bi bi-activity"></i> {% translate "Задержка по кадрам" %}</div>
       <div class="card-body"><div id="latencyChart" style="height: 280px;"></div></div>
     </div>
   </div>
   <div class="col-lg-6">
     <div class="card">
-      <div class="card-header"><i class="bi bi-grid-3x3"></i> Confusion matrix</div>
+      <div class="card-header"><i class="bi bi-grid-3x3"></i> {% translate "Матрица ошибок" %}</div>
       <div class="card-body"><div id="cmChart" style="height: 320px;"></div></div>
     </div>
   </div>
@@ -136,7 +136,7 @@
       margin: {l: 50, r: 20, t: 10, b: 40},
     }, {responsive: true});
   } else {
-    document.getElementById('prChart').innerHTML = '<div class="text-muted small p-3">{{ _("Нет ground truth — PR-кривая недоступна.")|escapejs }}</div>';
+    document.getElementById('prChart').innerHTML = '<div class="text-muted small p-3">{{ _("Нет эталонной разметки — кривая точность–полнота недоступна.")|escapejs }}</div>';
   }
 
   // 2. ROC
@@ -156,7 +156,7 @@
       margin: {l: 50, r: 20, t: 10, b: 40},
     }, {responsive: true});
   } else {
-    document.getElementById('rocChart').innerHTML = '<div class="text-muted small p-3">{{ _("Нет ground truth — ROC недоступна.")|escapejs }}</div>';
+    document.getElementById('rocChart').innerHTML = '<div class="text-muted small p-3">{{ _("Нет эталонной разметки — ROC-кривая недоступна.")|escapejs }}</div>';
   }
 
   // 3. Confidence histogram
@@ -168,11 +168,11 @@
       marker: {color: '#fb8c00'},
     }], {
       xaxis: {title: 'Confidence', range: [0, 1]},
-      yaxis: {title: '{{ _("# детекций")|escapejs }}'},
+      yaxis: {title: '{{ _("Число детекций")|escapejs }}'},
       margin: {l: 50, r: 20, t: 10, b: 40},
     }, {responsive: true});
   } else {
-    document.getElementById('confChart').innerHTML = '<div class="text-muted small p-3">{{ _("Нет данных confidence.")|escapejs }}</div>';
+    document.getElementById('confChart').innerHTML = '<div class="text-muted small p-3">{{ _("Нет данных об уверенности.")|escapejs }}</div>';
   }
 
   // 4. Latency timeline
@@ -182,12 +182,12 @@
       type: 'scatter', mode: 'lines',
       line: {color: '#7b1fa2', width: 1},
     }], {
-      xaxis: {title: '{{ _("# кадра")|escapejs }}'},
-      yaxis: {title: '{{ _("Latency, мс")|escapejs }}'},
+      xaxis: {title: '{{ _("Номер кадра")|escapejs }}'},
+      yaxis: {title: '{{ _("Задержка, мс")|escapejs }}'},
       margin: {l: 50, r: 20, t: 10, b: 40},
     }, {responsive: true});
   } else {
-    document.getElementById('latencyChart').innerHTML = '<div class="text-muted small p-3">{{ _("Нет данных latency.")|escapejs }}</div>';
+    document.getElementById('latencyChart').innerHTML = '<div class="text-muted small p-3">{{ _("Нет данных о задержке.")|escapejs }}</div>';
   }
 
   // 5. Confusion matrix
@@ -209,7 +209,7 @@
       margin: {l: 80, r: 20, t: 10, b: 60},
     }, {responsive: true});
   } else {
-    document.getElementById('cmChart').innerHTML = '<div class="text-muted small p-3">{{ _("Нет ground truth — confusion matrix недоступна.")|escapejs }}</div>';
+    document.getElementById('cmChart').innerHTML = '<div class="text-muted small p-3">{{ _("Нет эталонной разметки — матрица ошибок недоступна.")|escapejs }}</div>';
   }
 
   // 6. Class distribution
@@ -220,7 +220,7 @@
       x: labels, y: values, type: 'bar', marker: {color: '#0288d1'},
     }], {
       xaxis: {title: '{{ _("Класс")|escapejs }}'},
-      yaxis: {title: '{{ _("# предсказаний")|escapejs }}'},
+      yaxis: {title: '{{ _("Число предсказаний")|escapejs }}'},
       margin: {l: 50, r: 20, t: 10, b: 60},
     }, {responsive: true});
   } else {

@@ -44,10 +44,10 @@
     {% for n in unread_notifications %}
     <li class="d-flex justify-content-between align-items-start py-2 {% if not forloop.last %}border-bottom{% endif %}">
       <div>
-        <strong>{{ n.title }}</strong>
-        <div class="text-muted" style="font-size: .85rem;">{{ n.message|truncatewords:20 }}</div>
+        <strong>{{ n.display_title }}</strong>
+        <div class="text-muted" style="font-size: .85rem;">{{ n.display_message|truncatewords:20 }}</div>
       </div>
-      <small class="text-muted text-nowrap ms-3">{{ n.created_at|date:"d.m H:i" }}</small>
+      <small class="text-muted text-nowrap ms-3">{{ n.created_at|date:"SHORT_DATETIME_FORMAT" }}</small>
     </li>
     {% endfor %}
   </ul>
@@ -68,7 +68,7 @@
           <tbody>
           {% for s in upcoming_schedules %}
           <tr>
-            <td>{{ s.scheduled_date|date:"d.m.Y" }}</td>
+            <td>{{ s.scheduled_date|date:"SHORT_DATE_FORMAT" }}</td>
             <td>{{ s.get_action_type_display }}</td>
             <td>{% if s.animal %}{{ s.animal }}{% elif s.housing_group %}{{ s.housing_group.name }}{% else %}—{% endif %}</td>
             <td>
@@ -100,7 +100,7 @@
           <tr>
             <td><a href="{% url 'animal_detail' a.pk %}">{{ a.inventory_number }}</a></td>
             <td>{{ a.name }}</td>
-            <td>{{ a.species.name }}</td>
+            <td>{{ a.species.label }}</td>
             <td>
               {% if a.status == 'quarantine' %}
                 <span class="badge" style="background: var(--clr-ochre);">{% translate "Карантин" %}</span>
@@ -129,7 +129,7 @@
       <tbody>
       {% for v in recent_vet_actions %}
       <tr>
-        <td>{{ v.event_date|date:"d.m.Y" }}</td>
+        <td>{{ v.event_date|date:"SHORT_DATE_FORMAT" }}</td>
         <td>{{ v.get_action_type_display }}</td>
         <td><a href="{% url 'animal_detail' v.animal_id %}">{{ v.animal }}</a></td>
         <td>{{ v.drug.name|default:"—" }}</td>
@@ -156,7 +156,7 @@
           <tbody>
           {% for w in recent_weighings %}
           <tr>
-            <td>{{ w.event_date|date:"d.m.Y" }}</td>
+            <td>{{ w.event_date|date:"SHORT_DATE_FORMAT" }}</td>
             <td><a href="{% url 'animal_detail' w.animal_id %}">{{ w.animal }}</a></td>
             <td class="fw-bold">{{ w.weight }}</td>
             <td>{{ w.recorded_by.email|truncatechars:20 }}</td>
@@ -178,7 +178,7 @@
         {% for t in recent_transfers %}
         <li class="py-2 {% if not forloop.last %}border-bottom{% endif %}">
           <div><a href="{% url 'animal_detail' t.animal_id %}">{{ t.animal }}</a></div>
-          <small class="text-muted">{{ t.from_group.name|default:"—" }} → {{ t.to_group.name }} &middot; {{ t.event_date|date:"d.m.Y" }}</small>
+          <small class="text-muted">{{ t.from_group.name|default:"—" }} → {{ t.to_group.name }} &middot; {{ t.event_date|date:"SHORT_DATE_FORMAT" }}</small>
         </li>
         {% endfor %}
       </ul>
@@ -221,7 +221,7 @@
         {% for e in recent_events %}
         <li class="d-flex justify-content-between py-1 border-bottom">
           <span>{{ e.get_type_display }} — <a href="{% url 'animal_detail' e.animal_id %}">{{ e.animal }}</a></span>
-          <small class="text-muted">{{ e.event_date|date:"d.m.Y" }}</small>
+          <small class="text-muted">{{ e.event_date|date:"SHORT_DATE_FORMAT" }}</small>
         </li>
         {% endfor %}
       </ul>

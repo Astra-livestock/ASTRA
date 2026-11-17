@@ -24,7 +24,7 @@ from django.http import (
     StreamingHttpResponse,
 )
 from django.shortcuts import get_object_or_404
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_lazy
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework.permissions import IsAuthenticated
@@ -138,7 +138,7 @@ def _error_jpeg_part(message: str) -> bytes:
         return _mjpeg_part(b"")
 
 
-@extend_schema(responses={(200, "multipart/x-mixed-replace"): OpenApiTypes.BINARY}, summary="MJPEG-превью камеры")
+@extend_schema(responses={(200, "multipart/x-mixed-replace"): OpenApiTypes.BINARY}, summary=gettext_lazy("MJPEG-превью камеры"))
 class CameraMjpegPreviewView(APIView):
     """
     GET /api/cameras/{camera_id}/preview-mjpeg/
@@ -217,7 +217,7 @@ def _recording_sse_generator(
         try:
             recording.refresh_from_db()
         except RecordingSession.DoesNotExist:
-            yield _sse_event({"error": gettext("Recording удалён")}, event="error")
+            yield _sse_event({"error": gettext("Запись удалена")}, event="error")
             return
         payload = {
             "id": str(recording.id),
@@ -260,7 +260,7 @@ def _multi_camera_sse_generator(
         try:
             multi.refresh_from_db()
         except MultiCameraSession.DoesNotExist:
-            yield _sse_event({"error": gettext("MultiCameraSession удалена")}, event="error")
+            yield _sse_event({"error": gettext("Сессия с нескольких камер удалена")}, event="error")
             return
         devices = []
         for link in multi.devices.select_related("camera", "recording").all():
@@ -303,7 +303,7 @@ def _multi_camera_sse_generator(
         time.sleep(interval_sec)
 
 
-@extend_schema(responses={(200, "text/event-stream"): OpenApiTypes.STR}, summary="Поток событий (Server-Sent Events)")
+@extend_schema(responses={(200, "text/event-stream"): OpenApiTypes.STR}, summary=gettext_lazy("Поток событий (Server-Sent Events)"))
 class RecordingSseView(APIView):
     """
     GET /api/recordings/{id}/stream/
@@ -337,7 +337,7 @@ class RecordingSseView(APIView):
         return resp
 
 
-@extend_schema(responses={(200, "text/event-stream"): OpenApiTypes.STR}, summary="Поток событий (Server-Sent Events)")
+@extend_schema(responses={(200, "text/event-stream"): OpenApiTypes.STR}, summary=gettext_lazy("Поток событий (Server-Sent Events)"))
 class MultiCameraSseView(APIView):
     """GET /api/multi-camera-sessions/{id}/stream/ — статус всех камер сразу."""
 
@@ -366,7 +366,7 @@ class MultiCameraSseView(APIView):
         return resp
 
 
-@extend_schema(responses={(200, "text/event-stream"): OpenApiTypes.STR}, summary="Поток событий (Server-Sent Events)")
+@extend_schema(responses={(200, "text/event-stream"): OpenApiTypes.STR}, summary=gettext_lazy("Поток событий (Server-Sent Events)"))
 class CameraStatusSseView(APIView):
     """
     GET /api/cameras/{id}/status-stream/

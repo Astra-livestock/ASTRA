@@ -14,6 +14,7 @@ from django.utils.translation import gettext
 from apps.accounts.decorators import permission_required
 from apps.accounts.services import get_client_ip, log_action
 from apps.cis.adapters import list_adapters
+from apps.cis.locale_helpers import country_name
 from apps.cis.models import CountryProfile, GovExportJob
 from apps.cis.services import run_export_job
 
@@ -30,7 +31,8 @@ def cis_dashboard(request):
     for adapter in list_adapters():
         adapters_info.append({
             "country_code": adapter.country_code,
-            "gov_system": adapter.gov_system,
+            "country_name": country_name(adapter.country_code),
+            "gov_system": dict(CountryProfile.GovSystem.choices).get(adapter.gov_system, adapter.gov_system),
             "realtime_api": adapter.capabilities.realtime_api,
             "requires_manual_submission": adapter.capabilities.requires_manual_submission,
         })
@@ -45,6 +47,7 @@ def cis_dashboard(request):
     return render(request, "cis/dashboard.html", {
         "tenant": tenant,
         "profile": profile,
+        "country_name": country_name(profile.code) if profile else "",
         "adapters_info": adapters_info,
         "recent_jobs": recent_jobs,
     })

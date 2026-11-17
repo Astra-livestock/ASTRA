@@ -7,7 +7,7 @@
         <h1 class="page-header__title">{% translate "Журнал спорных кадров" %}</h1>
         <p class="page-header__subtitle">
             {% blocktranslate trimmed %}Кадры, на которых модель сомневалась — отбираются автоматически по
-            низкой уверенности, перекрытию боксов и потере треков. Используйте
+            низкой уверенности, перекрытию рамок и потере треков. Используйте
             для разметки в CVAT/Label-Studio и дообучения модели.{% endblocktranslate %}
         </p>
     </div>
@@ -42,7 +42,7 @@
             {% endif %}
             <div class="card-body p-2">
                 <small class="text-muted d-block">{{ df.get_reason_display }}</small>
-                <small>conf={{ df.confidence|default:"—"|floatformat:"2g" }} · frame={{ df.frame_index }}</small>
+                <small>{% translate "уверенность" %} {{ df.confidence|default:"—"|floatformat:"2g" }} · {% translate "кадр" %} {{ df.frame_index }}</small>
                 {% if df.uploaded_video %}
                     <a href="{% url 'cv:video_processing' df.uploaded_video.id %}" class="d-block small">
                         {% translate "к видео →" %}

@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 {% load i18n %}
 
-{% block title %}{% translate "Live-сессии — Лаборатория CV" %}{% endblock %}
+{% block title %}{% translate "Сессии в реальном времени — Лаборатория CV" %}{% endblock %}
 
 {% block content %}
-{% include "_partials/page_header.html" with title=_("Live-сессии") subtitle=_("Подключение модели к камере + телеметрия FPS/latency/GPU") icon="bi-broadcast" %}
+{% include "_partials/page_header.html" with title=_("Сессии в реальном времени") subtitle=_("Подключение модели к камере и телеметрия: FPS, задержка, GPU") icon="bi-broadcast" %}
 
 <div class="card mb-3">
   <div class="card-body">
     <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#newLiveModal">
-      <i class="bi bi-plus-lg"></i> {% translate "Новая live-сессия" %}
+      <i class="bi bi-plus-lg"></i> {% translate "Новая сессия в реальном времени" %}
     </button>
   </div>
 </div>
@@ -40,14 +40,14 @@
                   {% else %}<span class="badge bg-secondary">{{ s.get_status_display }}</span>{% endif %}
                 </td>
                 <td>{{ s.duration_sec_target }}</td>
-                <td>{{ s.created_at|date:"d.m.Y H:i" }}</td>
+                <td>{{ s.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
               </tr>
             {% endfor %}
           </tbody>
         </table>
       </div>
     {% else %}
-      {% include "_partials/empty_state.html" with icon="bi-broadcast" title=_("Live-сессий нет") text=_("Создайте первую — выберите камеру и модель.") %}
+      {% include "_partials/empty_state.html" with icon="bi-broadcast" title=_("Сессий в реальном времени нет") text=_("Создайте первую — выберите камеру и модель.") %}
     {% endif %}
   </div>
 </div>
@@ -58,7 +58,7 @@
     <div class="modal-content">
       <form id="createLiveForm">
         <div class="modal-header">
-          <h5 class="modal-title">{% translate "Новая live-сессия" %}</h5>
+          <h5 class="modal-title">{% translate "Новая сессия в реальном времени" %}</h5>
           <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
@@ -79,7 +79,7 @@
             </select>
           </div>
           <div class="mb-3">
-            <label class="form-label">{% translate "ID модели (ModelVersion UUID)" %}</label>
+            <label class="form-label">{% translate "ID модели (UUID)" %}</label>
             <input type="text" name="model_version" class="form-control" required>
           </div>
           <div class="mb-3">

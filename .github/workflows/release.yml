@@ -31,15 +31,26 @@ jobs:
             || { echo "docs/openapi.yaml: info.version != $version"; exit 1; }
           grep -q "^## \[$version\]" CHANGELOG.md \
             || { echo "В CHANGELOG.md нет раздела [$version]"; exit 1; }
+          grep -q "^## \[$version\]" CHANGELOG.en.md \
+            || { echo "В CHANGELOG.en.md нет раздела [$version]"; exit 1; }
 
-      - name: Описание выпуска из CHANGELOG
+      - name: Описание выпуска из CHANGELOG (RU и EN)
         run: |
-          awk -v v="$VERSION" '
-            $0 ~ "^## \\[" v "\\]" {on=1; next}
-            on && /^## \[/ {exit}
-            on {print}
-          ' CHANGELOG.md > release-notes.md
-          test -s release-notes.md
+          section() {
+            awk -v v="$VERSION" '
+              $0 ~ "^## \\[" v "\\]" {on=1; next}
+              on && /^## \[/ {exit}
+              on {print}
+            ' "$1"
+          }
+          {
+            echo "## Русский"
+            section CHANGELOG.md
+            echo
+            echo "## English"
+            section CHANGELOG.en.md
+          } > release-notes.md
+          test -n "$(section CHANGELOG.md)" && test -n "$(section CHANGELOG.en.md)"
 
       - name: Архив исходников
         run: |

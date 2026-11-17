@@ -120,10 +120,11 @@ class HistoryView(_PageAccess, View):
 class VideoUploadListView(_PageAccess, View):
     template_name = "cv/video_upload.html"
 
-    # Дефолтная зона для демо: вертикальная линия посередине кадра 960×540 (см.
+    # Дефолтная зона для демо: вертикальная линия посередине кадра 960×540, снизу
+    # вверх — движение слева направо засчитывается как вход (см.
     # sample.mp4 от generate_sample_video.py). Подсказка пользователю что вставить.
     DEMO_DEFAULT_ZONE = {
-        "line": [[480, 50], [480, 490]],
+        "line": [[480, 490], [480, 50]],
         "frame_size": [960, 540],
     }
 

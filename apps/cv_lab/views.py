@@ -8,7 +8,7 @@ from pathlib import Path
 
 from django.utils import timezone as dj_tz
 from django.utils.decorators import method_decorator
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_lazy
 from django.views.decorators.cache import never_cache
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
@@ -177,7 +177,7 @@ class LabDatasetViewSet(viewsets.ModelViewSet):
         if lab_session.tenant_id != getattr(tenant, "id", None):
             from rest_framework.exceptions import PermissionDenied
 
-            raise PermissionDenied(gettext("LabSession принадлежит другому tenant."))
+            raise PermissionDenied(gettext("Сессия лаборатории принадлежит другому хозяйству."))
         obj = serializer.save(created_by=self.request.user)
         record_audit(
             lab_session=lab_session,
@@ -331,7 +331,7 @@ class LabAnnotationViewSet(viewsets.ModelViewSet):
         if item.dataset.lab_session.tenant_id != getattr(tenant, "id", None):
             from rest_framework.exceptions import PermissionDenied
 
-            raise PermissionDenied(gettext("LabDatasetItem принадлежит другому tenant."))
+            raise PermissionDenied(gettext("Кадр датасета принадлежит другому хозяйству."))
         serializer.save(author=self.request.user, source=LabAnnotation.Source.MANUAL)
         # Lazy recount: достаточно увеличить счётчик у датасета без полного перебора.
         ds = item.dataset
@@ -380,7 +380,7 @@ class LabRunViewSet(viewsets.ModelViewSet):
         if lab_session.tenant_id != getattr(tenant, "id", None):
             from rest_framework.exceptions import PermissionDenied
 
-            raise PermissionDenied(gettext("LabSession принадлежит другому tenant."))
+            raise PermissionDenied(gettext("Сессия лаборатории принадлежит другому хозяйству."))
         obj = serializer.save()
         record_audit(
             lab_session=lab_session,
@@ -393,7 +393,7 @@ class LabRunViewSet(viewsets.ModelViewSet):
     def start(self, request, pk=None):
         run = self.get_object()
         if run.status in (LabRun.Status.RUNNING, LabRun.Status.COMPLETED):
-            return Response({"detail": gettext('Run уже в статусе {status}.').format(status=run.status)}, status=400)
+            return Response({"detail": gettext('Прогон уже в статусе {status}.').format(status=run.status)}, status=400)
         task = execute_lab_run_task.delay(str(run.id))
         run.celery_task_id = task.id
         run.status = LabRun.Status.RUNNING
@@ -504,7 +504,7 @@ class LabLiveSessionViewSet(viewsets.ModelViewSet):
         if lab_session.tenant_id != getattr(tenant, "id", None):
             from rest_framework.exceptions import PermissionDenied
 
-            raise PermissionDenied(gettext("LabSession принадлежит другому tenant."))
+            raise PermissionDenied(gettext("Сессия лаборатории принадлежит другому хозяйству."))
         obj = serializer.save()
         record_audit(
             lab_session=lab_session,
@@ -559,7 +559,7 @@ class LabTrainingJobViewSet(viewsets.ModelViewSet):
         if lab_session.tenant_id != getattr(tenant, "id", None):
             from rest_framework.exceptions import PermissionDenied
 
-            raise PermissionDenied(gettext("LabSession принадлежит другому tenant."))
+            raise PermissionDenied(gettext("Сессия лаборатории принадлежит другому хозяйству."))
         obj = serializer.save()
         record_audit(
             lab_session=lab_session,
@@ -592,7 +592,7 @@ class LabTrainingJobViewSet(viewsets.ModelViewSet):
         """Изменить статус output ModelVersion с draft на validated/production."""
         job = self.get_object()
         if not job.output_model_version_id:
-            return Response({"detail": gettext("Нет output ModelVersion")}, status=400)
+            return Response({"detail": gettext("Нет итоговой модели")}, status=400)
         new_status = request.data.get("status", "validated")
         allowed = {ModelVersion.Status.VALIDATED, ModelVersion.Status.PRODUCTION, ModelVersion.Status.DEPRECATED}
         if new_status not in allowed:
@@ -615,7 +615,7 @@ class LabTrainingJobViewSet(viewsets.ModelViewSet):
         return Response(LabTrainingMetricSerializer(qs, many=True).data)
 
 
-@extend_schema(responses=OpenApiTypes.OBJECT, summary="Окружение лаборатории: CPU, GPU, библиотеки")
+@extend_schema(responses=OpenApiTypes.OBJECT, summary=gettext_lazy("Окружение лаборатории: CPU, GPU, библиотеки"))
 @method_decorator(never_cache, name="dispatch")
 class SystemSnapshotView(APIView):
     """GET /api/cv/lab/system/snapshot/ — текущий live-снимок окружения/CPU/GPU/библиотек.

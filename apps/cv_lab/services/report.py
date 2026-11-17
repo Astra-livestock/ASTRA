@@ -87,7 +87,7 @@ def _png_from_confidence_hist(beh: dict) -> str:
     centers = [(edges[i] + edges[i + 1]) / 2 for i in range(len(counts))]
     ax.bar(centers, counts, width=edges[1] - edges[0], color="#fb8c00")
     ax.set_xlabel("Confidence")
-    ax.set_ylabel(gettext("# детекций"))
+    ax.set_ylabel(gettext("Число детекций"))
     ax.set_title("Confidence histogram")
     buf = io.BytesIO()
     fig.tight_layout()

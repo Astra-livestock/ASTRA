@@ -27,7 +27,7 @@ def test_disk_check(monkeypatch, tmp_path):
 
 
 def test_backup_freshness(tmp_path):
-    assert "Нет ни одного" in health.check_backup_freshness(str(tmp_path), 30)
+    assert "Нет ни одной" in health.check_backup_freshness(str(tmp_path), 30)
     dump = tmp_path / "farmdb_1.dump"
     dump.write_bytes(b"x")
     assert health.check_backup_freshness(str(tmp_path), 30) is None

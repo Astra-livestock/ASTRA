@@ -4,7 +4,7 @@
 {% block title %}{% translate "Датасеты — Лаборатория CV" %}{% endblock %}
 
 {% block content %}
-{% include "_partials/page_header.html" with title=_("Датасеты лаборатории") subtitle=_("Импортируйте COCO/YOLO/Pascal VOC или CSV-счётчики; либо разметьте кадры вручную") icon="bi-collection" %}
+{% include "_partials/page_header.html" with title=_("Датасеты лаборатории") subtitle=_("Импортируйте разметку COCO, YOLO, Pascal VOC или счётчики CSV — либо разметьте кадры вручную") icon="bi-collection" %}
 
 <div class="card mb-3">
   <div class="card-body">
@@ -54,7 +54,7 @@
                 <td>{{ d.num_items }}</td>
                 <td>{{ d.num_annotations }}</td>
                 <td>{{ d.num_classes }}</td>
-                <td>{{ d.created_at|date:"d.m.Y H:i" }}</td>
+                <td>{{ d.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
               </tr>
             {% endfor %}
           </tbody>
@@ -91,7 +91,7 @@
           <div class="mb-3">
             <label class="form-label">{% translate "Тип" %}</label>
             <select name="kind" class="form-select">
-              <option value="bbox_detection">{% translate "Детекция (bbox)" %}</option>
+              <option value="bbox_detection">{% translate "Обнаружение (рамка)" %}</option>
               <option value="counting_gt">{% translate "GT счётчиков" %}</option>
               <option value="mixed">{% translate "Смешанный" %}</option>
             </select>

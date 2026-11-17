@@ -10,7 +10,7 @@ from django.utils.translation import gettext
 
 from apps.events.models import TransferRecord, WeighingRecord
 
-from ..models import Animal, HousingGroup
+from ..models import Animal, HousingGroup, localize_rows
 
 logger = structlog.get_logger(__name__)
 
@@ -56,13 +56,13 @@ def dashboard(request):
             },
             "species_stats": list(
                 animals.filter(status=Animal.Status.ACTIVE)
-                .values("species__name")
+                .values("species__name", "species__name_en")
                 .annotate(count=Count("id"))
                 .order_by("-count"),
             ),
         }
         cache.set(cache_key, cached, 60)
-    stats, species_stats = cached["stats"], cached["species_stats"]
+    stats, species_stats = cached["stats"], localize_rows(cached["species_stats"])
 
     context = {
         "tenant": tenant,

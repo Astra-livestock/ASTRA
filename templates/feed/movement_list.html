@@ -22,7 +22,7 @@
     <tbody>
       {% for m in movements %}
       <tr>
-        <td>{{ m.movement_date|date:"d.m.Y" }}</td>
+        <td>{{ m.movement_date|date:"SHORT_DATE_FORMAT" }}</td>
         <td>
           {% if m.movement_type == 'purchase' %}<span class="badge bg-success">{% translate "Приход" %}</span>
           {% elif m.movement_type == 'issue' %}<span class="badge bg-info">{% translate "Выдача" %}</span>

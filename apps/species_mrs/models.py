@@ -1,7 +1,8 @@
 from django.db import models
-from django.utils.translation import gettext_lazy
+from django.utils.translation import gettext, gettext_lazy
 from simple_history.models import HistoricalRecords
 
+from apps.core.i18n import short_date
 from apps.core.models import BaseEvent
 
 
@@ -57,7 +58,8 @@ class ShearingRecord(BaseEvent):
         verbose_name_plural = gettext_lazy("Стрижки")
 
     def __str__(self):
-        return f"{self.animal} — {self.wool_weight_kg} кг ({self.event_date})"
+        return gettext("{animal} — {weight} кг шерсти ({date})").format(
+            animal=self.animal, weight=self.wool_weight_kg, date=short_date(self.event_date))
 
 
 class BoniteringResult(BaseEvent):
@@ -83,4 +85,5 @@ class BoniteringResult(BaseEvent):
         verbose_name_plural = gettext_lazy("Бонитировки")
 
     def __str__(self):
-        return f"{self.animal} — класс {self.class_code} ({self.event_date})"
+        return gettext("{animal} — класс {grade} ({date})").format(
+            animal=self.animal, grade=self.class_code, date=short_date(self.event_date))

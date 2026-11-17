@@ -4,6 +4,10 @@ from .models import Notification, NotificationRule
 
 
 class NotificationSerializer(serializers.ModelSerializer):
+    # Текст на языке запроса (Accept-Language), если уведомление хранится на двух языках
+    title = serializers.CharField(source="display_title", read_only=True)
+    message = serializers.CharField(source="display_message", read_only=True)
+
     class Meta:
         model = Notification
         fields = [

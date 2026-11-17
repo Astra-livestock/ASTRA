@@ -8,18 +8,18 @@
 </div>
 
 <div class="alert alert-info py-2 small">
-  <strong>baseline</strong> {% translate "— heuristic-модель для UI-демо, не для production-решений." %}
-  <strong>training-required</strong> {% blocktranslate trimmed %}— требует обучения на размеченных данных конкретного хозяйства.
+  <strong>{% translate "базовая" %}</strong> {% translate "— эвристика для демонстрации, не для рабочих решений." %}
+  <strong>{% translate "требует обучения" %}</strong> {% blocktranslate trimmed %}— требует обучения на размеченных данных конкретного хозяйства.
   Веса загружаются скриптом{% endblocktranslate %} <code>scripts/download_models.py</code>{% translate "; проверьте лицензии перед использованием." %}
 </div>
 
 <div class="card p-3 mb-3">
-  <h6>{% translate "Активные модели в БД (apps.cv.ModelVersion)" %}</h6>
+  <h6>{% translate "Модели в базе данных" %}</h6>
   <div class="table-responsive">
     <table class="table table-sm align-middle">
       <thead><tr>
-        <th>{% translate "Имя" %}</th><th>{% translate "Версия" %}</th><th>{% translate "Задача" %}</th><th>Framework</th>
-        <th>{% translate "Статус" %}</th><th>Baseline</th><th>{% translate "Лицензия" %}</th><th>{% translate "Файл" %}</th>
+        <th>{% translate "Имя" %}</th><th>{% translate "Версия" %}</th><th>{% translate "Задача" %}</th><th>{% translate "Платформа" %}</th>
+        <th>{% translate "Статус" %}</th><th>{% translate "Базовая" %}</th><th>{% translate "Лицензия" %}</th><th>{% translate "Файл" %}</th>
       </tr></thead>
       <tbody>
         {% for m in db_models %}
@@ -29,14 +29,14 @@
           <td>{{ m.task }}</td>
           <td>{{ m.framework }}</td>
           <td><span class="badge bg-{% if m.status == 'production' %}success{% elif m.status == 'placeholder' %}warning text-dark{% else %}secondary{% endif %}">{{ m.status }}</span></td>
-          <td>{% if m.is_baseline %}<span class="badge bg-warning text-dark">baseline</span>{% endif %}</td>
+          <td>{% if m.is_baseline %}<span class="badge bg-warning text-dark">{% translate "базовая" %}</span>{% endif %}</td>
           <td><small>{{ m.license|default:"—" }}</small></td>
           <td><small><code>{{ m.weights_path|default:"—" }}</code></small></td>
         </tr>
         {% empty %}
         <tr><td colspan="8" class="text-center text-muted">
           {% translate "Моделей нет. Запустите" %} <code>python scripts/download_models.py --register</code>
-          {% translate "либо используйте только baseline-эвристики из apps.cv.pipelines." %}
+          {% translate "либо используйте только встроенные эвристики." %}
         </td></tr>
         {% endfor %}
       </tbody>
@@ -45,15 +45,15 @@
 </div>
 
 <div class="card p-3">
-  <h6>{% translate "Manifest скачиваемых моделей (models/manifest.json)" %}</h6>
+  <h6>{% translate "Список загружаемых моделей (models/manifest.json)" %}</h6>
   <p class="small text-muted">
-    {% translate "Полный manifest читается через" %} <code>scripts/download_models.py --list</code>{% blocktranslate trimmed %}.
+    {% translate "Полный список выводит команда" %} <code>scripts/download_models.py --list</code>{% blocktranslate trimmed %}.
     Чтобы скачать выбранные модели:{% endblocktranslate %}
   </p>
-  <pre class="bg-light p-2 small"><code># {% translate "default: только Apache-2.0" %}
+  <pre class="bg-light p-2 small"><code># {% translate "по умолчанию — только Apache-2.0" %}
 python scripts/download_models.py
 
-# {% translate "включить AGPL-3.0 (Ultralytics YOLOv8) — нельзя в проприетарных SaaS" %}
+# {% translate "включить AGPL-3.0 (Ultralytics YOLOv8) — нельзя в закрытых облачных сервисах" %}
 python scripts/download_models.py --include-agpl
 
 # {% translate "скачать конкретную:" %}
@@ -65,7 +65,7 @@ python scripts/download_models.py --register</code></pre>
   {% if manifest %}
   <div class="table-responsive">
     <table class="table table-sm">
-      <thead><tr><th>Key</th><th>{% translate "Имя" %}</th><th>{% translate "Задача" %}</th><th>{% translate "Лицензия" %}</th><th>{% translate "Статус" %}</th><th>{% translate "Размер" %}</th></tr></thead>
+      <thead><tr><th>{% translate "Ключ" %}</th><th>{% translate "Имя" %}</th><th>{% translate "Задача" %}</th><th>{% translate "Лицензия" %}</th><th>{% translate "Статус" %}</th><th>{% translate "Размер" %}</th></tr></thead>
       <tbody>
       {% for m in manifest.models %}
         <tr>
@@ -74,7 +74,7 @@ python scripts/download_models.py --register</code></pre>
           <td>{{ m.task }}</td>
           <td>
             {% if m.license == "AGPL-3.0" %}
-              <span class="badge bg-danger" title="opt-in only">AGPL-3.0</span>
+              <span class="badge bg-danger" title="{% translate "только по явному включению" %}">AGPL-3.0</span>
             {% elif m.license == "Apache-2.0" %}
               <span class="badge bg-success">Apache-2.0</span>
             {% elif m.license == "MIT" %}

@@ -20,18 +20,18 @@
           <th>{% translate "Вид" %}</th>
           <th>{% translate "Направление" %}</th>
           <th>{% translate "Статус" %}</th>
-          <th>Raw (in/out)</th>
-          <th>Corrected (in/out)</th>
-          <th>Confidence</th>
+          <th>{% translate "Насчитано (вход / выход)" %}</th>
+          <th>{% translate "С поправками (вход / выход)" %}</th>
+          <th>{% translate "Уверенность" %}</th>
           <th></th>
         </tr>
       </thead>
       <tbody>
         {% for s in sessions %}
         <tr>
-          <td>{{ s.created_at|date:"d.m.Y H:i" }}</td>
+          <td>{{ s.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
           <td>{{ s.camera.name }}</td>
-          <td>{{ s.species.name }}</td>
+          <td>{{ s.species.label }}</td>
           <td>{{ s.get_direction_display }}</td>
           <td><span class="badge bg-{% if s.status == 'completed' %}success{% elif s.status == 'awaiting_review' %}warning text-dark{% elif s.status == 'running' %}info{% else %}secondary{% endif %}">{{ s.get_status_display }}</span></td>
           <td>{{ s.raw_count_in }} / {{ s.raw_count_out }}</td>
@@ -63,7 +63,7 @@
           <div class="mb-2">
             <label class="form-label small">{% translate "Вид" %}</label>
             <select class="form-select form-select-sm" name="species" required>
-              {% for sp in species_list %}<option value="{{ sp.id }}">{{ sp.name }}</option>{% endfor %}
+              {% for sp in species_list %}<option value="{{ sp.id }}">{{ sp.label }}</option>{% endfor %}
             </select>
           </div>
           <div class="mb-2">
@@ -77,7 +77,7 @@
           <div class="mb-2">
             <label class="form-label small">{% translate "Линия (x1,y1,x2,y2 в пикселях)" %}</label>
             <input class="form-control form-control-sm" id="lineInput" placeholder="320,0,320,720">
-            <div class="form-text">{% translate "Будет преобразовано в zone_config.line." %}</div>
+            <div class="form-text">{% translate "Будет сохранено как линия подсчёта." %}</div>
           </div>
           <div id="newCountingError" class="alert alert-danger small" style="display:none"></div>
         </form>

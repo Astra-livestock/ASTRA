@@ -22,20 +22,20 @@
       <label class="form-label small">{% translate "Статус" %}</label>
       <select class="form-select form-select-sm" id="filterStatus" onchange="reload()">
         <option value="">{% translate "— все —" %}</option>
-        <option value="running">running</option>
-        <option value="completed">completed</option>
-        <option value="partial">partial</option>
-        <option value="failed">failed</option>
-        <option value="cancelled">cancelled</option>
+        <option value="running">{% translate "Идёт запись" %}</option>
+        <option value="completed">{% translate "Завершена" %}</option>
+        <option value="partial">{% translate "Частично" %}</option>
+        <option value="failed">{% translate "Ошибка" %}</option>
+        <option value="cancelled">{% translate "Отменена" %}</option>
       </select>
     </div>
     <div class="col-md-3">
       <label class="form-label small">{% translate "Тип" %}</label>
       <select class="form-select form-select-sm" id="filterKind" onchange="reload()">
         <option value="">{% translate "— все —" %}</option>
-        <option value="rgb_video">rgb_video</option>
-        <option value="depth_video">depth_video</option>
-        <option value="rgb_plus_depth">rgb_plus_depth</option>
+        <option value="rgb_video">{% translate "Цветное видео" %}</option>
+        <option value="depth_video">{% translate "Видео глубины" %}</option>
+        <option value="rgb_plus_depth">{% translate "Цвет + глубина" %}</option>
       </select>
     </div>
     <div class="col-md-3 d-flex align-items-end">
@@ -54,10 +54,10 @@
           <th>{% translate "Тип" %}</th>
           <th>{% translate "Статус" %}</th>
           <th>{% translate "Кадры" %}</th>
-          <th>{% translate "Длит, с" %}</th>
+          <th>{% translate "Длит., с" %}</th>
           <th>FPS</th>
           <th>{% translate "Размер" %}</th>
-          <th>Mock</th>
+          <th>{% translate "Имитация" %}</th>
           <th></th>
         </tr>
       </thead>
@@ -101,7 +101,7 @@ async function reload(){
       <td>${rec.duration_sec ? rec.duration_sec.toFixed(1) : '—'}</td>
       <td>${rec.fps_actual ? rec.fps_actual.toFixed(2) : '—'}</td>
       <td>${humanSize(rec.size_bytes)}</td>
-      <td>${rec.is_mock ? '<span class="badge bg-warning text-dark">mock</span>' : ''}</td>
+      <td>${rec.is_mock ? '<span class="badge bg-warning text-dark">{{ _("имитация")|escapejs }}</span>' : ''}</td>
       <td>
         ${rec.status === 'running' ? `<button class="btn btn-sm btn-outline-danger" onclick="stopRec('${rec.id}')"><i class="bi bi-stop-circle"></i></button>` : ''}
       </td>

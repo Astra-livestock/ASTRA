@@ -87,7 +87,7 @@ class HousingGroupForm(TenantScopedFormMixin, forms.ModelForm):
 class BreedForm(forms.ModelForm):
     class Meta:
         model = Breed
-        fields = ("species", "name")
+        fields = ("species", "name", "name_en")
 
 
 class LocationForm(TenantScopedFormMixin, forms.ModelForm):

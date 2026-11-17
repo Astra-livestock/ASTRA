@@ -154,7 +154,7 @@ class FeedSupplier(models.Model):
     address = models.CharField(gettext_lazy("Адрес"), max_length=400, blank=True)
     website = models.URLField(gettext_lazy("Сайт"), blank=True)
     # Legacy-поле, оставлено для обратной совместимости (старые формы).
-    contact = models.CharField(gettext_lazy("Контакт (legacy)"), max_length=200, blank=True)
+    contact = models.CharField(gettext_lazy("Контакт (старое поле)"), max_length=200, blank=True)
     inn = models.CharField(gettext_lazy("ИНН/БИН/УНП"), max_length=20, blank=True)
     product_types = models.CharField(
         gettext_lazy("Виды поставляемой продукции"),
@@ -175,9 +175,9 @@ class FeedSupplier(models.Model):
     )
     note = models.TextField(gettext_lazy("Примечание"), blank=True)
     is_active = models.BooleanField(
-        gettext_lazy("Активен (legacy bool)"),
+        gettext_lazy("Активен (старое поле)"),
         default=True,
-        help_text=gettext_lazy("Сохраняется для backward-compat; основное поле — status."),
+        help_text=gettext_lazy("Оставлено для совместимости; основное поле — «Статус»."),
     )
     tenant = models.ForeignKey(
         "accounts.Tenant",
@@ -416,13 +416,13 @@ class FeedStockMovement(TenantFKValidationMixin, models.Model):
         on_delete=models.PROTECT,
         related_name="incoming_movements",
         verbose_name=gettext_lazy("Склад-получатель"),
-        help_text=gettext_lazy("Заполняется только для transfer."),
+        help_text=gettext_lazy("Заполняется только для перемещения."),
     )
 
     # Для transfer in/out двух разных movement-объектов используется один
     # correlation_uuid, чтобы их можно было сопоставить и не считать дважды.
     correlation_uuid = models.UUIDField(
-        gettext_lazy("Связка transfer in/out"), null=True, blank=True, db_index=True,
+        gettext_lazy("Пара перемещения (расход и приход)"), null=True, blank=True, db_index=True,
     )
 
     quantity = models.DecimalField(

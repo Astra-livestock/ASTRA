@@ -29,7 +29,7 @@ class TestTelemetryImmutability:
     def test_save_after_create_raises(self):
         rec = TelemetryRecordFactory()
         rec.value_numeric = 999
-        with pytest.raises(ValueError, match="immutable"):
+        with pytest.raises(ValueError, match="immutable|изменять"):
             rec.save()
 
     def test_delete_always_raises(self):

@@ -112,6 +112,8 @@ services:
     environment:
       <<: *app-env
       DEMO_DATA: ${DEMO_DATA:-true}
+      # Язык демо-данных (клички, загоны, корма): ru или en
+      DEMO_LANGUAGE: ${DEMO_LANGUAGE:-ru}
     volumes:
       - static_files:/app/staticfiles
       - media_files:/app/media

@@ -93,11 +93,11 @@ class TestModelsAdmin:
             (LabAnnotation(item=env.item, class_name="ewe"), "ewe on frame#4"),
             (LabCountingGT(dataset=env.ds, gt_count_in=2, gt_count_out=1), "GT in=2 out=1"),
             (env.run, str(env.mv)),
-            (LabPrediction(run=env.run, frame_index=3, score=0.5), "кадр 3, score 0.50"),
-            (LabMetricSnapshot(run=env.run, kind="detection"), "for"),
-            (live, "Live:"),
-            (LabLiveTick(live_session=live, ts=NOW, num_detections=2), "05:06:07: 2"),
-            (job, "Training"),
+            (LabPrediction(run=env.run, frame_index=3, score=0.5), "кадр 3, оценка 0.50"),
+            (LabMetricSnapshot(run=env.run, kind="detection"), str(env.mv)),
+            (live, "Реальное время:"),
+            (LabLiveTick(live_session=live, ts=NOW, num_detections=2), "05:06:07: детекций — 2"),
+            (job, "Дообучение"),
             (LabTrainingMetric(job=job, epoch=3), "эпоха 3"),
         ]
         for obj, part in objects:

@@ -17,8 +17,8 @@
       <tbody>
         {% for b in breeds %}
         <tr>
-          <td><strong>{{ b.name }}</strong></td>
-          <td>{{ b.species.name }}</td>
+          <td><strong>{{ b.label }}</strong></td>
+          <td>{{ b.species.label }}</td>
           <td>{{ b.animal_count }}</td>
         </tr>
         {% empty %}

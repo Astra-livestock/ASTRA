@@ -14,6 +14,7 @@
 """
 from django.db.models.signals import post_save
 from django.dispatch import receiver
+from django.utils.translation import gettext
 
 
 @receiver(post_save, sender="veterinary.VeterinaryAction")
@@ -28,9 +29,9 @@ def vet_action_to_cost(sender, instance, created, **kwargs):
         amount=0,  # реальная стоимость заполняется оператором через correction
         currency=getattr(instance.tenant, "default_currency", None) or "RUB",
         event_date=instance.event_date,
-        description=(
-            f"Ветеринарное действие: {instance.get_action_type_display()} "
-            f"({instance.drug.name if instance.drug else 'без препарата'})"
+        description=gettext("Ветеринарное действие: {action} ({drug})").format(
+            action=instance.get_action_type_display(),
+            drug=instance.drug.name if instance.drug else gettext("без препарата"),
         ),
         source_type="vet_action",
         source_id=instance.id,
@@ -50,7 +51,7 @@ def culling_to_loss(sender, instance, created, **kwargs):
         amount=0,  # балансовую стоимость вводит оператор
         currency=getattr(instance.tenant, "default_currency", None) or "RUB",
         event_date=instance.event_date,
-        description=f"Выбраковка: {instance.get_reason_display()}",
+        description=gettext("Выбраковка: {reason}").format(reason=instance.get_reason_display()),
         source_type="culling_decision",
         source_id=instance.id,
         idempotency_key=instance.id,

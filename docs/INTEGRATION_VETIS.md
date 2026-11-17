@@ -1,3 +1,5 @@
+**Русский** | [English](en/INTEGRATION_VETIS.md)
+
 # Интеграция с ВетИС.API (Хорриот / Цербер)
 
 Практическое руководство по развёртыванию и эксплуатации модуля
@@ -141,7 +143,7 @@ VETIS_MOCK_SCENARIO=happy             # только для mock: happy|slow|rej
 1. `docker compose exec web python manage.py check --deploy` — без предупреждений `integration.*`.
 2. `docker compose exec web python manage.py refresh_vetis_dictionaries`.
 3. Создать в интерфейсе тестовое животное и взвешивание. На странице
-   «Синхронизация → Очередь отправки» (`/sync/outbox/`, вкладка «В очереди»)
+   «Обмен с ВетИС» (`/sync/outbox/`, вкладка «В очереди»)
    событие проходит PENDING → AWAITING_RESULT за ≤ 1–2 минуты и затем SENT.
 4. В «Журнале синхронизации» (`/admin/` → SyncLog или API `sync-logs/`)
    нет ошибок за последние 15 минут.
@@ -167,7 +169,7 @@ VETIS_MOCK_SCENARIO=happy             # только для mock: happy|slow|rej
 - **`/sync/outbox/`, вкладка «Проблемы»** — события DEAD_LETTER, REJECTED,
   EXPIRED, MANUAL, FAILED. Норма — пусто. Там же — открытые конфликты сверки.
 - **Уведомления** администраторам: `dead_letter_notify` (ежечасно) и
-  проверка сервера «N событий не отправлены в ВетИС дольше 48 ч».
+  проверка сервера «N событий не отправлено в ВетИС дольше 48 ч».
 - **`/api/health/`** проверяет БД, Redis и Celery; доступность ВетИС не
   проверяется (это внешняя система — её сбои видны по росту очереди).
 
@@ -175,7 +177,7 @@ VETIS_MOCK_SCENARIO=happy             # только для mock: happy|slow|rej
 
 | Действие | Где |
 |---|---|
-| Повторить событие | кнопка «Повторить» на `/sync/outbox/`; admin-действие «Повторить выбранные» (OutboxEvent); `manage.py vetis_retry --id <uuid>` или `--status dead_letter [--tenant <uuid>] [--dry-run]` |
+| Повторить событие | кнопка «Повторить» на `/sync/outbox/`; admin-действие «Повторить обработку выбранных событий» (OutboxEvent); `manage.py vetis_retry --id <uuid>` или `--status dead_letter [--tenant <uuid>] [--dry-run]` |
 | Закрыть MANUAL после ручного внесения в ВетИС | кнопка «Внесено вручную» на `/sync/outbox/` (с примечанием) |
 | Решить конфликт сверки | `/sync/outbox/`: «Оставить нашу», «Принять ВетИС», «Игнорировать» (с примечанием); также `/admin/` → ReconciliationConflict |
 

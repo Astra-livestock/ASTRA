@@ -14,7 +14,7 @@ from django.core.cache import cache
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.utils import timezone
-from django.utils.translation import gettext
+from django.utils.translation import get_language, gettext
 
 from apps.accounts.decorators import permission_required
 
@@ -48,7 +48,7 @@ def farm_health_dashboard(request):
         7. Здоровье outbox — pending / failed / dead_letter
         8. Карантин/больные сейчас
     """
-    from apps.core.models import Animal, AnimalIdentifier, HousingGroup
+    from apps.core.models import Animal, AnimalIdentifier, HousingGroup, localize_rows
     from apps.events.models import WeighingRecord
     from apps.integration.models import OutboxEvent
     from apps.veterinary.models import VeterinaryAction, VetSchedule
@@ -72,8 +72,8 @@ def farm_health_dashboard(request):
     ).values_list("animal_id", flat=True).distinct()
     no_weighing = animals.exclude(id__in=animals_with_recent_weighing)
     no_weighing_count = no_weighing.count()
-    no_weighing_sample = list(no_weighing.values(
-        "id", "inventory_number", "name", "species__name",
+    no_weighing_sample = localize_rows(no_weighing.values(
+        "id", "inventory_number", "name", "species__name", "species__name_en",
     )[:10])
 
     # 2. Без любого активного идентификатора.
@@ -82,8 +82,8 @@ def farm_health_dashboard(request):
     ).values_list("animal_id", flat=True).distinct()
     no_identifier = animals.exclude(id__in=animals_with_identifier)
     no_identifier_count = no_identifier.count()
-    no_identifier_sample = list(no_identifier.values(
-        "id", "inventory_number", "name", "species__name",
+    no_identifier_sample = localize_rows(no_identifier.values(
+        "id", "inventory_number", "name", "species__name", "species__name_en",
     )[:10])
 
     # 3. Без RFID (ни legacy rfid_tag, ни identifier с типом rfid).
@@ -131,7 +131,7 @@ def farm_health_dashboard(request):
     adg_by_group = [
         {
             "group": groups[gid].name,
-            "species": groups[gid].species.name,
+            "species": groups[gid].species.label,
             "animals_with_adg": len(values),
             "adg_kg_per_day": round(sum(values) / len(values), 3),
         }
@@ -222,7 +222,7 @@ def pdf_animal_card(request, pk):
         })
 
     # Обновление страницы не ставит новую задачу, пока прежняя актуальна
-    reuse_key = f"pdf_active:{request.user.pk}:animal:{pk}"
+    reuse_key = f"pdf_active:{request.user.pk}:{get_language()}:animal:{pk}"
     task_key = cache.get(reuse_key)
     status = get_status(task_key) if task_key else None
     if status and status.get("status") in ("queued", "processing", "ready"):

@@ -98,7 +98,7 @@ def run_counting_on_session(
         from apps.cameras.models import Capture
 
         if counting_session.camera_session is None:
-            raise ValueError(gettext("Нет привязанной camera_session — нечего обрабатывать."))
+            raise ValueError(gettext("Нет привязанной сессии съёмки — нечего обрабатывать."))
         frame_captures = list(
             Capture.objects.filter(
                 session=counting_session.camera_session,
@@ -230,9 +230,9 @@ def score_health_from_capture(
 ) -> HealthAssessment:
     """Получить оценку 1..5 для одного снимка/облака."""
     if capture is not None and capture.tenant_id != tenant.id:
-        raise PermissionError(gettext("Чужой capture."))
+        raise PermissionError(gettext("Снимок принадлежит другому хозяйству."))
     if animal is not None and animal.tenant_id != tenant.id:
-        raise PermissionError(gettext("Чужое животное."))
+        raise PermissionError(gettext("Животное принадлежит другому хозяйству."))
 
     rgb = _load_rgb_from_capture(capture) if capture else None
     depth = None
@@ -307,9 +307,9 @@ def override_health_assessment(
 ) -> HealthAssessment:
     """Создать ручную корректировку существующей оценки. Иммутабельно."""
     if not 1 <= new_score <= 5:
-        raise ValueError(gettext("score должен быть 1..5."))
+        raise ValueError(gettext("Оценка должна быть от 1 до 5."))
     if reviewer.tenant_id != parent.tenant_id:
-        raise PermissionError(gettext("Чужое хозяйство."))
+        raise PermissionError(gettext("Нет доступа к другому хозяйству."))
 
     override = HealthAssessment.objects.create(
         tenant=parent.tenant,
@@ -482,7 +482,7 @@ def process_uploaded_video(
                 started_at=dj_tz.now(),
                 model_version=uv.model_version,
                 operator=uv.uploaded_by,
-                notes=f"Авто-создана для UploadedVideo {uv.id}.",
+                notes=gettext("Создана автоматически для загруженного видео {id}.").format(id=uv.id),
             )
             uv.counting_session = cs
             uv.save(update_fields=["counting_session", "updated_at"])
@@ -725,7 +725,7 @@ def _fallback_species(tenant):
 
     sp = Species.objects.first()
     if sp is None:
-        sp = Species.objects.create(code="sheep", name="МРС (овцы/козы)")
+        sp = Species.objects.create(code="sheep", name="МРС (овцы/козы)", name_en="Sheep and goats")
     return sp
 
 

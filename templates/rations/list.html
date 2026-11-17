@@ -25,7 +25,7 @@
           {% if r.is_active %}<span class="badge bg-success">{% translate "Активен" %}</span>{% else %}<span class="badge bg-secondary">{% translate "Архив" %}</span>{% endif %}
         </div>
         <div class="text-small text-muted mb-3">
-          {% if r.target_species %}{{ r.target_species.name }} · {% endif %}{{ r.get_target_status_display }}
+          {% if r.target_species %}{{ r.target_species.label }} · {% endif %}{{ r.get_target_status_display }}
         </div>
         {% if r.description %}<p class="text-small">{{ r.description|truncatewords:18 }}</p>{% endif %}
         <div class="d-flex justify-content-between border-top pt-2 mt-2">

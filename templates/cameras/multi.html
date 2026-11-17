@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% load i18n %}
-{% block title %}{% translate "Multi-camera запись — АСТРА" %}{% endblock %}
+{% block title %}{% translate "Запись с нескольких камер — АСТРА" %}{% endblock %}
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0"><i class="bi bi-camera-video"></i> {% translate "Multi-camera запись" %}</h4>
+  <h4 class="mb-0"><i class="bi bi-camera-video"></i> {% translate "Запись с нескольких камер" %}</h4>
 </div>
 
 <div class="row">
@@ -13,7 +13,7 @@
       <h6 class="mb-3">{% translate "Настройка сессии" %}</h6>
 
       <div class="mb-2">
-        <label class="form-label small">{% translate "Выберите камеры (Ctrl+click)" %}</label>
+        <label class="form-label small">{% translate "Выберите камеры (Ctrl + щелчок)" %}</label>
         <select class="form-select" id="cameraSelect" multiple size="8">
           {% for cam in cameras %}
           <option value="{{ cam.id }}" data-kind="{{ cam.kind }}">
@@ -30,8 +30,8 @@
           <label class="form-label small">{% translate "Тип записи" %}</label>
           <select class="form-select form-select-sm" id="recKind">
             <option value="rgb_video">{% translate "RGB видео" %}</option>
-            <option value="depth_video">{% translate "Depth последовательность" %}</option>
-            <option value="rgb_plus_depth">RGB + Depth</option>
+            <option value="depth_video">{% translate "Последовательность глубины" %}</option>
+            <option value="rgb_plus_depth">{% translate "Цвет + глубина" %}</option>
           </select>
         </div>
         <div class="col-3">
@@ -47,13 +47,13 @@
       <div class="mb-2">
         <label class="form-label small">{% translate "Синхронизация" %}</label>
         <select class="form-select form-select-sm" id="syncMode">
-          <option value="software">{% translate "Программная (timestamps)" %}</option>
-          <option value="hardware">{% translate "Аппаратная (требует поддержки!)" %}</option>
+          <option value="software">{% translate "Программная (по меткам времени)" %}</option>
+          <option value="hardware">{% translate "Аппаратная (нужна поддержка камерами)" %}</option>
           <option value="none">{% translate "Без синхронизации" %}</option>
         </select>
         <div class="form-text small">
-          <em>Hardware sync</em> {% blocktranslate trimmed %}работает только при наличии trigger-проводов между камерами.
-          По умолчанию — software (точность ±20-100 мс).{% endblocktranslate %}
+          <em>{% translate "Аппаратная синхронизация" %}</em> {% blocktranslate trimmed %}работает только при наличии проводов синхронизации между камерами.
+          По умолчанию — программная (точность ±20–100 мс).{% endblocktranslate %}
         </div>
       </div>
 
@@ -73,7 +73,7 @@
         <select class="form-select form-select-sm" id="speciesSelect">
           <option value="">{% translate "— не указан —" %}</option>
           {% for sp in species_list %}
-          <option value="{{ sp.id }}">{{ sp.name }}</option>
+          <option value="{{ sp.id }}">{{ sp.label }}</option>
           {% endfor %}
         </select>
       </div>
@@ -120,7 +120,7 @@
       <div class="table-responsive">
         <table class="table table-sm align-middle">
           <thead><tr>
-            <th>{% translate "Камера" %}</th><th>{% translate "Статус" %}</th><th>{% translate "Кадры" %}</th><th>FPS</th><th>Offset</th><th>{% translate "Ошибка" %}</th>
+            <th>{% translate "Камера" %}</th><th>{% translate "Статус" %}</th><th>{% translate "Кадры" %}</th><th>FPS</th><th>{% translate "Сдвиг" %}</th><th>{% translate "Ошибка" %}</th>
           </tr></thead>
           <tbody id="devicesTable">
             <tr><td colspan="6" class="text-center text-muted">—</td></tr>
@@ -130,14 +130,14 @@
     </div>
 
     <div class="card p-3 mt-3">
-      <h6>{% translate "Недавние multi-camera сессии" %}</h6>
+      <h6>{% translate "Недавние сессии с нескольких камер" %}</h6>
       <div class="table-responsive">
         <table class="table table-sm">
-          <thead><tr><th>{% translate "Создана" %}</th><th>{% translate "Имя" %}</th><th>{% translate "Режим" %}</th><th>Sync</th><th>{% translate "Камер" %}</th><th>{% translate "Статус" %}</th></tr></thead>
+          <thead><tr><th>{% translate "Создана" %}</th><th>{% translate "Имя" %}</th><th>{% translate "Режим" %}</th><th>{% translate "Синхронизация" %}</th><th>{% translate "Камер" %}</th><th>{% translate "Статус" %}</th></tr></thead>
           <tbody>
           {% for s in recent_multi %}
             <tr>
-              <td>{{ s.created_at|date:"d.m.Y H:i" }}</td>
+              <td>{{ s.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
               <td>{{ s.name|default:"—" }}</td>
               <td>{{ s.get_mode_display }}</td>
               <td>{{ s.get_sync_mode_display }}</td>

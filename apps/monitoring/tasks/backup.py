@@ -61,7 +61,7 @@ def encrypt_if_configured(path: Path) -> Path:
     )
     if result.returncode != 0:
         tmp.unlink(missing_ok=True)
-        raise BackupError(gettext('Шифрование бэкапа не удалось: {strip}').format(strip=result.stderr.strip()[:300]))
+        raise BackupError(gettext('Не удалось зашифровать резервную копию: {strip}').format(strip=result.stderr.strip()[:300]))
     os.replace(tmp, target)
     path.unlink()
     return target
@@ -140,10 +140,10 @@ def notify_backup_failure(error: str) -> None:
         try:
             create_notification(
                 user=admin,
-                title=gettext("Ошибка резервного копирования"),
-                message=(
-                    gettext('Ночной бэкап базы данных не выполнен: {error}. Проверьте место на диске и журнал: docker compose logs celery-default.').format(error=error[:300])
-                ),
+                title=lambda: gettext("Ошибка резервного копирования"),
+                message=lambda: gettext(
+                    "Ночная резервная копия базы данных не создана: {error}. Проверьте место на диске "
+                    "и журнал: docker compose logs celery-default.").format(error=error[:300]),
                 notification_type="system",
                 tenant=admin.tenant,
             )

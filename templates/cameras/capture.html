@@ -26,13 +26,13 @@
         <select class="form-select form-select-sm" id="speciesSelect">
           <option value="">{% translate "— не указан —" %}</option>
           {% for sp in species_list %}
-          <option value="{{ sp.id }}">{{ sp.name }}</option>
+          <option value="{{ sp.id }}">{{ sp.label }}</option>
           {% endfor %}
         </select>
       </div>
       <div class="mb-2">
-        <label class="form-label small">{% translate "Animal ID (опционально)" %}</label>
-        <input class="form-control form-control-sm" id="animalId" placeholder="{% translate "UUID или пусто = unknown" %}">
+        <label class="form-label small">{% translate "ID животного (необязательно)" %}</label>
+        <input class="form-control form-control-sm" id="animalId" placeholder="{% translate "UUID или пусто — неизвестное животное" %}">
       </div>
       <div class="mb-2">
         <label class="form-label small">{% translate "Название сессии" %}</label>
@@ -62,7 +62,7 @@
       <!-- Live MJPEG preview -->
       <div class="mb-3">
         <div class="d-flex justify-content-between align-items-center mb-2">
-          <strong class="small">Live preview (MJPEG)</strong>
+          <strong class="small">{% translate "Просмотр в реальном времени (MJPEG)" %}</strong>
           <div>
             <button class="btn btn-sm btn-outline-secondary" id="btnPreviewToggle" onclick="togglePreview()">
               <i class="bi bi-play-fill"></i> <span id="previewLabel">{% translate "Включить" %}</span>
@@ -71,7 +71,7 @@
         </div>
         <div class="ratio ratio-16x9 bg-dark rounded" id="previewBox">
           <div class="d-flex align-items-center justify-content-center text-secondary">
-            {% translate "Preview выключен — выберите камеру и нажмите «Включить»" %}
+            {% translate "Просмотр выключен — выберите камеру и нажмите «Включить»" %}
           </div>
         </div>
       </div>
@@ -82,13 +82,13 @@
             <i class="bi bi-image"></i> {% translate "RGB-фото" %}
           </button>
           <button class="btn btn-outline-primary btn-sm" id="btnCaptureDepth" onclick="captureDepth()" disabled>
-            <i class="bi bi-layers"></i> {% translate "Depth-снимок" %}
+            <i class="bi bi-layers"></i> {% translate "Снимок глубины" %}
           </button>
           <button class="btn btn-outline-primary btn-sm" id="btnCapturePointMap" onclick="capturePointMap()" disabled>
             <i class="bi bi-grid-3x3-gap"></i> {% translate "Карта точек" %}
           </button>
           <button class="btn btn-outline-primary btn-sm" id="btnCapturePcRaw" onclick="capturePointCloudRaw()" disabled>
-            <i class="bi bi-box"></i> {% translate "Облако точек (raw)" %}
+            <i class="bi bi-box"></i> {% translate "Облако точек (исходное)" %}
           </button>
         </div>
       </div>
@@ -101,8 +101,8 @@
             <label class="form-label small mb-0">{% translate "Тип" %}</label>
             <select class="form-select form-select-sm" id="recKind">
               <option value="rgb_video">{% translate "RGB видео" %}</option>
-              <option value="depth_video">{% translate "Depth последовательность" %}</option>
-              <option value="rgb_plus_depth">RGB + Depth</option>
+              <option value="depth_video">{% translate "Последовательность глубины" %}</option>
+              <option value="rgb_plus_depth">{% translate "Цвет + глубина" %}</option>
             </select>
           </div>
           <div class="col-md-2">
@@ -145,7 +145,7 @@
       <tbody>
         {% for s in recent_sessions %}
         <tr>
-          <td>{{ s.created_at|date:"d.m.Y H:i" }}</td>
+          <td>{{ s.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
           <td>{{ s.camera.name }}</td>
           <td>{{ s.get_mode_display }}</td>
           <td>{{ s.get_status_display }}</td>
@@ -210,7 +210,7 @@ async function startSession(){
   document.getElementById('sessionStatusBadge').className = 'badge bg-success';
   document.getElementById('sessionStatusBadge').innerText = '{{ _("Сессия")|escapejs }} ' + d.status;
   document.getElementById('sessionInfo').innerHTML =
-    'ID: <code>'+d.id+'</code><br>Storage: <code>'+d.storage_prefix+'</code>';
+    'ID: <code>'+d.id+'</code><br>{{ _("Хранилище")|escapejs }}: <code>'+d.storage_prefix+'</code>';
   ['btnCaptureRgb','btnCaptureDepth','btnCapturePointMap','btnCapturePcRaw'].forEach(b=>document.getElementById(b).disabled=false);
   document.getElementById('btnFinishSession').disabled = false;
   document.getElementById('btnStartSession').disabled = true;
@@ -247,7 +247,7 @@ async function doCapture(endpoint, label){
   }
 }
 function captureRgb(){ return doCapture('capture-rgb', '{{ _("RGB снимок")|escapejs }}'); }
-function captureDepth(){ return doCapture('capture-depth', '{{ _("Depth снимок")|escapejs }}'); }
+function captureDepth(){ return doCapture('capture-depth', '{{ _("Снимок глубины")|escapejs }}'); }
 function capturePointMap(){ return doCapture('capture-point-map', '{{ _("Карта точек")|escapejs }}'); }
 function capturePointCloudRaw(){ return doCapture('capture-point-cloud-raw', '{{ _("Облако точек")|escapejs }}'); }
 
@@ -256,7 +256,7 @@ function appendCaptureCard(cap){
   const html = `
     <div class="col-sm-6 col-md-4 col-lg-3">
       <div class="card p-2">
-        <div class="small text-muted">${cap.kind} ${cap.is_mock ? '<span class="badge bg-warning text-dark">mock</span>' : ''}</div>
+        <div class="small text-muted">${cap.kind} ${cap.is_mock ? '<span class="badge bg-warning text-dark">{{ _("имитация")|escapejs }}</span>' : ''}</div>
         <a href="/cameras/captures/${cap.id}/file/" target="_blank" class="d-block">
           ${cap.mime_type && cap.mime_type.startsWith('image/') ? `<img src="/cameras/captures/${cap.id}/file/" class="img-fluid rounded" alt="capture">` : '<i class="bi bi-file"></i> {{ _("файл")|escapejs }}'}
         </a>
@@ -273,7 +273,7 @@ function appendCloudRow(pc){
     <strong>${pc.kind}</strong> · ${pc.file_format}
     · ${pc.num_points || '?'} {{ _("точек")|escapejs }}
     · <a href="/cameras/point-clouds/${pc.id}/file/" target="_blank">{{ _("скачать")|escapejs }}</a>
-    ${pc.is_mock ? ' <span class="badge bg-warning text-dark">mock</span>' : ''}
+    ${pc.is_mock ? ' <span class="badge bg-warning text-dark">{{ _("имитация")|escapejs }}</span>' : ''}
     <button class="btn btn-sm btn-outline-primary float-end" onclick="reconstruct('${pc.id}')">{{ _("Реконструировать")|escapejs }}</button>`;
   if (list.innerText === '—'){ list.innerHTML = ''; }
   list.appendChild(row);
@@ -298,7 +298,7 @@ function togglePreview(){
     document.getElementById('previewLabel').innerText = '{{ _("Выключить")|escapejs }}';
     previewOn = true;
   } else {
-    box.innerHTML = '<div class="d-flex align-items-center justify-content-center text-secondary">{{ _("Preview выключен")|escapejs }}</div>';
+    box.innerHTML = '<div class="d-flex align-items-center justify-content-center text-secondary">{{ _("Просмотр выключен")|escapejs }}</div>';
     document.getElementById('previewLabel').innerText = '{{ _("Включить")|escapejs }}';
     previewOn = false;
   }

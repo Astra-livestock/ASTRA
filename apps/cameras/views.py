@@ -9,7 +9,7 @@ API endpoints for apps.cameras.
 from __future__ import annotations
 
 from django.shortcuts import get_object_or_404
-from django.utils.translation import gettext
+from django.utils.translation import gettext, gettext_lazy
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status, viewsets
@@ -260,7 +260,7 @@ class PointCloudViewSet(viewsets.ReadOnlyModelViewSet):
         raw_cloud = self.get_object()
         if raw_cloud.kind != PointCloud.Kind.RAW:
             return Response(
-                {"detail": gettext("Реконструкция доступна только для raw-облака.")},
+                {"detail": gettext("Реконструкция доступна только для исходного облака точек.")},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         ser = ReconstructPointCloudSerializer(data=request.data)
@@ -461,7 +461,7 @@ _attach_recording_actions()
 # ---------------------------------------------------------------------------
 # camera-agent integration: heartbeat + capture upload.
 # ---------------------------------------------------------------------------
-@extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT, summary="Пульс локального агента камер (токен агента)", auth=[])
+@extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT, summary=gettext_lazy("Пульс локального агента камер (токен агента)"), auth=[])
 class AgentHeartbeatView(APIView):
     """
     POST /api/agent/cameras/{device_id}/heartbeat/
@@ -486,7 +486,7 @@ class AgentHeartbeatView(APIView):
         return Response({"ok": True, "tenant_id": str(device.tenant_id)})
 
 
-@extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT, summary="Камеры, обнаруженные локальным агентом", auth=[])
+@extend_schema(request=OpenApiTypes.OBJECT, responses=OpenApiTypes.OBJECT, summary=gettext_lazy("Камеры, обнаруженные локальным агентом"), auth=[])
 class AgentDiscoveryView(APIView):
     """
     GET /api/agent/discovery/

@@ -1,3 +1,4 @@
+from django.utils.translation import gettext_lazy
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import generics
@@ -26,7 +27,7 @@ class LicenseDetailView(generics.RetrieveAPIView):
         return get_object_or_404(License, tenant=self.request.user.tenant)
 
 
-@extend_schema(responses=OpenApiTypes.OBJECT, summary="Включённые функции лицензии хозяйства")
+@extend_schema(responses=OpenApiTypes.OBJECT, summary=gettext_lazy("Включённые функции лицензии хозяйства"))
 class EnabledFeaturesView(APIView):
     """GET /api/license/features/ — список активных модулей."""
 

@@ -1,7 +1,8 @@
 from django.db import models
-from django.utils.translation import gettext_lazy
+from django.utils.translation import gettext, gettext_lazy
 from simple_history.models import HistoricalRecords
 
+from apps.core.i18n import short_date
 from apps.core.models import BaseEvent
 
 
@@ -19,7 +20,8 @@ class WeighingRecord(BaseEvent):
         verbose_name_plural = gettext_lazy("Взвешивания")
 
     def __str__(self):
-        return f"{self.animal} — {self.weight} кг ({self.event_date})"
+        return gettext("{animal} — {weight} кг ({date})").format(
+            animal=self.animal, weight=self.weight, date=short_date(self.event_date))
 
 
 class TransferRecord(BaseEvent):
@@ -95,4 +97,5 @@ class CullingDecision(BaseEvent):
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.animal} — выбраковка ({self.event_date})"
+        return gettext("{animal} — выбраковка ({date})").format(
+            animal=self.animal, date=short_date(self.event_date))

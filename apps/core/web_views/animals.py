@@ -320,5 +320,5 @@ def animal_autocomplete(request):
         .select_related("species").order_by("inventory_number")[:20]
     )
     return JsonResponse({"results": [
-        {"id": str(a.id), "label": f"{a.inventory_number} — {a.name or a.species.name}"} for a in animals
+        {"id": str(a.id), "label": f"{a.inventory_number} — {a.name or a.species.label}"} for a in animals
     ]})

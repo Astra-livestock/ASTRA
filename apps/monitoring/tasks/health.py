@@ -23,8 +23,8 @@ from celery import shared_task
 from django.conf import settings
 from django.core.cache import cache
 from django.db import connection
-from django.utils import timezone
-from django.utils.translation import gettext
+from django.utils import formats, timezone, translation
+from django.utils.translation import gettext, ngettext
 
 logger = structlog.get_logger(__name__)
 
@@ -52,7 +52,8 @@ def check_disk(path: str, min_free_percent: int) -> str | None:
     usage = shutil.disk_usage(path)
     free = usage.free * 100 / usage.total
     if free < min_free_percent:
-        return f"Мало места на диске ({path}): свободно {free:.0f}% ({usage.free // 2**30} ГБ)."
+        return gettext("Мало места на диске ({path}): свободно {percent}% ({gb} ГБ).").format(
+            path=path, percent=f"{free:.0f}", gb=usage.free // 2**30)
     return None
 
 
@@ -62,10 +63,11 @@ def check_backup_freshness(backup_dir: str, max_age_hours: int) -> str | None:
         key=lambda p: p.stat().st_mtime,
     )
     if not dumps:
-        return "Нет ни одного бэкапа базы данных."
+        return gettext("Нет ни одной резервной копии базы данных.")
     age = (time.time() - dumps[-1].stat().st_mtime) / 3600
     if age > max_age_hours:
-        return f"Последний бэкап базы сделан {age:.0f} ч назад ({dumps[-1].name})."
+        return gettext("Последняя резервная копия базы создана {hours} ч назад ({file}).").format(
+            hours=f"{age:.0f}", file=dumps[-1].name)
     return None
 
 
@@ -73,12 +75,15 @@ def check_base_backup_freshness(backup_dir: str, max_age_days: int = 8) -> str |
     """Еженедельная базовая копия (PITR): без неё WAL-архив бесполезен."""
     bases = sorted(p for p in Path(backup_dir).glob("base_*") if p.is_dir() and not p.name.endswith(".tmp"))
     if not bases:
-        return ("Нет базовой копии pg_basebackup — восстановление на момент времени недоступно. "
-                "Создайте: docker compose exec web python manage.py shell -c "
-                "\"from apps.monitoring.tasks import weekly_base_backup; weekly_base_backup()\"")
+        return gettext(
+            "Нет базовой копии pg_basebackup — восстановление на момент времени недоступно. "
+            "Создайте её: {command}").format(
+            command='docker compose exec web python manage.py shell -c '
+                    '"from apps.monitoring.tasks import weekly_base_backup; weekly_base_backup()"')
     age = (time.time() - bases[-1].stat().st_mtime) / 86400
     if age > max_age_days:
-        return f"Последняя базовая копия сделана {age:.0f} дн. назад ({bases[-1].name})."
+        return gettext("Последняя базовая копия создана {days} дн. назад ({file}).").format(
+            days=f"{age:.0f}", file=bases[-1].name)
     return None
 
 
@@ -93,14 +98,15 @@ def check_wal_archiver() -> str | None:
     if mode != "on":
         return None
     if last_fail and (last_ok is None or last_fail > last_ok):
-        return f"Архивация WAL не работает (неудачных попыток: {failed}). Проверьте: docker compose logs db."
+        return gettext("Архивация WAL не работает (неудачных попыток: {failed}). "
+                       "Проверьте журнал: docker compose logs db.").format(failed=failed)
     return None
 
 
 def check_heartbeat(max_age_seconds: int = 600) -> str | None:
     age = heartbeat_age_seconds()
     if age is None or age > max_age_seconds:
-        return "Фоновые задачи не выполняются (нет сигнала от планировщика/воркера Celery)."
+        return gettext("Фоновые задачи не выполняются: нет сигнала от планировщика или обработчика Celery.")
     return None
 
 
@@ -114,7 +120,10 @@ def check_vetis_backlog(max_pending_hours: int = 48) -> str | None:
         created_at__lt=timezone.now() - timedelta(hours=max_pending_hours),
     ).count()
     if stale:
-        return f"{stale} событий не отправлены в ВетИС дольше {max_pending_hours} ч."
+        return ngettext(
+            "{count} событие не отправлено в ВетИС дольше {hours} ч.",
+            "{count} событий не отправлено в ВетИС дольше {hours} ч.",
+            stale).format(count=stale, hours=max_pending_hours)
     return None
 
 
@@ -133,7 +142,8 @@ def check_tls_certificate(host: str, port: int = 443, warn_days: int = 21) -> st
     not_after = datetime.strptime(result.stdout.strip().split("=", 1)[1], "%b %d %H:%M:%S %Y %Z").replace(tzinfo=UTC)
     days = (not_after - datetime.now(UTC)).days
     if days < warn_days:
-        return f"TLS-сертификат истекает через {days} дн. ({not_after:%d.%m.%Y}). Обновите nginx/certs."
+        return gettext("TLS-сертификат истекает через {days} дн. ({date}). Обновите сертификат в nginx/certs.").format(
+            days=days, date=formats.date_format(not_after, "SHORT_DATE_FORMAT"))
     return None
 
 
@@ -164,7 +174,8 @@ def collect_problems() -> dict[str, str]:
             problem = check()
         except Exception as exc:  # сбой одной проверки не должен отключать остальные
             logger.error("health_check_failed", check=name, error=str(exc), exc_info=True)
-            problem = f"Проверка «{name}» завершилась ошибкой: {type(exc).__name__}"
+            problem = gettext("Проверка «{name}» завершилась ошибкой: {error}").format(
+                name=name, error=type(exc).__name__)
         if problem:
             problems[name] = problem
     return problems
@@ -176,13 +187,20 @@ def system_health_check():
     from apps.notifications.services import create_notification
 
     problems = collect_problems()
+    # Тексты для уведомления — на обоих языках интерфейса
+    with translation.override("ru"):
+        problems_ru = collect_problems() if problems else {}
+    with translation.override("en"):
+        problems_en = collect_problems() if problems else {}
     for name, text in problems.items():
         logger.warning("system_problem", check=name, problem=text)
         if not cache.add(f"monitoring:alerted:{name}", 1, ALERT_REPEAT_SECONDS):
             continue  # уже уведомляли в последние сутки
         for admin in User.objects.filter(role="admin", is_active=True).select_related("tenant"):
             create_notification(
-                user=admin, title=gettext("Проблема сервера АСТРА"), message=text,
+                user=admin, title=lambda: gettext("Проблема сервера АСТРА"),
+                message=lambda name=name, text=text: (
+                    problems_en if translation.get_language() == "en" else problems_ru).get(name, text),
                 notification_type="system", tenant=admin.tenant,
             )
     all_checks = {"disk_backups", "disk_media", "backup_age", "base_backup_age", "wal", "heartbeat",

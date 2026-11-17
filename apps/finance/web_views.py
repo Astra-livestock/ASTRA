@@ -297,7 +297,7 @@ def cost_correction(request, pk):
         return redirect("cost_entry_list")
     try:
         new_amount = Decimal(request.POST.get("new_amount", "0") or "0")
-        reason = request.POST.get("reason", "")[:200] or "ручная корректировка"
+        reason = request.POST.get("reason", "")[:200] or gettext("ручная корректировка")
         correction = record_correction(
             original=entry,
             new_amount=new_amount,
