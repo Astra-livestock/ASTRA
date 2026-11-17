@@ -56,4 +56,36 @@
       event.preventDefault();
     }
   });
+
+  // Прокручиваемая область без ссылок и полей (широкая таблица на узком экране)
+  // получает tabindex="0": её можно прокрутить с клавиатуры (WCAG 2.1.1).
+  const FOCUSABLE = "a[href], button, input, select, textarea, [tabindex]:not([data-scroll-focus])";
+
+  function scrollRegionsFocusable() {
+    const main = document.querySelector("main") || document.body;
+    main.querySelectorAll("div, pre, section, ul, ol").forEach(function (el) {
+      const style = getComputedStyle(el);
+      const overflow = style.overflowX + " " + style.overflowY;
+      const scrollable = /auto|scroll/.test(overflow) &&
+        (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
+      if (scrollable && !el.querySelector(FOCUSABLE)) {
+        if (!el.hasAttribute("tabindex")) {
+          el.setAttribute("tabindex", "0");
+          el.setAttribute("data-scroll-focus", "");
+        }
+      } else if (el.hasAttribute("data-scroll-focus")) {
+        el.removeAttribute("tabindex");
+        el.removeAttribute("data-scroll-focus");
+      }
+    });
+  }
+
+  let resizeTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(scrollRegionsFocusable, 200);
+  });
+  window.addEventListener("load", scrollRegionsFocusable);
+  if (document.readyState !== "loading") scrollRegionsFocusable();
+  else document.addEventListener("DOMContentLoaded", scrollRegionsFocusable);
 })();

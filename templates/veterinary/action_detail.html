@@ -17,7 +17,8 @@
   }
   .chain-item.current::before { background: var(--clr-green); }
   .chain-item.ineffective::before { background: #dc3545; border-color: #dc3545; }
-  .chain-item.ineffective .chain-card { opacity: .65; }
+  /* отменённая версия: приглушённый фон вместо opacity (opacity снижала контраст текста ниже 4,5:1) */
+  .chain-item.ineffective .chain-card { background: #f1f1ef; border-style: dashed; }
   .chain-card {
     background: #fff; border: 1px solid #e0e0e0; border-radius: 8px;
     padding: .75rem 1rem; transition: box-shadow .15s;

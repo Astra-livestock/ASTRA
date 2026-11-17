@@ -76,7 +76,7 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 - **Interface accessibility (WCAG 2.1 AA).** Form labels are associated with
   their fields (about 200 fields), icon-only buttons and links and close
   buttons have names for screen readers, and the first Tab stop is a "Skip to
-  content" link. Colours with insufficient contrast were replaced: a darker
+  content" link, and wide tables can be scrolled with the keyboard. Colours with insufficient contrast were replaced: a darker
   ochre for buttons and badges, darker grey and blue text on the beige
   background, lighter menu section headings. An axe-core check of 152 pages in
   Russian and English finds no violations.

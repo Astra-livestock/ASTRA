@@ -63,6 +63,7 @@ def main() -> int:
     ap.add_argument("--max-pages", type=int, default=400)
     ap.add_argument("--lang", choices=["ru", "en"], default="ru")
     ap.add_argument("--report", default="browser-smoke-report.json")
+    ap.add_argument("--width", type=int, default=1280, help="ширина окна (узкое окно — таблицы с прокруткой)")
     ap.add_argument("--no-axe", action="store_true", help="только ошибки JavaScript")
     ap.add_argument("--insecure", action="store_true", help="принять самоподписанный сертификат (стенд)")
     ap.add_argument("--print-seed-password", action="store_true", help="вывести пароль демо-пользователей и выйти")
@@ -85,6 +86,7 @@ def main() -> int:
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         ctx = browser.new_context(locale="ru-RU" if args.lang == "ru" else "en-US",
+                                  viewport={"width": args.width, "height": 800},
                                   ignore_https_errors=args.insecure,
                                   # Chromium не регистрирует service worker с самоподписанным
                                   # сертификатом стенда (ignore_https_errors на него не действует)
@@ -167,7 +169,8 @@ def main() -> int:
             print(f"  JS  {p}: {msg[:200]}")
     for rule, n in axe_bad.most_common():
         sample = next(p for p, vs in axe_pages.items() if any(v["id"] == rule for v in vs))
-        print(f"  axe {rule}: страниц {n}, например {sample}")
+        targets = next(v["targets"] for v in axe_pages[sample] if v["id"] == rule)
+        print(f"  axe {rule}: страниц {n}, например {sample}: {targets[:3]}")
     return 1 if js_bad or axe_pages else 0
 
 
