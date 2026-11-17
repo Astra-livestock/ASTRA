@@ -45,8 +45,8 @@
             <tr><th>{% translate "Тип" %}</th><td>{{ recording.get_kind_display }}</td></tr>
             <tr><th>{% translate "Статус" %}</th><td><span class="badge bg-secondary">{{ recording.get_status_display }}</span></td></tr>
             <tr><th>{% translate "Способ записи" %}</th><td><code>{{ recording.backend|default:"—" }}</code></td></tr>
-            <tr><th>{% translate "FPS (заданный / фактический)" %}</th><td>{{ recording.fps_target }} / {{ recording.fps_actual|default:"—"|floatformat:"2g" }}</td></tr>
-            <tr><th>{% translate "Длительность, с" %}</th><td>{{ recording.duration_sec|default:"—"|floatformat:1 }}</td></tr>
+            <tr><th>{% translate "FPS (заданный / фактический)" %}</th><td>{{ recording.fps_target }} / {{ recording.fps_actual|floatformat:"2g"|default:"—" }}</td></tr>
+            <tr><th>{% translate "Длительность, с" %}</th><td>{{ recording.duration_sec|floatformat:1|default:"—" }}</td></tr>
             <tr><th>{% translate "Кадров (всего / цвет / глубина)" %}</th><td>{{ recording.frames_count }} / {{ recording.rgb_frames_count }} / {{ recording.depth_frames_count }}</td></tr>
             <tr><th>{% translate "Разрешение" %}</th><td>{{ recording.width|default:"—" }}x{{ recording.height|default:"—" }}</td></tr>
             <tr><th>{% translate "Размер RGB, байт" %}</th><td>{{ recording.size_bytes|default:"—" }}</td></tr>

@@ -86,20 +86,7 @@
 </div>
 
 <!-- Сериализованные данные -->
-<script id="annotatorData" type="application/json">
-{
-  "item_id": "{{ item.id }}",
-  "image_url": "{% if item.image %}{{ item.image.url }}{% endif %}",
-  "width": {{ item.width }},
-  "height": {{ item.height }},
-  "classes": {{ classes_json|safe }},
-  "annotations": [
-    {% for a in annotations %}
-      {"id": "{{ a.id }}", "class_id": {{ a.class_id }}, "class_name": "{{ a.class_name|escapejs }}", "bbox_json": {{ a.bbox_json|safe }}}{% if not forloop.last %},{% endif %}
-    {% endfor %}
-  ]
-}
-</script>
+{{ annotator_data|json_script:"annotatorData" }}
 {% endblock %}
 
 {% block extra_js %}

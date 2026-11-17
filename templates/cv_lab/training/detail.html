@@ -11,9 +11,9 @@
 
 <div class="row g-3 mb-3">
   <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-hash" tone="primary" label=_("Эпоха") value=job.current_epoch %}</div>
-  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-graph-up" tone="success" label="Best mAP@0.5" value=job.best_metrics_json.map_50|default:"—"|floatformat:3 %}</div>
-  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-arrow-down-circle" tone="warning" label="Train loss" value=job.best_metrics_json.train_loss|default:"—"|floatformat:3 %}</div>
-  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-arrow-down-circle" tone="info" label="Val loss" value=job.best_metrics_json.val_loss|default:"—"|floatformat:3 %}</div>
+  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-graph-up" tone="success" label="Best mAP@0.5" value=job.best_metrics_json.map_50|floatformat:3|default:"—" %}</div>
+  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-arrow-down-circle" tone="warning" label="Train loss" value=job.best_metrics_json.train_loss|floatformat:3|default:"—" %}</div>
+  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-arrow-down-circle" tone="info" label="Val loss" value=job.best_metrics_json.val_loss|floatformat:3|default:"—" %}</div>
 </div>
 
 <div class="card mb-3">
@@ -61,7 +61,7 @@
   </div>
 </div>
 
-<script id="trainMetricsData" type="application/json">{{ metrics_json|safe }}</script>
+{{ metrics_json|json_script:"trainMetricsData" }}
 {% endblock %}
 
 {% block extra_js %}

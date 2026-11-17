@@ -11,31 +11,31 @@
 
 <div class="row g-3 mb-3">
   <div class="col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-trophy" tone="success" label="mAP@0.5" value=run.summary_json.map_50|default:"—"|floatformat:3 %}
+    {% include "_partials/stat_card.html" with icon="bi-trophy" tone="success" label="mAP@0.5" value=run.summary_json.map_50|floatformat:3|default:"—" %}
   </div>
   <div class="col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-bullseye" tone="ochre" label="mAP@[.5:.95]" value=run.summary_json.map_50_95|default:"—"|floatformat:3 %}
+    {% include "_partials/stat_card.html" with icon="bi-bullseye" tone="ochre" label="mAP@[.5:.95]" value=run.summary_json.map_50_95|floatformat:3|default:"—" %}
   </div>
   <div class="col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-check2-square" tone="primary" label="Precision" value=run.summary_json.precision|default:"—"|floatformat:3 %}
+    {% include "_partials/stat_card.html" with icon="bi-check2-square" tone="primary" label="Precision" value=run.summary_json.precision|floatformat:3|default:"—" %}
   </div>
   <div class="col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-bullseye" tone="primary" label="Recall" value=run.summary_json.recall|default:"—"|floatformat:3 %}
+    {% include "_partials/stat_card.html" with icon="bi-bullseye" tone="primary" label="Recall" value=run.summary_json.recall|floatformat:3|default:"—" %}
   </div>
 </div>
 
 <div class="row g-3 mb-3">
   <div class="col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-graph-up" tone="info" label="F1" value=run.summary_json.f1|default:"—"|floatformat:3 %}
+    {% include "_partials/stat_card.html" with icon="bi-graph-up" tone="info" label="F1" value=run.summary_json.f1|floatformat:3|default:"—" %}
   </div>
   <div class="col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-speedometer" tone="primary" label="FPS p50" value=run.summary_json.fps_p50|default:"—"|floatformat:1 %}
+    {% include "_partials/stat_card.html" with icon="bi-speedometer" tone="primary" label="FPS p50" value=run.summary_json.fps_p50|floatformat:1|default:"—" %}
   </div>
   <div class="col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-clock" tone="warning" label=_("Задержка p95, мс") value=run.summary_json.latency_p95_ms|default:"—"|floatformat:1 %}
+    {% include "_partials/stat_card.html" with icon="bi-clock" tone="warning" label=_("Задержка p95, мс") value=run.summary_json.latency_p95_ms|floatformat:1|default:"—" %}
   </div>
   <div class="col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-percent" tone="success" label="Avg confidence" value=run.summary_json.confidence_avg|default:"—"|floatformat:3 %}
+    {% include "_partials/stat_card.html" with icon="bi-percent" tone="success" label="Avg confidence" value=run.summary_json.confidence_avg|floatformat:3|default:"—" %}
   </div>
 </div>
 
@@ -109,7 +109,7 @@
   </div>
 </div>
 
-<script id="runMetricsData" type="application/json">{{ metrics_json|safe|default:"{}" }}</script>
+{{ metrics_json|json_script:"runMetricsData" }}
 {% endblock %}
 
 {% block extra_js %}

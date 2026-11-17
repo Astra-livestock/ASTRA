@@ -34,14 +34,14 @@
 
   <h2>{% translate "Метрики качества" %}</h2>
   <div class="stats">
-    <div class="stat"><div class="label">mAP@0.5</div><div class="value">{{ run.summary_json.map_50|default:"—"|floatformat:3 }}</div></div>
-    <div class="stat"><div class="label">mAP@[.5:.95]</div><div class="value">{{ run.summary_json.map_50_95|default:"—"|floatformat:3 }}</div></div>
-    <div class="stat"><div class="label">{% translate "Точность (precision)" %}</div><div class="value">{{ run.summary_json.precision|default:"—"|floatformat:3 }}</div></div>
-    <div class="stat"><div class="label">{% translate "Полнота (recall)" %}</div><div class="value">{{ run.summary_json.recall|default:"—"|floatformat:3 }}</div></div>
-    <div class="stat"><div class="label">F1</div><div class="value">{{ run.summary_json.f1|default:"—"|floatformat:3 }}</div></div>
-    <div class="stat"><div class="label">FPS p50</div><div class="value">{{ run.summary_json.fps_p50|default:"—"|floatformat:1 }}</div></div>
-    <div class="stat"><div class="label">{% translate "Задержка p95, мс" %}</div><div class="value">{{ run.summary_json.latency_p95_ms|default:"—"|floatformat:1 }}</div></div>
-    <div class="stat"><div class="label">{% translate "Средняя уверенность" %}</div><div class="value">{{ run.summary_json.confidence_avg|default:"—"|floatformat:3 }}</div></div>
+    <div class="stat"><div class="label">mAP@0.5</div><div class="value">{{ run.summary_json.map_50|floatformat:3|default:"—" }}</div></div>
+    <div class="stat"><div class="label">mAP@[.5:.95]</div><div class="value">{{ run.summary_json.map_50_95|floatformat:3|default:"—" }}</div></div>
+    <div class="stat"><div class="label">{% translate "Точность (precision)" %}</div><div class="value">{{ run.summary_json.precision|floatformat:3|default:"—" }}</div></div>
+    <div class="stat"><div class="label">{% translate "Полнота (recall)" %}</div><div class="value">{{ run.summary_json.recall|floatformat:3|default:"—" }}</div></div>
+    <div class="stat"><div class="label">F1</div><div class="value">{{ run.summary_json.f1|floatformat:3|default:"—" }}</div></div>
+    <div class="stat"><div class="label">FPS p50</div><div class="value">{{ run.summary_json.fps_p50|floatformat:1|default:"—" }}</div></div>
+    <div class="stat"><div class="label">{% translate "Задержка p95, мс" %}</div><div class="value">{{ run.summary_json.latency_p95_ms|floatformat:1|default:"—" }}</div></div>
+    <div class="stat"><div class="label">{% translate "Средняя уверенность" %}</div><div class="value">{{ run.summary_json.confidence_avg|floatformat:3|default:"—" }}</div></div>
   </div>
 
   {% if images.pr_curve %}

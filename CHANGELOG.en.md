@@ -50,6 +50,11 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 
 ### Fixed
 
+- **CV lab: the frame annotator, training charts and run metrics did not
+  work.** Data for JavaScript was embedded in the page in a non-JSON format the
+  page could not read. A class name in an imported dataset could also run a
+  script for another user of the same farm. The data is now passed as escaped
+  JSON.
 - Server check messages, VetIS, finance and feed messages, field labels in
   reconciliation conflicts, product units and the country name in government
   reporting were shown only in Russian.

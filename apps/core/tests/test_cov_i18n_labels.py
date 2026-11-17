@@ -130,3 +130,12 @@ class TestDemoReferenceNames:
     def test_leftovers_lists_cyrillic_values(self):
         tenant = Tenant.objects.create(name="Ферма")
         assert any(item.startswith("Tenant.name: Ферма") for item in leftovers(tenant))
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("lang", ["ru", "en"])
+def test_language_switcher_names_languages_in_themselves(client, lang):
+    """Подсказки кнопок RU/EN — «Русский» и «English» при любом языке интерфейса."""
+    body = client.get("/accounts/login/", HTTP_ACCEPT_LANGUAGE=lang).content.decode()
+    assert 'title="Русский"' in body
+    assert 'title="English"' in body

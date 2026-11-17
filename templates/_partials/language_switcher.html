@@ -2,8 +2,9 @@
 <form method="post" action="{% url 'set_language' %}" class="lang-switch {{ switch_class|default:'' }}" aria-label="{% translate 'Язык интерфейса' %}">
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ request.get_full_path }}">
-  {% for code, name in available_languages %}
-  <button type="submit" name="language" value="{{ code }}" lang="{{ code }}" title="{{ name }}"
+  {% for code, name in available_languages %}{% get_language_info for code as lang_info %}
+  {# название языка на нём самом: «English», «Русский» — понятно при любом языке интерфейса #}
+  <button type="submit" name="language" value="{{ code }}" lang="{{ code }}" title="{{ lang_info.name_local|capfirst }}"
           class="lang-switch-btn{% if code == current_language %} active{% endif %}"
           {% if code == current_language %}aria-current="true"{% endif %}>{{ code|upper }}</button>
   {% endfor %}

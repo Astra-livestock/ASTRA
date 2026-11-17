@@ -17,6 +17,7 @@ from .models import (
     LabSession,
     LabTrainingJob,
     LabTrainingMetric,
+    finite_json,
 )
 from .services.system_info import get_system_snapshot
 
@@ -188,11 +189,12 @@ class TrainingDetailView(View):
             "job": job,
             "session": job.lab_session,
             "metrics": metrics,
-            "metrics_json": [
+            # Данные для графика: в шаблоне — json_script (JSON с экранированием).
+            "metrics_json": finite_json([
                 {"epoch": m.epoch, "train_loss": m.train_loss, "val_loss": m.val_loss,
                  "map_50": m.map_50, "map_50_95": m.map_50_95}
                 for m in metrics
-            ],
+            ]),
         }
         return render(request, "cv_lab/training/detail.html", ctx)
 
@@ -230,7 +232,7 @@ class RunDetailView(View):
             "run": run,
             "session": run.lab_session,
             "metrics": metrics,
-            "metrics_json": metrics,  # для встраивания в JS
+            "metrics_json": finite_json(metrics),  # для JS: json_script в шаблоне
         }
         return render(request, "cv_lab/runs/detail.html", ctx)
 
@@ -254,12 +256,26 @@ class DatasetAnnotatorView(View):
         prev_id = all_ids[idx - 1] if idx > 0 else None
         next_id = all_ids[idx + 1] if idx + 1 < len(all_ids) else None
 
+        annotations = list(item.annotations.all().order_by("id"))
         ctx = {
             "dataset": dataset,
             "item": item,
             "session": dataset.lab_session,
-            "annotations": item.annotations.all().order_by("id"),
-            "classes_json": dataset.classes_json,
+            "annotations": annotations,
+            "classes_json": dataset.classes_json,  # список классов в HTML (автоэкранирование)
+            # Данные разметчика: в шаблоне — json_script. Имена классов приходят
+            # из импортированных датасетов, поэтому только JSON с экранированием.
+            "annotator_data": {
+                "item_id": str(item.id),
+                "image_url": item.image.url if item.image else "",
+                "width": item.width,
+                "height": item.height,
+                "classes": dataset.classes_json or [],
+                "annotations": [
+                    {"id": str(a.id), "class_id": a.class_id, "class_name": a.class_name, "bbox_json": a.bbox_json}
+                    for a in annotations
+                ],
+            },
             "prev_id": prev_id,
             "next_id": next_id,
             "item_index": idx + 1,
