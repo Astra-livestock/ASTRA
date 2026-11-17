@@ -26,7 +26,7 @@
 
 **ASTRA** is a web platform for livestock record keeping on a farm: sheep and goats, dairy and beef cattle, horses. It covers the whole life of an animal — arrival, identification, weighings, transfers and veterinary care, feed and costs, disposal — and reporting to the Russian state veterinary system VetIS (FGIS VetIS) and to government systems of other CIS countries. Alongside it run cameras that count animals, a computer vision lab where models are fine-tuned on the farm's own footage, and IoT sensors.
 
-The system runs on a server in the farm's local network and starts with **a single command**.
+The system runs on a server in the farm's local network. The demo stand starts with **a single command**; a real farm installation takes [five steps](#deploying-for-a-real-farm).
 
 <p align="center">
   <img src="docs/images/en/dashboard.jpg" alt="Farm dashboard" width="100%">
@@ -62,7 +62,7 @@ DEMO_LANGUAGE=en docker compose up -d --build
 In PowerShell: `$env:DEMO_LANGUAGE="en"; docker compose up -d --build`.
 
 > [!WARNING]
-> The demo stand is for evaluation only: everyone knows the demo password. For a real farm, create `.env` from `.env.example` (it has `DEMO_DATA=false`) and set passwords before the first start — see the deployment steps below and [docs/en/DEPLOYMENT.md](docs/en/DEPLOYMENT.md#deploying-for-a-real-farm).
+> The demo stand is for evaluation only: everyone knows the demo password. That is why, without `.env`, the site opens on this computer only and every page shows a "Demo mode" notice. For a real farm, create `.env` from `.env.example` (it has `DEMO_DATA=false` and access from the farm network) and set passwords before the first start — see [Deploying for a real farm](#deploying-for-a-real-farm).
 
 | More addresses | |
 |---|---|
@@ -149,7 +149,7 @@ flowchart LR
 
 ## Deploying for a real farm
 
-1. Create the settings file: `cp .env.example .env` (Windows: `copy .env.example .env`). Keep `DEMO_DATA=false` and set long random `DB_PASSWORD` and `REDIS_PASSWORD` **before the first start**; put the server's name or IP into `ALLOWED_HOSTS` and configure `EMAIL_*` for outgoing mail.
+1. Create the settings file: `cp .env.example .env` (Windows: `copy .env.example .env`). Keep `DEMO_DATA=false` and `WEB_BIND=0.0.0.0`, set long random `DB_PASSWORD` and `REDIS_PASSWORD` **before the first start**; put the server's name or IP into `ALLOWED_HOSTS` and configure `EMAIL_*` for outgoing mail.
 2. Start: `docker compose up -d --build`.
 3. Check the configuration — there should be no `monitoring.W*` warnings: `docker compose exec web python manage.py check --deploy`.
 4. Create the farm and its administrator (the password is asked interactively): `docker compose exec web python manage.py init_farm --name "My Farm" --email admin@farm.example`.

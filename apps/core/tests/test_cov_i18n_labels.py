@@ -136,6 +136,7 @@ class TestDemoReferenceNames:
 @pytest.mark.parametrize("lang", ["ru", "en"])
 def test_language_switcher_names_languages_in_themselves(client, lang):
     """Подсказки кнопок RU/EN — «Русский» и «English» при любом языке интерфейса."""
-    body = client.get("/accounts/login/", HTTP_ACCEPT_LANGUAGE=lang).content.decode()
+    client.cookies["django_language"] = lang
+    body = client.get("/accounts/login/").content.decode()
     assert 'title="Русский"' in body
     assert 'title="English"' in body

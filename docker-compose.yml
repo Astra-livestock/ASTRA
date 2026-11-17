@@ -71,9 +71,11 @@ services:
     # Актуальная stable-ветка nginx (1.24 и 1.28 сняты с поддержки)
     image: ${NGINX_IMAGE:-nginx:1.30-alpine@sha256:583b7f2fce1cdb8da5ad5c39ebd3c33b98b87d493190e548bdee1fa8c619c311}
     logging: *logging
+    # Без .env сайт открывается только на этом компьютере (демо с известными
+    # паролями не видно из сети). Для сервера фермы в .env.example WEB_BIND=0.0.0.0.
     ports:
-      - "${HTTP_PORT:-80}:80"
-      - "${HTTPS_PORT:-443}:443"
+      - "${WEB_BIND:-127.0.0.1}:${HTTP_PORT:-80}:80"
+      - "${WEB_BIND:-127.0.0.1}:${HTTPS_PORT:-443}:443"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./nginx/certs:/etc/nginx/certs:ro
@@ -104,8 +106,9 @@ services:
   # ---------------------------------------------------------------------------
   # Django — Gunicorn WSGI. При старте: migrate, collectstatic и
   # (если DEMO_DATA=true) демо-данные — см. scripts/entrypoint.sh.
-  # Без .env демо включено: `docker compose up` сразу даёт рабочий стенд.
-  # В .env.example для реального хозяйства — DEMO_DATA=false.
+  # Без .env демо включено: `docker compose up` сразу даёт стенд для
+  # знакомства, доступный только с этого компьютера (WEB_BIND), с плашкой
+  # «Демо-режим» на каждой странице. В .env.example для хозяйства — DEMO_DATA=false.
   # ---------------------------------------------------------------------------
   web:
     <<: *app
@@ -209,8 +212,10 @@ services:
       -master.volumeSizeLimitMB=1024
       -volume.max=30
     ports:
-      - "${SEAWEEDFS_S3_PORT:-8333}:8333"
-      - "${SEAWEEDFS_MASTER_PORT:-9333}:9333"
+      # Приложение обращается к хранилищу по внутренней сети Docker; на хосте
+      # порты нужны только администратору — по умолчанию с этого компьютера
+      - "${SEAWEEDFS_BIND:-127.0.0.1}:${SEAWEEDFS_S3_PORT:-8333}:8333"
+      - "${SEAWEEDFS_BIND:-127.0.0.1}:${SEAWEEDFS_MASTER_PORT:-9333}:9333"
     environment:
       WEED_LEADER: "true"
     volumes:

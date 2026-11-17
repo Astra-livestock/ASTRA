@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ASTRA\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-17 12:17+0000\n"
+"POT-Creation-Date: 2026-11-17 15:00+0000\n"
 "PO-Revision-Date: 2026-11-13 00:00+0000\n"
 "Last-Translator: ASTRA team\n"
 "Language-Team: English\n"
@@ -7183,6 +7183,18 @@ msgstr "Drug \"{name}\" added."
 #, python-brace-format
 msgid "Плановое мероприятие создано: {sched}"
 msgstr "Planned activity created: {sched}"
+
+#: templates/_partials/demo_banner.html
+msgid "Демо-режим."
+msgstr "Demo mode."
+
+#: templates/_partials/demo_banner.html
+msgid ""
+"Пароли демо-аккаунтов известны всем — не вводите реальные данные хозяйства. "
+"Установка для работы описана в docs/DEPLOYMENT.md."
+msgstr ""
+"Everyone knows the demo account passwords, so do not enter real farm data. "
+"To install the system for real use, see docs/en/DEPLOYMENT.md."
 
 #: templates/_partials/empty_state.html templates/feed/horizon.html
 #: templates/rations/feeding_report.html

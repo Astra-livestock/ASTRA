@@ -23,6 +23,7 @@ cp .env.example .env
 | `REDIS_PASSWORD` | `astra_redis_password` | Пароль Redis |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1,web` | Имена и IP, по которым открывают сайт |
 | `CSRF_TRUSTED_ORIGINS` | *пусто* | Нужно только за внешним прокси или балансировщиком: `https://farm.example.ru` |
+| `WEB_BIND` | `0.0.0.0` в шаблоне, **`127.0.0.1` без `.env`** | Адрес, на котором открыт сайт: `0.0.0.0` — для всех компьютеров и телефонов сети фермы, `127.0.0.1` — только для этого компьютера. Демо без `.env` поэтому не видно из сети |
 | `HTTP_PORT` / `HTTPS_PORT` | `80` / `443` | Порты nginx на хосте |
 | `CERT_EXTRA_SAN` | *пусто* | Дополнительные имена в сертификате: `DNS:farm.local,IP:192.168.1.10` |
 | `CELERY_CONCURRENCY` | `2` | Число процессов фонового воркера |
@@ -180,8 +181,9 @@ docker compose exec web bash scripts/dr_drill.sh
 ### Доступ с телефона в локальной сети (сканер бирок)
 
 1. Узнайте IP компьютера: `ipconfig` на Windows, `ip a` на Linux. Например, `192.168.1.10`.
-2. Добавьте в `.env`:
+2. Добавьте в `.env` (`WEB_BIND=0.0.0.0` уже есть в шаблоне; без `.env` сайт открыт только на этом компьютере):
    ```
+   WEB_BIND=0.0.0.0
    ALLOWED_HOSTS=localhost,127.0.0.1,web,192.168.1.10
    CERT_EXTRA_SAN=IP:192.168.1.10
    ```
@@ -195,6 +197,7 @@ docker compose exec web bash scripts/dr_drill.sh
 | `Bind for 0.0.0.0:80 failed: port is already allocated` | Порт занят (IIS, Skype, другой веб-сервер). Укажите в `.env` `HTTP_PORT=8080` и `HTTPS_PORT=8443`, выполните `docker compose up -d` и откройте **https://localhost:8443** напрямую |
 | `env_file … required` или ошибка разбора `env_file` | Устаревший Docker Compose. Нужна версия 2.24+ (`docker compose version`) |
 | Браузер: «Подключение не защищено» | Самоподписанный сертификат — нормально для локальной установки. Для сервера используйте настоящий сертификат |
+| Сайт открывается на сервере, но не с другого компьютера или телефона | Без `.env` сайт опубликован только на `127.0.0.1`. Создайте `.env` из `.env.example` (там `WEB_BIND=0.0.0.0`) и выполните `docker compose up -d` |
 | `400 Bad Request` при открытии по IP или домену | Имени нет в `ALLOWED_HOSTS`. Добавьте его в `.env` и выполните `docker compose up -d` |
 | `403 CSRF verification failed` за внешним прокси | Добавьте адрес сайта в `CSRF_TRUSTED_ORIGINS` |
 | «Сервис временно недоступен» | `web` перезапускается или обновляется. Если дольше пары минут — `docker compose logs --tail 100 web` |

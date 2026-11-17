@@ -104,6 +104,17 @@ jobs:
           docker compose -f docker-compose.yml config -q
           docker compose -f docker-compose.dev.yml config -q
 
+      - name: Без .env порты опубликованы только на 127.0.0.1
+        run: |
+          test ! -f .env
+          docker compose -f docker-compose.yml --profile storage --profile iot config --format json | python3 -c "
+          import json, sys
+          services = json.load(sys.stdin)['services']
+          bad = [(n, p) for n, s in services.items() for p in s.get('ports', [])
+                 if p.get('host_ip') != '127.0.0.1' and p.get('target') != 8883]
+          sys.exit(f'открыты в сеть без .env: {bad}' if bad else 0)
+          "
+
       - name: Образы закреплены по digest
         run: |
           unpinned=$(docker compose -f docker-compose.yml --profile storage --profile iot --profile training config --images | grep -v '@sha256:' | grep -vE '^astra-(app|trainer)' || true)
@@ -167,6 +178,7 @@ jobs:
       - name: Проверки
         run: |
           curl -fsk https://localhost/api/health/ | tee /dev/stderr | grep -q '"healthy"'
+          curl -fsk https://localhost/accounts/login/ | grep -q 'demo-banner'   # DEMO_DATA=true — плашка видна
           code=$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/media/attachments/x.txt)
           test "$code" = "302"   # файлы без входа недоступны
           docker compose exec -T web python manage.py check --deploy --fail-level ERROR

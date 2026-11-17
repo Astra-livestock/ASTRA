@@ -83,6 +83,8 @@
       <p>{% translate "Заявка на регистрацию" %}</p>
     </div>
 
+    {% include "_partials/demo_banner.html" %}
+
     {% if messages %}
     {% for message in messages %}
     <div class="alert alert-{{ message.tags }}">{{ message }}</div>

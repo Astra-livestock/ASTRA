@@ -14,6 +14,9 @@ Before updating a server, read the version's **"Upgrade steps"** section.
    they fill in the English names of existing species, breeds and cost
    categories automatically. Breeds added by hand can be translated in the breed
    directory ("Name in English" field).
+3. If the stand ran without `.env` and was opened from other computers or
+   phones, create `.env` from `.env.example` (it has `WEB_BIND=0.0.0.0`):
+   without `.env` the site now opens on the server itself only.
 
 ### Added
 
@@ -42,6 +45,11 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 
 ### Changed
 
+- **The demo stand is not reachable from the farm network.** Without `.env`
+  the site ports (and SeaweedFS storage ports) are published on `127.0.0.1`
+  only; `WEB_BIND=0.0.0.0`, already in `.env.example`, opens the site to the
+  network. In demo mode every page, including sign-in and registration, shows a
+  "Demo mode" notice.
 - Russian interface wording without anglicisms and internal names (bbox,
   overlay, live, multi-camera, immutable, `CostEntry`, etc.); the English
   translation was proofread in full, with about 300 new strings added.

@@ -23,6 +23,7 @@ The full list with comments is in [`.env.example`](../../.env.example). The main
 | `REDIS_PASSWORD` | `astra_redis_password` | Redis password |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1,web` | Names and IP addresses the site is opened by |
 | `CSRF_TRUSTED_ORIGINS` | *empty* | Needed only behind an external proxy or load balancer: `https://farm.example.com` |
+| `WEB_BIND` | `0.0.0.0` in the template, **`127.0.0.1` without `.env`** | The address the site listens on: `0.0.0.0` for every computer and phone in the farm network, `127.0.0.1` for this computer only. This is why the demo without `.env` is not reachable from the network |
 | `HTTP_PORT` / `HTTPS_PORT` | `80` / `443` | nginx ports on the host |
 | `CERT_EXTRA_SAN` | *empty* | Extra names in the certificate: `DNS:farm.local,IP:192.168.1.10` |
 | `CELERY_CONCURRENCY` | `2` | Number of background worker processes |
@@ -180,8 +181,9 @@ For a real VetIS integration set `VETIS_ENV=t2` (test environment) or `prod`, th
 ### Phone access in the local network (tag scanner)
 
 1. Find the computer's IP: `ipconfig` on Windows, `ip a` on Linux. For example, `192.168.1.10`.
-2. Add to `.env`:
+2. Add to `.env` (`WEB_BIND=0.0.0.0` is already in the template; without `.env` the site is open on this computer only):
    ```
+   WEB_BIND=0.0.0.0
    ALLOWED_HOSTS=localhost,127.0.0.1,web,192.168.1.10
    CERT_EXTRA_SAN=IP:192.168.1.10
    ```
@@ -195,6 +197,7 @@ For a real VetIS integration set `VETIS_ENV=t2` (test environment) or `prod`, th
 | `Bind for 0.0.0.0:80 failed: port is already allocated` | The port is taken (IIS, Skype, another web server). Set `HTTP_PORT=8080` and `HTTPS_PORT=8443` in `.env`, run `docker compose up -d` and open **https://localhost:8443** directly |
 | `env_file … required` or an `env_file` parsing error | Docker Compose is too old. Version 2.24+ is required (`docker compose version`) |
 | Browser: "Your connection is not private" | A self-signed certificate — normal for a local installation. Use a real certificate on a server |
+| The site opens on the server but not from another computer or phone | Without `.env` the site is published on `127.0.0.1` only. Create `.env` from `.env.example` (it has `WEB_BIND=0.0.0.0`) and run `docker compose up -d` |
 | `400 Bad Request` when opening by IP or domain | The name is not in `ALLOWED_HOSTS`. Add it to `.env` and run `docker compose up -d` |
 | `403 CSRF verification failed` behind an external proxy | Add the site address to `CSRF_TRUSTED_ORIGINS` |
 | "Service temporarily unavailable" | `web` is restarting or updating. If it lasts more than a couple of minutes — `docker compose logs --tail 100 web` |

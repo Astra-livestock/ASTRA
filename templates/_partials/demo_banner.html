@@ -1,0 +1,9 @@
+{% load i18n %}{% if demo_mode %}
+<div class="alert alert-warning d-flex align-items-start gap-2 small demo-banner" role="alert">
+  <i class="bi bi-exclamation-triangle-fill"></i>
+  <div>
+    <strong>{% translate "Демо-режим." %}</strong>
+    {% translate "Пароли демо-аккаунтов известны всем — не вводите реальные данные хозяйства. Установка для работы описана в docs/DEPLOYMENT.md." %}
+  </div>
+</div>
+{% endif %}

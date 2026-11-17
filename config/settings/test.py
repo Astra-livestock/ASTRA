@@ -76,3 +76,6 @@ MEDIA_ACCEL_REDIRECT = False
 
 # Служебные токены поддержки в тестах (apps/accounts/tests/tokens.py)
 SUPPORT_JWT_SIGNING_KEY = "test-support-signing-key-0123456789abcdef"
+
+# Плашка демо-режима не зависит от локального .env разработчика
+DEMO_MODE = False

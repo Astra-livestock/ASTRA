@@ -140,6 +140,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "apps.accounts.context_processors.rbac",
+                "apps.core.context_processors.demo_mode",
             ],
         },
     },
@@ -203,6 +204,10 @@ AUTH_PASSWORD_VALIDATORS = [
 # ---------------------------------------------------------------------------
 # i18n / tz
 # ---------------------------------------------------------------------------
+# Демо-стенд (DEMO_DATA=true): на каждой странице плашка о том, что пароли
+# демо-аккаунтов известны всем (apps.core.context_processors.demo_mode)
+DEMO_MODE = env.bool("DEMO_DATA", default=False)
+
 LANGUAGE_CODE = "ru"
 # Интерфейс: русский по умолчанию, английский — переключателем (apps.core.i18n).
 LANGUAGES = [("ru", "Русский"), ("en", "English")]
