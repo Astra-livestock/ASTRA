@@ -38,7 +38,7 @@ otherwise. Reports in Russian or English are equally welcome.
 - the camera agent and the MQTT broker as configured in the repository.
 
 Out of scope: vulnerabilities in third-party images and libraries that cannot
-be exploited through ASTRA (Trivy tracks them in CI; accepted findings are
+be exploited through ASTRA (Trivy and pip-audit track them in CI; accepted findings are
 listed in `.trivyignore`), deployments with a modified security
 configuration, and access by someone who already controls the Docker host.
 

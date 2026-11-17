@@ -45,6 +45,11 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 
 ### Changed
 
+- **Dependencies with security fixes.** Training image: onnx 1.18.0 → 1.23.2
+  (model parsing vulnerabilities CVE-2026-34447 and others, fixed in
+  1.21–1.22). Test tools: pytest 9.2.0 (CVE-2025-71176), pytest-django 4.14.0,
+  pytest-cov 7.1.0. CI runs pip-audit on both lock files and
+  `requirements-dev.txt`: Trivy does not read the training image lock.
 - **The demo stand is not reachable from the farm network.** Without `.env`
   the site ports (and SeaweedFS storage ports) are published on `127.0.0.1`
   only; `WEB_BIND=0.0.0.0`, already in `.env.example`, opens the site to the

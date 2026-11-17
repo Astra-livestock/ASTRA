@@ -77,7 +77,9 @@
 7. Unencrypted MQTT on 1883 with `MQTT_TCP_BIND=0.0.0.0` — only in an isolated farm network;
    otherwise use TLS on 8883 (`mosquitto/README.md`).
 8. The `trainer` image (PyTorch, Ultralytics — AGPL-3.0) is not scanned by Trivy in CI: it is an
-   internal tool enabled by the `training` profile and publishes no services.
+   internal tool enabled by the `training` profile and publishes no services. Its packages
+   (`requirements-training.lock`), like the main lock and the development tools, are checked
+   by pip-audit in CI; PyTorch `+cpu` builds are not on PyPI and are skipped.
 9. Trivy findings accepted with a review date are listed in `.trivyignore` (currently libxslt in the
    nginx image, used only by the XSLT module that is not loaded; review by 31 Dec 2026).
 

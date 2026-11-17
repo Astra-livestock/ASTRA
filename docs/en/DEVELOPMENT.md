@@ -108,7 +108,7 @@ After an API change, update the schema: `python manage.py spectacular --file doc
 - **test:** ruff, mypy, migrations, `check --deploy`, pytest with coverage on PostgreSQL 17 and Redis 7;
 - **infra:** `docker compose config`, image pinning by digest (all profiles), up-to-date lock files, ShellCheck, Hadolint;
 - **stack-smoke:** the stack starts "as a user would start it", health checks, protected files, backup, DR drill, security headers, the maintenance page, PITR `--verify`;
-- **security-scan:** Trivy (dependencies, the application image, third-party images; CRITICAL/HIGH). Accepted findings with a review date are listed in `.trivyignore`.
+- **security-scan:** pip-audit (both lock files and `requirements-dev.txt`), Trivy (dependencies, the application image, third-party images; CRITICAL/HIGH). Accepted findings with a review date are listed in `.trivyignore`.
 
 ## Repository layout
 

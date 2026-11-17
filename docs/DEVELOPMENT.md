@@ -108,7 +108,7 @@ python manage.py makemigrations --check --dry-run
 - **test:** ruff, mypy, миграции, `check --deploy`, pytest с покрытием на PostgreSQL 17 и Redis 7;
 - **infra:** `docker compose config`, закрепление образов по digest (все профили), актуальность lock-файлов, ShellCheck, Hadolint;
 - **stack-smoke:** стек поднимается «как у пользователя», health, закрытые файлы, бэкап, DR-drill, заголовки безопасности, страница обслуживания, PITR `--verify`;
-- **security-scan:** Trivy (зависимости, образ приложения, сторонние образы; CRITICAL/HIGH). Принятые находки со сроком пересмотра — `.trivyignore`.
+- **security-scan:** pip-audit (оба lock-файла и `requirements-dev.txt`), Trivy (зависимости, образ приложения, сторонние образы; CRITICAL/HIGH). Принятые находки со сроком пересмотра — `.trivyignore`.
 
 ## Структура репозитория
 

@@ -67,7 +67,7 @@ jobs:
       - name: Install dependencies (lock-файл с хэшами + инструменты)
         run: |
           pip install --require-hashes --no-deps -r requirements.lock
-          pip install pytest==8.3.4 pytest-django==4.9.0 factory-boy==3.3.1 ruff==0.8.6 pytest-cov==6.0.0 hypothesis==6.122.1 \
+          pip install pytest==9.2.0 pytest-django==4.14.0 factory-boy==3.3.1 ruff==0.8.6 pytest-cov==7.1.0 hypothesis==6.122.1 \
             mypy==1.13.0 django-stubs==5.1.1 djangorestframework-stubs==3.15.1
 
       - name: Lint (ruff)
@@ -241,6 +241,16 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+
+      # Trivy в режиме fs не читает requirements-training.lock и инструменты
+      # разработки — их проверяет pip-audit (база PyPI/OSV). Сборки torch +cpu
+      # не из PyPI pip-audit пропускает с пометкой — это не ошибка.
+      - name: pip-audit — все lock-файлы и инструменты разработки
+        run: |
+          for f in requirements.lock requirements-training.lock requirements-dev.txt; do
+            echo "== $f"
+            pipx run --spec pip-audit==2.10.1 pip-audit -r "$f" --no-deps --disable-pip --progress-spinner off
+          done
 
       - name: Trivy — зависимости (requirements.lock)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
