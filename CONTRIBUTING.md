@@ -64,6 +64,9 @@ python manage.py seed_test_data
 - **События учёта неизменяемы.** Исправление — коррекцией или отменой с
   указанием причины, без UPDATE/DELETE.
 - **Время — с часовым поясом** (`django.utils.timezone`, правило ruff DTZ).
+- **Данные для JavaScript** — только фильтром `json_script` (или `json.dumps`
+  во view), никогда `{{ data|safe }}`: иначе в странице окажется repr Python и
+  возможен XSS. Все страницы проверяет `apps/core/tests/test_cov_page_data.py`.
 - **Тексты интерфейса** — через `gettext` / `{% translate %}`; русский текст
   вне тегов перевода не пройдёт `apps/core/tests/test_i18n.py`. Исходный язык
   интерфейса — русский; у каждой строки должен быть английский перевод в

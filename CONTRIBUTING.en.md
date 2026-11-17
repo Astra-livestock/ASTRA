@@ -64,6 +64,10 @@ SDKs (RealSense, ZED, pynvml) and external services, use stub modules via
 - **Records are immutable.** A mistake is fixed with a correction or a
   cancellation that states the reason, never with UPDATE/DELETE.
 - **Time is timezone-aware** (`django.utils.timezone`, ruff rule DTZ).
+- **Data for JavaScript** goes only through the `json_script` filter (or
+  `json.dumps` in the view), never `{{ data|safe }}`: otherwise the page gets a
+  Python repr and XSS becomes possible. `apps/core/tests/test_cov_page_data.py`
+  checks every page.
 - **Interface text** goes through `gettext` / `{% translate %}`; Russian text
   outside translation tags fails `apps/core/tests/test_i18n.py`. The source
   language of the interface is Russian; every string needs an English
