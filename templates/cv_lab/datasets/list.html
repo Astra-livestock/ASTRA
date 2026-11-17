@@ -30,34 +30,36 @@
 <div class="card">
   <div class="card-body p-0">
     {% if datasets %}
-      <table class="table table-hover m-0">
-        <thead>
-          <tr>
-            <th>{% translate "Название" %}</th>
-            <th>{% translate "Сессия" %}</th>
-            <th>{% translate "Тип" %}</th>
-            <th>{% translate "Источник" %}</th>
-            <th>{% translate "Кадров" %}</th>
-            <th>{% translate "Разметок" %}</th>
-            <th>{% translate "Классов" %}</th>
-            <th>{% translate "Создан" %}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for d in datasets %}
+      <div class="table-responsive">
+        <table class="table table-hover m-0">
+          <thead>
             <tr>
-              <td><a href="{% url 'cv_lab:dataset_detail' d.id %}">{{ d.name }}</a></td>
-              <td><a href="{% url 'cv_lab:session_detail' d.lab_session.id %}" class="text-muted">{{ d.lab_session.name }}</a></td>
-              <td><span class="badge bg-secondary">{{ d.get_kind_display }}</span></td>
-              <td>{{ d.get_source_kind_display }}</td>
-              <td>{{ d.num_items }}</td>
-              <td>{{ d.num_annotations }}</td>
-              <td>{{ d.num_classes }}</td>
-              <td>{{ d.created_at|date:"d.m.Y H:i" }}</td>
+              <th>{% translate "Название" %}</th>
+              <th>{% translate "Сессия" %}</th>
+              <th>{% translate "Тип" %}</th>
+              <th>{% translate "Источник" %}</th>
+              <th>{% translate "Кадров" %}</th>
+              <th>{% translate "Разметок" %}</th>
+              <th>{% translate "Классов" %}</th>
+              <th>{% translate "Создан" %}</th>
             </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {% for d in datasets %}
+              <tr>
+                <td><a href="{% url 'cv_lab:dataset_detail' d.id %}">{{ d.name }}</a></td>
+                <td><a href="{% url 'cv_lab:session_detail' d.lab_session.id %}" class="text-muted">{{ d.lab_session.name }}</a></td>
+                <td><span class="badge bg-secondary">{{ d.get_kind_display }}</span></td>
+                <td>{{ d.get_source_kind_display }}</td>
+                <td>{{ d.num_items }}</td>
+                <td>{{ d.num_annotations }}</td>
+                <td>{{ d.num_classes }}</td>
+                <td>{{ d.created_at|date:"d.m.Y H:i" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     {% else %}
       {% include "_partials/empty_state.html" with icon="bi-collection" title=_("Датасетов пока нет") text=_("Создайте первый датасет через кнопку выше.") %}
     {% endif %}

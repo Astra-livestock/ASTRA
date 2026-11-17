@@ -28,6 +28,19 @@ from simple_history.models import HistoricalRecords
 
 from apps.core.mixins import TenantFKValidationMixin
 
+# Короткие обозначения единиц для таблиц: «2 932,8 кг», а не «kg» или «Килограмм»
+UNIT_SHORT = {
+    "kg": gettext_lazy("кг"),
+    "ton": gettext_lazy("т"),
+    "l": gettext_lazy("л"),
+    "bag": gettext_lazy("меш."),
+    "piece": gettext_lazy("шт."),
+}
+
+
+def unit_short(code: str) -> str:
+    return str(UNIT_SHORT.get(code, code))
+
 
 class FeedItem(models.Model):
     """
@@ -106,6 +119,10 @@ class FeedItem(models.Model):
 
     def __str__(self):
         return f"{self.name} ({self.sku})"
+
+    @property
+    def unit_short(self) -> str:
+        return unit_short(self.unit)
 
 
 class FeedSupplier(models.Model):
@@ -504,6 +521,10 @@ class FeedStockMovement(TenantFKValidationMixin, models.Model):
 
     def __str__(self):
         return f"{self.get_movement_type_display()} {self.batch} × {self.quantity}"
+
+    @property
+    def unit_short(self) -> str:
+        return unit_short(self.unit)
 
     def clean(self):
         super().clean()

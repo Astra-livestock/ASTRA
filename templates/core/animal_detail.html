@@ -266,56 +266,58 @@
         </form>
       </div>
 
-      <table class="table table-sm align-middle mb-0">
-        <thead>
-          <tr>
-            <th>{% translate "Тип" %}</th>
-            <th>{% translate "Значение" %}</th>
-            <th>{% translate "Установлен" %}</th>
-            <th>{% translate "Место" %}</th>
-            <th>{% translate "Хорриот" %}</th>
-            <th>{% translate "Статус" %}</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for ident in identifiers %}
-          <tr{% if not ident.is_active %} class="text-muted"{% endif %}>
-            <td>{{ ident.get_identifier_type_display }}</td>
-            <td><code>{{ ident.value }}</code></td>
-            <td>{{ ident.applied_at|date:"d.m.Y" }}</td>
-            <td>{{ ident.location_on_body|default:"—" }}</td>
-            <td>
-              {% if ident.herriot_synced %}
-                <i class="bi bi-cloud-check text-success"></i>
-              {% else %}
-                <i class="bi bi-dash text-muted"></i>
-              {% endif %}
-            </td>
-            <td>
-              {% if ident.is_primary %}<span class="badge bg-primary">{% translate "Основной" %}</span>{% endif %}
-              {% if ident.is_active %}
-                <span class="badge bg-success">{% translate "Активен" %}</span>
-              {% else %}
-                <span class="badge bg-secondary">{% blocktranslate with removed_at=ident.removed_at|date:"d.m.Y" %}Снят {{ removed_at }}{% endblocktranslate %}</span>
-              {% endif %}
-            </td>
-            <td>
-              {% if ident.is_active %}
-              <form method="post" action="{% url 'identifier_deactivate' ident.pk %}" class="d-inline" onsubmit="return confirm('{{ _("Снять идентификатор?")|escapejs }}');">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-sm btn-outline-danger" title="{% translate "Снять" %}">
-                  <i class="bi bi-x-lg"></i>
-                </button>
-              </form>
-              {% endif %}
-            </td>
-          </tr>
-          {% empty %}
-          <tr><td colspan="7" class="text-muted text-center py-3">{% translate "Нет идентификаторов" %}</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>{% translate "Тип" %}</th>
+              <th>{% translate "Значение" %}</th>
+              <th>{% translate "Установлен" %}</th>
+              <th>{% translate "Место" %}</th>
+              <th>{% translate "Хорриот" %}</th>
+              <th>{% translate "Статус" %}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ident in identifiers %}
+            <tr{% if not ident.is_active %} class="text-muted"{% endif %}>
+              <td>{{ ident.get_identifier_type_display }}</td>
+              <td><code>{{ ident.value }}</code></td>
+              <td>{{ ident.applied_at|date:"d.m.Y" }}</td>
+              <td>{{ ident.location_on_body|default:"—" }}</td>
+              <td>
+                {% if ident.herriot_synced %}
+                  <i class="bi bi-cloud-check text-success"></i>
+                {% else %}
+                  <i class="bi bi-dash text-muted"></i>
+                {% endif %}
+              </td>
+              <td>
+                {% if ident.is_primary %}<span class="badge bg-primary">{% translate "Основной" %}</span>{% endif %}
+                {% if ident.is_active %}
+                  <span class="badge bg-success">{% translate "Активен" %}</span>
+                {% else %}
+                  <span class="badge bg-secondary">{% blocktranslate with removed_at=ident.removed_at|date:"d.m.Y" %}Снят {{ removed_at }}{% endblocktranslate %}</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if ident.is_active %}
+                <form method="post" action="{% url 'identifier_deactivate' ident.pk %}" class="d-inline" onsubmit="return confirm('{{ _("Снять идентификатор?")|escapejs }}');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="{% translate "Снять" %}">
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                </form>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" class="text-muted text-center py-3">{% translate "Нет идентификаторов" %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -328,30 +330,32 @@
         <a href="{% url 'weighing_create' %}?animal={{ animal.pk }}" class="btn btn-sm btn-outline-primary">{% translate "+ Взвесить" %}</a>
         {% endif %}
       </div>
-      <table class="table table-sm mb-0">
-        <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Вес" %}</th><th>{% translate "Записал" %}</th><th>{% translate "Коммент." %}</th><th>{% translate "Статус" %}</th></tr></thead>
-        <tbody>
-        {% for w in weighings %}
-        <tr{% if not w.is_effective %} class="text-decoration-line-through text-muted"{% endif %}>
-          <td>{{ w.event_date|date:"d.m.Y" }}</td>
-          <td>{% blocktranslate with weight=w.weight %}{{ weight }} кг{% endblocktranslate %}</td>
-          <td>{{ w.recorded_by|default:"—" }}</td>
-          <td>{{ w.comment|truncatewords:5 }}</td>
-          <td>
-            {% if w.is_effective %}
-              <span class="badge bg-success">{% translate "Действует" %}</span>
-            {% elif w.superseded_by_id %}
-              <span class="badge bg-warning text-dark">{% translate "Заменён" %}</span>
-            {% else %}
-              <span class="badge bg-secondary">{% translate "Отменён" %}</span>
-            {% endif %}
-          </td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="5" class="text-muted text-center">{% translate "Нет записей" %}</td></tr>
-        {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Вес" %}</th><th>{% translate "Записал" %}</th><th>{% translate "Коммент." %}</th><th>{% translate "Статус" %}</th></tr></thead>
+          <tbody>
+          {% for w in weighings %}
+          <tr{% if not w.is_effective %} class="text-decoration-line-through text-muted"{% endif %}>
+            <td>{{ w.event_date|date:"d.m.Y" }}</td>
+            <td>{% blocktranslate with weight=w.weight %}{{ weight }} кг{% endblocktranslate %}</td>
+            <td>{{ w.recorded_by|default:"—" }}</td>
+            <td>{{ w.comment|truncatewords:5 }}</td>
+            <td>
+              {% if w.is_effective %}
+                <span class="badge bg-success">{% translate "Действует" %}</span>
+              {% elif w.superseded_by_id %}
+                <span class="badge bg-warning text-dark">{% translate "Заменён" %}</span>
+              {% else %}
+                <span class="badge bg-secondary">{% translate "Отменён" %}</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="5" class="text-muted text-center">{% translate "Нет записей" %}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <div class="card p-4 mb-3">
@@ -361,21 +365,23 @@
         <a href="{% url 'transfer_create' %}?animal={{ animal.pk }}" class="btn btn-sm btn-outline-primary">{% translate "+ Переместить" %}</a>
         {% endif %}
       </div>
-      <table class="table table-sm mb-0">
-        <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Из группы" %}</th><th>{% translate "В группу" %}</th><th>{% translate "Записал" %}</th></tr></thead>
-        <tbody>
-        {% for t in transfers %}
-        <tr>
-          <td>{{ t.event_date|date:"d.m.Y" }}</td>
-          <td>{{ t.from_group.name|default:"—" }}</td>
-          <td>{{ t.to_group.name }}</td>
-          <td>{{ t.recorded_by|default:"—" }}</td>
-        </tr>
-        {% empty %}
-        <tr><td colspan="4" class="text-muted text-center">{% translate "Нет записей" %}</td></tr>
-        {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Из группы" %}</th><th>{% translate "В группу" %}</th><th>{% translate "Записал" %}</th></tr></thead>
+          <tbody>
+          {% for t in transfers %}
+          <tr>
+            <td>{{ t.event_date|date:"d.m.Y" }}</td>
+            <td>{{ t.from_group.name|default:"—" }}</td>
+            <td>{{ t.to_group.name }}</td>
+            <td>{{ t.recorded_by|default:"—" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="text-muted text-center">{% translate "Нет записей" %}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -384,55 +390,59 @@
     {% if upcoming_schedules %}
     <div class="card p-4 mb-3">
       <h6 class="mb-3"><i class="bi bi-calendar-event text-warning"></i> {% translate "Запланированные процедуры" %}</h6>
-      <table class="table table-sm mb-0">
-        <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Препарат" %}</th><th>{% translate "Статус" %}</th></tr></thead>
-        <tbody>
-          {% for s in upcoming_schedules %}
-          <tr>
-            <td>{{ s.scheduled_date|date:"d.m.Y" }}</td>
-            <td>{{ s.get_action_type_display|default:s.action_type }}</td>
-            <td>{{ s.drug.name|default:"—" }}</td>
-            <td>
-              {% if s.status == "planned" %}
-                <span class="badge bg-info">{% translate "Запланировано" %}</span>
-              {% elif s.status == "overdue" %}
-                <span class="badge bg-danger">{% translate "Просрочено" %}</span>
-              {% else %}
-                <span class="badge bg-secondary">{{ s.status }}</span>
-              {% endif %}
-            </td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Препарат" %}</th><th>{% translate "Статус" %}</th></tr></thead>
+          <tbody>
+            {% for s in upcoming_schedules %}
+            <tr>
+              <td>{{ s.scheduled_date|date:"d.m.Y" }}</td>
+              <td>{{ s.get_action_type_display|default:s.action_type }}</td>
+              <td>{{ s.drug.name|default:"—" }}</td>
+              <td>
+                {% if s.status == "planned" %}
+                  <span class="badge bg-info">{% translate "Запланировано" %}</span>
+                {% elif s.status == "overdue" %}
+                  <span class="badge bg-danger">{% translate "Просрочено" %}</span>
+                {% else %}
+                  <span class="badge bg-secondary">{{ s.status }}</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
     {% endif %}
 
     <div class="card p-4">
       <h6 class="mb-3"><i class="bi bi-clipboard2-pulse"></i> {% translate "Ветеринарные действия" %}</h6>
-      <table class="table table-sm mb-0">
-        <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Препарат" %}</th><th>{% translate "Дозировка" %}</th><th>{% translate "Записал" %}</th><th>{% translate "Статус" %}</th></tr></thead>
-        <tbody>
-          {% for a in vet_actions %}
-          <tr{% if not a.is_effective %} class="text-decoration-line-through text-muted"{% endif %}>
-            <td>{{ a.event_date|date:"d.m.Y" }}</td>
-            <td>{{ a.get_action_type_display|default:a.action_type }}</td>
-            <td>{{ a.drug.name|default:"—" }}</td>
-            <td>{{ a.dosage|default:"—" }}</td>
-            <td>{{ a.recorded_by|default:"—" }}</td>
-            <td>
-              {% if a.is_effective %}
-                <span class="badge bg-success">{% translate "Действует" %}</span>
-              {% else %}
-                <span class="badge bg-secondary">{% translate "Отменено" %}</span>
-              {% endif %}
-            </td>
-          </tr>
-          {% empty %}
-          <tr><td colspan="6" class="text-muted text-center">{% translate "Нет записей" %}</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Препарат" %}</th><th>{% translate "Дозировка" %}</th><th>{% translate "Записал" %}</th><th>{% translate "Статус" %}</th></tr></thead>
+          <tbody>
+            {% for a in vet_actions %}
+            <tr{% if not a.is_effective %} class="text-decoration-line-through text-muted"{% endif %}>
+              <td>{{ a.event_date|date:"d.m.Y" }}</td>
+              <td>{{ a.get_action_type_display|default:a.action_type }}</td>
+              <td>{{ a.drug.name|default:"—" }}</td>
+              <td>{{ a.dosage|default:"—" }}</td>
+              <td>{{ a.recorded_by|default:"—" }}</td>
+              <td>
+                {% if a.is_effective %}
+                  <span class="badge bg-success">{% translate "Действует" %}</span>
+                {% else %}
+                  <span class="badge bg-secondary">{% translate "Отменено" %}</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-muted text-center">{% translate "Нет записей" %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -467,47 +477,49 @@
         </form>
       </div>
 
-      <table class="table table-sm align-middle mb-0">
-        <thead>
-          <tr>
-            <th>{% translate "Файл" %}</th>
-            <th>{% translate "Описание" %}</th>
-            <th>{% translate "Размер" %}</th>
-            <th>{% translate "Загрузил" %}</th>
-            <th>{% translate "Дата" %}</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for att in attachments %}
-          <tr>
-            <td>
-              <a href="{{ att.file.url }}" target="_blank" rel="noopener">
-                <i class="bi bi-file-earmark"></i> {{ att.file.name|cut:"attachments/"|truncatechars:40 }}
-              </a>
-            </td>
-            <td>{{ att.description|default:"—" }}</td>
-            <td>
-              {% if att.size_bytes %}
-                {% widthratio att.size_bytes 1024 1 %} {% translate "КБ" %}
-              {% else %}—{% endif %}
-            </td>
-            <td>{{ att.uploaded_by|default:"—" }}</td>
-            <td>{{ att.created_at|date:"d.m.Y H:i" }}</td>
-            <td>
-              <form method="post" action="{% url 'attachment_delete' att.pk %}" class="d-inline" onsubmit="return confirm('{{ _("Удалить файл?")|escapejs }}');">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-sm btn-outline-danger" title="{% translate "Удалить" %}">
-                  <i class="bi bi-trash"></i>
-                </button>
-              </form>
-            </td>
-          </tr>
-          {% empty %}
-          <tr><td colspan="6" class="text-muted text-center py-3">{% translate "Нет вложений" %}</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>{% translate "Файл" %}</th>
+              <th>{% translate "Описание" %}</th>
+              <th>{% translate "Размер" %}</th>
+              <th>{% translate "Загрузил" %}</th>
+              <th>{% translate "Дата" %}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for att in attachments %}
+            <tr>
+              <td>
+                <a href="{{ att.file.url }}" target="_blank" rel="noopener">
+                  <i class="bi bi-file-earmark"></i> {{ att.file.name|cut:"attachments/"|truncatechars:40 }}
+                </a>
+              </td>
+              <td>{{ att.description|default:"—" }}</td>
+              <td>
+                {% if att.size_bytes %}
+                  {% widthratio att.size_bytes 1024 1 %} {% translate "КБ" %}
+                {% else %}—{% endif %}
+              </td>
+              <td>{{ att.uploaded_by|default:"—" }}</td>
+              <td>{{ att.created_at|date:"d.m.Y H:i" }}</td>
+              <td>
+                <form method="post" action="{% url 'attachment_delete' att.pk %}" class="d-inline" onsubmit="return confirm('{{ _("Удалить файл?")|escapejs }}');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger" title="{% translate "Удалить" %}">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-muted text-center py-3">{% translate "Нет вложений" %}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 

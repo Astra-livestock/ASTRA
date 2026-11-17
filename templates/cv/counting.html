@@ -36,7 +36,7 @@
           <td><span class="badge bg-{% if s.status == 'completed' %}success{% elif s.status == 'awaiting_review' %}warning text-dark{% elif s.status == 'running' %}info{% else %}secondary{% endif %}">{{ s.get_status_display }}</span></td>
           <td>{{ s.raw_count_in }} / {{ s.raw_count_out }}</td>
           <td>{% if s.corrected_count_in is not None %}{{ s.corrected_count_in }} / {{ s.corrected_count_out }}{% else %}—{% endif %}</td>
-          <td>{% if s.confidence %}{{ s.confidence|floatformat:2 }}{% else %}—{% endif %}</td>
+          <td>{% if s.confidence %}{{ s.confidence|floatformat:"2g" }}{% else %}—{% endif %}</td>
           <td><a href="{% url 'cv:counting_detail' s.id %}" class="btn btn-sm btn-outline-primary">{% translate "Открыть" %}</a></td>
         </tr>
         {% empty %}

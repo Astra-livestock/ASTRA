@@ -42,7 +42,7 @@
             {% endif %}
             <div class="card-body p-2">
                 <small class="text-muted d-block">{{ df.get_reason_display }}</small>
-                <small>conf={{ df.confidence|default:"—"|floatformat:2 }} · frame={{ df.frame_index }}</small>
+                <small>conf={{ df.confidence|default:"—"|floatformat:"2g" }} · frame={{ df.frame_index }}</small>
                 {% if df.uploaded_video %}
                     <a href="{% url 'cv:video_processing' df.uploaded_video.id %}" class="d-block small">
                         {% translate "к видео →" %}

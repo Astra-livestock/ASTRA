@@ -18,7 +18,7 @@
 
 <div class="row g-3 mb-4">
   <div class="col-md-4">{% include "_partials/stat_card.html" with icon="bi-box-seam" tone="primary" label=_("Поставок") value=deliveries_count %}</div>
-  <div class="col-md-4">{% include "_partials/stat_card.html" with icon="bi-cash-stack" tone="ochre" label=_("Сумма поставок") value=total_amount|floatformat:2 %}</div>
+  <div class="col-md-4">{% include "_partials/stat_card.html" with icon="bi-cash-stack" tone="ochre" label=_("Сумма поставок") value=total_amount|floatformat:"2g" %}</div>
   <div class="col-md-4">{% include "_partials/stat_card.html" with icon="bi-calendar2-check" tone="info" label=_("Последняя поставка") value=last_date|default:"—" %}</div>
 </div>
 
@@ -64,8 +64,8 @@
               <td>{{ b.batch_number }}</td>
               <td>{{ b.manufactured_at|date:"d.m.Y"|default:"—" }}</td>
               <td>{{ b.expires_at|date:"d.m.Y"|default:"—" }}</td>
-              <td class="text-end">{{ b.initial_quantity }} {{ b.feed_item.unit }}</td>
-              <td class="text-end text-mono">{{ b.unit_cost|floatformat:2 }} {{ b.currency }}</td>
+              <td class="text-end">{{ b.initial_quantity|floatformat:"-2g" }} {{ b.feed_item.unit_short }}</td>
+              <td class="text-end text-mono">{{ b.unit_cost|floatformat:"2g" }} {{ b.currency }}</td>
             </tr>
             {% endfor %}
           </tbody>

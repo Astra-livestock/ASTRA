@@ -29,8 +29,8 @@
         <tr>
           <td>{{ ln.feed_item.name }}</td>
           <td class="text-end">{{ ln.quantity_per_head_per_day }}</td>
-          <td>{{ ln.unit }}</td>
-          <td class="text-end text-mono">{{ ln.daily_cost_per_head|floatformat:2 }}</td>
+          <td>{{ ln.unit_short }}</td>
+          <td class="text-end text-mono">{{ ln.daily_cost_per_head|floatformat:"2g" }}</td>
           <td class="text-small text-muted">{{ ln.note|default:"—" }}</td>
         </tr>
         {% endfor %}
@@ -38,7 +38,7 @@
       <tfoot>
         <tr class="fw-bold">
           <td colspan="3" class="text-end">{% translate "Итого на голову/день:" %}</td>
-          <td class="text-end text-mono">{{ ration.total_cost_per_head_per_day|floatformat:2 }}</td>
+          <td class="text-end text-mono">{{ ration.total_cost_per_head_per_day|floatformat:"2g" }}</td>
           <td></td>
         </tr>
       </tfoot>

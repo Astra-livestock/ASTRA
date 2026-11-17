@@ -132,6 +132,21 @@ class TestWebAccess:
         assert r.status_code == 200
         assert b"\xd0\x9b\xd0\xb0\xd0\xb1\xd0\xbe\xd1\x80\xd0\xb0\xd1\x82\xd0\xbe\xd1\x80\xd0\xb8\xd1\x8f" in r.content  # «Лаборатория»
 
+    @pytest.mark.parametrize("cpu, expected", [
+        ({"ram_used_mb": 9123.4, "ram_total_mb": 16000.0, "ram_percent": 57}, "9 123 / 16 000 MB"),
+        ({}, ""),
+    ])
+    def test_ram_caption(self, client, cpu, expected):
+        """Подпись RAM: раньше цепочка |add в шаблоне выводила « MB» без чисел."""
+        from unittest import mock
+
+        client.force_login(UserFactory(tenant=TenantFactory(), role="admin"))
+        snapshot = {"cpu": cpu, "gpu": {"available": False}, "model_versions": {"total": 0, "baseline_count": 0},
+                    "environment": {"in_container": False}}
+        with mock.patch("apps.cv_lab.web_views.get_system_snapshot", return_value=snapshot):
+            r = client.get("/cv/lab/")
+        assert r.context["ram_text"] == expected
+
     @pytest.mark.parametrize("role", ["vet", "viewer", "zootech", "accountant", "support"])
     def test_non_admin_gets_403(self, client, role):
         t = TenantFactory()

@@ -5,7 +5,7 @@ import sys
 
 
 def main():
-    # По умолчанию — разработка (локальный запуск, README «Разработка»). В Docker
+    # По умолчанию — разработка (локальный запуск, docs/DEVELOPMENT.md). В Docker
     # значение задаётся явно (docker-compose.yml, x-app: config.settings.prod), а
     # wsgi/asgi по умолчанию берут prod: они используются только сервером.
     os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings.dev")

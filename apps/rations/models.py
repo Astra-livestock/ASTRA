@@ -139,6 +139,12 @@ class RationLine(TenantFKValidationMixin, models.Model):
     def __str__(self):
         return f"{self.ration.name}: {self.feed_item.name} × {self.quantity_per_head_per_day} {self.unit}"
 
+    @property
+    def unit_short(self) -> str:
+        from apps.feed.models import unit_short
+
+        return unit_short(self.unit)
+
     def clean(self):
         super().clean()
         if self.quantity_per_head_per_day is not None and self.quantity_per_head_per_day < 0:

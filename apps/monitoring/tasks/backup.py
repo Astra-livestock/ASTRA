@@ -10,7 +10,7 @@
   * окончательный сбой (после повторов) → уведомление администраторам и
     исключение в логе Celery; старые бэкапы при сбое не удаляются;
   * хранение: BACKUP_KEEP_DAYS (по умолчанию 7). Копирование вне сервера —
-    scripts/export_backups.sh (см. README → «Бэкапы»).
+    scripts/export_backups.sh (см. docs/DEPLOYMENT.md → «Бэкапы и восстановление»).
 """
 import os
 import subprocess

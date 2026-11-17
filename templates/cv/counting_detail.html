@@ -13,7 +13,7 @@
     <div class="col-md-3"><strong>{% translate "Статус" %}</strong><div>{{ session.get_status_display }}</div></div>
     <div class="col-md-3"><strong>{% translate "Камера" %}</strong><div>{{ session.camera.name }}</div></div>
     <div class="col-md-3"><strong>{% translate "Модель" %}</strong><div>{{ session.model_version|default:"baseline / heuristic" }}</div></div>
-    <div class="col-md-3"><strong>Confidence</strong><div>{{ session.confidence|floatformat:2|default:"—" }}</div></div>
+    <div class="col-md-3"><strong>Confidence</strong><div>{{ session.confidence|floatformat:"2g"|default:"—" }}</div></div>
   </div>
 </div>
 
@@ -65,7 +65,7 @@
           <td>{{ ev.occurred_at|date:"H:i:s" }}</td>
           <td><code>{{ ev.track_id }}</code></td>
           <td>{{ ev.get_direction_display }}</td>
-          <td>{{ ev.confidence|floatformat:2 }}</td>
+          <td>{{ ev.confidence|floatformat:"2g" }}</td>
           <td><code>{{ ev.bbox_json.bbox }}</code></td>
           <td>{% if ev.frame_capture %}<a href="{% url 'cameras:capture_file' ev.frame_capture_id %}" target="_blank">{% translate "кадр" %}</a>{% else %}—{% endif %}</td>
         </tr>

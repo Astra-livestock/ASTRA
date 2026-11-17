@@ -3,7 +3,7 @@
 ## Окружение
 
 Как поднять PostgreSQL и Redis, виртуальное окружение и сервер разработки —
-[README, раздел 13](README.md#13-локальная-разработка). Кратко:
+[docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#локальная-разработка). Кратко:
 
 ```bash
 docker compose -f docker-compose.dev.yml up -d

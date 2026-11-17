@@ -13,9 +13,9 @@
 
 <div class="row g-3 mb-4">
   <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-heart-pulse" tone="primary" label=_("Голов") value=batch.head_count %}</div>
-  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-coin" tone="danger" label=_("Затраты") value=total_cost|default:"0"|floatformat:2 %}</div>
-  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-graph-up-arrow" tone="success" label=_("Выручка") value=total_revenue|default:"0"|floatformat:2 %}</div>
-  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-cash-stack" tone="ochre" label=_("Маржа") value=margin|default:"0"|floatformat:2 %}</div>
+  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-coin" tone="danger" label=_("Затраты") value=total_cost|default:"0"|floatformat:"2g" %}</div>
+  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-graph-up-arrow" tone="success" label=_("Выручка") value=total_revenue|default:"0"|floatformat:"2g" %}</div>
+  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-cash-stack" tone="ochre" label=_("Маржа") value=margin|default:"0"|floatformat:"2g" %}</div>
 </div>
 
 <div class="row g-3">
@@ -26,7 +26,7 @@
       <div class="table-responsive"><table class="table table-striped mb-0">
         <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Категория" %}</th><th class="text-end">{% translate "Сумма" %}</th></tr></thead>
         <tbody>
-          {% for c in costs %}<tr><td>{{ c.event_date|date:"d.m.Y" }}</td><td>{{ c.category.name|default:"—" }}</td><td class="text-end text-mono">{{ c.amount|floatformat:2 }}</td></tr>{% endfor %}
+          {% for c in costs %}<tr><td>{{ c.event_date|date:"d.m.Y" }}</td><td>{{ c.category.name|default:"—" }}</td><td class="text-end text-mono">{{ c.amount|floatformat:"2g" }}</td></tr>{% endfor %}
         </tbody>
       </table></div>
       {% else %}<div class="card-body">{% include "_partials/empty_state.html" with icon="bi-coin" title=_("Нет затрат") text=_("К этой партии затрат пока не привязано.") %}</div>{% endif %}
@@ -39,7 +39,7 @@
       <div class="table-responsive"><table class="table table-striped mb-0">
         <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Источник" %}</th><th class="text-end">{% translate "Сумма" %}</th></tr></thead>
         <tbody>
-          {% for r in revenue %}<tr><td>{{ r.event_date|date:"d.m.Y" }}</td><td>{{ r.get_source_display }}</td><td class="text-end text-mono">{{ r.amount|floatformat:2 }}</td></tr>{% endfor %}
+          {% for r in revenue %}<tr><td>{{ r.event_date|date:"d.m.Y" }}</td><td>{{ r.get_source_display }}</td><td class="text-end text-mono">{{ r.amount|floatformat:"2g" }}</td></tr>{% endfor %}
         </tbody>
       </table></div>
       {% else %}<div class="card-body">{% include "_partials/empty_state.html" with icon="bi-graph-up-arrow" title=_("Нет выручки") text=_("К этой партии выручки пока не привязано.") %}</div>{% endif %}

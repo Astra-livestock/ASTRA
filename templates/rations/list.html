@@ -30,7 +30,7 @@
         {% if r.description %}<p class="text-small">{{ r.description|truncatewords:18 }}</p>{% endif %}
         <div class="d-flex justify-content-between border-top pt-2 mt-2">
           <span class="text-small text-muted">{% translate "Стоимость/гол/день" %}</span>
-          <strong>{{ r.total_cost_per_head_per_day|default:"0"|floatformat:2 }}</strong>
+          <strong>{{ r.total_cost_per_head_per_day|default:"0"|floatformat:"2g" }}</strong>
         </div>
       </div>
     </div>

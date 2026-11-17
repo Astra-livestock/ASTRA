@@ -62,25 +62,27 @@
     <div class="card p-3">
       <h6 class="mb-3"><i class="bi bi-calendar-check"></i> {% translate "Ближайшие процедуры" %}</h6>
       {% if upcoming_schedules %}
-      <table class="table table-sm mb-0">
-        <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Животное / Группа" %}</th><th>{% translate "Статус" %}</th></tr></thead>
-        <tbody>
-        {% for s in upcoming_schedules %}
-        <tr>
-          <td>{{ s.scheduled_date|date:"d.m.Y" }}</td>
-          <td>{{ s.get_action_type_display }}</td>
-          <td>{% if s.animal %}{{ s.animal }}{% elif s.housing_group %}{{ s.housing_group.name }}{% else %}—{% endif %}</td>
-          <td>
-            {% if s.status == 'overdue' %}
-              <span class="badge bg-danger">{% translate "Просрочено" %}</span>
-            {% else %}
-              <span class="badge" style="background: var(--clr-green);">{% translate "Запланировано" %}</span>
-            {% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Животное / Группа" %}</th><th>{% translate "Статус" %}</th></tr></thead>
+          <tbody>
+          {% for s in upcoming_schedules %}
+          <tr>
+            <td>{{ s.scheduled_date|date:"d.m.Y" }}</td>
+            <td>{{ s.get_action_type_display }}</td>
+            <td>{% if s.animal %}{{ s.animal }}{% elif s.housing_group %}{{ s.housing_group.name }}{% else %}—{% endif %}</td>
+            <td>
+              {% if s.status == 'overdue' %}
+                <span class="badge bg-danger">{% translate "Просрочено" %}</span>
+              {% else %}
+                <span class="badge" style="background: var(--clr-green);">{% translate "Запланировано" %}</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
       {% else %}
       <p class="text-muted mb-0">{% translate "Нет запланированных процедур." %}</p>
       {% endif %}
@@ -90,25 +92,27 @@
     <div class="card p-3">
       <h6 class="mb-3"><i class="bi bi-exclamation-triangle"></i> {% translate "На карантине / больные" %}</h6>
       {% if quarantine_animals %}
-      <table class="table table-sm mb-0">
-        <thead><tr><th>{% translate "Номер" %}</th><th>{% translate "Кличка" %}</th><th>{% translate "Вид" %}</th><th>{% translate "Статус" %}</th></tr></thead>
-        <tbody>
-        {% for a in quarantine_animals %}
-        <tr>
-          <td><a href="{% url 'animal_detail' a.pk %}">{{ a.inventory_number }}</a></td>
-          <td>{{ a.name }}</td>
-          <td>{{ a.species.name }}</td>
-          <td>
-            {% if a.status == 'quarantine' %}
-              <span class="badge" style="background: var(--clr-ochre);">{% translate "Карантин" %}</span>
-            {% elif a.status == 'sick' %}
-              <span class="badge bg-danger">{% translate "Болен" %}</span>
-            {% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>{% translate "Номер" %}</th><th>{% translate "Кличка" %}</th><th>{% translate "Вид" %}</th><th>{% translate "Статус" %}</th></tr></thead>
+          <tbody>
+          {% for a in quarantine_animals %}
+          <tr>
+            <td><a href="{% url 'animal_detail' a.pk %}">{{ a.inventory_number }}</a></td>
+            <td>{{ a.name }}</td>
+            <td>{{ a.species.name }}</td>
+            <td>
+              {% if a.status == 'quarantine' %}
+                <span class="badge" style="background: var(--clr-ochre);">{% translate "Карантин" %}</span>
+              {% elif a.status == 'sick' %}
+                <span class="badge bg-danger">{% translate "Болен" %}</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
       {% else %}
       <p class="text-muted mb-0">{% translate "Все животные здоровы." %}</p>
       {% endif %}
@@ -119,20 +123,22 @@
 {% if recent_vet_actions %}
 <div class="card p-3 mb-4">
   <h6 class="mb-3"><i class="bi bi-clipboard2-pulse"></i> {% translate "Последние вет. действия" %}</h6>
-  <table class="table table-sm mb-0">
-    <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Животное" %}</th><th>{% translate "Препарат" %}</th><th>{% translate "Записал" %}</th></tr></thead>
-    <tbody>
-    {% for v in recent_vet_actions %}
-    <tr>
-      <td>{{ v.event_date|date:"d.m.Y" }}</td>
-      <td>{{ v.get_action_type_display }}</td>
-      <td><a href="{% url 'animal_detail' v.animal_id %}">{{ v.animal }}</a></td>
-      <td>{{ v.drug.name|default:"—" }}</td>
-      <td>{{ v.recorded_by.email|truncatechars:20 }}</td>
-    </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Животное" %}</th><th>{% translate "Препарат" %}</th><th>{% translate "Записал" %}</th></tr></thead>
+      <tbody>
+      {% for v in recent_vet_actions %}
+      <tr>
+        <td>{{ v.event_date|date:"d.m.Y" }}</td>
+        <td>{{ v.get_action_type_display }}</td>
+        <td><a href="{% url 'animal_detail' v.animal_id %}">{{ v.animal }}</a></td>
+        <td>{{ v.drug.name|default:"—" }}</td>
+        <td>{{ v.recorded_by.email|truncatechars:20 }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
 {% endif %}
 {% endif %}
@@ -144,19 +150,21 @@
     <div class="card p-3">
       <h6 class="mb-3"><i class="bi bi-speedometer"></i> {% translate "Последние взвешивания" %}</h6>
       {% if recent_weighings %}
-      <table class="table table-sm mb-0">
-        <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Животное" %}</th><th>{% translate "Вес, кг" %}</th><th>{% translate "Записал" %}</th></tr></thead>
-        <tbody>
-        {% for w in recent_weighings %}
-        <tr>
-          <td>{{ w.event_date|date:"d.m.Y" }}</td>
-          <td><a href="{% url 'animal_detail' w.animal_id %}">{{ w.animal }}</a></td>
-          <td class="fw-bold">{{ w.weight }}</td>
-          <td>{{ w.recorded_by.email|truncatechars:20 }}</td>
-        </tr>
-        {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>{% translate "Дата" %}</th><th>{% translate "Животное" %}</th><th>{% translate "Вес, кг" %}</th><th>{% translate "Записал" %}</th></tr></thead>
+          <tbody>
+          {% for w in recent_weighings %}
+          <tr>
+            <td>{{ w.event_date|date:"d.m.Y" }}</td>
+            <td><a href="{% url 'animal_detail' w.animal_id %}">{{ w.animal }}</a></td>
+            <td class="fw-bold">{{ w.weight }}</td>
+            <td>{{ w.recorded_by.email|truncatechars:20 }}</td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
       {% else %}
       <p class="text-muted mb-0">{% translate "Нет взвешиваний." %}</p>
       {% endif %}
@@ -188,14 +196,16 @@
     <div class="card p-3">
       <h6 class="mb-3"><i class="bi bi-pie-chart"></i> {% translate "По видам" %}</h6>
       {% if species_stats %}
-      <table class="table table-sm mb-0">
-        <thead><tr><th>{% translate "Вид" %}</th><th class="text-end">{% translate "Кол-во" %}</th></tr></thead>
-        <tbody>
-        {% for s in species_stats %}
-        <tr><td>{{ s.species__name }}</td><td class="text-end fw-bold">{{ s.count }}</td></tr>
-        {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>{% translate "Вид" %}</th><th class="text-end">{% translate "Кол-во" %}</th></tr></thead>
+          <tbody>
+          {% for s in species_stats %}
+          <tr><td>{{ s.species__name }}</td><td class="text-end fw-bold">{{ s.count }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
       {% else %}
       {% if 'animal:write' in rbac %}
       <p class="text-muted mb-0">{% translate "Нет данных." %} <a href="{% url 'animal_create' %}">{% translate "Добавьте первое животное" %}</a>.</p>

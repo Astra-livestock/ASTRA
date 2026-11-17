@@ -42,18 +42,20 @@
 
     <div class="form-section mt-3">
       <div class="form-section__title">{% translate "Расчёт по рациону" %}</div>
-      <table class="table table-sm mb-0">
-        <thead><tr><th>{% translate "Корм" %}</th><th class="text-end">{% translate "Норма на гол/день" %}</th><th class="text-end">{% translate "Итого" %}</th></tr></thead>
-        <tbody>
-          {% for ln in assignment.ration.lines.all %}
-          <tr>
-            <td>{{ ln.feed_item.name }}</td>
-            <td class="text-end">{{ ln.quantity_per_head_per_day }} {{ ln.unit }}</td>
-            <td class="text-end text-mono"><span data-line="{{ ln.id }}" data-qty="{{ ln.quantity_per_head_per_day }}">—</span></td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>{% translate "Корм" %}</th><th class="text-end">{% translate "Норма на гол/день" %}</th><th class="text-end">{% translate "Итого" %}</th></tr></thead>
+          <tbody>
+            {% for ln in assignment.ration.lines.all %}
+            <tr>
+              <td>{{ ln.feed_item.name }}</td>
+              <td class="text-end">{{ ln.quantity_per_head_per_day|floatformat:"-3g" }} {{ ln.unit_short }}</td>
+              <td class="text-end text-mono"><span data-line="{{ ln.id }}" data-qty="{{ ln.quantity_per_head_per_day }}">—</span></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
 
     <div class="d-flex justify-content-end gap-2 mt-4">

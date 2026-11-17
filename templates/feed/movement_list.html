@@ -35,8 +35,8 @@
         <td>{{ m.batch.feed_item.name }}</td>
         <td class="text-mono text-small">{{ m.batch.batch_number }}</td>
         <td>{{ m.warehouse.name }}{% if m.destination_warehouse %} → {{ m.destination_warehouse.name }}{% endif %}</td>
-        <td class="text-end">{{ m.quantity }} {{ m.unit }}</td>
-        <td class="text-end text-mono">{% if m.total_cost %}{{ m.total_cost|floatformat:2 }} {{ m.currency }}{% else %}—{% endif %}</td>
+        <td class="text-end">{{ m.quantity|floatformat:"-2g" }} {{ m.unit_short }}</td>
+        <td class="text-end text-mono">{% if m.total_cost %}{{ m.total_cost|floatformat:"2g" }} {{ m.currency }}{% else %}—{% endif %}</td>
         <td>
           {% if m.consumed_by_group %}<i class="bi bi-collection"></i> {{ m.consumed_by_group.name }}
           {% elif m.consumed_by_animal %}<i class="bi bi-heart-pulse"></i> {{ m.consumed_by_animal.inventory_number }}

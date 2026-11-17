@@ -400,6 +400,17 @@ def render_live_overlay_bgr(
             cv2.line(bgr, (int(x1), int(y1)), (int(x2), int(y2)), (0, 165, 255), 3)
             cv2.putText(bgr, "ZONE LINE", (int(x1), int(y1) - 8),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 165, 255), 1, cv2.LINE_AA)
+            # Стрелка «IN» от середины линии: пересечение в эту сторону считается входом.
+            # Сторона «in» — справа от направления первая точка → вторая (нормаль (-dy, dx)).
+            dx, dy = x2 - x1, y2 - y1
+            length = max(1.0, (dx * dx + dy * dy) ** 0.5)
+            sign = -1 if getattr(zone_evaluator, "direction_mode", "into_pen") == "out_of_pen" else 1
+            nx, ny = sign * -dy / length, sign * dx / length
+            mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+            tip = (int(mx + nx * 60), int(my + ny * 60))
+            cv2.arrowedLine(bgr, (int(mx), int(my)), tip, (0, 165, 255), 2, cv2.LINE_AA, tipLength=0.3)
+            cv2.putText(bgr, "IN", (tip[0] + 4, tip[1] + 4),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 165, 255), 2, cv2.LINE_AA)
         elif kind == "polygon" and getattr(zone_evaluator, "polygon", None):
             pts = np.array(zone_evaluator.polygon, dtype=np.int32).reshape((-1, 1, 2))
             # Полупрозрачная заливка.
@@ -453,7 +464,7 @@ def render_live_overlay_bgr(
     hud_h = 36
     overlay = bgr.copy()
     cv2.rectangle(overlay, (0, 0), (w, hud_h), (15, 15, 15), -1)
-    cv2.addWeighted(overlay, 0.75, bgr, 0.25, 0, bgr)
+    cv2.addWeighted(overlay, 0.9, bgr, 0.1, 0, bgr)  # почти непрозрачно: штамп камеры не просвечивает
     in_n = int(counts.get("in", 0))
     out_n = int(counts.get("out", 0))
     inside = int(counts.get("inside", in_n - out_n))
@@ -486,16 +497,14 @@ def write_live_preview_atomic(media_root, uploaded_video_id, bgr, jpeg_quality: 
         return None
     try:
         d = _live_preview_dir(media_root, uploaded_video_id)
-        # Расширение .jpg обязательно в конце: по нему OpenCV выбирает кодировщик
-        # (с «latest.jpg.tmp» imwrite падал, и превью не обновлялось вовсе).
         tmp_path = d / "latest.tmp.jpg"
         final_path = d / "latest.jpg"
-        ok = cv2.imwrite(
-            str(tmp_path), bgr,
-            [int(cv2.IMWRITE_JPEG_QUALITY), int(jpeg_quality)],
-        )
+        # Кодируем в памяти и пишем средствами Python: cv2.imwrite на Windows
+        # не открывает пути с не-ASCII символами (например, кириллицей в имени папки)
+        ok, buf = cv2.imencode(".jpg", bgr, [int(cv2.IMWRITE_JPEG_QUALITY), int(jpeg_quality)])
         if not ok:
             return None
+        tmp_path.write_bytes(buf.tobytes())
         os.replace(str(tmp_path), str(final_path))
         return f"cv_live/{uploaded_video_id}/latest.jpg"
     except Exception as exc:

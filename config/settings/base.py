@@ -280,7 +280,7 @@ SPECTACULAR_SETTINGS = {
         "REST API учёта животных. Аутентификация: JWT (POST /api/auth/login/ → "
         "Authorization: Bearer <access>). Ошибки: {\"detail\": \"...\"} или "
         "{\"поле\": [\"...\"]}; коды 400, 401, 403, 404, 405, 409, 429, 503 "
-        "(режим обслуживания хозяйства). Подробно: README → «REST API»."
+        "(режим обслуживания хозяйства). Подробно: docs/API.md."
     ),
     "VERSION": "2.1.0",
     "SERVE_INCLUDE_SCHEMA": False,

@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="csrf-token" content="{{ csrf_token }}">
   <title>{% block title %}{% translate "АСТРА" %}{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'pwa/icon-192.svg' %}">
   <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
   <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
   <style>
@@ -42,6 +43,42 @@
     .stat-card .label { color: #6c757d; font-size: .85rem; }
     .table th { font-weight: 600; color: #555; font-size: .85rem; text-transform: uppercase; letter-spacing: .03em; }
     .badge-status { font-size: .8rem; font-weight: 500; }
+    /* Компоненты из templates/_partials: заголовок страницы, KPI-плитка, пустое состояние */
+    .page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+    .page-header__title { font-size: 1.5rem; font-weight: 600; margin: 0; display: flex; align-items: center; gap: .5rem; }
+    .page-header__title i { color: var(--clr-green); }
+    .page-header__subtitle { color: #6c757d; margin-top: .25rem; }
+    .page-header__actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+    .page-header__actions:empty { display: none; }
+    .page-section { margin: 1.5rem 0 .75rem; }
+    .page-section__title { font-size: 1.05rem; font-weight: 600; margin: 0; color: #333; }
+    .stat-card--tile { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,.08); text-align: left; padding: 1.1rem 1.25rem; height: 100%; }
+    .stat-card__icon { width: 40px; height: 40px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem; }
+    .stat-card__icon--primary { background: rgba(47,107,59,.12); color: var(--clr-green); }
+    .stat-card__icon--success { background: rgba(25,135,84,.12); color: #198754; }
+    .stat-card__icon--ochre, .stat-card__icon--warning { background: rgba(184,132,58,.15); color: var(--clr-ochre-hover); }
+    .stat-card__icon--danger { background: rgba(192,57,43,.12); color: #C0392B; }
+    .stat-card__icon--info { background: rgba(13,110,253,.10); color: #0b5ed7; }
+    .stat-card__label { color: #6c757d; font-size: .85rem; margin-top: .75rem; }
+    .stat-card__value { font-size: 1.6rem; font-weight: 700; color: var(--clr-green-text); line-height: 1.2; }
+    .stat-card__trend { font-size: .8rem; color: #6c757d; margin-top: .25rem; }
+    .stat-card__trend--up { color: #198754; }
+    .stat-card__trend--down { color: #C0392B; }
+    .empty-state { text-align: center; padding: 2.5rem 1rem; color: #6c757d; }
+    .empty-state__icon { font-size: 2.2rem; color: var(--clr-sidebar-muted); }
+    .empty-state__title { font-weight: 600; color: #333; margin-top: .5rem; }
+    .empty-state__text { margin: .25rem 0 1rem; }
+    /* Мягкие бейджи: светлый фон и цветной текст — читаются и на белых карточках */
+    .badge-soft, .badge-soft-secondary { background: #ECEAE4; color: #4a4a4a; }
+    .badge-soft-primary { background: rgba(47,107,59,.14); color: var(--clr-green-text); }
+    .badge-soft-success { background: rgba(25,135,84,.14); color: #146c43; }
+    .badge-soft-warning, .badge-soft-ochre { background: rgba(184,132,58,.18); color: #7a5420; }
+    .badge-soft-danger { background: rgba(192,57,43,.14); color: #9b2c20; }
+    .badge-soft-info { background: rgba(13,110,253,.12); color: #0a58ca; }
+    .text-mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .text-small { font-size: .85rem; }
+    .text-danger-strong { color: #C0392B; font-weight: 600; }
+    .text-success-strong { color: #198754; font-weight: 600; }
     /* Bootstrap overrides */
     .btn-primary { background: var(--clr-ochre); border-color: var(--clr-ochre); min-height: 44px; }
     .btn-primary:hover, .btn-primary:focus { background: var(--clr-ochre-hover); border-color: var(--clr-ochre-hover); }
@@ -65,6 +102,7 @@
       align-items: center; justify-content: space-between;
     }
     .mobile-header .brand { color: var(--clr-ochre); font-weight: 700; font-size: 1.1rem; }
+    .mobile-header .lang-switch { color: var(--clr-sidebar-text); }  /* иначе тёмный текст на тёмной шапке */
     .mobile-header .btn-menu {
       background: none; border: none; color: #fff; font-size: 1.5rem; padding: 4px 8px;
       min-height: 44px; min-width: 44px; display: flex; align-items: center; justify-content: center;

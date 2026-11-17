@@ -41,8 +41,8 @@ class TenantPermission(BasePermission):
 # ---------------------------------------------------------------------------
 # Права — строки «ресурс:действие»: read — GET/HEAD/OPTIONS; write — POST/PUT/
 # PATCH/DELETE; correct — POST /{id}/correct/ и /{id}/cancel/ событий;
-# manage/settings/export — отдельные функции. Таблица ролей — README,
-# раздел «Роли и права».
+# manage/settings/export — отдельные функции. Таблица ролей — docs/USER_GUIDE.md,
+# раздел «Роли».
 # Права модулей хозяйства: камеры и CV, IoT, корма, рационы, финансы, гос-системы СНГ
 _CAMERA_CV = {"camera:read", "camera:write", "cv:read", "cv:write"}
 # Регистрация камер, реестр моделей, лаборатория CV (датасеты, обучение, дообучение)

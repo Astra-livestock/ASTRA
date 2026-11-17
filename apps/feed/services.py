@@ -358,6 +358,7 @@ def feed_horizon_summary(*, tenant, window_days: int = 30) -> list[dict]:
             "name": item.name,
             "feed_type": item.feed_type,
             "unit": item.unit,
+            "unit_label": item.unit_short,  # для страниц: «кг», а не код «kg»
             "stock": stock,
             "daily": daily,
             "days_remaining": days,

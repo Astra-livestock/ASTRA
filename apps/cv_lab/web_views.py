@@ -39,7 +39,13 @@ class LabHomeView(TemplateView):
             else []
         )
         ctx["recent_sessions"] = sessions
-        ctx["snapshot"] = get_system_snapshot()
+        snapshot = get_system_snapshot()
+        ctx["snapshot"] = snapshot
+        # Подпись карточки RAM собирается здесь: цепочка |add в шаблоне
+        # теряла строку при сложении с числом и выводила « MB»
+        cpu = snapshot.get("cpu") or {}
+        used, total = cpu.get("ram_used_mb"), cpu.get("ram_total_mb")
+        ctx["ram_text"] = f"{used:,.0f} / {total:,.0f} MB".replace(",", " ") if used and total else ""
         ctx["session_kinds"] = LabSession.Kind.choices
         return ctx
 

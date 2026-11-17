@@ -119,7 +119,10 @@
                                   placeholder='{"line": [[100,300],[500,300]]}'></textarea>
                         <small class="text-muted">
                             {% translate "Поддерживается" %} <code>line</code>, <code>polygon</code>, <code>gate</code>{% blocktranslate trimmed %}.
-                            Если оставить пустым — события не будут засчитываться, но детектиции и спорные кадры всё равно сохранятся.{% endblocktranslate %}
+                            Если оставить пустым — события не будут засчитываться, но детекции и спорные кадры всё равно сохранятся.{% endblocktranslate %}
+                            {% blocktranslate trimmed %}
+                            Для <code>line</code> входом считается пересечение в сторону, которая справа, если смотреть от первой точки ко второй; на кадре она отмечена стрелкой IN.
+                            {% endblocktranslate %}
                         </small>
                     </div>
                     <div class="col-12 form-check">

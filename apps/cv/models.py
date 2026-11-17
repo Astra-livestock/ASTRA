@@ -874,7 +874,7 @@ class DifficultFrame(models.Model):
 
     class Reason(models.TextChoices):
         LOW_CONFIDENCE = "low_confidence", gettext_lazy("Низкая уверенность")
-        ALL_LOW_CONFIDENCE = "all_low_confidence", gettext_lazy("Все детектиции отброшены порогом")
+        ALL_LOW_CONFIDENCE = "all_low_confidence", gettext_lazy("Все детекции отброшены порогом")
         ID_SWITCH = "id_switch", gettext_lazy("Подозрение на переключение трека")
         BBOX_OVERLAP = "bbox_overlap", gettext_lazy("Сильное перекрытие боксов")
         OPERATOR_MARK = "operator_mark", gettext_lazy("Отмечено оператором вручную")

@@ -189,7 +189,11 @@ class HeuristicDetector:
             if area / total_area > self.max_area_frac:
                 continue
             x1, y1, x2, y2 = int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())
-            score = float(min(1.0, (area / total_area) * 4.0))
+            # Эвристика не оценивает вероятность. Раньше score = доля площади × 4,
+            # и животное обычного размера (3–5 % кадра) получало 0,12–0,2 — ниже
+            # порога CV_DEFAULT_CONFIDENCE (0,25): подсчёт без модели всегда был нулевым.
+            # Теперь 0,5…0,95 — проходит порог по умолчанию и растёт с размером пятна.
+            score = round(min(0.95, 0.5 + area / total_area), 3)
             detections.append(Detection(bbox=(x1, y1, x2, y2), score=score, class_id=0, class_name="sheep"))
         return detections
 
@@ -572,7 +576,7 @@ class CountingPipeline:
     def step(self, frame_rgb, frame_index: int) -> list[CrossingEvent]:
         dets_all = self.detector.detect(frame_rgb)
         dets = [d for d in dets_all if d.score >= self.min_score]
-        # Сообщить о «спорном» кадре, если есть детектиции — но все слабые (<0.5).
+        # Сообщить о «спорном» кадре, если есть детекции — но все слабые (<0.5).
         if (
             self._difficult_callback is not None
             and dets_all

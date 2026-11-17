@@ -38,22 +38,24 @@
   <div class="col-md-8">
     <div class="card p-4">
       <h6 class="mb-3">{% translate "Основные данные" %}</h6>
-      <table class="table table-sm">
-        <tr><th style="width:200px">{% translate "Дата" %}</th><td>{{ action.event_date|date:"d.m.Y" }}</td></tr>
-        <tr><th>{% translate "Тип" %}</th><td><span class="badge" style="background: var(--clr-green);">{{ action.get_action_type_display }}</span></td></tr>
-        <tr><th>{% translate "Животное" %}</th><td><a href="{% url 'animal_detail' action.animal_id %}">{{ action.animal }}</a></td></tr>
-        <tr><th>{% translate "Препарат" %}</th><td>{{ action.drug.name|default:"—" }}</td></tr>
-        <tr><th>{% translate "Дозировка" %}</th><td>{{ action.dose|default:"—" }}</td></tr>
-        <tr><th>{% translate "Температура" %}</th><td>{% if action.body_temperature %}{{ action.body_temperature }} &deg;C{% else %}—{% endif %}</td></tr>
-        <tr><th>{% translate "Диагноз" %}</th><td>{{ action.diagnosis|default:"—"|linebreaksbr }}</td></tr>
-        <tr><th>{% translate "Результат" %}</th><td>{{ action.result|default:"—"|linebreaksbr }}</td></tr>
-        <tr><th>{% translate "Комментарий" %}</th><td>{{ action.comment|default:"—" }}</td></tr>
-        <tr><th>{% translate "Записал" %}</th><td>{{ action.recorded_by|default:"—" }}</td></tr>
-        <tr><th>{% translate "Создано" %}</th><td>{{ action.created_at|date:"d.m.Y H:i" }}</td></tr>
-        {% if action.next_scheduled_date %}
-        <tr><th>{% translate "След. процедура" %}</th><td>{{ action.next_scheduled_date|date:"d.m.Y" }}</td></tr>
-        {% endif %}
-      </table>
+      <div class="table-responsive">
+        <table class="table table-sm">
+          <tr><th style="width:200px">{% translate "Дата" %}</th><td>{{ action.event_date|date:"d.m.Y" }}</td></tr>
+          <tr><th>{% translate "Тип" %}</th><td><span class="badge" style="background: var(--clr-green);">{{ action.get_action_type_display }}</span></td></tr>
+          <tr><th>{% translate "Животное" %}</th><td><a href="{% url 'animal_detail' action.animal_id %}">{{ action.animal }}</a></td></tr>
+          <tr><th>{% translate "Препарат" %}</th><td>{{ action.drug.name|default:"—" }}</td></tr>
+          <tr><th>{% translate "Дозировка" %}</th><td>{{ action.dose|default:"—" }}</td></tr>
+          <tr><th>{% translate "Температура" %}</th><td>{% if action.body_temperature %}{{ action.body_temperature }} &deg;C{% else %}—{% endif %}</td></tr>
+          <tr><th>{% translate "Диагноз" %}</th><td>{{ action.diagnosis|default:"—"|linebreaksbr }}</td></tr>
+          <tr><th>{% translate "Результат" %}</th><td>{{ action.result|default:"—"|linebreaksbr }}</td></tr>
+          <tr><th>{% translate "Комментарий" %}</th><td>{{ action.comment|default:"—" }}</td></tr>
+          <tr><th>{% translate "Записал" %}</th><td>{{ action.recorded_by|default:"—" }}</td></tr>
+          <tr><th>{% translate "Создано" %}</th><td>{{ action.created_at|date:"d.m.Y H:i" }}</td></tr>
+          {% if action.next_scheduled_date %}
+          <tr><th>{% translate "След. процедура" %}</th><td>{{ action.next_scheduled_date|date:"d.m.Y" }}</td></tr>
+          {% endif %}
+        </table>
+      </div>
 
       {% if not action.is_effective %}
       <div class="alert alert-warning mt-3 mb-0">
@@ -137,12 +139,14 @@
     {% if action.drug %}
     <div class="card p-3 mt-3">
       <h6 class="mb-3"><i class="bi bi-capsule"></i> {% translate "Препарат" %}</h6>
-      <table class="table table-sm mb-0">
-        <tr><td class="text-muted">{% translate "Название" %}</td><td class="fw-bold">{{ action.drug.name }}</td></tr>
-        <tr><td class="text-muted">{% translate "Действ. вещество" %}</td><td>{{ action.drug.active_ingredient|default:"—" }}</td></tr>
-        <tr><td class="text-muted">{% translate "Каренция (мясо)" %}</td><td>{% blocktranslate with withdrawal_period_meat_days=action.drug.withdrawal_period_meat_days %}{{ withdrawal_period_meat_days }} дн.{% endblocktranslate %}</td></tr>
-        <tr><td class="text-muted">{% translate "Каренция (молоко)" %}</td><td>{% blocktranslate with withdrawal_period_milk_days=action.drug.withdrawal_period_milk_days %}{{ withdrawal_period_milk_days }} дн.{% endblocktranslate %}</td></tr>
-      </table>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <tr><td class="text-muted">{% translate "Название" %}</td><td class="fw-bold">{{ action.drug.name }}</td></tr>
+          <tr><td class="text-muted">{% translate "Действ. вещество" %}</td><td>{{ action.drug.active_ingredient|default:"—" }}</td></tr>
+          <tr><td class="text-muted">{% translate "Каренция (мясо)" %}</td><td>{% blocktranslate with withdrawal_period_meat_days=action.drug.withdrawal_period_meat_days %}{{ withdrawal_period_meat_days }} дн.{% endblocktranslate %}</td></tr>
+          <tr><td class="text-muted">{% translate "Каренция (молоко)" %}</td><td>{% blocktranslate with withdrawal_period_milk_days=action.drug.withdrawal_period_milk_days %}{{ withdrawal_period_milk_days }} дн.{% endblocktranslate %}</td></tr>
+        </table>
+      </div>
     </div>
     {% endif %}
   </div>

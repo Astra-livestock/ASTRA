@@ -12,13 +12,13 @@
     {% include "_partials/stat_card.html" with icon="bi-cpu" tone="primary" label="CPU" value=snapshot.cpu.cpu_percent|stringformat:"s"|add:" %" %}
   </div>
   <div class="col-md-3">
-    {% include "_partials/stat_card.html" with icon="bi-memory" tone="info" label="RAM" value=snapshot.cpu.ram_percent|stringformat:"s"|add:" %" trend_text=snapshot.cpu.ram_used_mb|stringformat:"s"|add:" / "|add:snapshot.cpu.ram_total_mb|stringformat:"s"|add:" MB" %}
+    {% include "_partials/stat_card.html" with icon="bi-memory" tone="info" label="RAM" value=snapshot.cpu.ram_percent|stringformat:"s"|add:" %" trend_text=ram_text %}
   </div>
   <div class="col-md-3">
     {% if snapshot.gpu.available %}
       {% include "_partials/stat_card.html" with icon="bi-gpu-card" tone="success" label="GPU" value=snapshot.gpu.devices.0.utilization_pct|stringformat:"s"|add:" %" trend_text=snapshot.gpu.devices.0.name %}
     {% else %}
-      {% include "_partials/stat_card.html" with icon="bi-gpu-card" tone="warning" label="GPU" value=_("нет") trend_text=snapshot.gpu.reason %}
+      {% include "_partials/stat_card.html" with icon="bi-gpu-card" tone="warning" label="GPU" value=_("нет") trend_text=_("не обнаружена — работа на CPU") %}
     {% endif %}
   </div>
   <div class="col-md-3">
@@ -45,19 +45,21 @@
       </div>
       <div class="card-body p-0">
         {% if recent_sessions %}
-          <table class="table table-hover m-0">
-            <thead><tr><th>{% translate "Название" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Статус" %}</th><th>{% translate "Создана" %}</th></tr></thead>
-            <tbody>
-              {% for s in recent_sessions %}
-                <tr>
-                  <td><a href="{% url 'cv_lab:session_detail' s.id %}">{{ s.name }}</a></td>
-                  <td><span class="badge bg-secondary">{{ s.get_kind_display }}</span></td>
-                  <td>{{ s.get_status_display }}</td>
-                  <td>{{ s.created_at|date:"d.m.Y H:i" }}</td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
+          <div class="table-responsive">
+            <table class="table table-hover m-0">
+              <thead><tr><th>{% translate "Название" %}</th><th>{% translate "Тип" %}</th><th>{% translate "Статус" %}</th><th>{% translate "Создана" %}</th></tr></thead>
+              <tbody>
+                {% for s in recent_sessions %}
+                  <tr>
+                    <td><a href="{% url 'cv_lab:session_detail' s.id %}">{{ s.name }}</a></td>
+                    <td><span class="badge bg-secondary">{{ s.get_kind_display }}</span></td>
+                    <td>{{ s.get_status_display }}</td>
+                    <td>{{ s.created_at|date:"d.m.Y H:i" }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
         {% else %}
           {% include "_partials/empty_state.html" with icon="bi-flask" title=_("Пока нет сессий") text=_("Создайте первую сессию для оценки модели.") %}
         {% endif %}

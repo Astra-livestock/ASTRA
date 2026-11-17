@@ -29,7 +29,7 @@
           {% elif e.target_group %}<i class="bi bi-collection"></i> {{ e.target_group.name }}
           {% else %}<span class="text-muted">{% translate "общая" %}</span>{% endif %}
         </td>
-        <td class="text-end text-mono">{{ e.amount|floatformat:2 }} {{ e.currency }}</td>
+        <td class="text-end text-mono">{{ e.amount|floatformat:"2g" }} {{ e.currency }}</td>
         <td><span class="badge badge-soft">{{ e.get_source_display }}</span></td>
         <td class="text-small">{{ e.document_no|default:"—" }}</td>
       </tr>

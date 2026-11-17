@@ -41,7 +41,7 @@ def insecure_defaults_check(app_configs, **kwargs):
     if getattr(settings, "DEBUG", False):
         return []
     return [
-        Warning(text, id=f"monitoring.W00{i}", hint="Документация: README → «Развёртывание для реального хозяйства».")
+        Warning(text, id=f"monitoring.W00{i}", hint="Документация: docs/DEPLOYMENT.md → «Развёртывание для реального хозяйства».")
         for i, text in enumerate(insecure_defaults(), start=1)
     ]
 

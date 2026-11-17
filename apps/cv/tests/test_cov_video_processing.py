@@ -162,12 +162,13 @@ class TestLiveOverlay:
 
 def test_live_preview_write(tmp_path):
     bgr = np.zeros((10, 10, 3), dtype=np.uint8)
-    rel = vp.write_live_preview_atomic(tmp_path, "vid", bgr)
+    media = tmp_path / "файлы проекта"  # путь с кириллицей: cv2.imwrite на Windows его не открывал
+    rel = vp.write_live_preview_atomic(media, "vid", bgr)
     assert rel == vp.live_preview_url_relative("vid")
-    assert (tmp_path / rel).exists()
-    with mock.patch.object(cv2, "imwrite", return_value=False):
+    assert (media / rel).read_bytes()[:2] == bytes([0xFF, 0xD8])  # JPEG
+    with mock.patch.object(cv2, "imencode", return_value=(False, None)):
         assert vp.write_live_preview_atomic(tmp_path, "vid", bgr) is None
-    with mock.patch.object(cv2, "imwrite", side_effect=OSError("disk full")):
+    with mock.patch.object(cv2, "imencode", side_effect=OSError("disk full")):
         assert vp.write_live_preview_atomic(tmp_path, "vid", bgr) is None
 
 

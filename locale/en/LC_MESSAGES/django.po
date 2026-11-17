@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ASTRA\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-16 22:43+0000\n"
+"POT-Creation-Date: 2026-11-17 00:29+0000\n"
 "PO-Revision-Date: 2026-11-13 00:00+0000\n"
 "Last-Translator: ASTRA team\n"
 "Language-Team: English\n"
@@ -3078,7 +3078,7 @@ msgid "Низкая уверенность"
 msgstr "Low confidence"
 
 #: apps/cv/models.py
-msgid "Все детектиции отброшены порогом"
+msgid "Все детекции отброшены порогом"
 msgstr "All detections dropped by the threshold"
 
 #: apps/cv/models.py
@@ -3902,6 +3902,26 @@ msgstr "The animal is already in this group."
 #: apps/feed/apps.py
 msgid "Кормовой склад"
 msgstr "Feed warehouse"
+
+#: apps/feed/models.py templates/analytics/dashboard.html
+msgid "кг"
+msgstr "kg"
+
+#: apps/feed/models.py
+msgid "т"
+msgstr "t"
+
+#: apps/feed/models.py
+msgid "л"
+msgstr "L"
+
+#: apps/feed/models.py
+msgid "меш."
+msgstr "bags"
+
+#: apps/feed/models.py
+msgid "шт."
+msgstr "pcs"
 
 #: apps/feed/models.py
 msgid "Зерно"
@@ -6832,10 +6852,6 @@ msgid "Не удалось загрузить данные. Обновите с�
 msgstr "Could not load data. Refresh the page."
 
 #: templates/analytics/dashboard.html
-msgid "кг"
-msgstr "kg"
-
-#: templates/analytics/dashboard.html
 msgid "Взвешиваний"
 msgstr "Weighings"
 
@@ -8796,16 +8812,16 @@ msgid "Последние события (live)"
 msgstr "Latest events (live)"
 
 #: templates/cv/video_processing.html
-msgid "напр."
-msgstr "e.g."
-
-#: templates/cv/video_processing.html
 msgid "Ожидание событий…"
 msgstr "Waiting for events…"
 
 #: templates/cv/video_processing.html
 msgid "Параметры обработки"
 msgstr "Processing parameters"
+
+#: templates/cv/video_processing.html
+msgid "эвристика (без обученной модели)"
+msgstr "heuristic (no trained model)"
 
 #: templates/cv/video_processing.html
 msgid "Зона"
@@ -8822,6 +8838,26 @@ msgstr "Difficult frames (for annotation)"
 #: templates/cv/video_processing.html
 msgid "Все спорные кадры →"
 msgstr "All difficult frames →"
+
+#: templates/cv/video_processing.html
+msgid "подготовка"
+msgstr "preparing"
+
+#: templates/cv/video_processing.html
+msgid "распознавание"
+msgstr "detecting"
+
+#: templates/cv/video_processing.html
+msgid "видео с разметкой"
+msgstr "rendering annotated video"
+
+#: templates/cv/video_processing.html
+msgid "вход"
+msgstr "in"
+
+#: templates/cv/video_processing.html
+msgid "выход"
+msgstr "out"
 
 #: templates/cv/video_processing.html
 msgid "FPS обработки:"
@@ -8898,11 +8934,21 @@ msgstr "Supported"
 
 #: templates/cv/video_upload.html
 msgid ""
-". Если оставить пустым — события не будут засчитываться, но детектиции и "
+". Если оставить пустым — события не будут засчитываться, но детекции и "
 "спорные кадры всё равно сохранятся."
 msgstr ""
 ". If left empty, no events will be counted, but detections and difficult "
 "frames will still be saved."
+
+#: templates/cv/video_upload.html
+msgid ""
+"Для <code>line</code> входом считается пересечение в сторону, которая "
+"справа, если смотреть от первой точки ко второй; на кадре она отмечена "
+"стрелкой IN."
+msgstr ""
+"For <code>line</code>, a crossing towards the side on your right when "
+"looking from the first point to the second counts as entry; the frame marks "
+"it with an IN arrow."
 
 #: templates/cv/video_upload.html
 msgid "Сгенерировать MP4 с overlay (медленнее)"
@@ -9155,6 +9201,10 @@ msgstr "CV Lab — ASTRA"
 #: templates/cv_lab/home.html
 msgid "Оценка качества моделей, дообучение и live-телеметрия"
 msgstr "Model quality assessment, fine-tuning and live telemetry"
+
+#: templates/cv_lab/home.html
+msgid "не обнаружена — работа на CPU"
+msgstr "not detected — running on CPU"
 
 #: templates/cv_lab/home.html
 msgid "Модели в реестре"

@@ -63,34 +63,36 @@ python scripts/download_models.py --key ssd_mobilenet_v1_coco
 python scripts/download_models.py --register</code></pre>
 
   {% if manifest %}
-  <table class="table table-sm">
-    <thead><tr><th>Key</th><th>{% translate "Имя" %}</th><th>{% translate "Задача" %}</th><th>{% translate "Лицензия" %}</th><th>{% translate "Статус" %}</th><th>{% translate "Размер" %}</th></tr></thead>
-    <tbody>
-    {% for m in manifest.models %}
-      <tr>
-        <td><code>{{ m.key }}</code></td>
-        <td>{{ m.name }}</td>
-        <td>{{ m.task }}</td>
-        <td>
-          {% if m.license == "AGPL-3.0" %}
-            <span class="badge bg-danger" title="opt-in only">AGPL-3.0</span>
-          {% elif m.license == "Apache-2.0" %}
-            <span class="badge bg-success">Apache-2.0</span>
-          {% elif m.license == "MIT" %}
-            <span class="badge bg-success">MIT</span>
-          {% else %}
-            <span class="badge bg-secondary">{{ m.license }}</span>
-          {% endif %}
-        </td>
-        <td><small>{{ m.status }}</small></td>
-        <td><small>{% if m.size_mb_approx %}~{{ m.size_mb_approx }} MB{% else %}—{% endif %}</small></td>
-      </tr>
-      <tr>
-        <td colspan="6"><small class="text-muted">{{ m.notes_ru|default:m.description }}</small></td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+  <div class="table-responsive">
+    <table class="table table-sm">
+      <thead><tr><th>Key</th><th>{% translate "Имя" %}</th><th>{% translate "Задача" %}</th><th>{% translate "Лицензия" %}</th><th>{% translate "Статус" %}</th><th>{% translate "Размер" %}</th></tr></thead>
+      <tbody>
+      {% for m in manifest.models %}
+        <tr>
+          <td><code>{{ m.key }}</code></td>
+          <td>{{ m.name }}</td>
+          <td>{{ m.task }}</td>
+          <td>
+            {% if m.license == "AGPL-3.0" %}
+              <span class="badge bg-danger" title="opt-in only">AGPL-3.0</span>
+            {% elif m.license == "Apache-2.0" %}
+              <span class="badge bg-success">Apache-2.0</span>
+            {% elif m.license == "MIT" %}
+              <span class="badge bg-success">MIT</span>
+            {% else %}
+              <span class="badge bg-secondary">{{ m.license }}</span>
+            {% endif %}
+          </td>
+          <td><small>{{ m.status }}</small></td>
+          <td><small>{% if m.size_mb_approx %}~{{ m.size_mb_approx }} MB{% else %}—{% endif %}</small></td>
+        </tr>
+        <tr>
+          <td colspan="6"><small class="text-muted">{{ m.notes_ru|default:m.description }}</small></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
   {% endif %}
 </div>
 {% endblock %}

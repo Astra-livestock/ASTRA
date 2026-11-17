@@ -22,13 +22,13 @@
 {% if summary.feedings_count %}
 <div class="row g-3 mb-3">
   <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-basket3" tone="primary" label=_("Кормлений") value=summary.feedings_count %}</div>
-  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-clipboard-data" tone="info" label=_("План") value=summary.expected_total|floatformat:2 %}</div>
-  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-cash-stack" tone="ochre" label=_("Факт") value=summary.actual_total|floatformat:2 %}</div>
+  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-clipboard-data" tone="info" label=_("План") value=summary.expected_total|floatformat:"2g" %}</div>
+  <div class="col-md-3">{% include "_partials/stat_card.html" with icon="bi-cash-stack" tone="ochre" label=_("Факт") value=summary.actual_total|floatformat:"2g" %}</div>
   <div class="col-md-3">
     {% if summary.variance > 0 %}
-      {% include "_partials/stat_card.html" with icon="bi-arrow-up-right" tone="danger" label=_("Расхождение (перерасход)") value=summary.variance|floatformat:2 %}
+      {% include "_partials/stat_card.html" with icon="bi-arrow-up-right" tone="danger" label=_("Расхождение (перерасход)") value=summary.variance|floatformat:"2g" %}
     {% else %}
-      {% include "_partials/stat_card.html" with icon="bi-arrow-down-right" tone="success" label=_("Расхождение (экономия)") value=summary.variance|floatformat:2 %}
+      {% include "_partials/stat_card.html" with icon="bi-arrow-down-right" tone="success" label=_("Расхождение (экономия)") value=summary.variance|floatformat:"2g" %}
     {% endif %}
   </div>
 </div>
@@ -45,9 +45,9 @@
         <tr>
           <td>{{ row.group.name }} <span class="text-small text-muted">({{ row.group.species.name|default:"—" }})</span></td>
           <td class="text-end">{{ row.feedings_count }}</td>
-          <td class="text-end text-mono">{{ row.expected_total|floatformat:2 }}</td>
-          <td class="text-end text-mono">{{ row.actual_total|floatformat:2 }}</td>
-          <td class="text-end text-mono {% if row.variance > 0 %}text-danger-strong{% elif row.variance < 0 %}text-success-strong{% endif %}">{{ row.variance|floatformat:2 }}</td>
+          <td class="text-end text-mono">{{ row.expected_total|floatformat:"2g" }}</td>
+          <td class="text-end text-mono">{{ row.actual_total|floatformat:"2g" }}</td>
+          <td class="text-end text-mono {% if row.variance > 0 %}text-danger-strong{% elif row.variance < 0 %}text-success-strong{% endif %}">{{ row.variance|floatformat:"2g" }}</td>
         </tr>
         {% endfor %}
       </tbody>

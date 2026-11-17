@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.urls import include, path, re_path
+from django.views.generic import RedirectView
 from django.views.i18n import JavaScriptCatalog, set_language
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
@@ -9,6 +10,8 @@ urlpatterns = [
     # Пользовательские файлы — только с проверкой прав (apps/core/media_views.py)
     re_path(r"^media/(?P<path>.+)$", protected_media, name="protected_media"),
     path("admin/", admin.site.urls),
+    # Браузеры сами запрашивают /favicon.ico — отдаём иконку приложения
+    path("favicon.ico", RedirectView.as_view(url="/static/pwa/icon-192.svg", permanent=True)),
     # Язык интерфейса: POST с полем language (переключатель в меню), каталог строк для JS
     path("i18n/setlang/", set_language, name="set_language"),
     path("jsi18n/", JavaScriptCatalog.as_view(), name="javascript-catalog"),

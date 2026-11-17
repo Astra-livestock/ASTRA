@@ -13,7 +13,7 @@
         </p>
     </div>
     <div class="page-header__actions">
-        <button id="cancelBtn" class="btn btn-outline-danger" type="button">
+        <button id="cancelBtn" class="btn btn-outline-danger" type="button"{% if video.status == "completed" or video.status == "failed" or video.status == "cancelled" %} disabled hidden{% endif %}>
             <i class="bi bi-stop-circle"></i> {% translate "Остановить" %}
         </button>
         <a href="{% url 'cv:video_upload' %}" class="btn btn-outline-secondary">
@@ -102,7 +102,7 @@
         </div>
         <div class="table-responsive" style="max-height: 260px; overflow-y: auto;">
             <table class="table table-sm table-striped mb-0" id="recentEventsTable">
-                <thead><tr><th>frame</th><th>track</th><th>{% translate "напр." %}</th><th>conf</th></tr></thead>
+                <thead><tr><th>frame</th><th>track</th><th>{% translate "Направление" %}</th><th>conf</th></tr></thead>
                 <tbody id="recentEventsBody">
                     <tr><td colspan="4" class="text-center text-muted py-3"><em>{% translate "Ожидание событий…" %}</em></td></tr>
                 </tbody>
@@ -116,7 +116,7 @@
             <dt class="col-sm-5">{% translate "Модель" %}</dt>
             <dd class="col-sm-7">
                 {% if video.model_version %}{{ video.model_version.name }}@{{ video.model_version.version }}
-                {% else %}<span class="badge badge-soft">baseline (heuristic)</span>{% endif %}
+                {% else %}<span class="badge badge-soft">{% translate "эвристика (без обученной модели)" %}</span>{% endif %}
             </dd>
             <dt class="col-sm-5">{% translate "Режим" %}</dt><dd class="col-sm-7">{{ video.get_mode_display }} · skip={{ video.frame_skip }}</dd>
             <dt class="col-sm-5">{% translate "Направление" %}</dt><dd class="col-sm-7">{{ video.get_direction_display }}</dd>
@@ -157,7 +157,7 @@
                     {% endif %}
                     <div class="card-body p-2">
                         <small class="text-muted">{{ df.get_reason_display }}</small><br>
-                        <small>frame={{ df.frame_index }} · conf={{ df.confidence|floatformat:2 }}</small>
+                        <small>frame={{ df.frame_index }} · conf={{ df.confidence|floatformat:"2g" }}</small>
                     </div>
                 </div>
             </div>
@@ -174,6 +174,15 @@
     const PROGRESS_URL = "/api/uploaded-videos/" + VIDEO_ID + "/progress/";
     const FRAME_URL = "/api/uploaded-videos/" + VIDEO_ID + "/latest-frame/";
     const POLL_INTERVAL_MS = 700;
+    // Видео, уже завершённое к открытию страницы: один опрос для счётчиков и
+    // кадра, без перезагрузки (иначе страница перезагружалась бы бесконечно)
+    const OPENED_FINAL = {% if video.status == "completed" or video.status == "failed" or video.status == "cancelled" %}true{% else %}false{% endif %};
+    const STATUS_LABELS = { {% for code, label in video.Status.choices %}"{{ code }}": "{{ label|escapejs }}", {% endfor %} };
+    const STAGE_LABELS = {
+        open_video: '{{ _("подготовка")|escapejs }}', probe: '{{ _("подготовка")|escapejs }}', probed: '{{ _("подготовка")|escapejs }}',
+        infer: '{{ _("распознавание")|escapejs }}', inferring: '{{ _("распознавание")|escapejs }}',
+        overlay: '{{ _("видео с разметкой")|escapejs }}',
+    };
 
     const $ = (id) => document.getElementById(id);
     const elStatus = $('statusBadge');
@@ -192,7 +201,7 @@
     return document.querySelector('meta[name="csrf-token"]')?.content || '';
   }
     function setBadge(status){
-        elStatus.innerText = status;
+        elStatus.innerText = STATUS_LABELS[status] || status;
         elStatus.className = 'badge ' + (
             status === 'completed' ? 'bg-success' :
             status === 'failed'    ? 'bg-danger'  :
@@ -201,7 +210,7 @@
         );
     }
     function fmtDir(d){
-        return d === 'in' ? 'IN' : d === 'out' ? 'OUT' : d || '?';
+        return d === 'in' ? '{{ _("вход")|escapejs }}' : d === 'out' ? '{{ _("выход")|escapejs }}' : d || '?';
     }
     function renderEvents(arr){
         if (!arr || !arr.length){
@@ -211,7 +220,7 @@
         // Свежие сверху.
         const rows = arr.slice().reverse().map(ev =>
             `<tr><td>${ev.frame}</td><td><code>${ev.track_id}</code></td>` +
-            `<td><span class="badge badge-soft">${fmtDir(ev.direction)}</span></td>` +
+            `<td><span class="badge ${ev.direction === 'in' ? 'badge-soft-success' : 'badge-soft-warning'}">${fmtDir(ev.direction)}</span></td>` +
             `<td>${(ev.confidence ?? 0).toFixed(2)}</td></tr>`,
         ).join('');
         elBody.innerHTML = rows;
@@ -239,7 +248,8 @@
             elPct.innerText = (d.progress_pct || 0) + '%';
 
             const live = d.live || {};
-            elStage.innerText = live.stage ? '· ' + live.stage : '';
+            const stage = STAGE_LABELS[live.stage];
+            elStage.innerText = stage ? '· ' + stage : '';
             elExtra.innerText = (live.frame !== undefined)
                 ? '{{ _("кадр")|escapejs }} ' + live.frame
                 : '';
@@ -265,8 +275,8 @@
             if (['completed', 'failed', 'cancelled'].includes(d.status)){
                 stopped = true;
                 clearInterval(handle);
-                if (elCancel) elCancel.disabled = true;
-                if (d.status === 'completed'){
+                if (elCancel) { elCancel.disabled = true; elCancel.hidden = true; }
+                if (d.status === 'completed' && !OPENED_FINAL){
                     // Финальный кадр уже на экране; подождём 1.5с и перезагрузим
                     // страницу, чтобы появились ссылки на CSV/overlay (Django data).
                     setTimeout(() => location.reload(), 1500);

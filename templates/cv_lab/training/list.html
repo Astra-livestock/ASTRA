@@ -17,37 +17,39 @@
 <div class="card">
   <div class="card-body p-0">
     {% if jobs %}
-      <table class="table table-hover m-0">
-        <thead>
-          <tr>
-            <th>{% translate "Базовая модель" %}</th>
-            <th>{% translate "Датасет" %}</th>
-            <th>{% translate "Эпох" %}</th>
-            <th>{% translate "Статус" %}</th>
-            <th>{% translate "Прогресс" %}</th>
-            <th>{% translate "Результат" %}</th>
-            <th>{% translate "Создана" %}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for j in jobs %}
+      <div class="table-responsive">
+        <table class="table table-hover m-0">
+          <thead>
             <tr>
-              <td><a href="{% url 'cv_lab:training_detail' j.id %}">{{ j.base_model_version.name }} {{ j.base_model_version.version }}</a></td>
-              <td>{{ j.dataset.name }}</td>
-              <td>{{ j.params_json.epochs|default:"—" }}</td>
-              <td>
-                {% if j.status == 'completed' %}<span class="badge bg-success">{{ j.get_status_display }}</span>
-                {% elif j.status == 'running' %}<span class="badge bg-warning text-dark">{{ j.get_status_display }}</span>
-                {% elif j.status == 'failed' %}<span class="badge bg-danger">{{ j.get_status_display }}</span>
-                {% else %}<span class="badge bg-secondary">{{ j.get_status_display }}</span>{% endif %}
-              </td>
-              <td>{{ j.progress_pct }}%</td>
-              <td>{% if j.output_model_version %}{{ j.output_model_version.version }}{% else %}—{% endif %}</td>
-              <td>{{ j.created_at|date:"d.m.Y H:i" }}</td>
+              <th>{% translate "Базовая модель" %}</th>
+              <th>{% translate "Датасет" %}</th>
+              <th>{% translate "Эпох" %}</th>
+              <th>{% translate "Статус" %}</th>
+              <th>{% translate "Прогресс" %}</th>
+              <th>{% translate "Результат" %}</th>
+              <th>{% translate "Создана" %}</th>
             </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {% for j in jobs %}
+              <tr>
+                <td><a href="{% url 'cv_lab:training_detail' j.id %}">{{ j.base_model_version.name }} {{ j.base_model_version.version }}</a></td>
+                <td>{{ j.dataset.name }}</td>
+                <td>{{ j.params_json.epochs|default:"—" }}</td>
+                <td>
+                  {% if j.status == 'completed' %}<span class="badge bg-success">{{ j.get_status_display }}</span>
+                  {% elif j.status == 'running' %}<span class="badge bg-warning text-dark">{{ j.get_status_display }}</span>
+                  {% elif j.status == 'failed' %}<span class="badge bg-danger">{{ j.get_status_display }}</span>
+                  {% else %}<span class="badge bg-secondary">{{ j.get_status_display }}</span>{% endif %}
+                </td>
+                <td>{{ j.progress_pct }}%</td>
+                <td>{% if j.output_model_version %}{{ j.output_model_version.version }}{% else %}—{% endif %}</td>
+                <td>{{ j.created_at|date:"d.m.Y H:i" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     {% else %}
       {% include "_partials/empty_state.html" with icon="bi-mortarboard" title=_("Задач дообучения нет") text=_("Создайте первую — выберите базовую модель и размеченный датасет.") %}
     {% endif %}

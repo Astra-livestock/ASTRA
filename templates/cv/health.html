@@ -72,7 +72,7 @@
               {{ a.score }}/5
             </span>
           </td>
-          <td>{{ a.confidence|floatformat:2|default:"—" }}</td>
+          <td>{{ a.confidence|floatformat:"2g"|default:"—" }}</td>
           <td>
             <span class="badge bg-light text-dark">{{ a.get_source_display }}</span>
             {% if a.manual_override %}<span class="badge bg-info">override</span>{% endif %}

@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "Если вы используете ASTRA в работе или исследовании, сошлитесь на проект по этим данным. / If you use ASTRA in your work or research, please cite it as below."
+title: "ASTRA — система учёта и мониторинга поголовья / Herd management and monitoring system"
+type: software
+authors:
+  - name: "ASTRA authors"
+version: 2.1.0
+date-released: 2026-11-14
+license: MIT
+repository-code: "https://github.com/andreyandreyka56-cloud/Diplom_HMS"
+abstract: >-
+  Self-hosted herd management system for sheep and cattle farms: animal
+  registry, veterinary plans and treatments, feed stock and rations, finance,
+  analytics, IoT sensors, computer-vision head counting from video, and
+  export to the Russian VetIS (Mercury / Herriot) state systems.
+keywords:
+  - livestock
+  - herd management
+  - farm management
+  - computer vision
+  - django
+  - veterinary

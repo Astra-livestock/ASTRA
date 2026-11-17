@@ -17,33 +17,35 @@
 <div class="card">
   <div class="card-body p-0">
     {% if live_sessions %}
-      <table class="table table-hover m-0">
-        <thead>
-          <tr>
-            <th>{% translate "Камера" %}</th>
-            <th>{% translate "Модель" %}</th>
-            <th>{% translate "Статус" %}</th>
-            <th>{% translate "Длительность, с" %}</th>
-            <th>{% translate "Создана" %}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for s in live_sessions %}
+      <div class="table-responsive">
+        <table class="table table-hover m-0">
+          <thead>
             <tr>
-              <td><a href="{% url 'cv_lab:live_detail' s.id %}">{{ s.camera }}</a></td>
-              <td>{{ s.model_version.name }} {{ s.model_version.version }}</td>
-              <td>
-                {% if s.status == 'running' %}<span class="badge bg-warning text-dark">{{ s.get_status_display }}</span>
-                {% elif s.status == 'stopped' %}<span class="badge bg-success">{{ s.get_status_display }}</span>
-                {% elif s.status == 'failed' %}<span class="badge bg-danger">{{ s.get_status_display }}</span>
-                {% else %}<span class="badge bg-secondary">{{ s.get_status_display }}</span>{% endif %}
-              </td>
-              <td>{{ s.duration_sec_target }}</td>
-              <td>{{ s.created_at|date:"d.m.Y H:i" }}</td>
+              <th>{% translate "Камера" %}</th>
+              <th>{% translate "Модель" %}</th>
+              <th>{% translate "Статус" %}</th>
+              <th>{% translate "Длительность, с" %}</th>
+              <th>{% translate "Создана" %}</th>
             </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {% for s in live_sessions %}
+              <tr>
+                <td><a href="{% url 'cv_lab:live_detail' s.id %}">{{ s.camera }}</a></td>
+                <td>{{ s.model_version.name }} {{ s.model_version.version }}</td>
+                <td>
+                  {% if s.status == 'running' %}<span class="badge bg-warning text-dark">{{ s.get_status_display }}</span>
+                  {% elif s.status == 'stopped' %}<span class="badge bg-success">{{ s.get_status_display }}</span>
+                  {% elif s.status == 'failed' %}<span class="badge bg-danger">{{ s.get_status_display }}</span>
+                  {% else %}<span class="badge bg-secondary">{{ s.get_status_display }}</span>{% endif %}
+                </td>
+                <td>{{ s.duration_sec_target }}</td>
+                <td>{{ s.created_at|date:"d.m.Y H:i" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     {% else %}
       {% include "_partials/empty_state.html" with icon="bi-broadcast" title=_("Live-сессий нет") text=_("Создайте первую — выберите камеру и модель.") %}
     {% endif %}

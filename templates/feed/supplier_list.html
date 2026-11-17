@@ -71,7 +71,7 @@
         </td>
         <td><span class="text-small">{{ s.obj.product_types|default:"—" }}</span></td>
         <td class="text-end">{{ s.deliveries }}</td>
-        <td class="text-end text-mono">{{ s.amount|floatformat:2 }}</td>
+        <td class="text-end text-mono">{{ s.amount|floatformat:"2g" }}</td>
         <td>{% if s.last_date %}{{ s.last_date|date:"d.m.Y" }}{% else %}—{% endif %}</td>
         <td>
           {% if s.obj.status == 'active' %}<span class="badge bg-success">{{ s.obj.get_status_display }}</span>

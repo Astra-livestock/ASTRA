@@ -30,43 +30,45 @@
 <div class="card">
   <div class="card-body p-0">
     {% if runs %}
-      <table class="table table-hover m-0">
-        <thead>
-          <tr>
-            <th>{% translate "Модель" %}</th>
-            <th>{% translate "Датасет" %}</th>
-            <th>{% translate "Статус" %}</th>
-            <th>{% translate "Прогресс" %}</th>
-            <th>mAP@0.5</th>
-            <th>P / R / F1</th>
-            <th>FPS p50</th>
-            <th>{% translate "Создан" %}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for r in runs %}
+      <div class="table-responsive">
+        <table class="table table-hover m-0">
+          <thead>
             <tr>
-              <td><a href="{% url 'cv_lab:run_detail' r.id %}">{{ r.model_version.name }} {{ r.model_version.version }}</a></td>
-              <td>{{ r.dataset.name|default:"—" }}</td>
-              <td>
-                {% if r.status == 'completed' %}<span class="badge bg-success">{{ r.get_status_display }}</span>
-                {% elif r.status == 'running' %}<span class="badge bg-warning text-dark">{{ r.get_status_display }}</span>
-                {% elif r.status == 'failed' %}<span class="badge bg-danger">{{ r.get_status_display }}</span>
-                {% else %}<span class="badge bg-secondary">{{ r.get_status_display }}</span>{% endif %}
-              </td>
-              <td>{{ r.progress_pct }}%</td>
-              <td>{% if r.summary_json.map_50 %}{{ r.summary_json.map_50|floatformat:3 }}{% else %}—{% endif %}</td>
-              <td class="small">
-                {% if r.summary_json.precision %}{{ r.summary_json.precision|floatformat:2 }}{% else %}—{% endif %} /
-                {% if r.summary_json.recall %}{{ r.summary_json.recall|floatformat:2 }}{% else %}—{% endif %} /
-                {% if r.summary_json.f1 %}{{ r.summary_json.f1|floatformat:2 }}{% else %}—{% endif %}
-              </td>
-              <td>{% if r.summary_json.fps_p50 %}{{ r.summary_json.fps_p50|floatformat:1 }}{% else %}—{% endif %}</td>
-              <td>{{ r.created_at|date:"d.m.Y H:i" }}</td>
+              <th>{% translate "Модель" %}</th>
+              <th>{% translate "Датасет" %}</th>
+              <th>{% translate "Статус" %}</th>
+              <th>{% translate "Прогресс" %}</th>
+              <th>mAP@0.5</th>
+              <th>P / R / F1</th>
+              <th>FPS p50</th>
+              <th>{% translate "Создан" %}</th>
             </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {% for r in runs %}
+              <tr>
+                <td><a href="{% url 'cv_lab:run_detail' r.id %}">{{ r.model_version.name }} {{ r.model_version.version }}</a></td>
+                <td>{{ r.dataset.name|default:"—" }}</td>
+                <td>
+                  {% if r.status == 'completed' %}<span class="badge bg-success">{{ r.get_status_display }}</span>
+                  {% elif r.status == 'running' %}<span class="badge bg-warning text-dark">{{ r.get_status_display }}</span>
+                  {% elif r.status == 'failed' %}<span class="badge bg-danger">{{ r.get_status_display }}</span>
+                  {% else %}<span class="badge bg-secondary">{{ r.get_status_display }}</span>{% endif %}
+                </td>
+                <td>{{ r.progress_pct }}%</td>
+                <td>{% if r.summary_json.map_50 %}{{ r.summary_json.map_50|floatformat:3 }}{% else %}—{% endif %}</td>
+                <td class="small">
+                  {% if r.summary_json.precision %}{{ r.summary_json.precision|floatformat:"2g" }}{% else %}—{% endif %} /
+                  {% if r.summary_json.recall %}{{ r.summary_json.recall|floatformat:"2g" }}{% else %}—{% endif %} /
+                  {% if r.summary_json.f1 %}{{ r.summary_json.f1|floatformat:"2g" }}{% else %}—{% endif %}
+                </td>
+                <td>{% if r.summary_json.fps_p50 %}{{ r.summary_json.fps_p50|floatformat:1 }}{% else %}—{% endif %}</td>
+                <td>{{ r.created_at|date:"d.m.Y H:i" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     {% else %}
       {% include "_partials/empty_state.html" with icon="bi-play-circle" title=_("Прогонов пока нет") text=_("Создайте первый прогон — выберите модель и датасет.") %}
     {% endif %}

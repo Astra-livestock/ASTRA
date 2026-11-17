@@ -38,27 +38,29 @@
 
     <div class="card p-3">
       <h6>{% translate "Параметры" %}</h6>
-      <table class="table table-sm">
-        <tbody>
-          <tr><th>{% translate "Камера" %}</th><td>{{ recording.camera.name }} ({{ recording.camera.get_kind_display }})</td></tr>
-          <tr><th>{% translate "Тип" %}</th><td>{{ recording.get_kind_display }}</td></tr>
-          <tr><th>{% translate "Статус" %}</th><td><span class="badge bg-secondary">{{ recording.get_status_display }}</span></td></tr>
-          <tr><th>Backend</th><td><code>{{ recording.backend|default:"—" }}</code></td></tr>
-          <tr><th>FPS (target / actual)</th><td>{{ recording.fps_target }} / {{ recording.fps_actual|default:"—"|floatformat:2 }}</td></tr>
-          <tr><th>{% translate "Длительность, с" %}</th><td>{{ recording.duration_sec|default:"—"|floatformat:1 }}</td></tr>
-          <tr><th>{% translate "Кадров (всего / RGB / Depth)" %}</th><td>{{ recording.frames_count }} / {{ recording.rgb_frames_count }} / {{ recording.depth_frames_count }}</td></tr>
-          <tr><th>{% translate "Разрешение" %}</th><td>{{ recording.width|default:"—" }}x{{ recording.height|default:"—" }}</td></tr>
-          <tr><th>{% translate "Размер RGB, байт" %}</th><td>{{ recording.size_bytes|default:"—" }}</td></tr>
-          <tr><th>SHA-256</th><td><small><code>{{ recording.checksum_sha256|default:"—" }}</code></small></td></tr>
-          <tr><th>Mock</th><td>{{ recording.is_mock|yesno:_("да,нет") }}</td></tr>
-          {% if recording.camera_session_id %}
-          <tr><th>{% translate "Сессия" %}</th><td><a href="{% url 'cameras:session_detail' recording.camera_session_id %}">{{ recording.camera_session_id }}</a></td></tr>
-          {% endif %}
-          {% if recording.multi_session_id %}
-          <tr><th>Multi-camera</th><td><code>{{ recording.multi_session_id }}</code></td></tr>
-          {% endif %}
-        </tbody>
-      </table>
+      <div class="table-responsive">
+        <table class="table table-sm">
+          <tbody>
+            <tr><th>{% translate "Камера" %}</th><td>{{ recording.camera.name }} ({{ recording.camera.get_kind_display }})</td></tr>
+            <tr><th>{% translate "Тип" %}</th><td>{{ recording.get_kind_display }}</td></tr>
+            <tr><th>{% translate "Статус" %}</th><td><span class="badge bg-secondary">{{ recording.get_status_display }}</span></td></tr>
+            <tr><th>Backend</th><td><code>{{ recording.backend|default:"—" }}</code></td></tr>
+            <tr><th>FPS (target / actual)</th><td>{{ recording.fps_target }} / {{ recording.fps_actual|default:"—"|floatformat:"2g" }}</td></tr>
+            <tr><th>{% translate "Длительность, с" %}</th><td>{{ recording.duration_sec|default:"—"|floatformat:1 }}</td></tr>
+            <tr><th>{% translate "Кадров (всего / RGB / Depth)" %}</th><td>{{ recording.frames_count }} / {{ recording.rgb_frames_count }} / {{ recording.depth_frames_count }}</td></tr>
+            <tr><th>{% translate "Разрешение" %}</th><td>{{ recording.width|default:"—" }}x{{ recording.height|default:"—" }}</td></tr>
+            <tr><th>{% translate "Размер RGB, байт" %}</th><td>{{ recording.size_bytes|default:"—" }}</td></tr>
+            <tr><th>SHA-256</th><td><small><code>{{ recording.checksum_sha256|default:"—" }}</code></small></td></tr>
+            <tr><th>Mock</th><td>{{ recording.is_mock|yesno:_("да,нет") }}</td></tr>
+            {% if recording.camera_session_id %}
+            <tr><th>{% translate "Сессия" %}</th><td><a href="{% url 'cameras:session_detail' recording.camera_session_id %}">{{ recording.camera_session_id }}</a></td></tr>
+            {% endif %}
+            {% if recording.multi_session_id %}
+            <tr><th>Multi-camera</th><td><code>{{ recording.multi_session_id }}</code></td></tr>
+            {% endif %}
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 

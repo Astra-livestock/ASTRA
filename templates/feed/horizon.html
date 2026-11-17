@@ -18,8 +18,8 @@
       {% for h in horizon %}
       <tr>
         <td>{{ h.name }}</td>
-        <td class="text-end">{{ h.stock }} {{ h.unit }}</td>
-        <td class="text-end">{{ h.daily|default:"0" }} {{ h.unit }}</td>
+        <td class="text-end">{{ h.stock|floatformat:"-2g" }} {{ h.unit_label }}</td>
+        <td class="text-end">{{ h.daily|default:0|floatformat:"-3g" }} {{ h.unit_label }}</td>
         <td class="text-end">
           {% if h.days_remaining is None %}<span class="text-muted">—</span>
           {% else %}<strong>{{ h.days_remaining }}</strong>{% endif %}

@@ -39,9 +39,9 @@
 
 {% if result %}
 <div class="row g-3 mb-3">
-  <div class="col-md-4">{% include "_partials/stat_card.html" with icon="bi-coin" tone="danger" label=_("Прямые затраты") value=result.direct|default:"0"|floatformat:2 %}</div>
-  <div class="col-md-4">{% include "_partials/stat_card.html" with icon="bi-diagram-3" tone="warning" label=_("Распределённые косвенные") value=result.allocated|default:"0"|floatformat:2 %}</div>
-  <div class="col-md-4">{% include "_partials/stat_card.html" with icon="bi-cash-stack" tone="ochre" label=_("Итого") value=result.total|default:"0"|floatformat:2 %}</div>
+  <div class="col-md-4">{% include "_partials/stat_card.html" with icon="bi-coin" tone="danger" label=_("Прямые затраты") value=result.direct|default:"0"|floatformat:"2g" %}</div>
+  <div class="col-md-4">{% include "_partials/stat_card.html" with icon="bi-diagram-3" tone="warning" label=_("Распределённые косвенные") value=result.allocated|default:"0"|floatformat:"2g" %}</div>
+  <div class="col-md-4">{% include "_partials/stat_card.html" with icon="bi-cash-stack" tone="ochre" label=_("Итого") value=result.total|default:"0"|floatformat:"2g" %}</div>
 </div>
 {% else %}
 {% include "_partials/empty_state.html" with icon="bi-calculator" title=_("Введите параметры") text=_("Выберите тип объекта, ID и период, чтобы рассчитать себестоимость.") %}

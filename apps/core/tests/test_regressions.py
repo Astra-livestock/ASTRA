@@ -591,3 +591,10 @@ def test_outbox_retry_rechecks_status_before_submit(monkeypatch):
     monkeypatch.setattr(services, "process_outbox_event", fake_process)
     assert outbox_retry() == 1
     assert submitted == [first.pk]
+
+
+@pytest.mark.django_db
+def test_favicon_redirects_to_app_icon(client):
+    """Браузер сам запрашивает /favicon.ico — раньше на каждой странице был 404."""
+    resp = client.get("/favicon.ico")
+    assert resp.status_code == 301 and resp["Location"].endswith("pwa/icon-192.svg")

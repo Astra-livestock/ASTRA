@@ -39,30 +39,32 @@
 <div class="card">
   <div class="card-body p-0">
     {% if sessions %}
-      <table class="table table-hover m-0">
-        <thead>
-          <tr>
-            <th>{% translate "Название" %}</th>
-            <th>{% translate "Тип" %}</th>
-            <th>{% translate "Статус" %}</th>
-            <th>{% translate "Модель по умолчанию" %}</th>
-            <th>{% translate "Создал" %}</th>
-            <th>{% translate "Создана" %}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for s in sessions %}
+      <div class="table-responsive">
+        <table class="table table-hover m-0">
+          <thead>
             <tr>
-              <td><a href="{% url 'cv_lab:session_detail' s.id %}">{{ s.name }}</a></td>
-              <td><span class="badge bg-secondary">{{ s.get_kind_display }}</span></td>
-              <td>{{ s.get_status_display }}</td>
-              <td>{% if s.default_model_version %}{{ s.default_model_version.name }} {{ s.default_model_version.version }}{% else %}—{% endif %}</td>
-              <td>{{ s.created_by.email|default:"—" }}</td>
-              <td>{{ s.created_at|date:"d.m.Y H:i" }}</td>
+              <th>{% translate "Название" %}</th>
+              <th>{% translate "Тип" %}</th>
+              <th>{% translate "Статус" %}</th>
+              <th>{% translate "Модель по умолчанию" %}</th>
+              <th>{% translate "Создал" %}</th>
+              <th>{% translate "Создана" %}</th>
             </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {% for s in sessions %}
+              <tr>
+                <td><a href="{% url 'cv_lab:session_detail' s.id %}">{{ s.name }}</a></td>
+                <td><span class="badge bg-secondary">{{ s.get_kind_display }}</span></td>
+                <td>{{ s.get_status_display }}</td>
+                <td>{% if s.default_model_version %}{{ s.default_model_version.name }} {{ s.default_model_version.version }}{% else %}—{% endif %}</td>
+                <td>{{ s.created_by.email|default:"—" }}</td>
+                <td>{{ s.created_at|date:"d.m.Y H:i" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
     {% else %}
       {% include "_partials/empty_state.html" with icon="bi-flask" title=_("Сессий пока нет") text=_("Создайте первую сессию через кнопку выше.") %}
     {% endif %}

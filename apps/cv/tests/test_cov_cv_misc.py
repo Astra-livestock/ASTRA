@@ -138,6 +138,13 @@ class TestHeuristicDetector:
         assert HeuristicDetector(mode="bright").detect(self.frame(250))
         assert HeuristicDetector(mode="dark").detect(self.frame(5))
 
+    def test_animal_sized_blob_passes_default_threshold(self, settings):
+        """Пятно с животное (4 % кадра) не отсекается порогом — иначе подсчёт без модели всегда 0."""
+        rgb = np.full((100, 100, 3), 200, dtype=np.uint8)
+        rgb[40:60, 40:60] = 20
+        (det,) = HeuristicDetector().detect(rgb)
+        assert settings.CV_DEFAULT_CONFIDENCE <= det.score < 1
+
     def test_area_limits_and_missing_scipy(self):
         assert HeuristicDetector(max_area_frac=0.01).detect(self.frame(250)) == []
         assert HeuristicDetector(min_area_frac=0.5).detect(self.frame(250)) == []

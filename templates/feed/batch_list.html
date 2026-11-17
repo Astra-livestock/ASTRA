@@ -29,8 +29,8 @@
             {% if b.is_quarantined %}<span class="badge bg-warning ms-1">{% translate "карантин" %}</span>{% endif %}
           {% else %}—{% endif %}
         </td>
-        <td class="text-end">{{ b.initial_quantity }} {{ b.feed_item.unit }}</td>
-        <td class="text-end text-mono">{{ b.unit_cost|floatformat:2 }} {{ b.currency }}</td>
+        <td class="text-end">{{ b.initial_quantity|floatformat:"-2g" }} {{ b.feed_item.unit_short }}</td>
+        <td class="text-end text-mono">{{ b.unit_cost|floatformat:"2g" }} {{ b.currency }}</td>
         <td>{% if b.is_quarantined %}<span class="badge bg-warning">{% translate "На карантине" %}</span>{% else %}<span class="badge bg-success">{% translate "Активна" %}</span>{% endif %}</td>
       </tr>
       {% endfor %}
