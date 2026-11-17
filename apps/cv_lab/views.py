@@ -6,6 +6,7 @@ import logging
 import tempfile
 from pathlib import Path
 
+from django.conf import settings
 from django.utils import timezone as dj_tz
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext, gettext_lazy
@@ -237,6 +238,13 @@ class LabDatasetViewSet(viewsets.ModelViewSet):
         ser.is_valid(raise_exception=True)
         kind = ser.validated_data["kind"]
         upload = ser.validated_data["file"]
+        # Тот же предел, что для видео и в nginx (CV_VIDEO_MAX_SIZE_MB)
+        max_mb = int(settings.CV_VIDEO_MAX_SIZE_MB)
+        if upload.size > max_mb * 1024 * 1024:
+            return Response(
+                {"file": [gettext("Файл больше {max_mb} МБ — отклонено.").format(max_mb=max_mb)]},
+                status=413,
+            )
 
         # Сохраняем файл во временное место, передаём путь в Celery.
         suffix = Path(upload.name).suffix or ".bin"

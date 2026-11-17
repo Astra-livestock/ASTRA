@@ -1,6 +1,7 @@
 """Веб-страницы лаборатории CV. Доступ — право cv_lab:write (администратор и владелец)."""
 from __future__ import annotations
 
+from django.conf import settings
 from django.shortcuts import get_object_or_404, render
 from django.utils.decorators import method_decorator
 from django.views.generic import TemplateView, View
@@ -124,6 +125,8 @@ class DatasetDetailView(View):
             "items": items[:200],
             "items_total": dataset.items.count(),
             "session": dataset.lab_session,
+            # предел загрузки архива — тот же в nginx (CV_VIDEO_MAX_SIZE_MB)
+            "max_upload_mb": settings.CV_VIDEO_MAX_SIZE_MB,
         }
         return render(request, "cv_lab/datasets/detail.html", ctx)
 

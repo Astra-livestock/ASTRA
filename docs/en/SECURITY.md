@@ -55,13 +55,13 @@
 | **I** Traffic interception | network | TLS 1.2+ (ECDHE, AEAD), HTTP→HTTPS; HSTS is enabled together with a CA certificate | A self-signed certificate in the LAN — MITM risk at first trust |
 | **I** Secrets on disk | `.env`, volumes | Secrets from files (`*_FILE`), keys with `chmod 600`, encrypted backups | `.env` in synced cloud folders — **do not keep it there** |
 | **D** Overload | web | API limits (300/min per user), heavy work in Celery, cached health checks | No protection against network DDoS |
-| **D** Large or dangerous uploads | attachments, import | 50 MB limit (nginx), type and size checks, row and decompressed-size limits for Excel | — |
+| **D** Large or dangerous uploads | attachments, import | 50 MB limit (nginx) for all requests except video and dataset archive uploads; type and size checks, row and decompressed-size limits for Excel | — |
 | **E** Privilege escalation | roles | One RBAC matrix for the API, web pages and menu; service roles cannot be assigned in the interface; users cannot deactivate themselves | A Django superuser is outside the farm roles |
 | **E** Support access | support tokens | Only `issue_support_token` on the server, TTL ≤ 72 h, revocation, audit | — |
 | **S** Spoofed camera agent | agent API | Shared secret `CAMERA_AGENT_TOKEN` (constant-time comparison); empty means the agent is disabled | One secret for all agents of a farm |
 | **S** Spoofed sensor | MQTT | One account per device (PBKDF2-SHA512 hash), ACL: publishing only to its own topics (verified: another topic is dropped) | The password stored on the device |
 | **T** Tampering with telemetry | `iot_telemetryrecord` | Immutable records: a model check and a PostgreSQL trigger on UPDATE/DELETE; idempotency by `message_id` | The database owner can disable the trigger |
-| **D** Video uploads | video processing, CV Lab | `CV_VIDEO_MAX_SIZE_MB` limit, content-based type check (libmagic), processing in the `cv` queue | Long processing of large clips keeps a worker busy |
+| **D** Video uploads | video processing, CV Lab | `CV_VIDEO_MAX_SIZE_MB` limit in the application, in nginx (on these two addresses only) and in the browser before sending; content-based type check (libmagic), processing in the `cv` queue | Long processing of large clips keeps a worker busy |
 | **E** Foreign code during training | `trainer` image | Packages only from `requirements-training.lock` with hashes, `YOLO_AUTOINSTALL=false`; a separate container that serves only the training queue | Pretrained weights are downloaded by Ultralytics from the internet on first run |
 
 ## Accepted risks

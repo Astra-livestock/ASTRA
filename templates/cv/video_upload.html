@@ -72,7 +72,8 @@
                     <div id="dropPlaceholder">
                         <i class="bi bi-cloud-arrow-up" style="font-size: 2rem;"></i>
                         <div>{% translate "Перетащите видео сюда или нажмите, чтобы выбрать." %}</div>
-                        <small class="text-muted">{% translate "Допустимые форматы: mp4, mov, avi, mkv, webm, m4v" %}</small>
+                        <small class="text-muted">{% translate "Допустимые форматы: mp4, mov, avi, mkv, webm, m4v" %}.
+                            {% blocktranslate with max_mb=max_upload_mb %}Размер — до {{ max_mb }} МБ.{% endblocktranslate %}</small>
                     </div>
                     <div id="filePreview" hidden></div>
                     <input type="file" name="file" id="fileInput" accept="video/*" hidden required>
@@ -204,6 +205,8 @@
     const placeholder = document.getElementById('dropPlaceholder');
     const alertBox = document.getElementById('uploadAlert');
     const renderOverlay = document.getElementById('renderOverlay');
+    const MAX_UPLOAD_MB = {{ max_upload_mb|default:0|stringformat:"d" }};
+    const TOO_BIG = '{% translate "Файл больше {max_mb} МБ — отклонено." as too_big %}{{ too_big|escapejs }}'.replace('{max_mb}', MAX_UPLOAD_MB);
 
     dz.addEventListener('click', () => file.click());
     dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.style.background = 'var(--clr-green-light)'; });
@@ -272,6 +275,12 @@
             alertBox.innerHTML = '<div class="alert alert-warning">{{ _("Выберите файл.")|escapejs }}</div>';
             return;
         }
+        // Слишком большой файл отклоняем сразу, не загружая его
+        if (file.files[0].size > MAX_UPLOAD_MB * 1024 * 1024) {
+            alertBox.innerHTML = '<div class="alert alert-danger"></div>';
+            alertBox.firstChild.textContent = TOO_BIG;
+            return;
+        }
         const fd = new FormData(form);
         // Подчистим zone_config если он пустой — Django не примет ""
         const zc = fd.get('zone_config');
@@ -291,6 +300,11 @@
                 headers: { 'X-CSRFToken': csrfToken() },
                 body: fd,
             });
+            if (r.status === 413) {  // предел nginx: ответ HTML, не JSON
+                alertBox.innerHTML = '<div class="alert alert-danger"></div>';
+                alertBox.firstChild.textContent = TOO_BIG;
+                return;
+            }
             const data = await r.json();
             if (!r.ok) {
                 alertBox.innerHTML = '<div class="alert alert-danger">{{ _("Ошибка:")|escapejs }} ' + JSON.stringify(data) + '</div>';

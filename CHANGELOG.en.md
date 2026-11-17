@@ -58,6 +58,13 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 
 ### Fixed
 
+- **Videos larger than 50 MB could not be uploaded in the Docker stack:** nginx
+  rejected the request before the application, although the video limit is
+  2 GB (`CV_VIDEO_MAX_SIZE_MB`), and the page showed "Network error". nginx now
+  takes the limit from the same variable for video and dataset archive uploads
+  and streams the file to the application; the pages show the limit and reject
+  an oversized file before sending it. Dataset import in the CV lab checks the
+  size.
 - **CV lab: the frame annotator, training charts and run metrics did not
   work.** Data for JavaScript was embedded in the page in a non-JSON format the
   page could not read. A class name in an imported dataset could also run a

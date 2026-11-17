@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 
+from django.conf import settings
 from django.http import Http404, HttpResponseForbidden
 from django.shortcuts import render
 from django.utils.translation import gettext
@@ -196,6 +197,8 @@ class VideoUploadListView(_PageAccess, View):
             "default_zone_json": json.dumps(self.DEMO_DEFAULT_ZONE, ensure_ascii=False),
             "demo_items": demo_items,
             "demo_items_count_available": sum(1 for it in demo_items if it["available"]),
+            # предел загрузки — тот же в nginx (CV_VIDEO_MAX_SIZE_MB, nginx/nginx.conf)
+            "max_upload_mb": settings.CV_VIDEO_MAX_SIZE_MB,
         })
 
 

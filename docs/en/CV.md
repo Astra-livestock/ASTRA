@@ -156,7 +156,7 @@ weights. The main application image contains no Ultralytics code.
 | `CV_DEFAULT_INPUT_SIZE` | 640 | model input size |
 | `CV_DEFAULT_MIN_TRACK_LENGTH` | 3 | frames in a track before a crossing counts |
 | `CV_DEFAULT_CROSS_COOLDOWN_FRAMES` | 15 | cooldown after a crossing |
-| `CV_VIDEO_MAX_SIZE_MB` | 2048 | video size limit |
+| `CV_VIDEO_MAX_SIZE_MB` | 2048 | size limit for videos and dataset archives; shared by the application and nginx (substituted into `nginx/nginx.conf` at startup) — run `docker compose up -d` after changing it |
 | `CV_VIDEO_RETENTION_DAYS` | 30 | how long uploaded videos are kept |
 | `TRAINER_MEMORY_LIMIT` | `6g` | training container memory |
 

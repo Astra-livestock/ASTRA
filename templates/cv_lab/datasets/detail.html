@@ -44,7 +44,8 @@
             </div>
             <div class="col-md-5">
               <label class="form-label small">{% translate "Файл" %}</label>
-              <input type="file" name="file" class="form-control form-control-sm" required>
+              <input type="file" name="file" id="importFile" class="form-control form-control-sm" required>
+              <div class="form-text">{% blocktranslate with max_mb=max_upload_mb %}Размер — до {{ max_mb }} МБ.{% endblocktranslate %}</div>
             </div>
             <div class="col-md-3">
               <button type="submit" class="btn btn-primary btn-sm w-100">
@@ -135,6 +136,8 @@
     return document.querySelector('meta[name="csrf-token"]')?.content || '';
   }
   const datasetId = "{{ dataset.id }}";
+  const MAX_UPLOAD_MB = {{ max_upload_mb|default:0|stringformat:"d" }};
+  const TOO_BIG = '{% translate "Файл больше {max_mb} МБ — отклонено." as too_big %}{{ too_big|escapejs }}'.replace('{max_mb}', MAX_UPLOAD_MB);
 
   // Импорт
   const importForm = document.getElementById('importForm');
@@ -144,7 +147,13 @@
   importForm.addEventListener('submit', async function(ev){
     ev.preventDefault();
     const fd = new FormData(importForm);
+    const picked = document.getElementById('importFile').files[0];
     progressBox.classList.remove('d-none');
+    if (picked && picked.size > MAX_UPLOAD_MB * 1024 * 1024) {  // не загружаем заведомо лишнее
+      bar.style.width = '0%';
+      stage.textContent = TOO_BIG;
+      return;
+    }
     bar.style.width = '5%';
     stage.textContent = '{{ _("Загрузка файла…")|escapejs }}';
     const resp = await fetch('/api/cv/lab/datasets/' + datasetId + '/import/', {
@@ -153,6 +162,10 @@
       headers: {'X-CSRFToken': csrf()},
       body: fd,
     });
+    if (resp.status === 413) {  // предел nginx или приложения
+      stage.textContent = TOO_BIG;
+      return;
+    }
     if (!resp.ok) {
       stage.textContent = '{{ _("Ошибка:")|escapejs }} ' + await resp.text();
       return;

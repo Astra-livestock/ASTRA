@@ -147,7 +147,7 @@ AGPL-3.0 (открытие исходного кода) либо нужна ко
 | `CV_DEFAULT_INPUT_SIZE` | 640 | размер входа модели |
 | `CV_DEFAULT_MIN_TRACK_LENGTH` | 3 | кадров в треке до зачёта пересечения |
 | `CV_DEFAULT_CROSS_COOLDOWN_FRAMES` | 15 | пауза после пересечения |
-| `CV_VIDEO_MAX_SIZE_MB` | 2048 | предел размера видео |
+| `CV_VIDEO_MAX_SIZE_MB` | 2048 | предел размера видео и архива датасета; один для приложения и nginx (подставляется в `nginx/nginx.conf` при старте) — после изменения `docker compose up -d` |
 | `CV_VIDEO_RETENTION_DAYS` | 30 | хранение загруженных видео |
 | `TRAINER_MEMORY_LIMIT` | `6g` | память контейнера обучения |
 

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ASTRA\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-17 15:00+0000\n"
+"POT-Creation-Date: 2026-11-17 19:50+0000\n"
 "PO-Revision-Date: 2026-11-13 00:00+0000\n"
 "Last-Translator: ASTRA team\n"
 "Language-Team: English\n"
@@ -3537,7 +3537,8 @@ msgstr "None of the codecs (avc1/mp4v/MJPG) is available in cv2."
 msgid "Pillow не установлен — нельзя сохранить превью."
 msgstr "Pillow is not installed — cannot save the preview."
 
-#: apps/cv/views.py
+#: apps/cv/views.py apps/cv_lab/views.py templates/cv/video_upload.html
+#: templates/cv_lab/datasets/detail.html
 #, python-brace-format
 msgid "Файл больше {max_mb} МБ — отклонено."
 msgstr "The file is larger than {max_mb} MB — rejected."
@@ -9719,6 +9720,11 @@ msgstr "Drag a video here or click to select one."
 #: templates/cv/video_upload.html
 msgid "Допустимые форматы: mp4, mov, avi, mkv, webm, m4v"
 msgstr "Allowed formats: mp4, mov, avi, mkv, webm, m4v"
+
+#: templates/cv/video_upload.html templates/cv_lab/datasets/detail.html
+#, python-format
+msgid "Размер — до %(max_mb)s МБ."
+msgstr "Size: up to %(max_mb)s MB."
 
 #: templates/cv/video_upload.html templates/rations/form.html
 msgid "— любой —"

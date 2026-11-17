@@ -179,6 +179,13 @@ jobs:
         run: |
           curl -fsk https://localhost/api/health/ | tee /dev/stderr | grep -q '"healthy"'
           curl -fsk https://localhost/accounts/login/ | grep -q 'demo-banner'   # DEMO_DATA=true — плашка видна
+          # Видео больше 50 МБ доходит до приложения (без входа — 401/403, не 413 от nginx),
+          # а обычные адреса по-прежнему ограничены 50 МБ
+          head -c 60M /dev/zero > /tmp/big.bin
+          code=$(curl -sk -o /dev/null -w '%{http_code}' -F file=@/tmp/big.bin https://localhost/api/uploaded-videos/)
+          echo "uploaded-videos: $code"; test "$code" != 413 && test "$code" != 000
+          code=$(curl -sk -o /dev/null -w '%{http_code}' -F file=@/tmp/big.bin https://localhost/api/animals/)
+          echo "animals: $code"; test "$code" = 413
           code=$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/media/attachments/x.txt)
           test "$code" = "302"   # файлы без входа недоступны
           docker compose exec -T web python manage.py check --deploy --fail-level ERROR

@@ -76,8 +76,13 @@ services:
     ports:
       - "${WEB_BIND:-127.0.0.1}:${HTTP_PORT:-80}:80"
       - "${WEB_BIND:-127.0.0.1}:${HTTPS_PORT:-443}:443"
+    environment:
+      # Предел загрузки видео и архивов датасетов — один для nginx и Django
+      CV_VIDEO_MAX_SIZE_MB: ${CV_VIDEO_MAX_SIZE_MB:-2048}
+      NGINX_ENVSUBST_FILTER: "^CV_VIDEO_MAX_SIZE_MB$$"
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # Шаблон: официальный образ подставляет переменные в conf.d при старте
+      - ./nginx/nginx.conf:/etc/nginx/templates/default.conf.template:ro
       - ./nginx/certs:/etc/nginx/certs:ro
       - ./nginx/maintenance.html:/etc/nginx/maintenance/maintenance.html:ro
       - static_files:/app/staticfiles:ro
@@ -92,6 +97,7 @@ services:
       - /var/cache/nginx
       - /var/run
       - /tmp
+      - /etc/nginx/conf.d
     healthcheck:
       test: ["CMD-SHELL", "wget -q --spider --no-check-certificate https://127.0.0.1/api/livez/ || exit 1"]
       interval: 30s
