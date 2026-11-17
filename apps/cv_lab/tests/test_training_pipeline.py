@@ -128,6 +128,7 @@ def test_training_registers_onnx_model_usable_by_main_image(dataset, fake_ultral
     job.refresh_from_db()
     mv = ModelVersion.objects.get(pk=result["output_model_version_id"])
     assert job.status == LabTrainingJob.Status.COMPLETED and job.output_model_version_id == mv.pk
+    assert mv.tenant_id == dataset.lab_session.tenant_id and base.tenant_id is None  # видна только хозяйству
     # ONNX-базу дообучить нельзя — старт с предобученной YOLO
     assert fake_ultralytics.created[0] == "yolo11n.pt"
     assert mv.framework == "onnx" and mv.status == ModelVersion.Status.DRAFT

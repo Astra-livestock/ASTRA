@@ -31,6 +31,13 @@ from apps.core.i18n import short_datetime
 # ---------------------------------------------------------------------------
 # ModelVersion — реестр моделей.
 # ---------------------------------------------------------------------------
+class ModelVersionQuerySet(models.QuerySet):
+    def visible_to(self, tenant):
+        """Общие модели (tenant пуст) и модели этого хозяйства; без хозяйства — только общие."""
+        own = models.Q(tenant=tenant) if tenant is not None else models.Q(pk__in=[])
+        return self.filter(models.Q(tenant__isnull=True) | own)
+
+
 class ModelVersion(models.Model):
     """
     Метаданные ML-модели: задача, версия, путь к весам, метрики, статус.
@@ -56,7 +63,19 @@ class ModelVersion(models.Model):
         TENSORRT = "tensorrt", "TensorRT (Jetson)"
         OPENVINO = "openvino", "OpenVINO"
 
+    # Общая для всех хозяйств запись допустима (tenant пуст): см. TenantFilteredSerializerMixin
+    tenant_shared = True
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey(
+        "accounts.Tenant",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="model_versions",
+        verbose_name=gettext_lazy("Хозяйство"),
+        help_text=gettext_lazy("Пусто — общая модель для всех хозяйств; иначе модель, дообученная на данных хозяйства."),
+    )
     name = models.CharField(gettext_lazy("Название"), max_length=200)
     task = models.CharField(gettext_lazy("Задача"), max_length=40, choices=Task.choices)
     version = models.CharField(
@@ -99,6 +118,8 @@ class ModelVersion(models.Model):
     notes = models.TextField(gettext_lazy("Заметки"), blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    objects = ModelVersionQuerySet.as_manager()
 
     class Meta:
         verbose_name = gettext_lazy("Версия модели")

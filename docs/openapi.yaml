@@ -6541,8 +6541,9 @@ paths:
     get:
       operationId: models_list
       description: |-
-        Реестр моделей. Глобален (без tenant): один реестр на инсталляцию.
-        Управляется admin/temp_admin.
+        Реестр моделей: общие модели (tenant пуст) и модели своего хозяйства.
+        Дообученные модели другого хозяйства не видны. Модель, созданная
+        через API, принадлежит хозяйству автора. Управляется admin/temp_admin.
       parameters:
       - name: page
         required: false
@@ -6565,8 +6566,9 @@ paths:
     post:
       operationId: models_create
       description: |-
-        Реестр моделей. Глобален (без tenant): один реестр на инсталляцию.
-        Управляется admin/temp_admin.
+        Реестр моделей: общие модели (tenant пуст) и модели своего хозяйства.
+        Дообученные модели другого хозяйства не видны. Модель, созданная
+        через API, принадлежит хозяйству автора. Управляется admin/temp_admin.
       tags:
       - models
       requestBody:
@@ -6595,8 +6597,9 @@ paths:
     get:
       operationId: models_retrieve
       description: |-
-        Реестр моделей. Глобален (без tenant): один реестр на инсталляцию.
-        Управляется admin/temp_admin.
+        Реестр моделей: общие модели (tenant пуст) и модели своего хозяйства.
+        Дообученные модели другого хозяйства не видны. Модель, созданная
+        через API, принадлежит хозяйству автора. Управляется admin/temp_admin.
       parameters:
       - in: path
         name: id
@@ -6620,8 +6623,9 @@ paths:
     put:
       operationId: models_update
       description: |-
-        Реестр моделей. Глобален (без tenant): один реестр на инсталляцию.
-        Управляется admin/temp_admin.
+        Реестр моделей: общие модели (tenant пуст) и модели своего хозяйства.
+        Дообученные модели другого хозяйства не видны. Модель, созданная
+        через API, принадлежит хозяйству автора. Управляется admin/temp_admin.
       parameters:
       - in: path
         name: id
@@ -6657,8 +6661,9 @@ paths:
     patch:
       operationId: models_partial_update
       description: |-
-        Реестр моделей. Глобален (без tenant): один реестр на инсталляцию.
-        Управляется admin/temp_admin.
+        Реестр моделей: общие модели (tenant пуст) и модели своего хозяйства.
+        Дообученные модели другого хозяйства не видны. Модель, созданная
+        через API, принадлежит хозяйству автора. Управляется admin/temp_admin.
       parameters:
       - in: path
         name: id
@@ -6693,8 +6698,9 @@ paths:
     delete:
       operationId: models_destroy
       description: |-
-        Реестр моделей. Глобален (без tenant): один реестр на инсталляцию.
-        Управляется admin/temp_admin.
+        Реестр моделей: общие модели (tenant пуст) и модели своего хозяйства.
+        Дообученные модели другого хозяйства не видны. Модель, созданная
+        через API, принадлежит хозяйству автора. Управляется admin/temp_admin.
       parameters:
       - in: path
         name: id
@@ -14782,6 +14788,14 @@ components:
           type: string
           format: uuid
           readOnly: true
+        tenant:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Хозяйство
+          description: Пусто — общая модель для всех хозяйств; иначе модель, дообученная
+            на данных хозяйства.
         name:
           type: string
           title: Название
@@ -14845,6 +14859,7 @@ components:
       - id
       - name
       - task
+      - tenant
       - updated_at
       - version
     ModelVersionRequest:

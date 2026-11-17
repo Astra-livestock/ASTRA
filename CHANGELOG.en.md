@@ -63,6 +63,11 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 
 ### Fixed
 
+- **A fine-tuned model was visible to other farms on the server.** A model
+  trained in the CV lab on a farm's frames now belongs to that farm: it does
+  not appear in the registry, the model choice for counting, or lab jobs of
+  other farms. Base models stay shared. Existing fine-tuned models are
+  assigned to their farm by a migration.
 - **Videos larger than 50 MB could not be uploaded in the Docker stack:** nginx
   rejected the request before the application, although the video limit is
   2 GB (`CV_VIDEO_MAX_SIZE_MB`), and the page showed "Network error". nginx now

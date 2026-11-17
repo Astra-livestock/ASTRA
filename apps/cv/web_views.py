@@ -180,7 +180,7 @@ class VideoUploadListView(_PageAccess, View):
         tenant = _tenant(request)
         videos = []
         species_list = Species.objects.all().order_by("name") if tenant else []
-        models_qs = ModelVersion.objects.filter(
+        models_qs = ModelVersion.objects.visible_to(tenant).filter(
             task__in=[ModelVersion.Task.DETECTION, ModelVersion.Task.SEGMENTATION, ModelVersion.Task.COUNTING],
         ).order_by("-created_at") if tenant else []
         if tenant:

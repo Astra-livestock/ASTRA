@@ -19,11 +19,11 @@ class ModelVersionSerializer(serializers.ModelSerializer):
     class Meta:
         model = ModelVersion
         fields = [
-            "id", "name", "task", "version", "framework", "weights_path",
+            "id", "tenant", "name", "task", "version", "framework", "weights_path",
             "device", "config_json", "metrics_json", "dataset_version",
             "status", "is_baseline", "notes", "created_at", "updated_at",
         ]
-        read_only_fields = ["id", "created_at", "updated_at"]
+        read_only_fields = ["id", "tenant", "created_at", "updated_at"]
 
 
 class InferenceRunSerializer(serializers.ModelSerializer):

@@ -119,7 +119,9 @@ The "CV Lab" section is available to the administrator and the farm owner.
   `ModelVersion` with the "Draft" status: `framework=onnx`,
   `output_format=yolo`, class names, the weights path relative to
   `MEDIA_ROOT`. The main image runs it with ONNX Runtime — PyTorch and
-  Ultralytics are not needed to use the model.
+  Ultralytics are not needed to use the model. The model is trained on the
+  farm's frames and belongs to that farm: other farms on the server do not
+  see it. Base models in the registry are shared by all farms.
 
 ### 4.3. Data recommendations
 

@@ -54,13 +54,19 @@ def _tenant(request):
 
 class ModelVersionViewSet(viewsets.ModelViewSet):
     """
-    Реестр моделей. Глобален (без tenant): один реестр на инсталляцию.
-    Управляется admin/temp_admin.
+    Реестр моделей: общие модели (tenant пуст) и модели своего хозяйства.
+    Дообученные модели другого хозяйства не видны. Модель, созданная
+    через API, принадлежит хозяйству автора. Управляется admin/temp_admin.
     """
 
     serializer_class = ModelVersionSerializer
-    queryset = ModelVersion.objects.all().order_by("task", "-created_at")
     permission_classes = [IsAuthenticated, TenantPermission, CvAdminPermission]
+
+    def get_queryset(self):
+        return ModelVersion.objects.visible_to(_tenant(self.request)).order_by("task", "-created_at")
+
+    def perform_create(self, serializer):
+        serializer.save(tenant=_tenant(self.request))
 
 
 class InferenceRunViewSet(viewsets.ReadOnlyModelViewSet):
@@ -98,7 +104,7 @@ class CountingSessionViewSet(viewsets.ModelViewSet):
         mv = None
         mv_id = ser.validated_data.get("model_version_id")
         if mv_id:
-            mv = get_object_or_404(ModelVersion, pk=mv_id)
+            mv = get_object_or_404(ModelVersion.objects.visible_to(_tenant(request)), pk=mv_id)
         services.run_counting_on_session(counting_session=session, model_version=mv)
         return Response(CountingSessionSerializer(session).data)
 
@@ -171,7 +177,7 @@ class HealthAssessmentViewSet(viewsets.ReadOnlyModelViewSet):
         model_version = None
         mv_id = ser.validated_data.get("model_version_id")
         if mv_id:
-            model_version = get_object_or_404(ModelVersion, pk=mv_id)
+            model_version = get_object_or_404(ModelVersion.objects.visible_to(_tenant(request)), pk=mv_id)
         assessment = services.score_health_from_capture(
             tenant=tenant,
             species=species,
@@ -268,7 +274,7 @@ class UploadedVideoViewSet(viewsets.ModelViewSet):
             species = get_object_or_404(Species, pk=ser.validated_data["species_id"])
         model_version = None
         if ser.validated_data.get("model_version_id"):
-            model_version = get_object_or_404(ModelVersion, pk=ser.validated_data["model_version_id"])
+            model_version = get_object_or_404(ModelVersion.objects.visible_to(_tenant(request)), pk=ser.validated_data["model_version_id"])
 
         uv = UploadedVideo.objects.create(
             tenant=tenant,

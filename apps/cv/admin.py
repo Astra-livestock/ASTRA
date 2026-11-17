@@ -13,8 +13,8 @@ from .models import (
 
 @admin.register(ModelVersion)
 class ModelVersionAdmin(admin.ModelAdmin):
-    list_display = ("name", "task", "version", "status", "is_baseline", "device", "created_at")
-    list_filter = ("task", "status", "device", "is_baseline")
+    list_display = ("name", "task", "version", "status", "is_baseline", "device", "tenant", "created_at")
+    list_filter = ("task", "status", "device", "is_baseline", "tenant")
     search_fields = ("name", "version")
 
 

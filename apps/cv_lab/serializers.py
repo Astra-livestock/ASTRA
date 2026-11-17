@@ -4,6 +4,8 @@ from __future__ import annotations
 from django.utils.translation import gettext
 from rest_framework import serializers
 
+from apps.cv.models import ModelVersion
+
 from .models import (
     LabAnnotation,
     LabAuditLog,
@@ -14,7 +16,22 @@ from .models import (
 )
 
 
-class LabSessionSerializer(serializers.ModelSerializer):
+# Поля-ссылки на ModelVersion принимают только общие модели и модели своего
+# хозяйства: дообученная модель другого хозяйства → 400 «объект не существует».
+# (Комментарий, а не docstring: docstring попал бы в описание схем OpenAPI.)
+class VisibleModelVersionsMixin:
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get("request")
+        tenant = getattr(request, "tenant", None) or getattr(getattr(request, "user", None), "tenant", None)
+        for field in self.fields.values():
+            queryset = getattr(field, "queryset", None)
+            if not field.read_only and queryset is not None and queryset.model is ModelVersion:
+                field.queryset = ModelVersion.objects.visible_to(tenant)
+
+
+class LabSessionSerializer(VisibleModelVersionsMixin, serializers.ModelSerializer):
     kind_display = serializers.CharField(source="get_kind_display", read_only=True)
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     created_by_email = serializers.EmailField(source="created_by.email", read_only=True)
@@ -191,7 +208,7 @@ class ImportDatasetSerializer(serializers.Serializer):
 # ---------------------------------------------------------------------------
 # Этап 3 — Прогоны и метрики
 # ---------------------------------------------------------------------------
-class LabRunSerializer(serializers.ModelSerializer):
+class LabRunSerializer(VisibleModelVersionsMixin, serializers.ModelSerializer):
     from .models import LabRun  # noqa: PLC0415
 
     status_display = serializers.CharField(source="get_status_display", read_only=True)
@@ -281,7 +298,7 @@ class LabMetricSnapshotSerializer(serializers.ModelSerializer):
 # ---------------------------------------------------------------------------
 # Этап 5 — Live-сессии
 # ---------------------------------------------------------------------------
-class LabLiveSessionSerializer(serializers.ModelSerializer):
+class LabLiveSessionSerializer(VisibleModelVersionsMixin, serializers.ModelSerializer):
     from .models import LabLiveSession  # noqa: PLC0415
 
     status_display = serializers.CharField(source="get_status_display", read_only=True)
@@ -328,7 +345,7 @@ class LabLiveSessionSerializer(serializers.ModelSerializer):
         return f"{obj.model_version.name} {obj.model_version.version}"
 
 
-class LabTrainingJobSerializer(serializers.ModelSerializer):
+class LabTrainingJobSerializer(VisibleModelVersionsMixin, serializers.ModelSerializer):
     from .models import LabTrainingJob  # noqa: PLC0415
 
     status_display = serializers.CharField(source="get_status_display", read_only=True)

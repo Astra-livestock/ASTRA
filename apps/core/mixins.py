@@ -5,6 +5,7 @@ from typing import Any, ClassVar
 
 from django.core.exceptions import FieldDoesNotExist
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db.models import Q
 from django.utils.translation import gettext
 
 
@@ -54,7 +55,12 @@ class TenantFilteredSerializerMixin:
             if model is None or not _has_tenant_field(model):
                 continue
             base = model._default_manager.all() if queryset is None else queryset
-            field.queryset = base.filter(tenant_id=tenant_id) if tenant_id else base.none()
+            if getattr(model, "tenant_shared", False):
+                # общие записи (tenant пуст) видны всем хозяйствам, например базовые CV-модели
+                shared = Q(tenant__isnull=True)
+                field.queryset = base.filter(shared | Q(tenant_id=tenant_id)) if tenant_id else base.filter(shared)
+            else:
+                field.queryset = base.filter(tenant_id=tenant_id) if tenant_id else base.none()
 
     @staticmethod
     def _resolve_model(model_ref):

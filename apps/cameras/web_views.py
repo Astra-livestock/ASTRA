@@ -297,7 +297,7 @@ class ModelRegistryView(_PageAccess, View):
 
         from apps.cv.models import ModelVersion
 
-        db_models = ModelVersion.objects.all().order_by("task", "name", "-created_at")[:200]
+        db_models = ModelVersion.objects.visible_to(_user_tenant(request)).order_by("task", "name", "-created_at")[:200]
         manifest = None
         manifest_path = Path(django_settings.BASE_DIR) / "models" / "manifest.json"
         if manifest_path.exists():

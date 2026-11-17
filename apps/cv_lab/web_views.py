@@ -177,7 +177,7 @@ class TrainingListView(View):
             "jobs": qs[:200],
             "lab_sessions": LabSession.objects.filter(tenant=tenant).order_by("-created_at"),
             "datasets": LabDataset.objects.filter(lab_session__tenant=tenant).order_by("-created_at"),
-            "models_count": ModelVersion.objects.count(),
+            "models_count": ModelVersion.objects.visible_to(tenant).count(),
         }
         return render(request, "cv_lab/training/list.html", ctx)
 
@@ -220,7 +220,7 @@ class RunListView(View):
             "lab_sessions": LabSession.objects.filter(tenant=tenant).order_by("-created_at"),
             "filter_session": session_id or "",
             "datasets": LabDataset.objects.filter(lab_session__tenant=tenant).order_by("-created_at"),
-            "model_versions_count": ModelVersion.objects.count() if tenant else 0,
+            "model_versions_count": ModelVersion.objects.visible_to(tenant).count() if tenant else 0,
         }
         return render(request, "cv_lab/runs/list.html", ctx)
 

@@ -187,6 +187,8 @@ def _execute_inner(job: LabTrainingJob) -> dict:
     base = job.base_model_version
     class_names = {str(i): name for i, name in enumerate(export["class_names"])}
     new_mv = ModelVersion.objects.create(
+        # дообучена на кадрах хозяйства — видна только ему
+        tenant=job.lab_session.tenant,
         name=base.name,
         version=f"{base.version or '0'}+ft.{job.id.hex[:6]}",
         task=ModelVersion.Task.DETECTION,
