@@ -86,7 +86,11 @@ fi
 mv -f "$DEST/SHA256SUMS.new" "$DEST/SHA256SUMS"
 
 [ -f .env ] && cp .env "$DEST/env.backup"
-[ -d nginx/certs ] && mkdir -p "$DEST/certs" && cp -r nginx/certs/. "$DEST/certs/"
+# Ключ сертификата создаёт контейнер certs от root (права 600): копируем через nginx
+if [ -d nginx/certs ]; then
+  mkdir -p "$DEST/certs"
+  docker compose cp nginx:/etc/nginx/certs/. "$DEST/certs/" > /dev/null     || { echo "ОШИБКА: сертификаты nginx не скопированы"; exit 1; }
+fi
 # Ключи из тома app_secrets (SECRET_KEY, ключ токенов поддержки): без них после
 # восстановления на новом сервере все сессии и токены станут недействительны
 mkdir -p "$DEST/app_secrets"

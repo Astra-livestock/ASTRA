@@ -256,6 +256,7 @@ jobs:
           bash scripts/export_backups.sh /tmp/export --with-pitr
           (cd /tmp/export && sha256sum -c SHA256SUMS)
           test -s /tmp/export/wal_archive.tar && ls /tmp/export/base_*.tar && ls /tmp/export/app_secrets | grep -q .
+          test -s /tmp/export/certs/server.key
           # обрыв прошлой копии: усечённый файл заменяется при повторе
           f=$(ls /tmp/export/farmdb_*.dump | head -1); head -c 100 "$f" > "$f.cut" && mv "$f.cut" "$f"
           bash scripts/export_backups.sh /tmp/export --with-pitr | tee /tmp/export.txt
