@@ -66,6 +66,23 @@ def test_registry_api_create_belongs_to_author_farm(farms):
     assert ModelVersion.objects.get(pk=r.json()["id"]).tenant == farms.a  # поле tenant только для чтения
 
 
+def test_shared_model_changes_only_by_superuser(farms):
+    """Общую модель не может изменить или удалить администратор хозяйства (F-014)."""
+    c = _api(farms.admin_b)
+    r = c.patch(f"/api/models/{farms.shared.id}/", {"status": "deprecated"}, format="json")
+    assert r.status_code == 403
+    farms.shared.refresh_from_db()
+    assert farms.shared.status != "deprecated"
+    assert c.put(f"/api/models/{farms.shared.id}/", {"name": "x", "task": "detection"}, format="json").status_code == 403
+    assert c.delete(f"/api/models/{farms.shared.id}/").status_code == 403
+    assert ModelVersion.objects.filter(pk=farms.shared.pk).exists()
+    # свою модель хозяйство меняет как раньше
+    own = _api(farms.admin_a)
+    assert own.patch(f"/api/models/{farms.own_a.id}/", {"status": "deprecated"}, format="json").status_code == 200
+    root = UserFactory(tenant=None, role="admin", is_superuser=True)
+    assert _api(root).patch(f"/api/models/{farms.shared.id}/", {"status": "deprecated"}, format="json").status_code == 200
+
+
 def test_counting_run_rejects_other_farm_model(farms):
     cam = CameraDeviceFactory(tenant=farms.b)
     c = _api(farms.admin_b)

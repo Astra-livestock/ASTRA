@@ -75,7 +75,8 @@ python manage.py seed_test_data
 - **Скрипты и CSP.** Встроенный скрипт — только `<script nonce="{{ csp_nonce }}">`;
   обработчики `onclick="…"` и ссылки `javascript:` браузер не выполнит. События —
   атрибутами `data-action="fn"` (+ `data-args='[…]'`), `data-change-action`,
-  `data-autosubmit`, `data-confirm` (`static/js/actions.js`). Проверяет
+  `data-autosubmit`, `data-confirm` (`static/js/actions.js`). Функция для
+  `data-action` должна быть в реестре `ACTIONS` в `actions.js`. Проверяет
   `apps/core/tests/test_cov_csp.py`.
 - **Тексты интерфейса** — через `gettext` / `{% translate %}`; русский текст
   вне тегов перевода не пройдёт `apps/core/tests/test_i18n.py`. Исходный язык

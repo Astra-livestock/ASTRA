@@ -17,6 +17,27 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 3. If the stand ran without `.env` and was opened from other computers or
    phones, create `.env` from `.env.example` (it has `WEB_BIND=0.0.0.0`):
    without `.env` the site now opens on the server itself only.
+4. PostgreSQL is upgraded to 17.12 (new image digest, the database volume is
+   reused); migration `core.0011` rebuilds the animal search GIN indexes. Take
+   a base backup right after the upgrade (docs/en/RUNBOOK.md, section 9).
+5. The web server now starts at most 4 gunicorn workers by default. If `.env`
+   sets `GUNICORN_WORKERS` above 5, raise `WEB_MEMORY_LIMIT`
+   (docs/en/DEPLOYMENT.md).
+
+### Security
+
+- Django 5.2.19 (fixes an unauthenticated denial of service), PostgreSQL
+  17.12, fresh builds of nginx 1.30 and Redis 7.
+- Shared base CV models (without a farm) can be changed and deleted only by a
+  superuser, as with the breed directory; a farm administrator gets 403.
+- A camera recording error message is shown as text; `actions.js` calls only
+  functions from the `ACTIONS` registry; the page header no longer outputs
+  `actions` unescaped.
+- Tenant isolation crawl test (`test_cov_tenant_crawl.py`): every API list and
+  every page with an identifier, opened as another farm, including writes to
+  shared objects.
+- Weekly `Security weekly` workflow: pip-audit, Trivy and the lag of pinned
+  versions behind the latest patch releases (`scripts/check_release_lag.py`).
 
 ### Added
 

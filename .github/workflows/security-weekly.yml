@@ -1,0 +1,66 @@
+name: Security weekly
+
+# Еженедельная проверка без изменений в коде: новые записи в базах уязвимостей
+# для закреплённых зависимостей и образов, отставание от патч-выпусков Django,
+# PostgreSQL, nginx, Redis, Python. Упавший запуск GitHub присылает владельцу
+# репозитория письмом. Порядок обновления — docs/RUNBOOK.md, раздел 9.
+#
+# Weekly check with no code changes: new vulnerability records for the pinned
+# dependencies and images, and lag behind the latest patch releases.
+on:
+  schedule:
+    - cron: "17 4 * * 1"  # понедельник, 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release-lag:
+    name: Патч-выпуски / patch releases
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: "3.12"
+      - name: Django и образы против последних выпусков
+        run: python scripts/check_release_lag.py
+
+  vulnerabilities:
+    name: Уязвимости / vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+
+      - name: pip-audit — все lock-файлы и инструменты разработки
+        run: |
+          for f in requirements.lock requirements-training.lock requirements-dev.txt requirements-e2e.txt; do
+            echo "== $f"
+            pipx run --spec pip-audit==2.10.1 pip-audit -r "$f" --no-deps --disable-pip --progress-spinner off
+          done
+
+      - name: Build image
+        run: docker build --target app -t astra-app:weekly .
+
+      - name: Trivy — образ приложения
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          scan-type: image
+          image-ref: astra-app:weekly
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"
+
+      - name: Trivy — nginx, postgres, redis
+        # nginx — строго (внешний TLS-прокси). postgres и redis — информационно,
+        # как в ci.yml: находки в gosu не достижимы снаружи.
+        run: |
+          nginx=$(grep -oE 'nginx:[0-9.]+-alpine@sha256:[0-9a-f]{64}' docker-compose.yml)
+          docker run --rm aquasec/trivy:0.58.1 image -q --severity CRITICAL,HIGH --ignore-unfixed --scanners vuln --exit-code 1 "$nginx"
+          for ref in $(grep -oE '(postgres|redis):[0-9]+-alpine@sha256:[0-9a-f]{64}' docker-compose.yml | sort -u); do
+            docker run --rm aquasec/trivy:0.58.1 image -q --severity CRITICAL,HIGH --ignore-unfixed --scanners vuln "$ref" || true
+          done

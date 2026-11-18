@@ -76,7 +76,8 @@ SDKs (RealSense, ZED, pynvml) and external services, use stub modules via
 - **Scripts and CSP.** An inline script is only `<script nonce="{{ csp_nonce }}">`;
   the browser does not run `onclick="…"` handlers or `javascript:` links. Events
   use `data-action="fn"` (+ `data-args='[…]'`), `data-change-action`,
-  `data-autosubmit`, `data-confirm` (`static/js/actions.js`).
+  `data-autosubmit`, `data-confirm` (`static/js/actions.js`). A function used in
+  `data-action` must be in the `ACTIONS` registry in `actions.js`.
   `apps/core/tests/test_cov_csp.py` checks this.
 - **Interface text** goes through `gettext` / `{% translate %}`; Russian text
   outside translation tags fails `apps/core/tests/test_i18n.py`. The source

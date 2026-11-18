@@ -68,6 +68,13 @@ class ModelVersionViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(tenant=_tenant(self.request))
 
+    def check_object_permissions(self, request, obj):
+        super().check_object_permissions(request, obj)
+        # Общая модель (tenant пуст) используется всеми хозяйствами сервера:
+        # изменить или удалить её может только суперпользователь, как справочник пород.
+        if obj.tenant_id is None and request.method in ("PUT", "PATCH", "DELETE") and not request.user.is_superuser:
+            self.permission_denied(request, message=gettext("Изменять общую модель может только суперпользователь."))
+
 
 class InferenceRunViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = InferenceRunSerializer

@@ -214,6 +214,28 @@ bash scripts/deploy.sh v1.2.0     # до тега
 восстановления страховочного бэкапа, сделанного перед обновлением. Решение,
 применять ли её, принимает оператор.
 
+**Минорное обновление PostgreSQL** (например, 17.11 → 17.12). Образ закреплён по
+digest в `docker-compose.yml`; новый digest записывает `scripts/update-image-pins.sh`.
+Формат данных между минорными выпусками не меняется, том базы переиспользуется.
+Если в примечаниях к выпуску PostgreSQL сказано перестроить индексы, это делает
+миграция (для 17.12 — `core.0011`, REINDEX трёх GIN-индексов поиска животных).
+Сразу после обновления сделайте новую базовую копию, чтобы PITR начинался с новой версии:
+
+```bash
+docker compose exec web python manage.py shell -c \n  "from apps.monitoring.tasks import weekly_base_backup; weekly_base_backup()"
+docker compose exec db postgres --version   # проверка версии
+```
+
+**Выпуски безопасности.** Workflow `Security weekly` (`.github/workflows/security-weekly.yml`)
+по понедельникам проверяет закреплённые версии без изменений в коде: pip-audit по всем
+lock-файлам, Trivy по образу приложения и nginx, отставание Django и образов (PostgreSQL,
+nginx, Redis, Python) от последних патч-выпусков (`scripts/check_release_lag.py`; локально —
+`python scripts/check_release_lag.py`). Упавший запуск GitHub присылает владельцу репозитория
+письмом. Обновление: Django — `requirements.txt` и `bash scripts/lock-requirements.sh`,
+образы — `bash scripts/update-image-pins.sh`, затем тесты и `deploy.sh`. Дополнительно
+подпишитесь на объявления безопасности: рассылка `django-announce` и
+[раздел безопасности PostgreSQL](https://www.postgresql.org/support/security/).
+
 ## 10. Ключи и секреты
 
 - `.env` хранит пароли базы, Redis и `BACKUP_PASSPHRASE`. Права на файл — `600`.

@@ -92,7 +92,7 @@ class BatchAnimalViewSet(_TenantScopedMixin, viewsets.ModelViewSet):
     authentication_classes = [SessionAuthentication, BlacklistAwareJWTAuthentication]
     permission_classes = [IsAuthenticated, TenantPermission, RBACPermission]
     serializer_class = BatchAnimalSerializer
-    queryset = BatchAnimal.objects.all()
+    queryset = BatchAnimal.objects.order_by("-joined_at", "id")
     read_permission = "finance:read"
     write_permission = "finance:write"
 

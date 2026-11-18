@@ -105,12 +105,20 @@ if (['pending', 'running', 'stopping'].indexOf(recStatus) >= 0){
 } else {
   live.innerHTML = '{{ _("Запись завершена.")|escapejs }} <a href="">{{ _("Обновить страницу")|escapejs }}</a>';
 }
+// Данные события выводятся только как текст (textContent): разметка в
+// error_message или status не исполняется.
 function render(d){
-  live.innerHTML = `
-    <strong>${d.status}</strong> · ${d.frames_count} {{ _("кадров (RGB")|escapejs }} ${d.rgb_frames_count}, Depth ${d.depth_frames_count})<br>
-    FPS: ${(d.fps_actual||0).toFixed(2)} {{ _("· длительность:")|escapejs }} ${(d.duration_sec||0).toFixed(1)} {{ _("с")|escapejs }}<br>
-    ${d.error_message ? '<span class="text-danger">'+d.error_message+'</span>' : ''}
-  `;
+  const status = document.createElement('strong');
+  status.textContent = d.status;
+  const frames = ` · ${Number(d.frames_count)} {{ _("кадров (RGB")|escapejs }} ${Number(d.rgb_frames_count)}, Depth ${Number(d.depth_frames_count)})`;
+  const timing = `FPS: ${(Number(d.fps_actual)||0).toFixed(2)} {{ _("· длительность:")|escapejs }} ${(Number(d.duration_sec)||0).toFixed(1)} {{ _("с")|escapejs }}`;
+  live.replaceChildren(status, frames, document.createElement('br'), timing);
+  if (d.error_message){
+    const err = document.createElement('span');
+    err.className = 'text-danger';
+    err.textContent = d.error_message;
+    live.append(document.createElement('br'), err);
+  }
 }
 </script>
 {% endblock %}

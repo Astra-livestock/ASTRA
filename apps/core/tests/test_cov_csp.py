@@ -75,3 +75,31 @@ def test_detector_examples():
     assert INLINE_HANDLER.search('<button onclick="x()">')
     assert INLINE_HANDLER.search("<img onerror='x()'>")
     assert not INLINE_HANDLER.search('<button data-action="x" data-online="1">')
+
+
+ACTIONS_JS = Path(settings.BASE_DIR) / "static" / "js" / "actions.js"
+ACTION_ATTR = re.compile(r"""data-(?:change-)?action=["']([A-Za-z_$][\w$]*)["']""")
+
+
+def test_action_registry_matches_templates():
+    """actions.js вызывает только функции из реестра; реестр совпадает с шаблонами (T-17, F-015)."""
+    registry = set(re.findall(r'"(\w+)"', re.search(r"new Set\(\[(.*?)\]\)", ACTIONS_JS.read_text(encoding="utf-8"), re.S).group(1)))
+    used = {name for path in TEMPLATES for name in ACTION_ATTR.findall(path.read_text(encoding="utf-8"))}
+    assert used - registry == set(), "добавьте функции в реестр ACTIONS в static/js/actions.js"
+    assert registry - used == set(), "функции реестра больше не используются в шаблонах"
+    assert "ACTIONS.has(name)" in ACTIONS_JS.read_text(encoding="utf-8")
+
+
+def test_recording_status_is_rendered_as_text():
+    """Сообщение об ошибке записи из события выводится через textContent (T-17, F-015)."""
+    text = (Path(settings.BASE_DIR) / "templates" / "cameras" / "recording_detail.html").read_text(encoding="utf-8")
+    render = text[text.index("function render(d)"):]
+    assert "innerHTML" not in render
+    assert "err.textContent = d.error_message" in render
+
+
+def test_page_header_escapes_actions():
+    from django.template.loader import render_to_string
+
+    html = render_to_string("_partials/page_header.html", {"title": "t", "actions": "<script>x()</script>"})
+    assert "<script>" not in html and "&lt;script&gt;" in html

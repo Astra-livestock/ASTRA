@@ -9,15 +9,27 @@
  *   data-back                                — ссылка «Назад» по истории браузера.
  *
  * Делегирование на document: работает и для разметки, вставленной скриптом позже.
+ *
+ * Вызываются только функции из реестра ACTIONS: разметка, вставленная из данных,
+ * не может вызвать произвольную глобальную функцию. Новую функцию страницы
+ * добавьте в реестр (тест apps/core/tests/test_cov_csp.py сверяет его с шаблонами).
  */
 (function () {
   "use strict";
 
+  const ACTIONS = new Set([
+    "captureDepth", "capturePointCloudRaw", "capturePointMap", "captureRgb", "checkHealth",
+    "createCounting", "discoverDevices", "finishSession", "openPreview", "overrideAssessment",
+    "reconstruct", "reload", "runPipeline", "runScore", "startMulti", "startRecording",
+    "startSession", "stopMulti", "stopRec", "stopRecording", "submitAddCamera",
+    "submitCorrection", "togglePreview", "toggleSidebar",
+  ]);
+
   function call(el, attr) {
     const name = el.getAttribute(attr);
-    const fn = window[name];
+    const fn = ACTIONS.has(name) ? window[name] : undefined;
     if (typeof fn !== "function") {
-      console.error("actions.js: нет функции " + name);
+      console.error("actions.js: функция вне реестра или не найдена: " + name);
       return;
     }
     let args = [];

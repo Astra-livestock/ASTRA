@@ -73,9 +73,10 @@
    from the server itself or are inline with the current response nonce: an injected `<script>`
    or `onclick` does not run.
 5. A leaked access token stays valid for up to 8 hours unless the user signs out (revoke it with `revoke_token`).
-6. Base CV models in the registry (`ModelVersion` without a farm) are shared by the server: an
-   administrator of any farm can change their status. Fine-tuned models and models added through
-   the API belong to a farm and are not visible to other farms.
+6. Base CV models in the registry (`ModelVersion` without a farm) are shared by the server and
+   visible to all farms. Only a superuser can change or delete them, as with the breed directory.
+   Fine-tuned models and models added through the API belong to a farm and are not visible to
+   other farms.
 7. Unencrypted MQTT on 1883 with `MQTT_TCP_BIND=0.0.0.0` — only in an isolated farm network;
    otherwise use TLS on 8883 (`mosquitto/README.md`).
 8. The `trainer` image (PyTorch, Ultralytics — AGPL-3.0) is not scanned by Trivy in CI: it is an

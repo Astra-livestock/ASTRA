@@ -6,8 +6,10 @@ import multiprocessing
 import os
 
 bind = "0.0.0.0:8000"
-# Синхронные воркеры: по умолчанию 2×CPU+1, но не больше 8 (сервер фермы)
-workers = int(os.environ.get("GUNICORN_WORKERS", min(multiprocessing.cpu_count() * 2 + 1, 8)))
+# Воркеры: по умолчанию 2×CPU+1, но не больше 4. Воркер занимает 120-135 МиБ,
+# 4 воркера — около половины лимита памяти web (WEB_MEMORY_LIMIT, 1 ГиБ).
+# Больше воркеров — только вместе с увеличением лимита (docs/DEPLOYMENT.md).
+workers = int(os.environ.get("GUNICORN_WORKERS", min(multiprocessing.cpu_count() * 2 + 1, 4)))
 threads = int(os.environ.get("GUNICORN_THREADS", 2))
 timeout = int(os.environ.get("GUNICORN_TIMEOUT", 120))
 graceful_timeout = 30

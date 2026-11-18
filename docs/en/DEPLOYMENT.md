@@ -27,6 +27,8 @@ The full list with comments is in [`.env.example`](../../.env.example). The main
 | `HTTP_PORT` / `HTTPS_PORT` | `80` / `443` | nginx ports on the host |
 | `CERT_EXTRA_SAN` | *empty* | Extra names in the certificate: `DNS:farm.local,IP:192.168.1.10` |
 | `CELERY_CONCURRENCY` | `2` | Number of background worker processes |
+| `GUNICORN_WORKERS` | `4` | Number of web server processes. Each takes 120-135 MiB: keep `GUNICORN_WORKERS` × 135 MiB within 70% of `WEB_MEMORY_LIMIT`, otherwise a load spike can hit the limit and return 502 |
+| `WEB_MEMORY_LIMIT` | `1g` | Memory limit of the `web` container. Use `1600m` for 8 workers |
 | `EMAIL_BACKEND`, `EMAIL_*` | console | By default emails are written to the log; set SMTP for real delivery |
 | `BACKUP_KEEP_DAYS` | `7` | How many days daily backups are kept |
 | `BACKUP_PASSPHRASE` | *empty* | Backup encryption password (AES-256). **Keep it away from the server** |

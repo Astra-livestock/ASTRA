@@ -216,6 +216,28 @@ and the image by itself. Database migrations are **not** rolled back. The script
 prints the command that restores the safety backup made before the update; the
 operator decides whether to run it.
 
+**PostgreSQL minor upgrade** (for example, 17.11 → 17.12). The image is pinned by
+digest in `docker-compose.yml`; `scripts/update-image-pins.sh` writes the new digest.
+The data format does not change between minor releases, so the database volume is reused.
+If the PostgreSQL release notes say to rebuild indexes, a migration does it
+(for 17.12 it is `core.0011`, a REINDEX of the three animal search GIN indexes).
+Take a new base backup right after the upgrade, so that PITR starts from the new version:
+
+```bash
+docker compose exec web python manage.py shell -c \n  "from apps.monitoring.tasks import weekly_base_backup; weekly_base_backup()"
+docker compose exec db postgres --version   # check the version
+```
+
+**Security releases.** The `Security weekly` workflow (`.github/workflows/security-weekly.yml`)
+checks the pinned versions every Monday with no code changes: pip-audit over all lock files,
+Trivy over the application and nginx images, and the lag of Django and the images (PostgreSQL,
+nginx, Redis, Python) behind the latest patch releases (`scripts/check_release_lag.py`; locally,
+`python scripts/check_release_lag.py`). GitHub emails a failed run to the repository owner.
+To update: Django via `requirements.txt` and `bash scripts/lock-requirements.sh`, images via
+`bash scripts/update-image-pins.sh`, then the tests and `deploy.sh`. Also subscribe to the
+security announcements: the `django-announce` mailing list and the
+[PostgreSQL security page](https://www.postgresql.org/support/security/).
+
 ## 10. Keys and secrets
 
 - `.env` holds the database and Redis passwords and `BACKUP_PASSPHRASE`. File mode `600`.

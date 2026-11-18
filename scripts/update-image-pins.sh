@@ -12,7 +12,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 FILES="docker-compose.yml docker-compose.dev.yml Dockerfile"
-TAGS=$(grep -hoE '[a-z0-9./-]+:[0-9][a-z0-9.-]*(-alpine|-slim)?@sha256:[0-9a-f]{64}' $FILES | sed 's/@sha256.*//' | sort -u)
+TAGS=$(grep -hoE '[a-z0-9][a-z0-9./-]*:[0-9][a-z0-9.-]*(-alpine|-slim)?@sha256:[0-9a-f]{64}' $FILES | sed 's/@sha256.*//' | sort -u)
 
 for tag in $TAGS; do
   docker pull -q "$tag" > /dev/null
