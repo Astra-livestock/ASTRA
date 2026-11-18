@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0"><i class="bi bi-record-circle"></i> {% blocktranslate with id=recording.id %}Запись {{ id }}{% endblocktranslate %}</h4>
+  <h1 class="h4 mb-0"><i class="bi bi-record-circle"></i> {% blocktranslate with id=recording.id %}Запись {{ id }}{% endblocktranslate %}</h1>
 </div>
 
 <div class="row">
@@ -74,6 +74,12 @@
     <div class="card p-3 mb-3 border-danger">
       <h6 class="text-danger">{% translate "Ошибка" %}</h6>
       <pre class="small">{{ recording.error_message }}</pre>
+      {% if upload_pending %}
+      <form method="post">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-primary">{% translate "Повторить выгрузку" %}</button>
+      </form>
+      {% endif %}
     </div>
     {% endif %}
 

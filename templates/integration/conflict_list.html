@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0"><i class="bi bi-exclamation-diamond"></i> {% translate "Конфликты синхронизации" %}</h4>
+  <h1 class="h4 mb-0"><i class="bi bi-exclamation-diamond"></i> {% translate "Конфликты синхронизации" %}</h1>
   <div class="d-flex gap-2">
     <a href="?status=pending" class="btn btn-sm {% if current_status == 'pending' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
       {% translate "Ожидают" %}

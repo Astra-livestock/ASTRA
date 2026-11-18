@@ -20,6 +20,7 @@ from apps.cis.adapters.base import (
     ExportPayload,
     StateSystemAdapter,
     SubmitOutcome,
+    with_primary_identifier,
 )
 
 
@@ -56,16 +57,10 @@ class KazakhstanAdapter(StateSystemAdapter):
             "status",
         ]
         rows = []
-        for a in qs.select_related("species", "breed"):
-            unsm = ""
-            primary = a.identifiers.filter(
-                identifier_type__in=("ear_tag", "rfid", "microchip"),
-                is_active=True,
-            ).first()
-            if primary:
-                unsm = primary.value
+        tagged = with_primary_identifier(qs.select_related("species", "breed"), types=("ear_tag", "rfid", "microchip"))
+        for a in tagged:
             rows.append([
-                unsm,
+                a.primary_identifier or "",
                 a.inventory_number,
                 a.species.code,
                 a.breed.name,
@@ -103,17 +98,10 @@ class KazakhstanAdapter(StateSystemAdapter):
         )
         headers = ["event_date", "unsm", "action_type", "drug_name", "dose", "diagnosis"]
         rows = []
-        for v in qs:
-            unsm = ""
-            primary = v.animal.identifiers.filter(
-                identifier_type__in=("ear_tag", "rfid"),
-                is_active=True,
-            ).first()
-            if primary:
-                unsm = primary.value
+        for v in with_primary_identifier(qs, animal_ref="animal_id", types=("ear_tag", "rfid")):
             rows.append([
                 v.event_date.isoformat(),
-                unsm,
+                v.primary_identifier or "",
                 v.action_type,
                 v.drug.name if v.drug else "",
                 v.dose,

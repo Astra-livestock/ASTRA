@@ -60,6 +60,18 @@ and library report: `python manage.py cv_hardware_report`.
 `CAMERA_AGENT_TOKEN` (the `X-Agent-Token` header). An empty token disables the
 agent.
 
+**Live recording.** The recording thread runs in the web server process that
+accepted the "Start" command. "Stop" and "Cancel" may reach another process: then
+they are passed to the owner process through the database, and the owner
+finishes the recording (the reply comes when the recording is finished, but no
+later than `RECORDING_STOP_WAIT_SEC`). A recording that stopped at its time or
+frame limit is finished automatically. If the owner process is restarted (an
+update, a server restart, a scheduled gunicorn worker replacement), the recording
+gets the "Partial" status with the saved frames or "Failed" with an explanation,
+on stop or by the `reconcile_recordings` task within 5 minutes. With S3 storage a
+recording is ready only after its files are uploaded and checked; if the upload
+fails, the recording page has a "Retry upload" button.
+
 ## 3. Counting and condition scoring
 
 - **Passage counting** (`/counting/`): a line is drawn on the frame; the
@@ -154,6 +166,7 @@ weights. The main application image contains no Ultralytics code.
 |---|---|---|
 | `CAMERA_AGENT_TOKEN` | empty | camera agent secret (empty — the agent is disabled) |
 | `CAMERA_AGENT_ALLOW_MOCK` | `true` | demo camera |
+| `RECORDING_STOP_WAIT_SEC` | 15 | how long "Stop" waits for the recording to finish when another process runs it |
 | `CV_DEFAULT_CONFIDENCE` / `CV_DEFAULT_IOU` | 0.25 / 0.45 | detection and NMS thresholds |
 | `CV_DEFAULT_INPUT_SIZE` | 640 | model input size |
 | `CV_DEFAULT_MIN_TRACK_LENGTH` | 3 | frames in a track before a crossing counts |

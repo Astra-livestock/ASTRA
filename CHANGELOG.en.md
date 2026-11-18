@@ -94,6 +94,32 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 
 ### Fixed
 
+- **Restore is reversible.** `restore.sh` restores the dump into a separate
+  database, checks it, and only then swaps the databases by name; the previous
+  one stays as `farmdb_before_<time>`. A failed safety copy, damage inside the
+  dump or a lack of disk space leaves the working database untouched. Drill:
+  `scripts/restore_drill.sh` in CI.
+- **Off-site copy.** `export_backups.sh` checks the SHA-256 of every file
+  (`SHA256SUMS`), copies a file again after a broken copy, and fails if the keys
+  are not copied; `--with-pitr` exports the base backup and WAL. In the S3 profile
+  the `media_*` archive includes the storage objects; `manage.py
+  upload_media_to_storage` puts them back.
+- **Update acceptance.** `deploy.sh` accepts a version through `manage.py
+  release_check` (database, Redis, Celery workers and a control task), rolls back
+  on a build, `docker compose up` or acceptance failure, and prints the exact
+  safety copy name, including `.enc`.
+- **Live camera recording.** A stop accepted by another web server process is
+  passed to the process that runs the recording; a recording stopped at its limit
+  finishes by itself; after a server restart the recording gets the "Partial" or
+  "Failed" status with an explanation (`reconcile_recordings`, every 5 minutes).
+- **Recording to S3.** The storage is detected correctly (files used to stay on
+  disk while the recording counted as ready); a recording is ready only after its
+  files are uploaded and their size checked; on failure it gets "Failed" and a
+  "Retry upload" button.
+- Exports to state systems (RU, KZ, BY, UZ, KG) fetch identifiers in one
+  subquery: the number of queries does not depend on the number of animals.
+- Every page has one `h1` heading (screen reader navigation to the heading).
+
 - **Interface accessibility (WCAG 2.1 AA).** Form labels are associated with
   their fields (about 200 fields), icon-only buttons and links and close
   buttons have names for screen readers, and the first Tab stop is a "Skip to

@@ -24,14 +24,16 @@ Recording orchestration services.
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from collections.abc import Iterable
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone as dj_tz
 from django.utils.translation import gettext
 
-from . import storage
+from . import recording_owner, storage
 from .adapters import (
     CameraError,
     CameraManager,
@@ -128,7 +130,11 @@ def start_recording_session(
     rec.status = RecordingSession.Status.RUNNING
     rec.started_at = dj_tz.now()
     rec.worker_id = info["recording_id"]
-    rec.save(update_fields=["status", "started_at", "worker_id"])
+    # Поток записи живёт в этом процессе: команды stop/cancel из других
+    # процессов передаются ему через БД (recording_owner).
+    rec.metadata_json = {**(rec.metadata_json or {}), "owner": recording_owner.owner_id()}
+    rec.save(update_fields=["status", "started_at", "worker_id", "metadata_json"])
+    recording_owner.ensure_watcher()
 
     # Манифест для recovery (на случай падения процесса).
     try:
@@ -154,35 +160,157 @@ def start_recording_session(
     return rec
 
 
+ACTIVE_STATUSES = {
+    RecordingSession.Status.RUNNING,
+    RecordingSession.Status.STOPPING,
+    RecordingSession.Status.PENDING,
+}
+_stop_locks: dict[str, threading.Lock] = {}
+_stop_locks_guard = threading.Lock()
+
+
+def _stop_lock(recording_id) -> threading.Lock:
+    with _stop_locks_guard:
+        return _stop_locks.setdefault(str(recording_id), threading.Lock())
+
+
 def stop_recording_session(
     recording: RecordingSession,
     *,
     manager: CameraManager | None = None,
+    cancel: bool = False,
 ) -> RecordingSession:
-    """Корректно остановить запись и записать итог в БД."""
-    if recording.status not in {
-        RecordingSession.Status.RUNNING,
-        RecordingSession.Status.STOPPING,
-        RecordingSession.Status.PENDING,
-    }:
-        # Уже не идёт.
-        return recording
+    """Корректно остановить запись и записать итог в БД.
 
-    recording.status = RecordingSession.Status.STOPPING
-    recording.save(update_fields=["status"])
+    Запись останавливает процесс-владелец потока записи. Команда из другого
+    процесса ставит флаг и ждёт итог (RECORDING_STOP_WAIT_SEC); если владельца
+    нет, запись завершается по сохранённым файлам. Повторный вызов безопасен.
+    """
+    if recording.status not in ACTIVE_STATUSES:
+        return recording  # уже не идёт
+    owner = (recording.metadata_json or {}).get("owner")
+    if owner and owner != recording_owner.owner_id():
+        if recording_owner.is_alive(owner):
+            return _request_remote_stop(recording, cancel=cancel)
+        return finalize_orphan_recording(recording)
+    return _stop_locally(recording, manager=manager, cancel=cancel)
 
+
+def _stop_locally(recording: RecordingSession, *, manager: CameraManager | None, cancel: bool) -> RecordingSession:
+    with _stop_lock(recording.id):
+        # другой поток этого процесса мог уже завершить запись
+        recording.refresh_from_db()
+        if recording.status not in ACTIVE_STATUSES:
+            return recording
+        recording.status = RecordingSession.Status.STOPPING
+        recording.save(update_fields=["status"])
+
+        manager = manager or CameraManager.instance()
+        try:
+            adapter = get_adapter_for(recording.camera, manager=manager)
+            result = adapter.stop_recording(recording.worker_id)
+        except CameraError as exc:
+            recording.status = RecordingSession.Status.FAILED
+            recording.error_message = str(exc)
+            recording.finished_at = dj_tz.now()
+            recording.save(update_fields=["status", "error_message", "finished_at"])
+            return recording
+
+        rec = _ingest_recording_result(recording, result)
+        if cancel and rec.status in {RecordingSession.Status.COMPLETED, RecordingSession.Status.PARTIAL}:
+            rec.status = RecordingSession.Status.CANCELLED
+            rec.save(update_fields=["status"])
+        return rec
+
+
+def _request_remote_stop(recording: RecordingSession, *, cancel: bool) -> RecordingSession:
+    """Передать остановку владельцу через БД и дождаться итога."""
+    with transaction.atomic():
+        rec = RecordingSession.objects.select_for_update().get(pk=recording.pk)
+        if rec.status not in ACTIVE_STATUSES:
+            return rec
+        md = dict(rec.metadata_json or {})
+        md["stop_requested"] = True
+        if cancel:
+            md["stop_mode"] = "cancel"
+        rec.metadata_json = md
+        rec.status = RecordingSession.Status.STOPPING
+        rec.save(update_fields=["metadata_json", "status"])
+    deadline = time.monotonic() + float(getattr(settings, "RECORDING_STOP_WAIT_SEC", 15))
+    while time.monotonic() < deadline:
+        time.sleep(0.5)
+        rec.refresh_from_db()
+        if rec.status not in ACTIVE_STATUSES:
+            break
+    return rec
+
+
+def process_owner_commands(*, manager: CameraManager | None = None) -> int:
+    """Шаг владельца: выполнить запрошенные остановки и завершить записи,
+    остановившиеся по лимиту. Возвращает число активных записей процесса."""
+    me = recording_owner.owner_id()
     manager = manager or CameraManager.instance()
-    try:
-        adapter = get_adapter_for(recording.camera, manager=manager)
-        result = adapter.stop_recording(recording.worker_id)
-    except CameraError as exc:
-        recording.status = RecordingSession.Status.FAILED
-        recording.error_message = str(exc)
-        recording.finished_at = dj_tz.now()
-        recording.save(update_fields=["status", "error_message", "finished_at"])
-        return recording
+    active = list(
+        RecordingSession.objects.filter(status__in=ACTIVE_STATUSES, metadata_json__owner=me).select_related("camera")
+    )
+    for rec in active:
+        md = rec.metadata_json or {}
+        try:
+            running = rec.worker_id in get_adapter_for(rec.camera, manager=manager).list_active_recordings()
+        except Exception:
+            running = False
+        if md.get("stop_requested") or not running:
+            _stop_locally(rec, manager=manager, cancel=md.get("stop_mode") == "cancel")
+    return len(active)
 
-    return _ingest_recording_result(recording, result)
+
+def finalize_orphan_recording(recording: RecordingSession) -> RecordingSession:
+    """Запись, чей процесс-владелец остановлен (перезапуск сервера): итог по
+    сохранённым файлам — PARTIAL, если кадры есть, иначе FAILED."""
+    import json
+    from pathlib import Path
+
+    with transaction.atomic():
+        rec = RecordingSession.objects.select_for_update().get(pk=recording.pk)
+        if rec.status not in ACTIVE_STATUSES:
+            return rec
+        manifest: dict = {}
+        try:
+            path = Path(storage.absolute_path_for_recorder(rec.storage_prefix)) / "manifest.json"
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            pass
+        frames = int(manifest.get("frames_count") or 0)
+        files = manifest.get("files") or {}
+        result = {
+            "status": "partial" if frames else "failed",
+            "frames_count": frames,
+            "rgb_frames_count": int(manifest.get("rgb_frames_count") or 0),
+            "depth_frames_count": int(manifest.get("depth_frames_count") or 0),
+            "width": manifest.get("width"),
+            "height": manifest.get("height"),
+            "rgb_path": Path(files["rgb"]).name if files.get("rgb") else None,
+            "depth_dir": Path(files["depth_dir"]).name if files.get("depth_dir") else None,
+            "error": gettext(
+                "Процесс записи остановлен (перезапуск сервера). Сохранено кадров: {frames}."
+            ).format(frames=frames),
+        }
+        return _ingest_recording_result(rec, result)
+
+
+def reconcile_orphan_recordings() -> int:
+    """Завершить записи, у которых нет живого владельца. Возвращает их число."""
+    me = recording_owner.owner_id()
+    count = 0
+    for rec in RecordingSession.objects.filter(status__in=ACTIVE_STATUSES):
+        owner = (rec.metadata_json or {}).get("owner")
+        if owner == me or (owner and recording_owner.is_alive(owner)):
+            continue
+        if rec.status == RecordingSession.Status.PENDING and not owner:
+            continue  # ещё запускается в транзакции start_recording_session
+        finalize_orphan_recording(rec)
+        count += 1
+    return count
 
 
 def cancel_recording_session(
@@ -191,11 +319,19 @@ def cancel_recording_session(
     manager: CameraManager | None = None,
 ) -> RecordingSession:
     """Аналогично stop, но статус CANCELLED (даже если кадры частично записаны)."""
-    rec = stop_recording_session(recording, manager=manager)
-    if rec.status in {RecordingSession.Status.COMPLETED, RecordingSession.Status.PARTIAL}:
-        rec.status = RecordingSession.Status.CANCELLED
-        rec.save(update_fields=["status"])
-    return rec
+    return stop_recording_session(recording, manager=manager, cancel=True)
+
+
+def retry_recording_upload(recording: RecordingSession) -> RecordingSession:
+    """Повторить выгрузку файлов записи, которая завершилась ошибкой выгрузки.
+
+    Повтор безопасен: уже выгруженные файлы с тем же размером пропускаются.
+    """
+    md = recording.metadata_json or {}
+    if not md.get("upload_pending"):
+        return recording
+    recording.error_message = ""
+    return _ingest_recording_result(recording, dict(md.get("worker_result") or {}))
 
 
 @transaction.atomic
@@ -205,6 +341,7 @@ def _ingest_recording_result(
 ) -> RecordingSession:
     """Перенести RecordingResult в БД-поля + ingest файлов в storage."""
     storage_root_abs = storage.absolute_path_for_recorder(recording.storage_prefix)
+    upload_error = ""
     try:
         ingested = storage.ingest_recording_files_into_storage(
             local_dir=storage_root_abs,
@@ -213,6 +350,7 @@ def _ingest_recording_result(
     except Exception as exc:
         logger.warning("ingest_recording_files_into_storage failed: %s", exc)
         ingested = {}
+        upload_error = str(exc) or exc.__class__.__name__
 
     rgb_file = result.get("rgb_path") or result.get("files", {}).get("rgb")
     depth_dir = result.get("depth_dir") or result.get("files", {}).get("depth")
@@ -262,7 +400,15 @@ def _ingest_recording_result(
     md = dict(recording.metadata_json or {})
     md["worker_result"] = {k: v for k, v in result.items() if k not in {"files"}}
     md["ingested_files_count"] = len(ingested)
+    md["upload_pending"] = bool(upload_error)
     recording.metadata_json = md
+    if upload_error:
+        # Файлы не попали в хранилище: запись не готова, локальные файлы
+        # сохранены для повтора (retry_recording_upload).
+        recording.status = RecordingSession.Status.FAILED
+        recording.error_message = gettext(
+            "Файлы записи не выгружены в хранилище: {err}. Локальные файлы сохранены, повторите выгрузку."
+        ).format(err=upload_error)[:4000]
 
     recording.save(update_fields=[
         "frames_count", "rgb_frames_count", "depth_frames_count",

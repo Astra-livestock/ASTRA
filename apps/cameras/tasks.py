@@ -36,3 +36,11 @@ def reconstruct_point_cloud_async(
         statistical_std_ratio=statistical_std_ratio,
     )
     return str(rec.id)
+
+
+@shared_task(name="apps.cameras.tasks.reconcile_recordings")
+def reconcile_recordings() -> int:
+    """Завершить записи, чей процесс-владелец остановлен (каждые 5 минут)."""
+    from .recording_services import reconcile_orphan_recordings
+
+    return reconcile_orphan_recordings()

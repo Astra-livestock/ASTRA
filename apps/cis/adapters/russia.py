@@ -16,6 +16,7 @@ from apps.cis.adapters.base import (
     ExportPayload,
     StateSystemAdapter,
     SubmitOutcome,
+    with_primary_identifier,
 )
 
 
@@ -43,13 +44,9 @@ class RussiaAdapter(StateSystemAdapter):
 
         headers = ["uin", "inventory_number", "species", "breed", "sex", "date_of_birth", "status"]
         rows = []
-        for a in qs.select_related("species", "breed"):
-            uin = ""
-            primary = a.identifiers.filter(identifier_type="uin", is_active=True).first()
-            if primary:
-                uin = primary.value
+        for a in with_primary_identifier(qs.select_related("species", "breed"), types=("uin",)):
             rows.append([
-                uin,
+                a.primary_identifier or "",
                 a.inventory_number,
                 a.species.code,
                 a.breed.name,

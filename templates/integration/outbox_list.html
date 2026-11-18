@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0"><i class="bi bi-arrow-left-right"></i> {% translate "Обмен с ВетИС" %}</h4>
+  <h1 class="h4 mb-0"><i class="bi bi-arrow-left-right"></i> {% translate "Обмен с ВетИС" %}</h1>
   <div class="d-flex gap-2">
     <a href="?filter=problems" class="btn btn-sm {% if current_filter == 'problems' %}btn-primary{% else %}btn-outline-secondary{% endif %}">{% translate "Проблемы" %}</a>
     <a href="?filter=queue" class="btn btn-sm {% if current_filter == 'queue' %}btn-primary{% else %}btn-outline-secondary{% endif %}">{% translate "В очереди" %}</a>

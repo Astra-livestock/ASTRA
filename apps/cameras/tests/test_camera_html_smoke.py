@@ -41,8 +41,8 @@ class TestCamerasListHtml:
         resp = client.get("/cameras/")
         assert resp.status_code == 200
         body = resp.content.decode("utf-8")
-        # Базовый layout
-        assert "<h4" in body
+        # Заголовок страницы — h1 (размер задаёт класс h4)
+        assert '<h1 class="h4' in body
         # Таблица камер
         assert "<table" in body
         # Камера видна в списке

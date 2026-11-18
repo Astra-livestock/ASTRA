@@ -92,10 +92,30 @@ def dump_database(backup_dir: str, timestamp: str) -> Path:
             tmp.unlink()
 
 
+def _storage_files(storage, prefix: str = ""):
+    """Все файлы нелокального хранилища (S3) рекурсивно: пути относительно корня."""
+    dirs, files = storage.listdir(prefix)
+    for name in files:
+        yield f"{prefix}{name}"
+    for d in dirs:
+        if not prefix and d in MEDIA_EXCLUDE:
+            continue
+        yield from _storage_files(storage, f"{prefix}{d}/")
+
+
 def archive_media(backup_dir: str, timestamp: str) -> Path | None:
-    """tar.gz пользовательских файлов (без временных PDF/импортов)."""
+    """tar.gz пользовательских файлов (без временных PDF/импортов).
+
+    Включает и локальный MEDIA_ROOT, и объекты хранилища, если оно не локальное
+    (S3): без них внешняя копия не восстановила бы вложения и фото. Архив
+    раскладывается в media/ одинаково для обоих профилей; после восстановления
+    в профиле S3 файлы возвращает в хранилище upload_media_to_storage.
+    """
+    from django.core.files.storage import FileSystemStorage, default_storage
+
     media_root = Path(settings.MEDIA_ROOT)
-    if not media_root.is_dir():
+    remote = not isinstance(default_storage, FileSystemStorage)
+    if not media_root.is_dir() and not remote:
         return None
     final = Path(backup_dir) / f"media_{timestamp}.tar.gz"
     tmp = final.with_suffix(".gz.tmp")
@@ -106,7 +126,14 @@ def archive_media(backup_dir: str, timestamp: str) -> Path | None:
 
     try:
         with tarfile.open(tmp, "w:gz") as tar:
-            tar.add(str(media_root), arcname="media", filter=_filter)
+            if media_root.is_dir():
+                tar.add(str(media_root), arcname="media", filter=_filter)
+            if remote:
+                for name in _storage_files(default_storage):
+                    info = tarfile.TarInfo(f"media/{name}")
+                    info.size = default_storage.size(name)
+                    with default_storage.open(name, "rb") as fh:
+                        tar.addfile(info, fh)
         os.replace(tmp, final)
         return encrypt_if_configured(final)
     finally:

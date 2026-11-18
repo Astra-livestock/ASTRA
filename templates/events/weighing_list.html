@@ -20,7 +20,7 @@
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0">{% translate "Взвешивания" %}</h4>
+  <h1 class="h4 mb-0">{% translate "Взвешивания" %}</h1>
   {% if 'weighing:write' in rbac %}
   <a href="{% url 'weighing_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> {% translate "Новое взвешивание" %}</a>
   {% endif %}

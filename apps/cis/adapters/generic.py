@@ -13,6 +13,7 @@ from apps.cis.adapters.base import (
     ExportPayload,
     StateSystemAdapter,
     SubmitOutcome,
+    with_primary_identifier,
 )
 
 
@@ -53,13 +54,9 @@ class GenericExportAdapter(StateSystemAdapter):
             "status",
         ]
         rows = []
-        for a in qs.select_related("species", "breed"):
-            ident = ""
-            primary = a.identifiers.filter(is_active=True).first()
-            if primary:
-                ident = primary.value
+        for a in with_primary_identifier(qs.select_related("species", "breed")):
             rows.append([
-                ident,
+                a.primary_identifier or "",
                 a.inventory_number,
                 a.species.code,
                 a.breed.name,
@@ -93,14 +90,10 @@ class GenericExportAdapter(StateSystemAdapter):
         )
         headers = ["event_date", "identifier", "action_type", "drug", "dose"]
         rows = []
-        for v in qs:
-            ident = ""
-            primary = v.animal.identifiers.filter(is_active=True).first()
-            if primary:
-                ident = primary.value
+        for v in with_primary_identifier(qs, animal_ref="animal_id"):
             rows.append([
                 v.event_date.isoformat(),
-                ident,
+                v.primary_identifier or "",
                 v.action_type,
                 v.drug.name if v.drug else "",
                 v.dose,

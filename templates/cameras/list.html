@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0"><i class="bi bi-camera-video"></i> {% translate "Камеры" %}</h4>
+  <h1 class="h4 mb-0"><i class="bi bi-camera-video"></i> {% translate "Камеры" %}</h1>
   <div class="d-flex gap-2 flex-wrap">
     {# DEMO: одна кнопка чтобы получить готовую video_file-камеру для показа. #}
     <form method="post" action="{% url 'cameras:ensure_demo' %}" class="d-inline">

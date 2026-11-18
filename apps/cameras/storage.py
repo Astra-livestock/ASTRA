@@ -52,12 +52,14 @@ import dataclasses
 import hashlib
 import json
 import re
+import shutil
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 
 from django.conf import settings
-from django.core.files.storage import default_storage
+from django.core.files import File
+from django.core.files.storage import FileSystemStorage, default_storage
 from django.utils.translation import gettext
 
 # Множество допустимых символов в идентификаторе пути.
@@ -678,23 +680,41 @@ def read_multi_camera_manifest(multi_session_prefix_path: str) -> dict | None:
         return None
 
 
+def is_local_storage() -> bool:
+    """Файлы хранятся на диске сервера (FileSystemStorage), а не в S3.
+
+    default_storage — ленивая обёртка DefaultStorage: имя её типа не говорит о
+    настоящем хранилище, а isinstance проверяет обёрнутый объект.
+    """
+    return isinstance(default_storage, FileSystemStorage)
+
+
+def recording_staging_root() -> Path:
+    """Локальная папка, куда пишет запись при S3, до выгрузки в хранилище."""
+    return Path(settings.MEDIA_ROOT) / ".recording_staging"
+
+
 def absolute_path_for_recorder(recording_prefix_path: str) -> str:
     """
-    Возвращает абсолютный путь к recording-папке для GenericRecordingWorker
-    (которая пишет файлы напрямую в FS, минуя default_storage).
+    Абсолютный путь папки, в которую GenericRecordingWorker пишет файлы
+    напрямую (минуя default_storage).
 
-    Работает ТОЛЬКО для local FS storage. Если backend — S3, бросает RuntimeError:
-    в этом случае recording нужно делать в локальную папку с последующей выгрузкой.
+    Локальное хранилище — сразу папка записи под MEDIA_ROOT. S3 — локальная
+    промежуточная папка; после остановки ingest_recording_files_into_storage
+    выгружает файлы и проверяет их наличие и размер.
     """
-    storage_class = type(default_storage).__name__
-    if "S3" in storage_class or "GoogleCloud" in storage_class:
-        raise RuntimeError(
-            gettext("Recording в S3-backend требует промежуточной локальной папки. "
-            "Настройте CAMERA_RECORDING_LOCAL_DIR или используйте FileSystemStorage.")
-        )
-    p = resolve_absolute(recording_prefix_path)
+    if is_local_storage():
+        p = resolve_absolute(recording_prefix_path)
+    else:
+        root = recording_staging_root().resolve()
+        p = (root / safe_join(recording_prefix_path)).resolve()
+        p.relative_to(root)  # ValueError, если путь выходит за пределы папки
     p.mkdir(parents=True, exist_ok=True)
     return str(p)
+
+
+class RecordingUploadError(OSError):
+    """Файл записи не выгружен в хранилище или выгружен не полностью."""
 
 
 def ingest_recording_files_into_storage(
@@ -702,17 +722,20 @@ def ingest_recording_files_into_storage(
     recording_prefix_path: str,
 ) -> dict:
     """
-    После остановки записи копирует/перемещает файлы из local_dir в default_storage
-    (если это не локальный FS). Для локального FS — это no-op (файлы уже там).
+    После остановки записи переносит файлы из local_dir в default_storage.
+
+    Локальное хранилище — файлы уже на месте, фиксируются имена. S3 — каждый
+    файл выгружается и проверяется (объект есть, размер совпадает); иначе
+    RecordingUploadError, а локальные файлы остаются для повтора. Повтор не
+    дублирует файлы: объект с тем же размером пропускается. После успешной
+    выгрузки локальная папка удаляется.
 
     Возвращает dict {filename: relative_path_in_storage}.
     """
     src = Path(local_dir)
     if not src.exists():
         return {}
-
-    storage_class = type(default_storage).__name__
-    is_local_fs = "S3" not in storage_class and "GoogleCloud" not in storage_class
+    local = is_local_storage()
 
     out: dict[str, str] = {}
     for path in sorted(src.rglob("*")):
@@ -720,14 +743,20 @@ def ingest_recording_files_into_storage(
             continue
         rel_in_src = path.relative_to(src).as_posix()
         rel_target = safe_join(recording_prefix_path, rel_in_src)
-        if is_local_fs:
-            # Уже на месте — просто фиксируем имя.
-            out[rel_in_src] = rel_target
-            continue
-        # Иначе — заливаем в storage.
-        data = path.read_bytes()
-        write_bytes(rel_target, data)
         out[rel_in_src] = rel_target
+        if local:
+            continue
+        size = path.stat().st_size
+        if default_storage.exists(rel_target):
+            if default_storage.size(rel_target) == size:
+                continue
+            default_storage.delete(rel_target)
+        with path.open("rb") as fh:
+            saved = default_storage.save(rel_target, File(fh)).replace("\\", "/")
+        if saved != rel_target or not default_storage.exists(rel_target) or default_storage.size(rel_target) != size:
+            raise RecordingUploadError(gettext("Файл {name} не выгружен в хранилище полностью.").format(name=rel_target))
+    if not local:
+        shutil.rmtree(src, ignore_errors=True)
     return out
 
 
@@ -739,8 +768,7 @@ def ensure_local_media_dirs() -> None:
     Создать дефолтные подкаталоги в MEDIA_ROOT, если файловое хранилище — локальное.
     Игнорируется на S3 — там префиксы создаются на лету.
     """
-    storage_class = type(default_storage).__name__
-    if "S3" in storage_class or "GoogleCloud" in storage_class:
+    if not is_local_storage():
         return
     media_root = Path(settings.MEDIA_ROOT)
     for sub in (
@@ -798,7 +826,10 @@ __all__ = [
     "read_recording_manifest",
     "write_multi_camera_manifest",
     "read_multi_camera_manifest",
+    "is_local_storage",
+    "recording_staging_root",
     "absolute_path_for_recorder",
+    "RecordingUploadError",
     "ingest_recording_files_into_storage",
     "ensure_local_media_dirs",
     "file_url",

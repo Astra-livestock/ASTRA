@@ -89,3 +89,21 @@ class StateSystemAdapter(ABC):
         Для адаптеров с realtime_api=False это no-op + установка статуса
         READY (оператор скачивает файл и загружает вручную).
         """
+
+
+def with_primary_identifier(qs, *, animal_ref: str = "pk", types: tuple[str, ...] | None = None):
+    """Добавить к выборке поле primary_identifier — значение основного активного
+    идентификатора животного одним подзапросом, без запроса на каждую строку.
+
+    Порядок выбора тот же, что у ``animal.identifiers.filter(...).first()``:
+    сортировка модели AnimalIdentifier (основной, активный, новее), затем pk.
+    """
+    from django.db.models import OuterRef, Subquery
+
+    from apps.core.models import AnimalIdentifier
+
+    sub = AnimalIdentifier.objects.filter(animal=OuterRef(animal_ref), is_active=True)
+    if types:
+        sub = sub.filter(identifier_type__in=types)
+    value = sub.order_by(*AnimalIdentifier._meta.ordering, "pk").values("value")[:1]
+    return qs.annotate(primary_identifier=Subquery(value))

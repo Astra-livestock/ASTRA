@@ -30,7 +30,7 @@
       padding: env(safe-area-inset-top) 1rem 0.75rem;
       background: var(--clr-green-dark);
     }
-    .topbar .brand { color: var(--clr-ochre-on-dark); font-weight: 700; font-size: 1.1rem; }
+    .topbar .brand { color: var(--clr-ochre-on-dark); font-weight: 700; font-size: 1.1rem; margin: 0; line-height: inherit; }
     .topbar a, .topbar button {
       color: #fff; text-decoration: none; background: none; border: none;
       min-height: 44px; min-width: 44px; display: flex; align-items: center; justify-content: center;
@@ -91,7 +91,7 @@
 
 <div class="topbar">
   <a href="{% url 'dashboard' %}" title="{% translate "К дашборду" %}"><i class="bi bi-arrow-left"></i></a>
-  <span class="brand"><i class="bi bi-flower3"></i> {% translate "АСТРА · Сканер" %}</span>
+  <h1 class="brand"><i class="bi bi-flower3"></i> {% translate "АСТРА · Сканер" %}</h1>
   <button type="button" id="btn-flash" class="toggle-flash d-none" title="{% translate "Вспышка" %}">
     <i class="bi bi-lightning-fill"></i>
   </button>

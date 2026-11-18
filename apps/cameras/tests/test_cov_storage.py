@@ -6,7 +6,8 @@ from unittest import mock
 
 import numpy as np
 import pytest
-from django.core.files.storage import FileSystemStorage
+from django.core.files.base import ContentFile
+from django.core.files.storage import InMemoryStorage
 
 from apps.cameras import storage
 
@@ -21,15 +22,15 @@ def media(settings, tmp_path):
     return tmp_path / "media"
 
 
-class S3Boto3Storage(FileSystemStorage):
-    """Локальное хранилище, которое по имени класса выглядит как S3."""
-
-
 @pytest.fixture
-def s3(media):
-    fake = S3Boto3Storage(location=str(media))
-    with mock.patch.object(storage, "default_storage", fake):
-        yield fake
+def s3(media, settings):
+    """Нелокальное хранилище за ленивой обёрткой default_storage, как S3 в боевых настройках."""
+    settings.STORAGES = {**settings.STORAGES, "default": {"BACKEND": "django.core.files.storage.InMemoryStorage"}}
+    from django.core.files.storage import default_storage
+
+    assert type(default_storage).__name__ == "DefaultStorage"
+    assert isinstance(default_storage, InMemoryStorage)
+    yield default_storage
 
 
 class TestPaths:
@@ -135,18 +136,40 @@ class TestManifests:
 
 
 class TestCloudStorage:
-    def test_recorder_path_refused_on_s3(self, s3):
-        with pytest.raises(RuntimeError):
-            storage.absolute_path_for_recorder("recordings/r1")
+    def test_lazy_default_storage_is_detected(self, s3, media):
+        """F-020: ленивая обёртка DefaultStorage не должна выглядеть локальной."""
+        assert not storage.is_local_storage()
+        path = storage.absolute_path_for_recorder("recordings/r1")
+        assert path.startswith(str((media / ".recording_staging").resolve()))
+        with pytest.raises(ValueError):
+            storage.absolute_path_for_recorder("recordings/../../x")
 
-    def test_ingest_uploads_files(self, s3, tmp_path):
+    def test_local_storage_detected(self, media):
+        assert storage.is_local_storage()
+        assert storage.absolute_path_for_recorder("recordings/r1") == str((media / "recordings" / "r1").resolve())
+
+    def test_ingest_uploads_verifies_and_retries(self, s3, tmp_path):
         src = tmp_path / "rec"
         (src / "rgb").mkdir(parents=True)
         (src / "rgb" / "0001.png").write_bytes(b"png")
-        out = storage.ingest_recording_files_into_storage(src, "recordings/r1")
-        assert out == {"rgb/0001.png": "recordings/r1/rgb/0001.png"}
-        assert s3.exists("recordings/r1/rgb/0001.png")
+        (src / "rgb.mp4").write_bytes(b"video-bytes")
+        s3.save("recordings/r1/rgb.mp4", ContentFile(b"vid"))  # обрыв прошлой выгрузки
+        s3.save("recordings/r1/rgb/0001.png", ContentFile(b"png"))  # уже выгружен
+        with mock.patch.object(s3, "save", wraps=s3.save) as save:
+            out = storage.ingest_recording_files_into_storage(src, "recordings/r1")
+        assert out == {"rgb.mp4": "recordings/r1/rgb.mp4", "rgb/0001.png": "recordings/r1/rgb/0001.png"}
+        assert [c.args[0] for c in save.call_args_list] == ["recordings/r1/rgb.mp4"]  # готовый файл не дублируется
+        assert s3.open("recordings/r1/rgb.mp4").read() == b"video-bytes"
+        assert not src.exists()  # локальная копия удалена только после проверки
         assert storage.ingest_recording_files_into_storage(tmp_path / "missing", "recordings/r1") == {}
+
+    def test_ingest_failure_keeps_local_files(self, s3, tmp_path):
+        src = tmp_path / "rec"
+        src.mkdir()
+        (src / "rgb.mp4").write_bytes(b"video")
+        with mock.patch.object(s3, "size", return_value=1), pytest.raises(storage.RecordingUploadError):
+            storage.ingest_recording_files_into_storage(src, "recordings/r2")
+        assert (src / "rgb.mp4").exists()
 
     def test_ensure_dirs(self, media, s3):
         storage.ensure_local_media_dirs()

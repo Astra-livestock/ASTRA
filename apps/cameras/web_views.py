@@ -267,13 +267,16 @@ class RecordingDetailView(_PageAccess, View):
 
     template_name = "cameras/recording_detail.html"
 
-    def get(self, request, recording_id):
+    def _recording(self, request, recording_id):
         try:
-            rec = RecordingSession.objects.select_related(
+            return RecordingSession.objects.select_related(
                 "camera", "camera_session", "multi_session",
             ).get(pk=recording_id)
         except RecordingSession.DoesNotExist as exc:
             raise Http404 from exc
+
+    def get(self, request, recording_id):
+        rec = self._recording(request, recording_id)
         deny = _check_tenant_or_403(request, rec)
         if deny:
             return deny
@@ -281,7 +284,23 @@ class RecordingDetailView(_PageAccess, View):
         return render(request, self.template_name, {
             "recording": rec,
             "manifest": manifest,
+            "upload_pending": bool((rec.metadata_json or {}).get("upload_pending")),
         })
+
+    def post(self, request, recording_id):
+        """Повторить выгрузку файлов записи в хранилище."""
+        from .recording_services import retry_recording_upload
+
+        rec = self._recording(request, recording_id)
+        deny = _check_tenant_or_403(request, rec)
+        if deny:
+            return deny
+        rec = retry_recording_upload(rec)
+        if (rec.metadata_json or {}).get("upload_pending"):
+            messages.error(request, gettext("Выгрузка снова не удалась. Локальные файлы сохранены."))
+        else:
+            messages.success(request, gettext("Файлы записи выгружены в хранилище."))
+        return redirect("cameras:recording_detail", recording_id=rec.id)
 
 
 class ModelRegistryView(_PageAccess, View):

@@ -79,3 +79,18 @@ def test_base_has_skip_link_and_main(rf: RequestFactory):
     assert html.index('class="skip-link"') < html.index('id="sidebar"')  # первая цель Tab
     assert len(re.findall(r"<main\b", html)) == 1
     assert '<main class="main-content" id="main-content" tabindex="-1">' in html
+
+
+def test_each_page_has_one_main_heading():
+    """У каждой страницы ровно один заголовок h1 (T-26, F-023 аудита): переход к
+    главному заголовку экранным диктором. Размер задаёт класс (h4/h5)."""
+    bad = []
+    for path in TEMPLATES:
+        text = path.read_text(encoding="utf-8")
+        page = ("{% extends" in text and "{% block content %}" in text) or "<html" in text
+        if not page or path.name == "base.html" or "_partials" in path.parts:
+            continue
+        count = text.count("<h1") + text.count("_partials/page_header.html")
+        if count != 1:
+            bad.append(f"{_rel(path)}: h1 — {count}")
+    assert not bad, "\n".join(bad)

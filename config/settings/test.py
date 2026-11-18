@@ -55,6 +55,10 @@ CACHES = {
 # Outbox pattern'а (select_for_update skip_locked, celery-beat rotation).
 _celery_eager = os.environ.get("CELERY_EAGER", "1") == "1"
 CELERY_TASK_ALWAYS_EAGER = _celery_eager
+# Фоновый поток владельца записи в тестах не запускается: шаг владельца
+# вызывается явно (process_owner_commands)
+RECORDING_OWNER_WATCHER = False
+RECORDING_STOP_WAIT_SEC = 0
 CELERY_TASK_EAGER_PROPAGATES = True
 # Отдельная база Redis: cache.clear() в тестах (FLUSHDB) не должен стирать очередь
 CELERY_BROKER_URL = os.environ.get("TEST_BROKER_URL", "redis://localhost:6379/3")

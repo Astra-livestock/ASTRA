@@ -5,7 +5,7 @@
 
 {% block content %}
 <div class="top-bar">
-  <h4><i class="bi bi-person-check"></i> {% translate "Заявки на регистрацию" %}</h4>
+  <h1 class="h4"><i class="bi bi-person-check"></i> {% translate "Заявки на регистрацию" %}</h1>
   <span class="badge bg-warning text-dark" style="font-size: .9rem;">
     {% blocktranslate with pending_users=pending_users|length %}{{ pending_users }} ожидают{% endblocktranslate %}
   </span>

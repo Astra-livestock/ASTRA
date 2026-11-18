@@ -40,16 +40,39 @@ bash scripts/export_backups.sh /mnt/usb/astra-backups        # copy to another d
 
 A copy on another medium is mandatory. Docker volumes live on the same disk as
 the database: if it fails, both the database and the backups are lost. Schedule
-`export_backups.sh` with cron or Windows Task Scheduler.
+`export_backups.sh` with cron or Windows Task Scheduler:
 
-Restoring from a dump (the database is replaced entirely; the script first checks
-the dump and makes a safety copy):
+```bash
+bash scripts/export_backups.sh /mnt/usb/astra-backups              # dumps, files, keys
+bash scripts/export_backups.sh /mnt/usb/astra-backups --with-pitr  # + base backup and WAL
+```
+
+The script checks the SHA-256 of every file against the source (sums go to
+`SHA256SUMS`), copies a file again if the previous copy broke off, and fails if
+anything is not copied, including the `app_secrets` keys. Without `--with-pitr`,
+after losing the server you can restore only to the time of the last dump (nightly
+by default); with `--with-pitr`, to any moment up to the last exported WAL segment.
+Choose the mode by the farm's acceptable data loss (RPO). In the S3 profile the
+`media_*` archive also contains the storage objects; after restoring on a new
+server, put them back into the bucket:
+`docker compose exec web python manage.py upload_media_to_storage`.
+
+Restoring from a dump. The script checks the dump, makes a safety copy of the
+current database (if the copy fails, nothing is replaced), restores the dump into
+a separate database and checks it. Only then are the databases swapped by name;
+the previous one stays as `farmdb_before_<time>`, and the script prints the
+rollback command. If the restore breaks off (damage inside the dump, no disk
+space), the working database is not changed. Drop the previous database once
+the new one is verified:
 
 ```bash
 docker compose exec web bash scripts/restore.sh /backups/farmdb_YYYYMMDD_HHMMSS.dump \
     --with-media /backups/media_YYYYMMDD_HHMMSS.tar.gz
 docker compose restart web celery-default celery-beat
+docker compose exec db dropdb -U farmuser farmdb_before_YYYYMMDD_HHMMSS   # later
 ```
+
+`bash scripts/restore_drill.sh` (run in CI) checks that a restore is reversible.
 
 A drill once a month (restore into a temporary database, PASS/FAIL result):
 
@@ -211,10 +234,15 @@ bash scripts/deploy.sh            # to origin/main, if CI is green for that comm
 bash scripts/deploy.sh v1.2.0     # to a tag
 ```
 
-If `web` does not become healthy after an update, `deploy.sh` rolls back the code
-and the image by itself. Database migrations are **not** rolled back. The script
-prints the command that restores the safety backup made before the update; the
-operator decides whether to run it.
+A version is accepted only if `web` becomes healthy and passes
+`manage.py release_check`: the database, Redis, a reply from the Celery workers
+(and S3/MQTT, if enabled), and the background worker executes a control task. If
+the build, `docker compose up` or the acceptance fails within 5 minutes,
+`deploy.sh` rolls back the code and the image by itself and checks the previous
+version with the same acceptance. Database migrations are **not** rolled back.
+The script prints the command that restores the safety backup made before the
+update, with the exact file name (including `.enc`); the operator decides
+whether to run it.
 
 **PostgreSQL minor upgrade** (for example, 17.11 → 17.12). The image is pinned by
 digest in `docker-compose.yml`; `scripts/update-image-pins.sh` writes the new digest.

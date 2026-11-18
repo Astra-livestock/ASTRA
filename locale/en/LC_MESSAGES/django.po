@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ASTRA\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-18 10:04+0000\n"
+"POT-Creation-Date: 2026-11-18 11:09+0000\n"
 "PO-Revision-Date: 2026-11-13 00:00+0000\n"
 "Last-Translator: ASTRA team\n"
 "Language-Team: English\n"
@@ -1461,6 +1461,22 @@ msgid "MultiСессия съёмки принадлежит другому хо
 msgstr "The MultiCameraSession belongs to another farm."
 
 #: apps/cameras/recording_services.py
+#, python-brace-format
+msgid ""
+"Процесс записи остановлен (перезапуск сервера). Сохранено кадров: {frames}."
+msgstr ""
+"The recording process was stopped (server restart). Frames saved: {frames}."
+
+#: apps/cameras/recording_services.py
+#, python-brace-format
+msgid ""
+"Файлы записи не выгружены в хранилище: {err}. Локальные файлы сохранены, "
+"повторите выгрузку."
+msgstr ""
+"The recording files were not uploaded to storage: {err}. The local files are "
+"kept; retry the upload."
+
+#: apps/cameras/recording_services.py
 msgid "В сессии с нескольких камер нужна хотя бы одна камера."
 msgstr "A multi-camera session needs at least one camera."
 
@@ -1527,12 +1543,9 @@ msgid "Исходное облако точек пусто — нечего ре
 msgstr "The raw point cloud is empty — nothing to reconstruct."
 
 #: apps/cameras/storage.py
-msgid ""
-"Recording в S3-backend требует промежуточной локальной папки. Настройте "
-"CAMERA_RECORDING_LOCAL_DIR или используйте FileSystemStorage."
-msgstr ""
-"Recording to an S3 backend requires an intermediate local folder. Set "
-"CAMERA_RECORDING_LOCAL_DIR or use FileSystemStorage."
+#, python-brace-format
+msgid "Файл {name} не выгружен в хранилище полностью."
+msgstr "The file {name} was not fully uploaded to storage."
 
 #: apps/cameras/streaming.py
 msgid "Камера занята другой операцией"
@@ -1627,6 +1640,14 @@ msgid ""
 "изображение."
 msgstr ""
 "Demo camera \"{name}\" {action}. Click \"Open stream\" to see the image."
+
+#: apps/cameras/web_views.py
+msgid "Выгрузка снова не удалась. Локальные файлы сохранены."
+msgstr "The upload failed again. The local files are kept."
+
+#: apps/cameras/web_views.py
+msgid "Файлы записи выгружены в хранилище."
+msgstr "The recording files are uploaded to storage."
 
 #: apps/cis/adapters/belarus.py
 msgid ""
@@ -8608,6 +8629,10 @@ msgstr "Live status"
 #: templates/cameras/recording_detail.html
 msgid "подключение к потоку событий…"
 msgstr "connecting to the event stream…"
+
+#: templates/cameras/recording_detail.html
+msgid "Повторить выгрузку"
+msgstr "Retry upload"
 
 #: templates/cameras/recording_detail.html
 #, python-format

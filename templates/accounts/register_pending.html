@@ -31,7 +31,7 @@
       color: #946628;
       margin-bottom: 1rem;
     }
-    .pending-card h2 {
+    .pending-card h1 {
       color: #1B3A26;
       font-weight: 700;
       font-size: 1.4rem;
@@ -55,7 +55,7 @@
   <div class="pending-card">
     {% include "_partials/language_switcher.html" %}
     <div class="pending-icon"><i class="bi bi-hourglass-split"></i></div>
-    <h2>{% translate "Заявка отправлена" %}</h2>
+    <h1 class="h2">{% translate "Заявка отправлена" %}</h1>
     <p class="mb-4">
       {% blocktranslate trimmed %}Ваша заявка на регистрацию принята. Администратор рассмотрит её
       и назначит вам роль в системе. Вы получите доступ после подтверждения.{% endblocktranslate %}

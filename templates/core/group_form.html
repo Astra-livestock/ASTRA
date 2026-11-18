@@ -6,7 +6,7 @@
 <div class="top-bar">
   <div>
     <a href="{% url 'group_list' %}" class="text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> {% translate "Группы" %}</a>
-    <h4 class="mb-0 mt-1">{% if is_edit %}{% blocktranslate with instance=form.instance %}Редактировать: {{ instance }}{% endblocktranslate %}{% else %}{% translate "Новая группа" %}{% endif %}</h4>
+    <h1 class="h4 mb-0 mt-1">{% if is_edit %}{% blocktranslate with instance=form.instance %}Редактировать: {{ instance }}{% endblocktranslate %}{% else %}{% translate "Новая группа" %}{% endif %}</h1>
   </div>
 </div>
 

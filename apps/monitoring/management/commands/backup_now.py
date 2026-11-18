@@ -26,6 +26,7 @@ class Command(BaseCommand):
         try:
             dump = dump_database(backup_dir, ts)
             self.stdout.write(self.style.SUCCESS(f"База: {dump} ({dump.stat().st_size} байт, проверен pg_restore)"))
+            self.stdout.write(f"BACKUP_PATH={dump}")  # для scripts/deploy.sh: точное имя, включая .enc
             if not opts["no_media"]:
                 media = archive_media(backup_dir, ts)
                 if media:

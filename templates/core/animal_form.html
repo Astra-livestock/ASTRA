@@ -6,7 +6,7 @@
 <div class="top-bar">
   <div>
     <a href="{% url 'animal_list' %}" class="text-muted text-decoration-none"><i class="bi bi-arrow-left"></i> {% translate "Животные" %}</a>
-    <h4 class="mb-0 mt-1">{% if is_edit %}{% blocktranslate with animal=animal %}Редактировать: {{ animal }}{% endblocktranslate %}{% else %}{% translate "Новое животное" %}{% endif %}</h4>
+    <h1 class="h4 mb-0 mt-1">{% if is_edit %}{% blocktranslate with animal=animal %}Редактировать: {{ animal }}{% endblocktranslate %}{% else %}{% translate "Новое животное" %}{% endif %}</h1>
   </div>
 </div>
 

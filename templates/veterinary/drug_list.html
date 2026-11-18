@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="top-bar">
-  <h4 class="mb-0">{% translate "Ветеринарные препараты" %}</h4>
+  <h1 class="h4 mb-0">{% translate "Ветеринарные препараты" %}</h1>
   {% if 'vet:write' in rbac %}
   <a href="{% url 'drug_create' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> {% translate "Добавить препарат" %}</a>
   {% endif %}

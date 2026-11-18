@@ -112,8 +112,36 @@ class TestStopRecording:
                 mock.patch.object(storage, "ingest_recording_files_into_storage", side_effect=OSError("io")), \
                 mock.patch.object(storage, "read_bytes", side_effect=OSError("gone")):
             rec = rs.stop_recording_session(start(env), manager=MANAGER)
-        assert rec.depth_dir_path.endswith("/depth") and rec.error_message == "dropped frames"
-        assert rec.status == RecordingSession.Status.PARTIAL
+        assert rec.depth_dir_path.endswith("/depth")
+        # файлы не выгружены — запись не может считаться готовой (F-020)
+        assert rec.status == RecordingSession.Status.FAILED
+        assert "io" in rec.error_message and rec.metadata_json["upload_pending"] is True
+
+    def test_upload_failure_then_retry(self, env, client):
+        result = {"status": "completed", "frames_count": 3}
+        with adapter(result=result),                 mock.patch.object(storage, "ingest_recording_files_into_storage",
+                                  side_effect=storage.RecordingUploadError("s3 down")):
+            rec = rs.stop_recording_session(start(env), manager=MANAGER)
+        assert rec.status == RecordingSession.Status.FAILED and rec.metadata_json["upload_pending"]
+        url = f"/cameras/recordings/{rec.id}/"
+        client.force_login(env.user)
+        assert "Повторить выгрузку" in client.get(url).content.decode()
+        with mock.patch.object(storage, "ingest_recording_files_into_storage", side_effect=OSError("again")):
+            assert client.post(url).status_code == 302
+        rec.refresh_from_db()
+        assert rec.metadata_json["upload_pending"] and rec.status == RecordingSession.Status.FAILED
+        with mock.patch.object(storage, "ingest_recording_files_into_storage", return_value={"rgb.mp4": "x"}):
+            assert client.post(url).status_code == 302
+        rec.refresh_from_db()
+        assert rec.status == RecordingSession.Status.COMPLETED
+        assert rec.error_message == "" and rec.metadata_json["upload_pending"] is False
+        assert rs.retry_recording_upload(rec) is rec  # повтор без ожидающей выгрузки ничего не делает
+
+    def test_retry_upload_other_tenant_forbidden(self, env, client):
+        rec = RecordingSessionFactory(tenant=env.tenant, camera=env.camera)
+        other = UserFactory(tenant=TenantFactory(), role="admin")
+        client.force_login(other)
+        assert client.post(f"/cameras/recordings/{rec.id}/").status_code == 403
 
     def test_multi_link_update(self, env):
         multi = MultiCameraSessionFactory(tenant=env.tenant)

@@ -409,6 +409,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.monitoring.tasks.system_health_check",
         "schedule": crontab(minute="*/15"),
     },
+    # Записи камер, чей процесс-владелец остановлен (перезапуск), получают итог
+    "reconcile-recordings": {
+        "task": "apps.cameras.tasks.reconcile_recordings",
+        "schedule": crontab(minute="*/5"),
+    },
 }
 
 # Хост nginx для проверки срока TLS-сертификата (в Docker — сервис nginx)
@@ -549,6 +554,11 @@ CAMERA_AGENT_TOKEN = env_secret("CAMERA_AGENT_TOKEN")
 CAMERA_AGENT_URL = env("CAMERA_AGENT_URL", default="")
 # Демонстрационная (mock) камера в списке обнаруженных устройств
 CAMERA_AGENT_ALLOW_MOCK = env.bool("CAMERA_AGENT_ALLOW_MOCK", default=True)
+# Живая запись: поток записи принадлежит процессу, принявшему start; stop из
+# другого процесса передаётся владельцу и ждёт итог не дольше этого времени
+# (apps/cameras/recording_owner.py).
+RECORDING_OWNER_WATCHER = True
+RECORDING_STOP_WAIT_SEC = env.int("RECORDING_STOP_WAIT_SEC", default=15)
 
 # Загрузки: файлы крупнее порога пишутся на диск, а не в память (видео, облака точек)
 DATA_UPLOAD_MAX_MEMORY_SIZE = env.int("DATA_UPLOAD_MAX_MEMORY_SIZE", default=10 * 1024 * 1024)

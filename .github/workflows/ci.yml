@@ -126,6 +126,9 @@ jobs:
             echo "Не закреплены по digest: $unpinned $unpinned_dev $from_lines"; exit 1
           fi
 
+      - name: Учение восстановления (restore.sh обратим)
+        run: bash scripts/restore_drill.sh
+
       - name: lock-файлы соответствуют requirements*.txt
         run: |
           python3 - <<'EOF'
@@ -235,6 +238,9 @@ jobs:
             echo "$svc: $state"; test "$state" = healthy
           done
 
+      - name: Приёмка версии (release_check, как в deploy.sh)
+        run: docker compose exec -T web python manage.py release_check --timeout 120
+
       - name: PITR (базовая копия + WAL-архив)
         run: |
           docker compose exec -T web python manage.py shell -c             "from apps.monitoring.tasks import weekly_base_backup; print(weekly_base_backup())"
@@ -243,6 +249,17 @@ jobs:
           base=$(docker compose exec -T web sh -c 'ls -1d /backups/base_* | tail -1' | tr -d '\r')
           bash scripts/pitr_restore.sh "$(basename "$base")" --verify | tee /tmp/pitr.txt
           grep -q '^=== PASS' /tmp/pitr.txt
+
+      - name: Внешняя копия со сверкой сумм (export_backups.sh)
+        run: |
+          docker compose exec -T web python manage.py backup_now
+          bash scripts/export_backups.sh /tmp/export --with-pitr
+          (cd /tmp/export && sha256sum -c SHA256SUMS)
+          test -s /tmp/export/wal_archive.tar && ls /tmp/export/base_*.tar && ls /tmp/export/app_secrets | grep -q .
+          # обрыв прошлой копии: усечённый файл заменяется при повторе
+          f=$(ls /tmp/export/farmdb_*.dump | head -1); head -c 100 "$f" > "$f.cut" && mv "$f.cut" "$f"
+          bash scripts/export_backups.sh /tmp/export --with-pitr | tee /tmp/export.txt
+          (cd /tmp/export && sha256sum -c SHA256SUMS)
 
       - name: Логи при сбое
         if: failure()

@@ -12,7 +12,7 @@
         </div>
         <a href="{{ back_url|default:'/' }}" class="btn btn-secondary">{% translate "← Назад" %}</a>
       {% else %}
-        <h5 class="mb-3">{{ title|default:_("Подготовка PDF") }}</h5>
+        <h1 class="h5 mb-3">{{ title|default:_("Подготовка PDF") }}</h1>
 
         <div id="pdf-status" class="my-4">
           <div class="spinner-border text-primary mb-3" role="status">
