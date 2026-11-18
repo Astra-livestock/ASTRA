@@ -78,7 +78,7 @@
    Fine-tuned models and models added through the API belong to a farm and are not visible to
    other farms.
 7. Unencrypted MQTT on 1883 with `MQTT_TCP_BIND=0.0.0.0` — only in an isolated farm network;
-   otherwise use TLS on 8883 (`mosquitto/README.md`).
+   otherwise use TLS on 8883 (`mosquitto/README.en.md`).
 8. The `trainer` image (PyTorch, Ultralytics — AGPL-3.0) is not scanned by Trivy in CI: it is an
    internal tool enabled by the `training` profile and publishes no services. Its packages
    (`requirements-training.lock`), like the main lock and the development tools, are checked

@@ -128,7 +128,7 @@ administrator enables it).
 
 "IoT sensors" — the list of devices with their latest readings and data
 freshness. Refresh the page to update it. Devices and their accounts are
-created by the administrator ([mosquitto/README.md](../../mosquitto/README.md)).
+created by the administrator ([mosquitto/README.en.md](../../mosquitto/README.en.md)).
 
 ## 11. Import, export, government reporting
 

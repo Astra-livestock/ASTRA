@@ -91,7 +91,7 @@ All commands are run from the project folder. Failure procedures are in [RUNBOOK
 | `revoke_token --jti <uuid> --type support` | Revoke a token |
 | `cv_hardware_report` | Hardware and libraries for cameras and CV |
 | `camera_agent` | The camera agent on the computer with the cameras (`CAMERA_AGENT_TOKEN`) |
-| `mosquitto_provision --tenant <uuid> --external-id <id> --print-password` | An MQTT account for a sensor ([mosquitto/README.md](../../mosquitto/README.md)) |
+| `mosquitto_provision --tenant <uuid> --external-id <id> --print-password` | An MQTT account for a sensor ([mosquitto/README.en.md](../../mosquitto/README.en.md)) |
 | `check --deploy` | Configuration check: default passwords, demo accounts, development values, VetIS environment |
 
 ### Backups and recovery
@@ -178,7 +178,7 @@ docker compose exec web bash scripts/dr_drill.sh
 7. **Set up copying of backups** to another medium (`scripts/export_backups.sh`).
 8. **Internet access** — only through a VPN or with an IP restriction: the system is designed for the farm's local network ([SECURITY.md](SECURITY.md)).
 
-For a real VetIS integration set `VETIS_ENV=t2` (test environment) or `prod`, the `VETIS_BASE_URL` address and the `VETIS_*` credentials — see [INTEGRATION_VETIS.md](INTEGRATION_VETIS.md). Cameras and model training — [CV.md](CV.md); sensors — [mosquitto/README.md](../../mosquitto/README.md).
+For a real VetIS integration set `VETIS_ENV=t2` (test environment) or `prod`, the `VETIS_BASE_URL` address and the `VETIS_*` credentials — see [INTEGRATION_VETIS.md](INTEGRATION_VETIS.md). Cameras and model training — [CV.md](CV.md); sensors — [mosquitto/README.en.md](../../mosquitto/README.en.md).
 
 ### Phone access in the local network (tag scanner)
 
@@ -207,7 +207,7 @@ For a real VetIS integration set `VETIS_ENV=t2` (test environment) or `prod`, th
 | `password authentication failed` after changing `DB_PASSWORD` | The password is applied only when the volume is created. Restore the old password or (⚠️ losing data) run `docker compose down -v` |
 | A PDF report "hangs" while waiting | The background worker is not running: `docker compose ps celery-default`, `docker compose logs celery-default` |
 | A training job does not start | `celery-trainer` is not running: `docker compose --profile training up -d --build celery-trainer`; follow it with `docker compose logs -f celery-trainer` |
-| A sensor cannot connect to the broker | The account was not issued or the broker has not reloaded its files: `mosquitto_provision`, then `docker compose --profile iot kill -s HUP mosquitto` ([mosquitto/README.md](../../mosquitto/README.md)) |
+| A sensor cannot connect to the broker | The account was not issued or the broker has not reloaded its files: `mosquitto_provision`, then `docker compose --profile iot kill -s HUP mosquitto` ([mosquitto/README.en.md](../../mosquitto/README.en.md)) |
 | Sign-in is locked for 15 minutes | Brute-force protection (`LOGIN_MAX_FAILURES` failures in a row for an IP + email pair). Wait 15 minutes |
 | Health check: `celery: error` | The worker is still starting or has crashed: `docker compose logs celery-default` |
 | Windows: `exec /entrypoint.sh: no such file or directory` | The scripts got CRLF line endings. The repository stores them with LF (`.gitattributes`); clone again or run `git add --renormalize .` |
