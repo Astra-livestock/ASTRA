@@ -55,12 +55,25 @@ jobs:
           format: table
           exit-code: "1"
 
-      - name: Trivy — nginx, postgres, redis
-        # nginx — строго (внешний TLS-прокси). postgres и redis — информационно,
-        # как в ci.yml: находки в gosu не достижимы снаружи.
+      # nginx — строго (внешний TLS-прокси), тем же trivy-action, что в ci.yml:
+      # старый Trivy 0.58 ошибочно относит CVE Chromium к libxslt.
+      - name: Trivy — образ nginx (ссылка)
         run: |
-          nginx=$(grep -oE 'nginx:[0-9.]+-alpine@sha256:[0-9a-f]{64}' docker-compose.yml)
-          docker run --rm aquasec/trivy:0.58.1 image -q --severity CRITICAL,HIGH --ignore-unfixed --scanners vuln --exit-code 1 "$nginx"
+          echo "NGINX_REF=$(grep -oE 'nginx:[0-9.]+-alpine@sha256:[0-9a-f]{64}' docker-compose.yml)" >> "$GITHUB_ENV"
+
+      - name: Trivy — образ nginx
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ env.NGINX_REF }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          format: table
+          exit-code: "1"
+
+      - name: Trivy — postgres и redis (информационно)
+        # как в ci.yml: находки в gosu не достижимы снаружи
+        run: |
           for ref in $(grep -oE '(postgres|redis):[0-9]+-alpine@sha256:[0-9a-f]{64}' docker-compose.yml | sort -u); do
             docker run --rm aquasec/trivy:0.58.1 image -q --severity CRITICAL,HIGH --ignore-unfixed --scanners vuln "$ref" || true
           done
