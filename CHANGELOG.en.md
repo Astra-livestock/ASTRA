@@ -36,7 +36,9 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 ### Security
 
 - Django 5.2.19 (fixes an unauthenticated denial of service), PostgreSQL
-  17.12, fresh builds of nginx 1.30 and Redis 7.
+  17.12, fresh builds of nginx 1.30 and Redis 7. nginx 1.30.7 fixes HTTP/2,
+  HTTP/3, SSL and resolver vulnerabilities (CVE-2026-121810, -123007,
+  -123633, -113425, -118899, -123634).
 - Shared base CV models (without a farm) can be changed and deleted only by a
   superuser, as with the breed directory; a farm administrator gets 403.
 - A camera recording error message is shown as text; `actions.js` calls only

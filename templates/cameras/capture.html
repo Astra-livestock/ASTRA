@@ -70,7 +70,7 @@
           </div>
         </div>
         <div class="ratio ratio-16x9 bg-dark rounded" id="previewBox">
-          <div class="d-flex align-items-center justify-content-center text-secondary">
+          <div class="d-flex align-items-center justify-content-center text-light">
             {% translate "Просмотр выключен — выберите камеру и нажмите «Включить»" %}
           </div>
         </div>
@@ -298,7 +298,7 @@ function togglePreview(){
     document.getElementById('previewLabel').innerText = '{{ _("Выключить")|escapejs }}';
     previewOn = true;
   } else {
-    box.innerHTML = '<div class="d-flex align-items-center justify-content-center text-secondary">{{ _("Просмотр выключен")|escapejs }}</div>';
+    box.innerHTML = '<div class="d-flex align-items-center justify-content-center text-light">{{ _("Просмотр выключен")|escapejs }}</div>';
     document.getElementById('previewLabel').innerText = '{{ _("Включить")|escapejs }}';
     previewOn = false;
   }
