@@ -7,7 +7,7 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 
 ## [Unreleased]
 
-## [2.2.0] — 2026-11-19
+## [2.2.0] — 2026-11-20
 
 ### Upgrade steps
 
@@ -121,6 +121,10 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 
 ### Changed
 
+- **Russian and English READMEs rewritten:** key project facts, camera
+  count review, configuration, data invariants with their tests, a command
+  and script reference, limitations; no decorative icons. Warnings in
+  DEPLOYMENT are written as text.
 - **No way around the review.** The status and values of a counting session
   can no longer be changed with `PATCH`; recorded values
   (`confirmed_count_*`) are `null` until the reviewer decides; a draft cannot

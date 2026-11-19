@@ -5,7 +5,7 @@ type: software
 authors:
   - name: "ASTRA authors"
 version: 2.2.0
-date-released: 2026-11-19
+date-released: 2026-11-20
 license: MIT
 repository-code: "https://github.com/andreyandreyka56-cloud/Diplom_HMS"
 abstract: >-

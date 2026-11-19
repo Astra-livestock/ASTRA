@@ -76,7 +76,7 @@ cp .env.example .env
 | Обновить просто (без проверок) | `git pull`, затем `docker compose up -d --build` |
 | Команда Django | `docker compose exec web python manage.py <команда>` |
 | Консоль базы | `docker compose exec db psql -U farmuser farmdb` |
-| ⚠️ Полный сброс (база, файлы, бэкапы, ключи) | `docker compose down -v` |
+| Полный сброс (удаляет базу, файлы, бэкапы и ключи) | `docker compose down -v` |
 
 | Команда `manage.py` | Что делает |
 |---|---|
@@ -120,7 +120,7 @@ docker compose exec web ls -lh /backups
 bash scripts/export_backups.sh /mnt/usb/astra-backups
 ```
 
-**Восстановление из дампа.** ⚠️ Текущая база заменяется целиком. Скрипт сначала проверяет дамп (при ошибке база не трогается), затем делает страховочную копию текущей базы:
+**Восстановление из дампа.** Внимание: текущая база заменяется целиком. Скрипт сначала проверяет дамп (при ошибке база не трогается), затем делает страховочную копию текущей базы:
 
 ```bash
 docker compose stop celery-default celery-beat
@@ -204,7 +204,7 @@ docker compose exec web bash scripts/dr_drill.sh
 | `403 CSRF verification failed` за внешним прокси | Добавьте адрес сайта в `CSRF_TRUSTED_ORIGINS` |
 | «Сервис временно недоступен» | `web` перезапускается или обновляется. Если дольше пары минут — `docker compose logs --tail 100 web` |
 | `web` долго в статусе `starting` | Применяются миграции и грузятся демо-данные (до 1–2 минут). Ход — `docker compose logs -f web` |
-| `password authentication failed` после смены `DB_PASSWORD` | Пароль применяется только при создании тома. Верните прежний пароль или (⚠️ с потерей данных) выполните `docker compose down -v` |
+| `password authentication failed` после смены `DB_PASSWORD` | Пароль применяется только при создании тома. Верните прежний пароль или (с потерей всех данных) выполните `docker compose down -v` |
 | PDF-отчёт «висит» в ожидании | Не работает фоновый воркер: `docker compose ps celery-default`, `docker compose logs celery-default` |
 | Задача обучения не стартует | Не запущен `celery-trainer`: `docker compose --profile training up -d --build celery-trainer`; ход — `docker compose logs -f celery-trainer` |
 | Датчик не может подключиться к брокеру | Учётная запись не выдана или брокер не перечитал файлы: `mosquitto_provision`, затем `docker compose --profile iot kill -s HUP mosquitto` ([mosquitto/README.md](../mosquitto/README.md)) |
@@ -212,4 +212,4 @@ docker compose exec web bash scripts/dr_drill.sh
 | Health-check: `celery: error` | Воркер ещё стартует или упал: `docker compose logs celery-default` |
 | Windows: `exec /entrypoint.sh: no such file or directory` | Скрипты получили окончания строк CRLF. Репозиторий хранит их в LF (`.gitattributes`); переклонируйте или выполните `git add --renormalize .` |
 | Уведомление «Проблема сервера АСТРА» | Порядок действий по тексту уведомления — [docs/RUNBOOK.md](RUNBOOK.md) |
-| Нужно начать с чистого листа | `docker compose down -v`, затем `docker compose up -d --build` (⚠️ удалит все данные) |
+| Нужно начать с чистого листа | `docker compose down -v`, затем `docker compose up -d --build` (удаляет все данные) |

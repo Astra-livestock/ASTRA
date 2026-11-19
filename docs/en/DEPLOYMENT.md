@@ -76,7 +76,7 @@ All commands are run from the project folder. Failure procedures are in [RUNBOOK
 | Simple update (no checks) | `git pull`, then `docker compose up -d --build` |
 | A Django command | `docker compose exec web python manage.py <command>` |
 | Database console | `docker compose exec db psql -U farmuser farmdb` |
-| ⚠️ Full reset (database, files, backups, keys) | `docker compose down -v` |
+| Full reset (deletes the database, files, backups and keys) | `docker compose down -v` |
 
 | `manage.py` command | What it does |
 |---|---|
@@ -120,7 +120,7 @@ docker compose exec web ls -lh /backups
 bash scripts/export_backups.sh /mnt/usb/astra-backups
 ```
 
-**Restoring from a dump.** ⚠️ The current database is replaced entirely. The script first checks the dump (on error the database is left untouched), then makes a safety copy of the current database:
+**Restoring from a dump.** Warning: the current database is replaced entirely. The script first checks the dump (on error the database is left untouched), then makes a safety copy of the current database:
 
 ```bash
 docker compose stop celery-default celery-beat
@@ -204,7 +204,7 @@ For a real VetIS integration set `VETIS_ENV=t2` (test environment) or `prod`, th
 | `403 CSRF verification failed` behind an external proxy | Add the site address to `CSRF_TRUSTED_ORIGINS` |
 | "Service temporarily unavailable" | `web` is restarting or updating. If it lasts more than a couple of minutes — `docker compose logs --tail 100 web` |
 | `web` stays in `starting` for a long time | Migrations are applied and demo data is loaded (up to 1–2 minutes). Follow it with `docker compose logs -f web` |
-| `password authentication failed` after changing `DB_PASSWORD` | The password is applied only when the volume is created. Restore the old password or (⚠️ losing data) run `docker compose down -v` |
+| `password authentication failed` after changing `DB_PASSWORD` | The password is applied only when the volume is created. Restore the old password or (losing all data) run `docker compose down -v` |
 | A PDF report "hangs" while waiting | The background worker is not running: `docker compose ps celery-default`, `docker compose logs celery-default` |
 | A training job does not start | `celery-trainer` is not running: `docker compose --profile training up -d --build celery-trainer`; follow it with `docker compose logs -f celery-trainer` |
 | A sensor cannot connect to the broker | The account was not issued or the broker has not reloaded its files: `mosquitto_provision`, then `docker compose --profile iot kill -s HUP mosquitto` ([mosquitto/README.en.md](../../mosquitto/README.en.md)) |
@@ -212,4 +212,4 @@ For a real VetIS integration set `VETIS_ENV=t2` (test environment) or `prod`, th
 | Health check: `celery: error` | The worker is still starting or has crashed: `docker compose logs celery-default` |
 | Windows: `exec /entrypoint.sh: no such file or directory` | The scripts got CRLF line endings. The repository stores them with LF (`.gitattributes`); clone again or run `git add --renormalize .` |
 | An "ASTRA server problem" notification | Follow the notification text and [RUNBOOK.md](RUNBOOK.md) |
-| You need to start from scratch | `docker compose down -v`, then `docker compose up -d --build` (⚠️ deletes all data) |
+| You need to start from scratch | `docker compose down -v`, then `docker compose up -d --build` (deletes all data) |
