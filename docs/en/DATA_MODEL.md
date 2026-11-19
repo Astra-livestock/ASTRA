@@ -119,6 +119,11 @@ erDiagram
     cameras_camerasession ||--o{ cameras_capture : "frames"
     cameras_cameradevice ||--o{ cv_countingsession : "counting"
     cv_countingsession ||--o{ cv_countingevent : "crossings"
+    cv_countingsession ||--o{ cv_countingcorrection : "review decisions"
+    cv_countingsession ||--o| cv_headcountreconciliation : "reconciliation"
+    core_housinggroup ||--o{ cv_countingsession : "target group"
+    cv_headcountreconciliation }o--o{ events_transferrecord : "register fix"
+    cv_headcountreconciliation }o--o{ events_cullingdecision : "register fix"
     cv_modelversion ||--o{ cv_countingsession : "model"
     cv_modelversion ||--o{ cv_healthassessment : "model"
     core_animal ||--o{ cv_healthassessment : "assessments"
@@ -135,6 +140,26 @@ erDiagram
         int raw_count_out
         int corrected_count_in
         int corrected_count_out
+        datetime review_requested_at
+        datetime reviewed_at
+        string review_outcome
+        string detector_kind
+        json pipeline_params
+    }
+    cv_countingcorrection {
+        int before_count_in
+        int before_count_out
+        int after_count_in
+        int after_count_out
+        string reason
+    }
+    cv_headcountreconciliation {
+        int expected_count
+        int observed_count
+        int discrepancy
+        json registry_snapshot
+        string status
+        string resolution
     }
     cv_modelversion {
         string name
@@ -147,6 +172,13 @@ erDiagram
     }
 ```
 
+`CountingCorrection` is immutable: every review decision (confirmation,
+correction, a later correction) is a new entry. A session has a recorded
+value only when `status = completed` and `review_outcome` is "confirmed" or
+"corrected". `HeadcountReconciliation` keeps a snapshot of the register at
+the time of the decision; it never changes the register, it links to the
+events that corrected it.
+
 ## CV Lab: datasets, runs, training
 
 ```mermaid
@@ -154,12 +186,27 @@ erDiagram
     cv_lab_labsession ||--o{ cv_lab_labdataset : "datasets"
     cv_lab_labdataset ||--o{ cv_lab_labdatasetitem : "frames"
     cv_lab_labdatasetitem ||--o{ cv_lab_labannotation : "annotations"
+    cv_lab_labdataset ||--o{ cv_lab_labcountinggt : "passage reference"
     cv_lab_labsession ||--o{ cv_lab_labrun : "runs"
     cv_lab_labrun ||--o{ cv_lab_labmetricsnapshot : "metrics"
     cv_lab_labsession ||--o{ cv_lab_labtrainingjob : "training"
     cv_lab_labtrainingjob ||--o{ cv_lab_labtrainingmetric : "epochs"
     cv_modelversion ||--o{ cv_lab_labtrainingjob : "base model"
     cv_lab_labtrainingjob |o--o| cv_modelversion : "result"
+    cv_lab_labdatasetitem {
+        int frame_index
+        json tags
+        int gt_count
+    }
+    cv_lab_labcountinggt {
+        int gt_count_in
+        int gt_count_out
+        string source
+    }
+    cv_lab_labrun {
+        json params_json
+        json summary_json
+    }
     cv_lab_labannotation {
         int class_id
         string class_name

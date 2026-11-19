@@ -4,7 +4,7 @@ API-эндпоинты для аналитики — данные для Chart.j
 
 from datetime import timedelta
 
-from django.db.models import Avg, Count, Q
+from django.db.models import Avg, Count
 from django.db.models.functions import TruncMonth
 from django.utils import timezone
 from django.utils.translation import gettext_lazy
@@ -18,6 +18,7 @@ from rest_framework.views import APIView
 from apps.accounts.authentication import BlacklistAwareJWTAuthentication
 from apps.accounts.permissions import RBACPermission, TenantPermission
 from apps.core.models import Animal, HousingGroup, localize_rows, localized_name
+from apps.core.services import headcount_annotation
 from apps.events.models import CullingDecision, TransferRecord, WeighingRecord
 
 
@@ -180,11 +181,20 @@ class GroupOccupancyView(APIView):
         groups = (
             HousingGroup.objects.filter(tenant=tenant)
             .select_related("location", "species")
-            .annotate(animal_count=Count("animals", filter=Q(animals__status=Animal.Status.ACTIVE)))
+            .annotate(animal_count=headcount_annotation())
         )
+        from apps.cv.models import HeadcountReconciliation
+
+        # Последняя сверка с подтверждённым подсчётом камерой по каждой группе.
+        latest = {
+            r.target_group_id: r
+            for r in HeadcountReconciliation.objects.filter(tenant=tenant)
+            .order_by("target_group_id", "-created_at").distinct("target_group_id")
+        }
 
         data = []
         for g in groups:
+            recon = latest.get(g.id)
             data.append({
                 "id": str(g.id),
                 "name": g.name,
@@ -193,6 +203,14 @@ class GroupOccupancyView(APIView):
                 "capacity": g.capacity,
                 "animal_count": g.animal_count,
                 "occupancy_pct": round(g.animal_count / g.capacity * 100, 1) if g.capacity else None,
+                "camera_check": {
+                    "reconciliation": str(recon.id),
+                    "observed_count": recon.observed_count,
+                    "expected_count": recon.expected_count,
+                    "discrepancy": recon.discrepancy,
+                    "status": recon.status,
+                    "checked_at": recon.snapshot_at.isoformat(),
+                } if recon else None,
             })
 
         return Response({"groups": data})

@@ -74,22 +74,101 @@ fails, the recording page has a "Retry upload" button.
 
 ## 3. Counting and condition scoring
 
-- **Passage counting** (`/counting/`): a line is drawn on the frame; the
-  detector finds animals, the IoU tracker links them across frames, and a
-  crossing of the line in the given direction is counted. Double counting is
-  prevented by the minimum track length `CV_DEFAULT_MIN_TRACK_LENGTH` and the
-  cooldown `CV_DEFAULT_CROSS_COOLDOWN_FRAMES`. The operator confirms the
-  session result: both the "raw" and the "corrected" values are kept.
+### 3.1. Passage counting algorithm
+
+Each frame goes through four steps (`apps/cv/pipelines/counting.py`):
+
+1. **Detection.** The model detector (`ModelVersion`, ONNX Runtime) returns
+   boxes with a confidence and a class. Only boxes of the model's
+   `keep_classes` (for COCO models, sheep is class 18; empty means all
+   classes) with confidence of at least `CV_DEFAULT_CONFIDENCE` (0.25) are kept.
+2. **Tracking.** A greedy IoU tracker: the detections of a frame are taken in
+   order, and each is linked to the free track with the highest IoU above
+   `CV_DEFAULT_TRACKER_IOU` (0.3); a detection without a match starts a new
+   track. A track not seen for more than `CV_DEFAULT_TRACKER_MAX_MISSING` (5)
+   frames is dropped. The tracker does not predict motion: if an animal moves
+   by more than about half of its box between frames (IoU of consecutive boxes
+   below the threshold), the track breaks — use a smaller `frame_skip` for fast
+   passages.
+3. **Zone crossing.** The side of the box centre relative to the line is the
+   sign of the cross product; the positive side is to the left of the line
+   direction (from point 1 to point 2). A change of side counts as "in" or
+   "out" according to `direction`. Instead of a line, a polygon (entering /
+   leaving it) or a gate of two lines (`gate`: the crossing is confirmed by
+   the second line) can be set.
+4. **Double-count protection.** A crossing counts only if the track is older
+   than `CV_DEFAULT_MIN_TRACK_LENGTH` (3) frames and more than
+   `CV_DEFAULT_CROSS_COOLDOWN_FRAMES` (15) + `MIN_TRACK_LENGTH` frames have
+   passed since the previous counted crossing of the same track.
+
+All run parameters (detector, threshold, classes, tracker, zone,
+`frame_skip`, library versions) are stored in the session (`pipeline_params`)
+and shown on its page. If the model weights fail to load, a heuristic
+detector runs: the session is marked "demo" (`detector_kind = heuristic`)
+instead of being presented as a model result.
+
+### 3.2. Counting session and operator review
+
+```
+ draft ──start / video processing──▶ running ──▶ awaiting review
+                                                 │       │        │
+                                       confirm   │  correct       │ reject (with a reason)
+                                                 ▼       ▼        ▼
+                                                completed        cancelled
+                                                 │ a later correction adds a new journal entry
+```
+
+- The camera result is **preliminary** (`raw_count_in/out`). It becomes the
+  record only after the reviewer's decision: "Confirm unchanged", "Correct"
+  (final values and a reason: false positive, missed, double count,
+  occlusion, wrong direction, other) or "Reject". Until then,
+  `confirmed_count_in/out` in the API are `null`.
+- Each decision is an immutable `CountingCorrection` entry ("before" and
+  "after", reason, author, time) plus an entry in the action log. Correcting
+  a completed session again adds a new entry; earlier ones stay.
+- The status and values of a session cannot be changed with `PATCH` — only
+  with the `confirm`, `correct` and `reject` actions
+  (`/api/counting-sessions/{id}/…`).
+- Four-eyes principle: the farm setting "Camera counts are reviewed by another
+  employee" (off by default) prevents the person who ran the count from
+  confirming, correcting or rejecting it.
+
+### 3.3. Reconciliation with the herd register
+
+If a session has a target group, the confirmed count is compared with the
+group's headcount in the register (animals with the status active, sick or
+quarantine — the same rule as in the group list and analytics):
+
+- observed value: for "Into pen" and "Both directions" — in − out; for "Out
+  of pen" — out;
+- a snapshot of the register (animal IDs and tag numbers) is stored at the
+  time of the decision; a later correction recalculates the reconciliation;
+- a match gets the status "Matched"; a discrepancy gets "Open" and a
+  notification to the owner, administrator and zootechnician;
+- **the register is never changed automatically.** A staff member records a
+  transfer or culling with the usual events and closes the reconciliation
+  ("register updated" with links to those events, "counting error" or
+  "accepted") on the "Headcount reconciliations" page.
+
+### 3.4. Review quality
+
+The "Review quality" page (`/review-quality/`, CSV export) shows how many
+counts were confirmed unchanged, corrected and rejected; the median and 90th
+percentile of the time a count waits for review; the mean size of a
+correction; correction reasons; the share of discrepancies with the register;
+and a breakdown by model and by detector kind. These are process indicators,
+not model accuracy: the reviewer sees the model result, so the correction is
+not an independent reference.
+
+### 3.5. Video processing and condition scoring
+
 - **Video processing** (`/video-upload/`): upload a clip (up to
   `CV_VIDEO_MAX_SIZE_MB`; the type is checked by content), counting with
-  bounding boxes drawn on the video; difficult frames (low confidence) are set
-  aside for annotation.
+  bounding boxes drawn on the video; the result goes to "Awaiting review".
+  Difficult frames (low confidence) are set aside for annotation.
 - **Condition scoring** (`/health/`): a body condition score from 1 to 5 from
   an image; a manual correction by a veterinarian creates a new assessment
   (the history is immutable).
-
-Without an uploaded model a heuristic detector runs — for demonstrating the
-interface only.
 
 ## 4. CV Lab: training and fine-tuning
 
@@ -127,6 +206,12 @@ The "CV Lab" section is available to the administrator and the farm owner.
   access, put the file into `media/cv_lab/ultralytics` and set the path);
 - per-epoch metrics (loss, mAP, learning rate) are stored in the database and
   shown on the job page;
+- training is deterministic: `seed` from the job parameters (0 by default),
+  `deterministic=True`; the seed and the dataset fingerprint are recorded in
+  the model;
+- the job metrics refer to the best epoch — the one whose weights are saved
+  as `best.pt` (Ultralytics criterion: 0.1·mAP@0.5 + 0.9·mAP@[.5:.95]), not
+  the last one;
 - the result is `best.pt` (for the next fine-tuning) and `best.onnx`; a new
   `ModelVersion` with the "Draft" status: `framework=onnx`,
   `output_format=yolo`, class names, the weights path relative to
@@ -141,6 +226,191 @@ The "CV Lab" section is available to the administrator and the farm owner.
   different times of day, weather and herd density;
 - a validation dataset of frames that were not used in training (other days);
 - after a camera changes (position, angle, height), fine-tune again.
+
+### 4.4. Reproducible model evaluation
+
+**Thresholds.** During evaluation the detector runs with the `eval_conf`
+threshold (0.001): mAP and the PR curve are built from the ranking of all
+boxes. Precision, recall, F1, the confusion matrix and counts use the
+operating threshold `count_conf` (0.25) — the same one used for counting on
+the farm. Both thresholds are recorded in the run.
+
+**Classes.** A pretrained COCO model calls a sheep class 18, while the
+dataset annotation uses class 0. Run parameters: `keep_classes` (which model
+classes take part, e.g. `[18]`), `class_map` (`{"18": 0}`), `gt_keep_classes`
+(which annotation classes take part) or `class_agnostic` (compare boxes
+only). Without the mapping every box of a COCO model would count as a false
+positive.
+
+**Per-image counting.** For each image: the reference M is the image's
+`gt_count` or the number of annotated boxes; the prediction P is the number
+of model boxes at the operating threshold after the class filter. Metrics:
+MAE, RMSE, bias (mean P − M; negative means the model undercounts), MAPE
+(images with M > 0 only; the number excluded is reported). Breakdown by image
+tags (`tags`, e.g. `altitude_5m`, `dense`, `sparse`).
+
+**Passage counting.** For a `LabCountingGT` with a video, the run's model is
+run over the clip again with the same pipeline (tracker + line); no working
+sessions are created. Metrics: in/out error, MAE, MAPE, direction accuracy.
+A reference taken from operator corrections (`source = operator`) is **not
+used** by default (`include_operator_gt` enables it): the reviewer saw the
+model result, so comparing against it is circular.
+
+**Reference from tracks.** The `cv_import_mot` command imports a clip with
+MOT annotation (CVAT export): images with boxes and tags, and a passage
+reference for a given line — the number of tracks whose box centre is on
+different sides of the line in their first and last frame. It also reports
+two auxiliary errors: the ASTRA zone rule on reference tracks (no detector,
+no tracker) and the ASTRA tracker on reference boxes (no detector). They show
+how much of the error comes from the tracker and how much from the detector.
+
+```bash
+python manage.py cv_import_mot --lab-session <uuid> --dataset-name "ICAERUS 13" \
+  --video data/external/icaerus-sheep-gate/depot_zenodo_2_annotations/Videos/crop_23.11.23-13.MP4 \
+  --mot data/external/icaerus-sheep-gate/depot_zenodo_2_annotations/MOT1.1/MOT1.1_crop_23.11.23-13.zip \
+  --line 0,540,1440,540 --tag altitude_5m --dense-threshold 30 --report import-13.json
+```
+
+**Synthetic reference.** `scripts/generate_sample_video.py` writes
+`<video>.gt.json` next to the clip: the line, every crossing and the totals.
+The reference is computed from the same coordinates the frames are drawn
+from, so it is exact by construction; the whole chain "video → count →
+review → reconciliation" is tested on it.
+
+**Run provenance** (`summary_json.provenance`): SHA-256 of the weights file,
+a dataset fingerprint (SHA-256 of images, tags and boxes), parameters and
+thresholds, class policy, ASTRA and library versions, CPU, memory, GPU.
+
+**Comparison and materials.** On the "Runs" page select several completed
+runs of one dataset → "Compare selected": summary metrics, a paired
+comparison with the first run (on how many images the error is lower, equal,
+higher) and MAE by tag. "Download materials (ZIP)": `manifest.json`
+(provenance of every run), `summary.csv`, `comparison.json`,
+`runs/<id>/per_image.csv` and all metrics as JSON. API:
+`GET /api/cv/lab/runs/compare/?runs=…`, `GET /api/cv/lab/runs/export/?runs=…`.
+
+**Without the interface** — one command, synchronous, same parameters for
+every model:
+
+```bash
+python manage.py cv_evaluate --dataset <uuid> --model <uuid-1> --model <uuid-2> \
+  --params '{"keep_classes": [18], "class_map": {"18": 0}, "count_conf": 0.25}' \
+  --seed 0 --out evaluation.zip
+```
+
+### 4.5. YOLO11 experiment on the open ICAERUS dataset
+
+A reproducible experiment: pretrained YOLO11n and YOLO11s (COCO, class
+`sheep` = 18) against the same models fine-tuned on the ICAERUS clips
+(`docs/en/DATASETS.md`, section 1). Script: `scripts/experiment_icaerus.py`.
+
+**Split by video:** training on clips 8 and 10 (423 frames), validation and
+best-epoch selection on clip 12 (99 frames), testing on clip 13 (117 frames).
+All metrics come from clip 13 only.
+
+**What runs where.** Training and ONNX export run on a GPU (NVIDIA RTX 3070,
+CUDA 12.6) in the research container `scripts/experiment_gpu.Dockerfile`
+(PyTorch 2.7.1, Ultralytics 8.3.253), which is not shipped. Inference and
+every metric run on ONNX Runtime on the CPU, as in the shipped system; the
+reported latencies are CPU latencies too. The training device is recorded in
+`train.json` and `export.json`, the evaluation device in `manifest.json`.
+
+**Steps:**
+
+```bash
+python scripts/fetch_eval_datasets.py
+# one dataset per clip 8, 10, 12, 13 (line y = 540)
+python manage.py cv_import_mot --video … --mot … --line 0,540,1440,540
+python scripts/experiment_icaerus.py export-yolo --out data/experiments/icaerus/yolo
+
+docker build -f scripts/experiment_gpu.Dockerfile -t astra-experiment-gpu .
+docker run --rm --gpus all --shm-size=4g -v "$PWD:/work" -w /work astra-experiment-gpu \
+  python scripts/experiment_icaerus.py export-onnx --weights data/models/yolo11n.pt \
+    --imgsz 1280 --out data/experiments/icaerus/pretrained-yolo11n-1280
+docker run --rm --gpus all --shm-size=4g -v "$PWD:/work" -w /work astra-experiment-gpu \
+  python scripts/experiment_icaerus.py train --weights data/models/yolo11n.pt \
+    --data data/experiments/icaerus/yolo/data.yaml \
+    --out data/experiments/icaerus/finetuned-yolo11n-1280 \
+    --epochs 50 --imgsz 1280 --batch 4 --seed 0
+
+# pretrained: keep COCO class 18 only
+python scripts/experiment_icaerus.py register \
+  --onnx data/experiments/icaerus/pretrained-yolo11n-1280/model.onnx \
+  --name "yolo11n COCO" --version pretrained-1280 --keep-classes 18
+# fine-tuned: the single class sheep = 0
+python scripts/experiment_icaerus.py register \
+  --onnx data/experiments/icaerus/finetuned-yolo11n-1280/onnx/model.onnx \
+  --name "yolo11n ICAERUS" --version finetuned-1280
+
+python manage.py cv_evaluate --dataset <clip 13> --model <pretrained> \
+  --params '{"keep_classes":[18],"class_map":{"18":0},"zone_config":{"line":[[0,540],[1440,540]]},"direction_mode":"into_pen"}' \
+  --out eval-pretrained-v13.zip
+python manage.py cv_evaluate --dataset <clip 13> --model <fine-tuned> \
+  --params '{"zone_config":{"line":[[0,540],[1440,540]]},"direction_mode":"into_pen"}' \
+  --out eval-finetuned-v13.zip
+```
+
+**Parameters:** 1280 × 1280 input (the main one; the median box width is
+37–61 px in a 1440-pixel-wide frame) and 640 for comparison; mAP at a 0.001
+threshold, precision, recall and per-frame counting at the 0.25 working
+threshold; NMS IoU 0.45; tracker and line at their defaults (section 3.1).
+Training: 50 epochs, batch 4, seed 0, `deterministic=True`, best epoch by the
+Ultralytics fitness (0.1 · mAP@0.5 + 0.9 · mAP@0.5:0.95 on validation).
+
+**Output:** a ZIP per group of models (`manifest.json` with weight SHA-256,
+dataset fingerprint, parameters and hardware; `summary.csv`;
+`per_image.csv`; comparison with the first model) and each model's
+`train.json` / `export.json`. The paper's figures come from these files
+only. Passage counting is reported separately for "in" and "out":
+`mae_total` adds up crossings in both directions.
+
+**Results on clip 13** (117 frames, 4,024 boxes, 46 "in" crossings, 0
+"out"; CPU: AMD Ryzen, 6 cores / 12 threads, ONNX Runtime 1.22.1):
+
+| Model | Input | Per-frame MAE | MAPE, % | P | R | mAP@0.5 | mAP@0.5:0.95 | Passage in/out | Latency p50, ms |
+|---|---|---|---|---|---|---|---|---|---|
+| YOLO11n COCO | 640 | 32.32 | 93.6 | 0.728 | 0.044 | 0.376 | 0.154 | 9 / 0 | 52 |
+| YOLO11n COCO | 1280 | 26.87 | 80.1 | 0.790 | 0.173 | 0.598 | 0.267 | 8 / 1 | 180 |
+| YOLO11s COCO | 1280 | 5.31 | 15.5 | 0.888 | 0.751 | 0.850 | 0.435 | 43 / 1 | 380 |
+| YOLO11n fine-tuned | 1280 | 1.14 | 3.4 | 0.977 | 0.957 | 0.968 | 0.680 | 46 / 0 | 179 |
+| YOLO11s fine-tuned | 1280 | 1.57 | 4.4 | 0.977 | 0.939 | 0.956 | 0.675 | 45 / 0 | 352 |
+
+Best epochs: YOLO11n, epoch 23 (validation mAP@0.5 0.993, mAP@0.5:0.95
+0.866); YOLO11s, epoch 42 (0.993 and 0.887). Upper bounds on the same clip:
+the line rule on the ground-truth tracks gives 45 "in", the ASTRA tracker on
+the ground-truth boxes gives 46. There is only one test clip, so the exact
+passage count is a single observation, not an accuracy estimate.
+
+**Cross-dataset evaluation on AUTH-Sheep** (`docs/en/DATASETS.md`,
+section 2). Import: 50 frames from each of the four videos, seed 0, frames
+downscaled to 1920 on the long side (the model input is 1280 anyway), target
+class `sheep`; frames with annotated goats or horses get the `other_species`
+tag:
+
+```bash
+python manage.py cv_import_coco_video --lab-session <uuid> --dataset-name "AUTH-Sheep sample s0" \
+  --video data/external/auth-sheep/video1.mp4 --coco data/external/auth-sheep/video1_annotations_hbb.json \
+  --sample 50 --seed 0 --max-side 1920 --tag video1
+# videos 2–4: --dataset <dataset uuid> … --tag video2 and so on
+```
+
+200 frames, 3,604 sheep boxes, 150 frames with other species:
+
+| Model | Per-frame MAE | MAPE, % | P | R | mAP@0.5 | mAP@0.5:0.95 |
+|---|---|---|---|---|---|---|
+| YOLO11n COCO 640 | 17.46 | 96.4 | 0.894 | 0.028 | 0.100 | 0.026 |
+| YOLO11n COCO 1280 | 17.29 | 95.2 | 0.741 | 0.030 | 0.159 | 0.036 |
+| YOLO11s COCO 1280 | 16.67 | 91.5 | 0.715 | 0.054 | 0.204 | 0.043 |
+| YOLO11n fine-tuned 1280 | 13.07 | 71.9 | 0.502 | 0.138 | 0.167 | 0.028 |
+| YOLO11s fine-tuned 1280 | 15.54 | 85.5 | 0.532 | 0.074 | 0.096 | 0.018 |
+
+No model transfers to this dataset: fine-tuning on ICAERUS (sheep in a
+passage, ~50 px) barely helps on a pasture where the sheep are larger and
+the scene differs. AUTH-Sheep boxes are axis-aligned boxes around rotated
+ones (`annotations_hbb.json`) and are noticeably wider than the animal, so
+P, R and mAP are underestimated by construction; the per-frame count error
+does not depend on this. The practical conclusion: fine-tune the model on
+frames from your own camera and review the count (section 3.2).
 
 ## 5. Licenses
 
@@ -169,6 +439,7 @@ weights. The main application image contains no Ultralytics code.
 | `RECORDING_STOP_WAIT_SEC` | 15 | how long "Stop" waits for the recording to finish when another process runs it |
 | `CV_DEFAULT_CONFIDENCE` / `CV_DEFAULT_IOU` | 0.25 / 0.45 | detection and NMS thresholds |
 | `CV_DEFAULT_INPUT_SIZE` | 640 | model input size |
+| `CV_DEFAULT_TRACKER_IOU` / `CV_DEFAULT_TRACKER_MAX_MISSING` | 0.3 / 5 | IoU threshold for linking a detection to a track; how many frames a track lives without a detection |
 | `CV_DEFAULT_MIN_TRACK_LENGTH` | 3 | frames in a track before a crossing counts |
 | `CV_DEFAULT_CROSS_COOLDOWN_FRAMES` | 15 | cooldown after a crossing |
 | `CV_VIDEO_MAX_SIZE_MB` | 2048 | size limit for videos and dataset archives; shared by the application and nginx (substituted into `nginx/nginx.conf` at startup) — run `docker compose up -d` after changing it |
@@ -186,3 +457,6 @@ Model-specific parameters (`input_size`, thresholds, `class_names`,
 | `camera:write`, `cv:write` | administrator, owner, livestock specialist |
 | `camera:manage`, `cv:manage` (camera registration, model registry) | administrator, owner |
 | `cv_lab:read`, `cv_lab:write` (lab, training) | administrator, owner |
+
+Confirming, correcting and rejecting a count requires `cv:write`; closing a
+headcount reconciliation additionally requires `transfer:write`.

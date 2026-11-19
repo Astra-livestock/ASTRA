@@ -30,6 +30,8 @@ from ..metrics import (
     compute_detection_metrics,
     compute_technical_metrics,
 )
+from ..metrics.class_policy import apply_class_policy, class_policy_from_params
+from ..metrics.image_counting import evaluate_image_counts
 from ..models import (
     LabAnnotation,
     LabDatasetItem,
@@ -86,8 +88,40 @@ def _gpu_sample() -> tuple[float | None, float | None]:
 # ---------------------------------------------------------------------------
 # Загрузка детектора
 # ---------------------------------------------------------------------------
-def _load_detector(model_version: ModelVersion):
-    """Универсальный загрузчик: пытается ultralytics → fallback на get_detector."""
+# mAP и кривая PR строятся по ранжированию всех предсказаний: детектор для
+# оценки запускается на низком пороге, рабочий порог применяется уже к метрикам.
+DEFAULT_EVAL_CONF = 0.001
+DEFAULT_COUNT_CONF = 0.25
+
+
+def effective_model_config(run: LabRun, score: float | None = None) -> dict:
+    """Конфигурация модели для прогона: config_json модели, перекрытый params_json прогона.
+
+    score — порог уверенности детектора; по умолчанию eval_conf прогона (0.001).
+    Ключи порогов задаются для обоих бэкендов: ONNX (score_threshold, nms_iou)
+    и Ultralytics (conf_threshold, iou_threshold).
+    """
+    params = run.params_json or {}
+    config = dict(run.model_version.config_json or {})
+    conf = float(score if score is not None else params.get("eval_conf", DEFAULT_EVAL_CONF))
+    config["score_threshold"] = config["conf_threshold"] = conf
+    if params.get("nms_iou") is not None:
+        config["nms_iou"] = config["iou_threshold"] = float(params["nms_iou"])
+    if params.get("input_size"):
+        config["input_size"] = int(params["input_size"])
+    return config
+
+
+def _load_detector(model_version: ModelVersion, config: dict | None = None):
+    """Универсальный загрузчик: пытается ultralytics → fallback на get_detector.
+
+    config — эффективная конфигурация прогона; запись модели в БД не меняется.
+    """
+    if config is not None:
+        import copy
+
+        model_version = copy.copy(model_version)
+        model_version.config_json = dict(config)
     weights_path = model_version.weights_path or ""
     framework = (model_version.config_json or {}).get("framework", "").lower()
 
@@ -239,8 +273,28 @@ def _mlflow_end():
         import mlflow
 
         mlflow.end_run()
+def _image_count_rows(items, preds_eval, gts_eval, count_conf: float) -> list[dict]:
+    """Строки подсчёта по кадрам: эталон — gt_count кадра или число рамок разметки."""
+    rows = []
+    for idx, item in enumerate(items):
+        if idx not in preds_eval:  # кадр не загрузился — в оценку не входит
+            continue
+        gts = gts_eval.get(idx, [])
+        if item.gt_count is None and not gts:
+            continue  # нет эталона ни в каком виде
+        rows.append({
+            "image": item.image.name.rsplit("/", 1)[-1] if item.image else str(item.id),
+            "gt": item.gt_count if item.gt_count is not None else len(gts),
+            "pred": sum(1 for p in preds_eval[idx] if float(p.get("score", 0.0)) >= count_conf),
+            "tags": item.tags or [],
+        })
+    return rows
+
+
 def _execute_inner(run: LabRun) -> dict[str, Any]:
-    detector = _load_detector(run.model_version)
+    params = run.params_json or {}
+    effective_config = effective_model_config(run)
+    detector = _load_detector(run.model_version, effective_config)
     proc = psutil.Process()
     proc.cpu_percent(interval=None)  # стартовое значение
 
@@ -367,14 +421,23 @@ def _execute_inner(run: LabRun) -> dict[str, Any]:
             )
 
     classes = (run.dataset.classes_json if run.dataset is not None else []) or [{"id": 0, "name": "object"}]
-    iou_threshold = float((run.params_json or {}).get("iou_for_eval", 0.5))
+    iou_threshold = float(params.get("iou_for_eval", 0.5))
+    count_conf = float(params.get("count_conf", DEFAULT_COUNT_CONF))
+    policy = class_policy_from_params(params)
+    preds_eval, gts_eval = apply_class_policy(preds_per_image, gts_per_image, policy)
 
     metrics_results: dict[str, dict] = {}
-    if gts_per_image:
+    if any(gts_eval.values()):
         det_metrics = compute_detection_metrics(
-            preds_per_image, gts_per_image, classes, iou_threshold=iou_threshold
+            preds_eval, gts_eval, classes, iou_threshold=iou_threshold, score_threshold=count_conf,
         )
+        det_metrics["class_policy"] = policy
         metrics_results["detection"] = det_metrics
+    image_rows = _image_count_rows(items, preds_eval, gts_eval, count_conf)
+    if image_rows:
+        image_counting = evaluate_image_counts(image_rows)
+        image_counting["count_conf"] = count_conf
+        metrics_results["image_counting"] = image_counting
     tech_metrics = compute_technical_metrics(
         latencies,
         cpu_samples=cpu_samples,
@@ -419,8 +482,22 @@ def _execute_inner(run: LabRun) -> dict[str, Any]:
                     "fn": d.get("fn"),
                 }
             )
+        if "image_counting" in metrics_results:
+            ov = metrics_results["image_counting"]["overall"]
+            summary.update({
+                "count_mae": ov["mae"], "count_mape": ov["mape"], "count_rmse": ov["rmse"],
+                "count_bias": ov["bias"], "count_n_images": ov["n_images"],
+            })
         if "behavioral" in metrics_results:
             summary["confidence_avg"] = metrics_results["behavioral"].get("confidence_avg")
+
+        from .provenance import run_provenance
+
+        summary["provenance"] = run_provenance(
+            run, effective_config=effective_config, class_policy=policy,
+            thresholds={"eval_conf": effective_config["score_threshold"], "count_conf": count_conf,
+                        "iou_for_eval": iou_threshold},
+        )
 
         run.summary_json = summary
         run.status = LabRun.Status.COMPLETED

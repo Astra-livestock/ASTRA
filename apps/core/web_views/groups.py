@@ -2,7 +2,6 @@
 
 import structlog
 from django.contrib import messages
-from django.db.models import Count
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext
 
@@ -10,6 +9,7 @@ from apps.accounts.decorators import permission_required
 
 from ..forms import HousingGroupForm
 from ..models import HousingGroup, Location, Species
+from ..services import headcount_annotation
 
 logger = structlog.get_logger(__name__)
 
@@ -24,7 +24,7 @@ def group_list(request):
     groups = (
         HousingGroup.objects.filter(tenant=tenant)
         .select_related("location", "species")
-        .annotate(animal_count=Count("animals"))
+        .annotate(animal_count=headcount_annotation())
     ) if tenant else []
 
     return render(request, "core/group_list.html", {"groups": groups})

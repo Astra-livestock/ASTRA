@@ -105,3 +105,32 @@ class TestSeedTestData:
         _seed("--flush")  # корма, рационы, финансы пересоздаются; телеметрия неизменяема и остаётся
         assert FeedingRecord.objects.filter(tenant=tenant).count() == 7
         assert TelemetryRecord.objects.filter(tenant=tenant).count() == 96
+
+    def test_counting_sessions_in_every_review_state(self, settings, tmp_path):
+        from apps.cv.models import CountingCorrection, CountingSession, HeadcountReconciliation
+
+        settings.DEBUG, settings.MEDIA_ROOT = True, str(tmp_path)
+        _seed()
+        tenant = Tenant.objects.get()
+        sessions = CountingSession.objects.filter(tenant=tenant)
+        assert sessions.count() == 6
+        assert sessions.filter(status="awaiting_review").count() == 2
+        assert sessions.filter(detector_kind="heuristic").count() == 1
+        assert set(sessions.exclude(review_outcome="").values_list("review_outcome", flat=True)) == {
+            "confirmed_unchanged", "corrected", "rejected"}
+        recons = HeadcountReconciliation.objects.filter(tenant=tenant)
+        assert recons.filter(status="matched").count() == 2 and recons.filter(status="open").count() == 1
+        assert CountingCorrection.objects.filter(tenant=tenant, reason="missed").exists()
+        assert "Сессии подсчёта уже есть" in _seed()
+        _seed("--flush")
+        assert CountingSession.objects.filter(tenant=tenant).count() == 6
+
+    def test_counting_skipped_without_sheep_group(self, settings):
+        from types import SimpleNamespace
+
+        from apps.accounts.management.commands._demo_counting import seed_counting
+
+        out = StringIO()
+        cmd = SimpleNamespace(tenant=None, stdout=out, language="ru")
+        seed_counting(cmd, users={}, groups={})
+        assert "Нет группы овец" in out.getvalue()

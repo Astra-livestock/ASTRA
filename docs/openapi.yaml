@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: АСТРА API
-  version: 2.1.0
+  version: 2.2.0
   description: 'REST API учёта животных. Аутентификация: JWT (POST /api/auth/login/
     → Authorization: Bearer <access>). Ошибки: {"detail": "..."} или {"поле": ["..."]};
     коды 400, 401, 403, 404, 405, 409, 429, 503 (режим обслуживания хозяйства). Подробно:
@@ -2567,6 +2567,42 @@ paths:
               schema:
                 $ref: '#/components/schemas/CountingSession'
           description: ''
+  /api/counting-sessions/{id}/confirm/:
+    post:
+      operationId: counting_sessions_confirm_create
+      description: Подтвердить предварительный результат без изменений.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Сессия подсчёта.
+        required: true
+      tags:
+      - counting-sessions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CountingSessionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CountingSessionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CountingSessionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountingSession'
+          description: ''
   /api/counting-sessions/{id}/correct/:
     post:
       operationId: counting_sessions_correct_create
@@ -2602,6 +2638,30 @@ paths:
               schema:
                 $ref: '#/components/schemas/CountingSession'
           description: ''
+  /api/counting-sessions/{id}/corrections/:
+    get:
+      operationId: counting_sessions_corrections_retrieve
+      description: Журнал решений проверки (неизменяемый).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Сессия подсчёта.
+        required: true
+      tags:
+      - counting-sessions
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountingSession'
+          description: ''
   /api/counting-sessions/{id}/events/:
     get:
       operationId: counting_sessions_events_retrieve
@@ -2615,6 +2675,42 @@ paths:
         required: true
       tags:
       - counting-sessions
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CountingSession'
+          description: ''
+  /api/counting-sessions/{id}/reject/:
+    post:
+      operationId: counting_sessions_reject_create
+      description: 'Отклонить результат: в учёт он не попадает.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Сессия подсчёта.
+        required: true
+      tags:
+      - counting-sessions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CountingSessionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CountingSessionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CountingSessionRequest'
+        required: true
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -4399,6 +4495,42 @@ paths:
               schema:
                 $ref: '#/components/schemas/LabRun'
           description: ''
+  /api/cv/lab/runs/compare/:
+    get:
+      operationId: cv_lab_runs_compare_retrieve
+      description: CRUD прогонов модели. Start/cancel/progress/metrics — actions.
+      summary: Сравнение прогонов на одном наборе (?runs=id1,id2)
+      tags:
+      - cv
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/cv/lab/runs/export/:
+    get:
+      operationId: cv_lab_runs_export_retrieve
+      description: CRUD прогонов модели. Start/cancel/progress/metrics — actions.
+      summary: 'ZIP с материалами прогонов: манифест, метрики, подсчёт по кадрам'
+      tags:
+      - cv
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/zip:
+              schema:
+                type: string
+                format: binary
+          description: ''
   /api/cv/lab/system/snapshot/:
     get:
       operationId: cv_lab_system_snapshot_retrieve
@@ -5752,6 +5884,78 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/headcount-reconciliations/:
+    get:
+      operationId: headcount_reconciliations_list
+      description: Сверки подтверждённых подсчётов с поголовьем групп по учёту.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - headcount-reconciliations
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedHeadcountReconciliationList'
+          description: ''
+  /api/headcount-reconciliations/{id}/:
+    get:
+      operationId: headcount_reconciliations_retrieve
+      description: Сверки подтверждённых подсчётов с поголовьем групп по учёту.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Сверка поголовья.
+        required: true
+      tags:
+      - headcount-reconciliations
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeadcountReconciliation'
+          description: ''
+  /api/headcount-reconciliations/{id}/resolve/:
+    post:
+      operationId: headcount_reconciliations_resolve_create
+      description: 'Разобрать расхождение: связать события учёта или отметить ошибку
+        подсчёта.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this Сверка поголовья.
+        required: true
+      tags:
+      - headcount-reconciliations
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeadcountReconciliation'
+          description: ''
   /api/health/:
     get:
       operationId: health_retrieve
@@ -11588,6 +11792,7 @@ components:
         status:
           allOf:
           - $ref: '#/components/schemas/CountingSessionStatusEnum'
+          readOnly: true
           title: Статус
         zone_config:
           title: Конфигурация зоны
@@ -11603,14 +11808,12 @@ components:
           title: 'Сырое: вышло'
         corrected_count_in:
           type: integer
-          maximum: 2147483647
-          minimum: -2147483648
+          readOnly: true
           nullable: true
           title: 'После корректировки: вошло'
         corrected_count_out:
           type: integer
-          maximum: 2147483647
-          minimum: -2147483648
+          readOnly: true
           nullable: true
           title: 'После корректировки: вышло'
         effective_count_in:
@@ -11622,6 +11825,21 @@ components:
         net_count:
           type: integer
           readOnly: true
+        is_confirmed:
+          type: boolean
+          readOnly: true
+        confirmed_count_in:
+          type: integer
+          readOnly: true
+          nullable: true
+        confirmed_count_out:
+          type: integer
+          readOnly: true
+          nullable: true
+        confirmed_net:
+          type: integer
+          readOnly: true
+          nullable: true
         confidence:
           type: number
           format: double
@@ -11652,6 +11870,37 @@ components:
           readOnly: true
           nullable: true
           title: Проверил
+        review_requested_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Передана на проверку
+        reviewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Проверена
+        review_outcome:
+          allOf:
+          - $ref: '#/components/schemas/ReviewOutcomeEnum'
+          readOnly: true
+          title: Решение проверки
+        review_note:
+          type: string
+          readOnly: true
+          title: Комментарий проверяющего
+        detector_kind:
+          allOf:
+          - $ref: '#/components/schemas/DetectorKindEnum'
+          readOnly: true
+          title: Детектор
+        pipeline_params:
+          readOnly: true
+          title: Параметры подсчёта
+          description: Пороги, классы, трекер, зона и версии ПО, с которыми получен
+            результат.
         model_version:
           type: string
           format: uuid
@@ -11671,18 +11920,31 @@ components:
       required:
       - camera
       - confidence
+      - confirmed_count_in
+      - confirmed_count_out
+      - confirmed_net
+      - corrected_count_in
+      - corrected_count_out
       - created_at
+      - detector_kind
       - effective_count_in
       - effective_count_out
       - finished_at
       - id
+      - is_confirmed
       - net_count
       - operator
+      - pipeline_params
       - raw_count_in
       - raw_count_out
+      - review_note
+      - review_outcome
+      - review_requested_at
+      - reviewed_at
       - reviewer
       - species
       - started_at
+      - status
       - updated_at
     CountingSessionRequest:
       type: object
@@ -11714,26 +11976,10 @@ components:
           allOf:
           - $ref: '#/components/schemas/CountingDirectionEnum'
           title: Направление
-        status:
-          allOf:
-          - $ref: '#/components/schemas/CountingSessionStatusEnum'
-          title: Статус
         zone_config:
           title: Конфигурация зоны
           description: 'Линия/полигон: {"line": [[x1,y1],[x2,y2]], "frame_size": [W,H]}
             или {"polygon": [...]}'
-        corrected_count_in:
-          type: integer
-          maximum: 2147483647
-          minimum: -2147483648
-          nullable: true
-          title: 'После корректировки: вошло'
-        corrected_count_out:
-          type: integer
-          maximum: 2147483647
-          minimum: -2147483648
-          nullable: true
-          title: 'После корректировки: вышло'
         model_version:
           type: string
           format: uuid
@@ -11982,6 +12228,14 @@ components:
         * `by_weight` - По массе
         * `by_days` - По дням содержания
         * `by_milk` - По продуктивности
+    DetectorKindEnum:
+      enum:
+      - model
+      - heuristic
+      type: string
+      description: |-
+        * `model` - Обученная модель
+        * `heuristic` - Эвристика (демонстрация)
     DeviceEnum:
       enum:
       - cpu
@@ -12975,6 +13229,138 @@ components:
         * `ais_by` - АИС-Прослеживаемость (Беларусь)
         * `uzagro` - УзАгро (Узбекистан)
         * `agrokg` - АгроКР (Кыргызстан)
+    HeadcountReconciliation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        session:
+          type: string
+          format: uuid
+          readOnly: true
+          title: Сессия подсчёта
+        target_group:
+          type: string
+          format: uuid
+          readOnly: true
+          title: Группа
+        target_group_name:
+          type: string
+          readOnly: true
+        expected_count:
+          type: integer
+          readOnly: true
+          title: По учёту
+        observed_count:
+          type: integer
+          readOnly: true
+          title: По камере после проверки
+        discrepancy:
+          type: integer
+          readOnly: true
+          title: Расхождение
+          description: По камере − по учёту.
+        registry_snapshot:
+          readOnly: true
+          title: Снимок учёта
+          description: 'Животные, числившиеся в группе в момент решения: id и инвентарный
+            номер.'
+        snapshot_at:
+          type: string
+          format: date-time
+          readOnly: true
+          title: Время снимка
+        status:
+          allOf:
+          - $ref: '#/components/schemas/HeadcountReconciliationStatusEnum'
+          readOnly: true
+          title: Статус
+        resolution:
+          allOf:
+          - $ref: '#/components/schemas/HeadcountReconciliationResolutionEnum'
+          readOnly: true
+          title: Как разобрано
+        resolution_note:
+          type: string
+          readOnly: true
+          title: Комментарий
+        resolved_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Кто разобрал
+        resolved_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Когда разобрано
+        transfer_events:
+          type: array
+          items:
+            type: string
+            format: uuid
+            title: Перемещения, исправившие учёт
+          readOnly: true
+          title: Перемещения, исправившие учёт
+        culling_events:
+          type: array
+          items:
+            type: string
+            format: uuid
+            title: Выбытия, исправившие учёт
+          readOnly: true
+          title: Выбытия, исправившие учёт
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - culling_events
+      - discrepancy
+      - expected_count
+      - id
+      - observed_count
+      - registry_snapshot
+      - resolution
+      - resolution_note
+      - resolved_at
+      - resolved_by
+      - session
+      - snapshot_at
+      - status
+      - target_group
+      - target_group_name
+      - transfer_events
+      - updated_at
+    HeadcountReconciliationResolutionEnum:
+      enum:
+      - registry_updated
+      - count_error
+      - accepted
+      type: string
+      description: |-
+        * `registry_updated` - Учёт исправлен событиями
+        * `count_error` - Ошибка подсчёта, учёт верен
+        * `accepted` - Принято без изменений учёта
+    HeadcountReconciliationStatusEnum:
+      enum:
+      - matched
+      - open
+      - resolved
+      type: string
+      description: |-
+        * `matched` - Совпало с учётом
+        * `open` - Расхождение
+        * `resolved` - Разобрано
     HealthAssessment:
       type: object
       properties:
@@ -14141,12 +14527,14 @@ components:
       - counting
       - technical
       - behavioral
+      - image_counting
       type: string
       description: |-
         * `detection` - Метрики детекции
         * `counting` - Метрики подсчёта
         * `technical` - Технические метрики
         * `behavioral` - Поведенческие метрики
+        * `image_counting` - Подсчёт по кадрам
     LabRun:
       type: object
       properties:
@@ -15314,6 +15702,7 @@ components:
       - weight_alert
       - system
       - import_complete
+      - count_discrepancy
       type: string
       description: |-
         * `vet_schedule` - Ветеринарный план
@@ -15322,6 +15711,7 @@ components:
         * `weight_alert` - Оповещение о весе
         * `system` - Системное
         * `import_complete` - Импорт завершён
+        * `count_discrepancy` - Расхождение подсчёта с учётом
     OutboxEvent:
       type: object
       properties:
@@ -15965,6 +16355,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/GovExportJob'
+    PaginatedHeadcountReconciliationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/HeadcountReconciliation'
     PaginatedHealthAssessmentList:
       type: object
       required:
@@ -17248,26 +17661,10 @@ components:
           allOf:
           - $ref: '#/components/schemas/CountingDirectionEnum'
           title: Направление
-        status:
-          allOf:
-          - $ref: '#/components/schemas/CountingSessionStatusEnum'
-          title: Статус
         zone_config:
           title: Конфигурация зоны
           description: 'Линия/полигон: {"line": [[x1,y1],[x2,y2]], "frame_size": [W,H]}
             или {"polygon": [...]}'
-        corrected_count_in:
-          type: integer
-          maximum: 2147483647
-          minimum: -2147483648
-          nullable: true
-          title: 'После корректировки: вошло'
-        corrected_count_out:
-          type: integer
-          maximum: 2147483647
-          minimum: -2147483648
-          nullable: true
-          title: 'После корректировки: вышло'
         model_version:
           type: string
           format: uuid
@@ -17968,7 +18365,7 @@ components:
         resolution:
           title: Решение
           oneOf:
-          - $ref: '#/components/schemas/ResolutionEnum'
+          - $ref: '#/components/schemas/SyncConflictLogResolutionEnum'
           - $ref: '#/components/schemas/BlankEnum'
     PatchedTenantRequest:
       type: object
@@ -18779,16 +19176,6 @@ components:
         * `partial` - Завершена частично
         * `failed` - Ошибка
         * `cancelled` - Отменена
-    ResolutionEnum:
-      enum:
-      - local
-      - remote
-      - manual
-      type: string
-      description: |-
-        * `local` - Локальная версия
-        * `remote` - Удалённая версия
-        * `manual` - Ручное разрешение
     RevenueEntry:
       type: object
       properties:
@@ -18955,6 +19342,16 @@ components:
         * `animal_sale` - Продажа животных
         * `subsidy` - Субсидия / дотация
         * `other` - Прочее
+    ReviewOutcomeEnum:
+      enum:
+      - confirmed_unchanged
+      - corrected
+      - rejected
+      type: string
+      description: |-
+        * `confirmed_unchanged` - Подтверждено без изменений
+        * `corrected` - Исправлено оператором
+        * `rejected` - Отклонено
     RoleEnum:
       enum:
       - admin
@@ -18991,6 +19388,8 @@ components:
       - csv_counts
       - from_uploaded_video
       - manual_annotator
+      - mot_video
+      - coco_video
       type: string
       description: |-
         * `coco_json` - COCO JSON
@@ -18999,6 +19398,8 @@ components:
         * `csv_counts` - CSV counts
         * `from_uploaded_video` - Извлечён из видео
         * `manual_annotator` - Ручная разметка
+        * `mot_video` - Видео с разметкой треков MOT
+        * `coco_video` - Видео с покадровой разметкой COCO
     Species:
       type: object
       properties:
@@ -19068,7 +19469,7 @@ components:
         resolution:
           title: Решение
           oneOf:
-          - $ref: '#/components/schemas/ResolutionEnum'
+          - $ref: '#/components/schemas/SyncConflictLogResolutionEnum'
           - $ref: '#/components/schemas/BlankEnum'
         created_at:
           type: string
@@ -19099,8 +19500,18 @@ components:
         resolution:
           title: Решение
           oneOf:
-          - $ref: '#/components/schemas/ResolutionEnum'
+          - $ref: '#/components/schemas/SyncConflictLogResolutionEnum'
           - $ref: '#/components/schemas/BlankEnum'
+    SyncConflictLogResolutionEnum:
+      enum:
+      - local
+      - remote
+      - manual
+      type: string
+      description: |-
+        * `local` - Локальная версия
+        * `remote` - Удалённая версия
+        * `manual` - Ручное разрешение
     SyncDirectionEnum:
       enum:
       - outbound

@@ -15,80 +15,12 @@ concurrency:
 
 jobs:
   # ---------------------------------------------------------------------------
-  # Код: линтер, миграции, тесты (PostgreSQL 17 + Redis 7, как в production)
+  # Код: линтер, типы, миграции, тесты (PostgreSQL 17 + Redis 7, как в production)
   # ---------------------------------------------------------------------------
+  # Набор один на CI и выпуск — .github/workflows/tests.yml. Отчёты
+  # (JUnit, Cobertura, HTML-покрытие, сводка) — артефакт `test-reports`.
   test:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_DB: test_farmdb
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-      redis:
-        image: redis:7-alpine
-        ports: ["6379:6379"]
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
-    env:
-      SECRET_KEY: "ci-test-secret-key-not-for-production"
-      DB_PASSWORD: "postgres"
-      TEST_DB_HOST: localhost
-      TEST_DB_PORT: "5432"
-      TEST_DB_USER: postgres
-      TEST_DB_PASSWORD: postgres
-      TEST_DB_NAME: test_farmdb
-      TEST_REDIS_URL: redis://localhost:6379/2
-      TEST_BROKER_URL: redis://localhost:6379/3
-      DJANGO_SETTINGS_MODULE: config.settings.test
-
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
-        with:
-          python-version: "3.12"
-          cache: "pip"
-          cache-dependency-path: |
-            requirements.lock
-            requirements-dev.txt
-
-      - name: Install dependencies (lock-файл с хэшами + инструменты)
-        run: |
-          pip install --require-hashes --no-deps -r requirements.lock
-          pip install pytest==9.2.0 pytest-django==4.14.0 factory-boy==3.3.1 ruff==0.8.6 pytest-cov==7.1.0 hypothesis==6.122.1 \
-            mypy==1.13.0 django-stubs==5.1.1 djangorestframework-stubs==3.15.1
-
-      - name: Lint (ruff)
-        run: ruff check .
-
-      - name: Типы (mypy + django-stubs)
-        run: mypy apps config
-
-      # makemigrations --check: модели и миграции синхронны.
-      - name: Check migrations
-        run: python manage.py makemigrations --check --dry-run
-
-      - name: Deploy checks (prod settings)
-        env:
-          DJANGO_SETTINGS_MODULE: config.settings.prod
-          ALLOWED_HOSTS: localhost
-          SECRET_KEY: "ci-deploy-check-key-0123456789abcdefghijklmnopqrstuvwxyz"
-        run: python manage.py check --deploy --fail-level ERROR
-
-      - name: Run tests (+ покрытие)
-        run: pytest -q --cov=apps --cov-report=term-missing:skip-covered --cov-fail-under=100
+    uses: ./.github/workflows/tests.yml
 
   # ---------------------------------------------------------------------------
   # Инфраструктура: compose, скрипты, Dockerfile, закрепление образов и пакетов
@@ -214,6 +146,16 @@ jobs:
             python scripts/browser_smoke.py --base-url https://localhost --insecure --lang "$lang" \
               --report "browser-smoke-$lang.json"
           done
+
+      # Отчёты браузерной проверки (страницы, ошибки JS, нарушения axe) — и при падении
+      - name: Сохранение отчётов браузерной проверки
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: browser-smoke
+          path: browser-smoke-*.json
+          if-no-files-found: warn
+          retention-days: 90
 
       - name: Инфраструктура (заголовки, ключи, nginx, страница обслуживания)
         run: |

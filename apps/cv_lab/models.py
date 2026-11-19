@@ -157,6 +157,8 @@ class LabDataset(models.Model):
         CSV_COUNTS = "csv_counts", "CSV counts"
         FROM_UPLOADED_VIDEO = "from_uploaded_video", gettext_lazy("Извлечён из видео")
         MANUAL_ANNOTATOR = "manual_annotator", gettext_lazy("Ручная разметка")
+        MOT_VIDEO = "mot_video", gettext_lazy("Видео с разметкой треков MOT")
+        COCO_VIDEO = "coco_video", gettext_lazy("Видео с покадровой разметкой COCO")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     lab_session = models.ForeignKey(
@@ -269,6 +271,10 @@ class LabDatasetItem(models.Model):
     )
     width = models.PositiveIntegerField(gettext_lazy("Ширина"), default=0)
     height = models.PositiveIntegerField(gettext_lazy("Высота"), default=0)
+    # Условия съёмки для разбивки метрик (например near / dense / distant).
+    tags = models.JSONField(gettext_lazy("Теги кадра"), default=list, blank=True)
+    # Явный эталонный подсчёт кадра; пусто — эталон равен числу рамок разметки.
+    gt_count = models.PositiveIntegerField(gettext_lazy("Эталонное число животных"), null=True, blank=True)
     created_at = models.DateTimeField(gettext_lazy("Создан"), auto_now_add=True)
 
     class Meta:
@@ -351,6 +357,11 @@ class LabCountingGT(models.Model):
     зафиксированная корректировка оператора (proxy GT).
     """
 
+    class Source(models.TextChoices):
+        REFERENCE = "reference", gettext_lazy("Независимый эталон (разметка, ручной подсчёт)")
+        SYNTHETIC = "synthetic", gettext_lazy("Синтетическое видео")
+        OPERATOR = "operator", gettext_lazy("Исправление оператора (косвенный эталон)")
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     dataset = models.ForeignKey(
         LabDataset,
@@ -377,6 +388,12 @@ class LabCountingGT(models.Model):
     gt_count_in = models.IntegerField("GT in", default=0)
     gt_count_out = models.IntegerField("GT out", default=0)
     gt_total = models.IntegerField(gettext_lazy("GT всего"), default=0)
+    # Исправление оператора — не независимый эталон: сравнение с ним проверяет
+    # модель против человека, который видел её же результат. В отчёты точности
+    # такие записи по умолчанию не входят.
+    source = models.CharField(
+        gettext_lazy("Источник эталона"), max_length=20, choices=Source.choices, default=Source.REFERENCE,
+    )
     notes = models.TextField(gettext_lazy("Заметки"), blank=True)
     created_at = models.DateTimeField(gettext_lazy("Создан"), auto_now_add=True)
 
@@ -543,6 +560,7 @@ class LabMetricSnapshot(models.Model):
         COUNTING = "counting", gettext_lazy("Метрики подсчёта")
         TECHNICAL = "technical", gettext_lazy("Технические метрики")
         BEHAVIORAL = "behavioral", gettext_lazy("Поведенческие метрики")
+        IMAGE_COUNTING = "image_counting", gettext_lazy("Подсчёт по кадрам")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     run = models.ForeignKey(

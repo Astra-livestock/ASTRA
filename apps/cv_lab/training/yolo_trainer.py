@@ -135,6 +135,20 @@ def _base_weights(job: LabTrainingJob) -> str:
     return str((job.params_json or {}).get("pretrained") or DEFAULT_PRETRAINED)
 
 
+def best_epoch_metric(job: LabTrainingJob) -> LabTrainingMetric | None:
+    """Эпоха, веса которой Ultralytics сохраняет как best.pt.
+
+    Ultralytics выбирает лучшую эпоху по fitness = 0,1·mAP@0.5 + 0,9·mAP@[.5:.95];
+    берём ту же эпоху, чтобы метрики в карточке относились к выгруженным весам.
+    Если метрик валидации нет — последняя эпоха.
+    """
+    metrics = list(LabTrainingMetric.objects.filter(job=job).order_by("epoch"))
+    scored = [m for m in metrics if m.map_50 is not None or m.map_50_95 is not None]
+    if not scored:
+        return metrics[-1] if metrics else None
+    return max(scored, key=lambda m: (0.1 * (m.map_50 or 0.0) + 0.9 * (m.map_50_95 or 0.0), -m.epoch))
+
+
 def _execute_inner(job: LabTrainingJob) -> dict:
     from ultralytics import YOLO
 
@@ -152,7 +166,11 @@ def _execute_inner(job: LabTrainingJob) -> dict:
     batch = int(params.get("batch_size", 4))
     imgsz = int(params.get("imgsz", 640))
     augment = bool(params.get("augment", True))
+    seed = int(params.get("seed", 0))
     base_weights = _base_weights(job)
+    from ..services.provenance import dataset_fingerprint
+
+    dataset_fp = dataset_fingerprint(job.dataset)
 
     with contextlib.suppress(Exception):  # MLflow необязателен: без него обучение идёт
         import mlflow
@@ -162,7 +180,7 @@ def _execute_inner(job: LabTrainingJob) -> dict:
         mlf_run = mlflow.start_run(run_name=f"train_{job.id}")
         job.mlflow_run_id = mlf_run.info.run_id
         mlflow.log_params({"base_model": str(job.base_model_version), "base_weights": Path(base_weights).name,
-                           "epochs": epochs, "batch": batch, "imgsz": imgsz, "augment": augment,
+                           "epochs": epochs, "batch": batch, "imgsz": imgsz, "augment": augment, "seed": seed,
                            "n_train": export["n_train"], "n_val": export["n_val"]})
 
     model = YOLO(base_weights)
@@ -170,6 +188,7 @@ def _execute_inner(job: LabTrainingJob) -> dict:
     model.train(
         data=export["data_yaml"], epochs=epochs, batch=batch, imgsz=imgsz, augment=augment,
         project=str(workdir), name="run", exist_ok=True, verbose=False,
+        seed=seed, deterministic=True,
     )
 
     best_pt = workdir / "run" / "weights" / "best.pt"
@@ -203,6 +222,8 @@ def _execute_inner(job: LabTrainingJob) -> dict:
             "parent": str(base.id),
             "training_job": str(job.id),
             "val_is_train": export["val_is_train"],
+            "seed": seed,
+            "dataset_sha256": dataset_fp["sha256"],
         },
         dataset_version=str(job.dataset_id),
         status=ModelVersion.Status.DRAFT,
@@ -213,13 +234,16 @@ def _execute_inner(job: LabTrainingJob) -> dict:
     job.progress_pct = 100
     job.finished_at = dj_tz.now()
 
-    last_metric = LabTrainingMetric.objects.filter(job=job).order_by("-epoch").first()
+    best = best_epoch_metric(job)
     job.best_metrics_json = {
-        "epoch": last_metric.epoch if last_metric else None,
-        "map_50": last_metric.map_50 if last_metric else None,
-        "map_50_95": last_metric.map_50_95 if last_metric else None,
-        "train_loss": last_metric.train_loss if last_metric else None,
-        "val_loss": last_metric.val_loss if last_metric else None,
+        "epoch": best.epoch if best else None,
+        "map_50": best.map_50 if best else None,
+        "map_50_95": best.map_50_95 if best else None,
+        "train_loss": best.train_loss if best else None,
+        "val_loss": best.val_loss if best else None,
+        "selection": "fitness = 0.1·mAP@0.5 + 0.9·mAP@[.5:.95]",
+        "seed": seed,
+        "dataset_sha256": dataset_fp["sha256"],
         "n_train": export["n_train"],
         "n_val": export["n_val"],
         # без отдельной выборки метрики завышены — показываем это в интерфейсе

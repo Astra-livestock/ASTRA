@@ -548,9 +548,15 @@ class CountingPipeline:
         min_track_length: int | None = None,
         cooldown_frames: int | None = None,
         difficult_callback=None,
+        keep_classes: list | tuple | None = None,
     ):
         self.detector = detector
         self.direction_mode = direction_mode
+        # Какие классы детектора считать животными: id (int) или имена (str).
+        # Пусто — все классы (модель, обученная на одном классе «sheep»).
+        self.keep_classes = list(keep_classes or [])
+        self._keep_ids = {int(c) for c in self.keep_classes if isinstance(c, int) or str(c).isdigit()}
+        self._keep_names = {str(c).lower() for c in self.keep_classes if not str(c).isdigit()}
         self.min_score = (
             min_score if min_score is not None
             else _settings_default("CV_DEFAULT_CONFIDENCE", 0.25)
@@ -573,8 +579,40 @@ class CountingPipeline:
         self._confidence_n = 0
         self._difficult_callback = difficult_callback
 
-    def step(self, frame_rgb, frame_index: int) -> list[CrossingEvent]:
-        dets_all = self.detector.detect(frame_rgb)
+    def _class_allowed(self, det: Detection) -> bool:
+        if not self.keep_classes:
+            return True
+        return det.class_id in self._keep_ids or str(det.class_name).lower() in self._keep_names
+
+    def params_snapshot(self) -> dict:
+        """Параметры, с которыми получен результат: сохраняются в сессии подсчёта."""
+        zone = self.zone
+        zone_desc: dict = {"kind": zone.kind}
+        if zone.line is not None:
+            zone_desc["line"] = [list(zone.line[0]), list(zone.line[1])]
+        if zone.line_b is not None:
+            zone_desc["line_b"] = [list(zone.line_b[0]), list(zone.line_b[1])]
+        if zone.polygon is not None:
+            zone_desc["polygon"] = [list(p) for p in zone.polygon]
+        return {
+            "detector": "heuristic" if isinstance(self.detector, HeuristicDetector) else "model",
+            "min_score": self.min_score,
+            "keep_classes": list(self.keep_classes),
+            "direction_mode": self.direction_mode,
+            "tracker": {
+                "kind": "iou_greedy",
+                "iou_threshold": self.tracker.iou_threshold,
+                "max_missing_frames": self.tracker.max_missing_frames,
+            },
+            "zone": zone_desc,
+            "min_track_length": zone.min_track_length,
+            "cooldown_frames": zone.cooldown_frames,
+        }
+
+    def step(self, frame_rgb, frame_index: int, detections: list[Detection] | None = None) -> list[CrossingEvent]:
+        """Один кадр. detections — уже полученные детекции этого кадра (чтобы не вызывать детектор повторно)."""
+        dets_all = detections if detections is not None else self.detector.detect(frame_rgb)
+        dets_all = [d for d in dets_all if self._class_allowed(d)]
         dets = [d for d in dets_all if d.score >= self.min_score]
         # Сообщить о «спорном» кадре, если есть детекции — но все слабые (<0.5).
         if (

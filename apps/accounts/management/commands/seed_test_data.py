@@ -27,6 +27,8 @@ from apps.integration.models import OutboxEvent, SyncConflictLog, SyncLog
 from apps.notifications.models import Notification, NotificationRule
 from apps.veterinary.models import VetDrug, VeterinaryAction, VetSchedule
 
+from ._demo_counting import flush_models as counting_flush_models
+from ._demo_counting import seed_counting
 from ._demo_economy import flush_models as economy_flush_models
 from ._demo_economy import seed_economy
 from ._demo_english import leftovers, translate_tenant
@@ -116,6 +118,7 @@ class Command(BaseCommand):
         self._create_sync_logs()
         self._create_sync_conflicts(users)
         seed_economy(self, users=users, groups=groups, animals=animals, today=TODAY)
+        seed_counting(self, users=users, groups=groups)
         if self.language == "en":
             translate_tenant(self.tenant)
             rest = leftovers(self.tenant)
@@ -1204,6 +1207,7 @@ class Command(BaseCommand):
 
         # Удаляем в правильном порядке (сначала зависимые)
         models_to_flush = [
+            *counting_flush_models(),
             *economy_flush_models(),
             (SyncConflictLog, "Конфликты синхронизации"),
             (SyncLog, "Логи синхронизации"),

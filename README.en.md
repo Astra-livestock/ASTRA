@@ -200,7 +200,7 @@ The full guide (every `.env` setting, phone access in the local network, profile
 
 | Task | How | Details |
 |---|---|---|
-| **Update** | `bash scripts/deploy.sh` (to `origin/main` with green CI) or `bash scripts/deploy.sh v2.1.0`. A safety copy is made first. The version is accepted only after `release_check` passes; a failed build, start or check rolls back automatically | [RUNBOOK §9](docs/en/RUNBOOK.md#9-update-and-rollback) |
+| **Update** | `bash scripts/deploy.sh` (to `origin/main` with green CI) or `bash scripts/deploy.sh v2.2.0`. A safety copy is made first. The version is accepted only after `release_check` passes; a failed build, start or check rolls back automatically | [RUNBOOK §9](docs/en/RUNBOOK.md#9-update-and-rollback) |
 | **Backup now** | `docker compose exec web python manage.py backup_now` | [RUNBOOK §1](docs/en/RUNBOOK.md#1-daily-backups) |
 | **Restore from a dump** | `docker compose exec web bash scripts/restore.sh /backups/farmdb_….dump --with-media /backups/media_….tar.gz`. The dump is restored into a separate database and checked; the previous database is kept for rollback | [RUNBOOK §1](docs/en/RUNBOOK.md#1-daily-backups) |
 | **Point-in-time recovery** | `bash scripts/pitr_restore.sh base_… --target-time "2026-11-12 14:30:00+03"` | [RUNBOOK §2](docs/en/RUNBOOK.md#2-point-in-time-recovery-pitr) |
@@ -385,7 +385,7 @@ The threat model and accepted risks are in [docs/en/SECURITY.md](docs/en/SECURIT
 
 ## Project status
 
-The current version is **2.1.0**; changes since then are in the `Unreleased` section of the [changelog](CHANGELOG.en.md).
+The current version is **2.2.0**; changes since then are in the `Unreleased` section of the [changelog](CHANGELOG.en.md).
 
 | Use | Readiness |
 |---|---|

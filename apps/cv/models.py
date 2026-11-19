@@ -10,6 +10,7 @@
     5. CountingCorrection — ручная корректировка результата подсчёта.
     6. HealthAssessment — оценка состояния здоровья/упитанности 1-5.
     7. HealthAssessmentEvidence — признаки, обоснование оценки.
+    8. HeadcountReconciliation — сверка подтверждённого подсчёта с учётом группы.
 
 Все объекты привязаны к Tenant и подчиняются correction policy:
     - Иммутабельные результаты (CountingEvent, HealthAssessment) нельзя
@@ -227,8 +228,13 @@ class CountingSession(models.Model):
     """
     Сессия подсчёта прохода животных через зону или линию.
 
-    Жизненный цикл: draft → running → completed (corrected_count финализирован).
-    raw_count — что насчитал алгоритм; corrected_count — что подтвердил оператор.
+    Жизненный цикл:
+        draft → running → awaiting_review → completed (подтверждено или исправлено)
+                                          ↘ cancelled (отклонено проверяющим)
+    raw_count — предварительный результат алгоритма, после записи не меняется;
+    corrected_count — значение, принятое человеком. Каждое решение проверки
+    оставляет неизменяемую запись CountingCorrection (кто, когда, было/стало,
+    причина). Учётным результат считается только при is_confirmed.
     """
 
     class Direction(models.TextChoices):
@@ -243,6 +249,15 @@ class CountingSession(models.Model):
         AWAITING_REVIEW = "awaiting_review", gettext_lazy("Ожидает проверки")
         COMPLETED = "completed", gettext_lazy("Завершена")
         CANCELLED = "cancelled", gettext_lazy("Отменена")
+
+    class ReviewOutcome(models.TextChoices):
+        CONFIRMED_UNCHANGED = "confirmed_unchanged", gettext_lazy("Подтверждено без изменений")
+        CORRECTED = "corrected", gettext_lazy("Исправлено оператором")
+        REJECTED = "rejected", gettext_lazy("Отклонено")
+
+    class DetectorKind(models.TextChoices):
+        MODEL = "model", gettext_lazy("Обученная модель")
+        HEURISTIC = "heuristic", gettext_lazy("Эвристика (демонстрация)")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(
@@ -336,6 +351,26 @@ class CountingSession(models.Model):
         verbose_name=gettext_lazy("Версия модели"),
     )
 
+    # --- Проверка оператором: алгоритм даёт предварительный результат, учётным
+    # значением он становится только после явного решения человека. ---
+    review_requested_at = models.DateTimeField(gettext_lazy("Передана на проверку"), null=True, blank=True)
+    reviewed_at = models.DateTimeField(gettext_lazy("Проверена"), null=True, blank=True)
+    review_outcome = models.CharField(
+        gettext_lazy("Решение проверки"), max_length=30, choices=ReviewOutcome.choices, blank=True,
+    )
+    review_note = models.TextField(gettext_lazy("Комментарий проверяющего"), blank=True)
+
+    # --- Происхождение результата: чем и с какими параметрами он получен. ---
+    detector_kind = models.CharField(
+        gettext_lazy("Детектор"), max_length=20, choices=DetectorKind.choices, blank=True,
+    )
+    pipeline_params = models.JSONField(
+        gettext_lazy("Параметры подсчёта"),
+        default=dict,
+        blank=True,
+        help_text=gettext_lazy("Пороги, классы, трекер, зона и версии ПО, с которыми получен результат."),
+    )
+
     notes = models.TextField(gettext_lazy("Примечания"), blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -366,16 +401,40 @@ class CountingSession(models.Model):
 
     @property
     def effective_count_in(self) -> int:
+        """Рабочее значение: исправленное, если оно есть, иначе сырое. Не означает проверку."""
         return self.corrected_count_in if self.corrected_count_in is not None else self.raw_count_in
 
     @property
     def effective_count_out(self) -> int:
+        """Рабочее значение «вышло»; см. effective_count_in."""
         return self.corrected_count_out if self.corrected_count_out is not None else self.raw_count_out
 
     @property
     def net_count(self) -> int:
-        """Чистый прирост в загоне: вошло − вышло."""
+        """Чистый прирост в загоне по рабочим значениям: вошло − вышло."""
         return self.effective_count_in - self.effective_count_out
+
+    @property
+    def is_confirmed(self) -> bool:
+        """Результат стал учётным: человек явно подтвердил или исправил его."""
+        return self.status == self.Status.COMPLETED and self.review_outcome in {
+            self.ReviewOutcome.CONFIRMED_UNCHANGED, self.ReviewOutcome.CORRECTED,
+        }
+
+    @property
+    def confirmed_count_in(self) -> int | None:
+        """«Вошло» после проверки; None, пока результат не подтверждён."""
+        return self.effective_count_in if self.is_confirmed else None
+
+    @property
+    def confirmed_count_out(self) -> int | None:
+        """«Вышло» после проверки; None, пока результат не подтверждён."""
+        return self.effective_count_out if self.is_confirmed else None
+
+    @property
+    def confirmed_net(self) -> int | None:
+        """Чистый прирост после проверки; None, пока результат не подтверждён."""
+        return self.net_count if self.is_confirmed else None
 
 
 # ---------------------------------------------------------------------------
@@ -463,6 +522,7 @@ class CountingCorrection(models.Model):
     """
 
     class Reason(models.TextChoices):
+        CONFIRMED = "confirmed", gettext_lazy("Подтверждено без изменений")
         FALSE_POSITIVE = "false_positive", gettext_lazy("Ложное срабатывание")
         MISSED = "missed", gettext_lazy("Пропуск (модель не заметила)")
         DOUBLE_COUNT = "double_count", gettext_lazy("Двойной учёт")
@@ -523,6 +583,108 @@ class CountingCorrection(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValueError(gettext("Удалять корректировки подсчёта запрещено (журнал аудита)."))
+
+
+# ---------------------------------------------------------------------------
+# HeadcountReconciliation — сверка подтверждённого подсчёта с реестром.
+# ---------------------------------------------------------------------------
+class HeadcountReconciliation(models.Model):
+    """
+    Сверка подтверждённого подсчёта камерой с поголовьем группы по учёту.
+
+    Создаётся, когда проверяющий подтверждает или исправляет сессию с целевой
+    группой. Хранит снимок реестра на момент решения (какие животные числились
+    в группе), наблюдённое значение и расхождение. Реестр автоматически не
+    меняется: расхождение разрешает человек — оформляет перемещение или
+    выбытие обычными событиями учёта (они связываются со сверкой) либо
+    признаёт ошибку подсчёта.
+
+    Наблюдённое значение: «В загон» и «Двухсторонний счёт» — вошло − вышло,
+    «Из загона» — вышло. Предполагается, что сессия охватывает прогон всей группы.
+    """
+
+    class Status(models.TextChoices):
+        MATCHED = "matched", gettext_lazy("Совпало с учётом")
+        OPEN = "open", gettext_lazy("Расхождение")
+        RESOLVED = "resolved", gettext_lazy("Разобрано")
+
+    class Resolution(models.TextChoices):
+        REGISTRY_UPDATED = "registry_updated", gettext_lazy("Учёт исправлен событиями")
+        COUNT_ERROR = "count_error", gettext_lazy("Ошибка подсчёта, учёт верен")
+        ACCEPTED = "accepted", gettext_lazy("Принято без изменений учёта")
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    tenant = models.ForeignKey(
+        "accounts.Tenant",
+        on_delete=models.PROTECT,
+        related_name="headcount_reconciliations",
+        verbose_name=gettext_lazy("Хозяйство"),
+    )
+    session = models.OneToOneField(
+        CountingSession,
+        on_delete=models.PROTECT,
+        related_name="reconciliation",
+        verbose_name=gettext_lazy("Сессия подсчёта"),
+    )
+    target_group = models.ForeignKey(
+        "core.HousingGroup",
+        on_delete=models.PROTECT,
+        related_name="headcount_reconciliations",
+        verbose_name=gettext_lazy("Группа"),
+    )
+    expected_count = models.IntegerField(gettext_lazy("По учёту"))
+    observed_count = models.IntegerField(gettext_lazy("По камере после проверки"))
+    discrepancy = models.IntegerField(gettext_lazy("Расхождение"), help_text=gettext_lazy("По камере − по учёту."))
+    registry_snapshot = models.JSONField(
+        gettext_lazy("Снимок учёта"),
+        default=list,
+        blank=True,
+        help_text=gettext_lazy("Животные, числившиеся в группе в момент решения: id и инвентарный номер."),
+    )
+    snapshot_at = models.DateTimeField(gettext_lazy("Время снимка"))
+    status = models.CharField(gettext_lazy("Статус"), max_length=20, choices=Status.choices)
+    resolution = models.CharField(
+        gettext_lazy("Как разобрано"), max_length=30, choices=Resolution.choices, blank=True,
+    )
+    resolution_note = models.TextField(gettext_lazy("Комментарий"), blank=True)
+    resolved_by = models.ForeignKey(
+        "accounts.User",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="resolved_headcount_reconciliations",
+        verbose_name=gettext_lazy("Кто разобрал"),
+    )
+    resolved_at = models.DateTimeField(gettext_lazy("Когда разобрано"), null=True, blank=True)
+    transfer_events = models.ManyToManyField(
+        "events.TransferRecord",
+        blank=True,
+        related_name="headcount_reconciliations",
+        verbose_name=gettext_lazy("Перемещения, исправившие учёт"),
+    )
+    culling_events = models.ManyToManyField(
+        "events.CullingDecision",
+        blank=True,
+        related_name="headcount_reconciliations",
+        verbose_name=gettext_lazy("Выбытия, исправившие учёт"),
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    history = HistoricalRecords()
+
+    class Meta:
+        verbose_name = gettext_lazy("Сверка поголовья")
+        verbose_name_plural = gettext_lazy("Сверки поголовья")
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["tenant", "status", "-created_at"], name="hr_tenant_status_idx"),
+            models.Index(fields=["target_group", "-created_at"], name="hr_group_time_idx"),
+        ]
+
+    def __str__(self):
+        return gettext("Сверка {group}: {observed} / {expected}").format(
+            group=self.target_group, observed=self.observed_count, expected=self.expected_count)
 
 
 # ---------------------------------------------------------------------------
@@ -807,6 +969,15 @@ class UploadedVideo(models.Model):
         on_delete=models.SET_NULL,
         related_name="uploaded_videos",
         verbose_name=gettext_lazy("Модель"),
+    )
+    target_group = models.ForeignKey(
+        "core.HousingGroup",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="uploaded_videos",
+        verbose_name=gettext_lazy("Целевая группа"),
+        help_text=gettext_lazy("С поголовьем этой группы сверяется подтверждённый подсчёт."),
     )
     mode = models.CharField(gettext_lazy("Режим"), max_length=20, choices=Mode.choices, default=Mode.FAST)
     frame_skip = models.PositiveSmallIntegerField(

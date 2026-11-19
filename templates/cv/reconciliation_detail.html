@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% blocktranslate with group=recon.target_group.name %}Сверка: {{ group }} — АСТРА{% endblocktranslate %}{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h1 class="h4 mb-0"><i class="bi bi-clipboard-data"></i> {% blocktranslate with group=recon.target_group.name %}Сверка поголовья: {{ group }}{% endblocktranslate %}</h1>
+  <a href="{% url 'cv:reconciliations' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> {% translate "К списку" %}</a>
+</div>
+
+<div class="row mb-3">
+  <div class="col-md-4">
+    <div class="card stat-card">
+      <div class="label">{% translate "По камере после проверки" %}</div>
+      <div class="number">{{ recon.observed_count }}</div>
+      <div class="text-muted small"><a href="{% url 'cv:counting_detail' recon.session_id %}">{% translate "сессия подсчёта" %}</a></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card stat-card">
+      <div class="label">{% translate "По учёту" %}</div>
+      <div class="number">{{ recon.expected_count }}</div>
+      <div class="text-muted small">{% blocktranslate with when=recon.snapshot_at|date:"SHORT_DATETIME_FORMAT" %}снимок на {{ when }}{% endblocktranslate %}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card stat-card">
+      <div class="label">{% translate "Расхождение" %}</div>
+      <div class="number {% if recon.discrepancy %}text-danger{% endif %}">{% if recon.discrepancy > 0 %}+{% endif %}{{ recon.discrepancy }}</div>
+      <div class="text-muted small">{{ recon.get_status_display }}</div>
+    </div>
+  </div>
+</div>
+
+{% if recon.status == 'resolved' %}
+<div class="alert alert-secondary" role="status">
+  <strong>{{ recon.get_resolution_display }}.</strong>
+  {% blocktranslate with who=recon.resolved_by.email when=recon.resolved_at|date:"SHORT_DATETIME_FORMAT" %}Разобрал {{ who }}, {{ when }}.{% endblocktranslate %}
+  {% if recon.resolution_note %}<div class="small mt-1">{{ recon.resolution_note }}</div>{% endif %}
+  {% if recon.transfer_events.all or recon.culling_events.all %}
+  <ul class="small mb-0 mt-2">
+    {% for t in recon.transfer_events.all %}<li>{% translate "Перемещение" %}: {{ t.animal.inventory_number }} · {{ t.from_group.name|default:"—" }} → {{ t.to_group.name }} · {{ t.event_date|date:"SHORT_DATE_FORMAT" }}</li>{% endfor %}
+    {% for c in recon.culling_events.all %}<li>{% translate "Выбытие" %}: {{ c.animal.inventory_number }} · {{ c.event_date|date:"SHORT_DATE_FORMAT" }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{% elif recon.status == 'matched' %}
+<div class="alert alert-success" role="status">{% translate "Подтверждённый подсчёт совпал с учётом." %}</div>
+{% endif %}
+
+{% if can_resolve %}
+<div class="card p-3 mb-3">
+  <h6>{% translate "Разобрать расхождение" %}</h6>
+  <p class="small text-muted">{% translate "Если в учёте не хватало событий, сначала оформите перемещение или выбытие обычным способом, затем отметьте их здесь." %}</p>
+  {% if error %}<div class="alert alert-danger small" role="alert">{{ error }}</div>{% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <div class="mb-2">
+      <label for="f_resolution" class="form-label small">{% translate "Как разобрано" %}</label>
+      <select id="f_resolution" name="resolution" class="form-select" required>
+        {% for value, label in resolutions %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    {% if transfers %}
+    <fieldset class="mb-2">
+      <legend class="form-label small">{% translate "Перемещения по этой группе" %}</legend>
+      {% for t in transfers %}
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="transfer_ids" value="{{ t.id }}" id="t_{{ t.id }}">
+        <label class="form-check-label small" for="t_{{ t.id }}">{{ t.animal.inventory_number }} · {{ t.from_group.name|default:"—" }} → {{ t.to_group.name }} · {{ t.event_date|date:"SHORT_DATE_FORMAT" }}</label>
+      </div>
+      {% endfor %}
+    </fieldset>
+    {% endif %}
+    {% if cullings %}
+    <fieldset class="mb-2">
+      <legend class="form-label small">{% translate "Выбытия животных этой группы" %}</legend>
+      {% for c in cullings %}
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="culling_ids" value="{{ c.id }}" id="c_{{ c.id }}">
+        <label class="form-check-label small" for="c_{{ c.id }}">{{ c.animal.inventory_number }} · {{ c.event_date|date:"SHORT_DATE_FORMAT" }}</label>
+      </div>
+      {% endfor %}
+    </fieldset>
+    {% endif %}
+    <div class="mb-2">
+      <label for="f_note" class="form-label small">{% translate "Комментарий" %}</label>
+      <textarea id="f_note" name="note" class="form-control" rows="2"></textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">{% translate "Сохранить разбор" %}</button>
+  </form>
+</div>
+{% endif %}
+
+<details class="card p-3 mb-3">
+  <summary class="small fw-semibold">{% blocktranslate with n=recon.registry_snapshot|length %}Снимок учёта (животных: {{ n }}){% endblocktranslate %}</summary>
+  <div class="small mt-2">
+    {% for a in recon.registry_snapshot %}<code class="me-2">{{ a.inventory_number }}</code>{% empty %}—{% endfor %}
+  </div>
+</details>
+{% endblock %}

@@ -21,7 +21,7 @@
           <th>{% translate "Направление" %}</th>
           <th>{% translate "Статус" %}</th>
           <th>{% translate "Насчитано (вход / выход)" %}</th>
-          <th>{% translate "С поправками (вход / выход)" %}</th>
+          <th>{% translate "Учётное после проверки (вход / выход)" %}</th>
           <th>{% translate "Уверенность" %}</th>
           <th></th>
         </tr>
@@ -33,9 +33,16 @@
           <td>{{ s.camera.name }}</td>
           <td>{{ s.species.label }}</td>
           <td>{{ s.get_direction_display }}</td>
-          <td><span class="badge bg-{% if s.status == 'completed' %}success{% elif s.status == 'awaiting_review' %}warning text-dark{% elif s.status == 'running' %}info{% else %}secondary{% endif %}">{{ s.get_status_display }}</span></td>
+          <td>
+            {% if s.review_outcome %}
+            <span class="badge bg-{% if s.review_outcome == 'confirmed_unchanged' %}success{% elif s.review_outcome == 'corrected' %}primary{% else %}secondary{% endif %}">{{ s.get_review_outcome_display }}</span>
+            {% else %}
+            <span class="badge bg-{% if s.status == 'awaiting_review' %}warning text-dark{% elif s.status == 'running' %}info{% else %}secondary{% endif %}">{{ s.get_status_display }}</span>
+            {% endif %}
+            {% if s.detector_kind == 'heuristic' %}<span class="badge bg-light text-dark border" title="{% translate "Эвристика (демонстрация)" %}">{% translate "демо" %}</span>{% endif %}
+          </td>
           <td>{{ s.raw_count_in }} / {{ s.raw_count_out }}</td>
-          <td>{% if s.corrected_count_in is not None %}{{ s.corrected_count_in }} / {{ s.corrected_count_out }}{% else %}—{% endif %}</td>
+          <td>{% if s.is_confirmed %}{{ s.confirmed_count_in }} / {{ s.confirmed_count_out }}{% else %}—{% endif %}</td>
           <td>{% if s.confidence %}{{ s.confidence|floatformat:"2g" }}{% else %}—{% endif %}</td>
           <td><a href="{% url 'cv:counting_detail' s.id %}" class="btn btn-sm btn-outline-primary">{% translate "Открыть" %}</a></td>
         </tr>
@@ -73,6 +80,14 @@
               <option value="out_of_pen">{% translate "Из загона" %}</option>
               <option value="both">{% translate "Двухсторонний" %}</option>
             </select>
+          </div>
+          <div class="mb-2">
+            <label for="f_target_group" class="form-label small">{% translate "Целевая группа" %}</label>
+            <select id="f_target_group" class="form-select form-select-sm" name="target_group">
+              <option value="">{% translate "— без сверки с учётом —" %}</option>
+              {% for g in groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}
+            </select>
+            <div class="form-text">{% translate "Подтверждённый подсчёт будет сверен с поголовьем этой группы по учёту." %}</div>
           </div>
           <div class="mb-2">
             <label for="lineInput" class="form-label small">{% translate "Линия (x1,y1,x2,y2 в пикселях)" %}</label>

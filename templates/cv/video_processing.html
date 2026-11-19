@@ -16,11 +16,23 @@
         <button id="cancelBtn" class="btn btn-outline-danger" type="button"{% if video.status == "completed" or video.status == "failed" or video.status == "cancelled" %} disabled hidden{% endif %}>
             <i class="bi bi-stop-circle"></i> {% translate "Остановить" %}
         </button>
+        {% if video.counting_session_id %}
+        <a href="{% url 'cv:counting_detail' video.counting_session_id %}" class="btn btn-warning">
+            <i class="bi bi-clipboard-check"></i>
+            {% if video.counting_session.status == "awaiting_review" %}{% translate "Проверить подсчёт" %}{% else %}{% translate "Сессия подсчёта" %}{% endif %}
+        </a>
+        {% endif %}
         <a href="{% url 'cv:video_upload' %}" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> {% translate "К списку" %}
         </a>
     </div>
 </div>
+{% if video.counting_session and video.counting_session.status == "awaiting_review" %}
+<div class="alert alert-warning small" role="status">
+    <i class="bi bi-hourglass-split"></i>
+    {% translate "Обработка видео завершена, но результат подсчёта предварительный: в учёт он попадёт только после проверки сотрудником." %}
+</div>
+{% endif %}
 
 <div class="row g-3">
     {# ============ LIVE PREVIEW (главное) ============ #}

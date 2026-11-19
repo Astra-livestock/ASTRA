@@ -19,6 +19,7 @@ urlpatterns = [
     ),
     # Этап 3 — прогоны
     path("cv/lab/runs/", web_views.RunListView.as_view(), name="run_list"),
+    path("cv/lab/runs/compare/", web_views.RunCompareView.as_view(), name="run_compare"),
     path("cv/lab/runs/<uuid:pk>/", web_views.RunDetailView.as_view(), name="run_detail"),
     # Этап 5 — live
     path("cv/lab/live/", web_views.LiveListView.as_view(), name="live_list"),

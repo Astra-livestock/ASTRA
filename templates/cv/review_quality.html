@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Качество проверки подсчётов — АСТРА" %}{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h1 class="h4 mb-0"><i class="bi bi-clipboard-check"></i> {% translate "Качество проверки подсчётов" %}</h1>
+  <a href="?days={{ days }}&amp;format=csv" class="btn btn-outline-primary btn-sm"><i class="bi bi-download"></i> {% translate "Скачать CSV" %}</a>
+</div>
+
+<p class="text-muted small">{% translate "Как часто и насколько сотрудники правят предварительный подсчёт камеры. Это показатели процесса, а не точности модели: проверяющий видит результат модели." %}</p>
+
+<nav class="mb-3" aria-label="{% translate "Период" %}">
+  <div class="btn-group flex-wrap" role="group">
+    {% for p in periods %}
+    <a href="?days={{ p }}" class="btn btn-sm {% if p == days %}btn-primary{% else %}btn-outline-primary{% endif %}">{% if p %}{% blocktranslate count n=p %}{{ n }} день{% plural %}{{ n }} дней{% endblocktranslate %}{% else %}{% translate "Всё время" %}{% endif %}</a>
+    {% endfor %}
+  </div>
+</nav>
+
+{% with o=data.overall %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card p-3 h-100"><div class="text-muted small">{% translate "Передано на проверку" %}</div><div class="h4 mb-0">{{ o.n_sessions }}</div><div class="small text-muted">{% blocktranslate with n=o.n_decided %}решено: {{ n }}{% endblocktranslate %}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card p-3 h-100"><div class="text-muted small">{% translate "Подтверждено без изменений" %}</div><div class="h4 mb-0">{% if o.share_confirmed_unchanged is not None %}{% widthratio o.share_confirmed_unchanged 1 100 %} %{% else %}—{% endif %}</div><div class="small text-muted">{% translate "исправлено" %}: {% if o.share_corrected is not None %}{% widthratio o.share_corrected 1 100 %} %{% else %}—{% endif %} · {% translate "отклонено" %}: {% if o.share_rejected is not None %}{% widthratio o.share_rejected 1 100 %} %{% else %}—{% endif %}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card p-3 h-100"><div class="text-muted small">{% translate "Ожидание проверки, медиана" %}</div><div class="h4 mb-0">{% if o.wait_median_h is not None %}{{ o.wait_median_h|floatformat:1 }} {% translate "ч" %}{% else %}—{% endif %}</div><div class="small text-muted">{% translate "90-й процентиль" %}: {% if o.wait_p90_h is not None %}{{ o.wait_p90_h|floatformat:1 }} {% translate "ч" %}{% else %}—{% endif %}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card p-3 h-100"><div class="text-muted small">{% translate "Средняя величина правки" %}</div><div class="h4 mb-0">{% if o.correction_mean_abs is not None %}{{ o.correction_mean_abs|floatformat:2 }}{% else %}—{% endif %}</div><div class="small text-muted">{% translate "голов на сессию (вошло + вышло)" %}</div></div></div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header fw-semibold">{% translate "Исходы проверки" %}</div>
+      <ul class="list-group list-group-flush">
+        {% for label, n in outcome_rows %}<li class="list-group-item d-flex justify-content-between"><span>{{ label }}</span><span>{{ n }}</span></li>
+        {% empty %}<li class="list-group-item text-muted">{% translate "Данных за период нет." %}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header fw-semibold">{% translate "Причины исправлений" %}</div>
+      <ul class="list-group list-group-flush">
+        {% for label, n in reason_rows %}<li class="list-group-item d-flex justify-content-between"><span>{{ label }}</span><span>{{ n }}</span></li>
+        {% empty %}<li class="list-group-item text-muted">{% translate "Исправлений нет." %}</li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card h-100">
+      <div class="card-header fw-semibold">{% translate "Сверка с учётом" %}</div>
+      <div class="card-body">
+        <p class="mb-1">{% blocktranslate with n=o.n_reconciled %}Сверено подсчётов: {{ n }}{% endblocktranslate %}</p>
+        <p class="mb-1">{% translate "С расхождением" %}: {% if o.share_discrepancy is not None %}{% widthratio o.share_discrepancy 1 100 %} %{% else %}—{% endif %}</p>
+        <p class="mb-0 small text-muted">{% blocktranslate with n=o.self_reviewed %}Проверено самим оператором: {{ n }}{% endblocktranslate %}</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endwith %}
+
+<div class="card mb-3">
+  <div class="card-header fw-semibold">{% translate "По моделям и видам детектора" %}</div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle m-0">
+      <thead>
+        <tr>
+          <th>{% translate "Модель / детектор" %}</th>
+          <th>{% translate "Сессий" %}</th>
+          <th>{% translate "Без изменений" %}</th>
+          <th>{% translate "Исправлено" %}</th>
+          <th>{% translate "Отклонено" %}</th>
+          <th>{% translate "Средняя правка" %}</th>
+          <th>{% translate "Ожидание, медиана, ч" %}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for name, s in data.by_model.items %}
+        <tr>
+          <td>{{ name }}</td><td>{{ s.n_sessions }}</td>
+          <td>{% if s.share_confirmed_unchanged is not None %}{% widthratio s.share_confirmed_unchanged 1 100 %} %{% else %}—{% endif %}</td>
+          <td>{% if s.share_corrected is not None %}{% widthratio s.share_corrected 1 100 %} %{% else %}—{% endif %}</td>
+          <td>{% if s.share_rejected is not None %}{% widthratio s.share_rejected 1 100 %} %{% else %}—{% endif %}</td>
+          <td>{% if s.correction_mean_abs is not None %}{{ s.correction_mean_abs|floatformat:2 }}{% else %}—{% endif %}</td>
+          <td>{% if s.wait_median_h is not None %}{{ s.wait_median_h|floatformat:1 }}{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+        {% for kind, s in data.by_detector_kind.items %}
+        <tr class="table-light">
+          <td>{% if kind == 'heuristic' %}{% translate "Эвристика (демонстрация)" %}{% elif kind == 'model' %}{% translate "Обученная модель" %}{% else %}{{ kind }}{% endif %}</td><td>{{ s.n_sessions }}</td>
+          <td>{% if s.share_confirmed_unchanged is not None %}{% widthratio s.share_confirmed_unchanged 1 100 %} %{% else %}—{% endif %}</td>
+          <td>{% if s.share_corrected is not None %}{% widthratio s.share_corrected 1 100 %} %{% else %}—{% endif %}</td>
+          <td>{% if s.share_rejected is not None %}{% widthratio s.share_rejected 1 100 %} %{% else %}—{% endif %}</td>
+          <td>{% if s.correction_mean_abs is not None %}{{ s.correction_mean_abs|floatformat:2 }}{% else %}—{% endif %}</td>
+          <td>{% if s.wait_median_h is not None %}{{ s.wait_median_h|floatformat:1 }}{% else %}—{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-muted py-3">{% translate "Данных за период нет." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

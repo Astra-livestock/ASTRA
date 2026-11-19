@@ -22,10 +22,13 @@ from django.db import transaction
 from django.utils import timezone as dj_tz
 from django.utils.translation import gettext
 
+from apps.accounts.services import log_action
+
 from .models import (
     CountingCorrection,
     CountingEvent,
     CountingSession,
+    HeadcountReconciliation,
     HealthAssessment,
     HealthAssessmentEvidence,
     InferenceRun,
@@ -58,6 +61,51 @@ def _load_rgb_from_capture(capture):
         return None
 
 
+def direction_mode_for(direction: str) -> str:
+    """Ориентация линии для пайплайна.
+
+    Оба направления пайплайн считает всегда (raw_count_in и raw_count_out);
+    режим задаёт только, какой переход называть «вошло». Для «В загон» и
+    «Двухсторонний счёт» «вошло» — переход в сторону загона.
+    """
+    return "out_of_pen" if direction == CountingSession.Direction.OUT_OF_PEN else "into_pen"
+
+
+def keep_classes_for(model_version) -> list:
+    """Классы детектора, которые считаются животными (ModelVersion.config_json["keep_classes"])."""
+    if model_version is None:
+        return []
+    return list((model_version.config_json or {}).get("keep_classes") or [])
+
+
+def software_versions() -> dict:
+    """Версии АСТРА и библиотек, от которых зависит результат подсчёта."""
+    from importlib import metadata
+
+    from django.conf import settings as dj_settings
+
+    versions = {"astra": dj_settings.SPECTACULAR_SETTINGS.get("VERSION", "")}
+    for dist in ("numpy", "onnxruntime", "opencv-python-headless", "pillow"):
+        try:
+            versions[dist] = metadata.version(dist)
+        except metadata.PackageNotFoundError:
+            versions[dist] = None
+    return versions
+
+
+def record_provenance(session: CountingSession, pipeline: CountingPipeline, model_version, **extra) -> None:
+    """Записать в сессию, чем и с какими параметрами получен предварительный результат."""
+    params = pipeline.params_snapshot()
+    params.update(extra)
+    params["model_version"] = str(model_version.id) if model_version is not None else None
+    params["software"] = software_versions()
+    session.pipeline_params = params
+    session.detector_kind = (
+        CountingSession.DetectorKind.HEURISTIC if params["detector"] == "heuristic"
+        else CountingSession.DetectorKind.MODEL
+    )
+
+
 @transaction.atomic
 def run_counting_on_session(
     *,
@@ -81,18 +129,13 @@ def run_counting_on_session(
     if counting_session.status not in {CountingSession.Status.DRAFT, CountingSession.Status.RUNNING}:
         raise ValueError(gettext('Сессия в статусе {status} — запуск запрещён.').format(status=counting_session.status))
 
-    line = None
-    cfg = counting_session.zone_config or {}
-    if "line" in cfg and isinstance(cfg["line"], list) and len(cfg["line"]) == 2:
-        p1, p2 = cfg["line"]
-        line = ((float(p1[0]), float(p1[1])), (float(p2[0]), float(p2[1])))
-
-    direction_mode = "into_pen"
-    if counting_session.direction == CountingSession.Direction.OUT_OF_PEN:
-        direction_mode = "out_of_pen"
-
     detector = get_detector(model_version)
-    pipeline = CountingPipeline(detector=detector, line=line, direction_mode=direction_mode)
+    pipeline = CountingPipeline(
+        detector=detector,
+        zone_config=counting_session.zone_config or {},
+        direction_mode=direction_mode_for(counting_session.direction),
+        keep_classes=keep_classes_for(model_version),
+    )
 
     if frame_captures is None:
         from apps.cameras.models import Capture
@@ -140,9 +183,12 @@ def run_counting_on_session(
     counting_session.confidence = pipeline.average_confidence
     counting_session.status = CountingSession.Status.AWAITING_REVIEW
     counting_session.finished_at = dj_tz.now()
+    counting_session.review_requested_at = counting_session.finished_at
+    record_provenance(counting_session, pipeline, model_version, frames=len(frame_captures))
     counting_session.save(update_fields=[
         "raw_count_in", "raw_count_out", "confidence",
-        "status", "finished_at", "updated_at",
+        "status", "finished_at", "review_requested_at",
+        "detector_kind", "pipeline_params", "updated_at",
     ])
 
     # Аудит-лог через InferenceRun.
@@ -178,18 +224,25 @@ def apply_counting_correction(
     target_event: CountingEvent | None = None,
 ) -> CountingCorrection:
     """
-    Применить ручную корректировку к результату подсчёта.
+    Решение проверки с указанием итоговых значений (исправление или повторное исправление).
 
-    После корректировки counting_session.corrected_count_* обновляется.
-    Сохраняется CountingCorrection как audit trail.
+    Разрешено для сессий «Ожидает проверки» и уже проверенных («Завершена»):
+    каждое решение — новая неизменяемая запись CountingCorrection, предыдущие
+    остаются в журнале. Решение «исправлено» или «подтверждено без изменений»
+    определяется сравнением итоговых значений с сырыми.
     """
-    if counting_session.tenant_id != user.tenant_id:
-        raise PermissionError(gettext("Корректировка чужого хозяйства запрещена."))
+    counting_session = _lock_for_review(counting_session, user)
+    if counting_session.status not in {CountingSession.Status.AWAITING_REVIEW, CountingSession.Status.COMPLETED}:
+        raise ValueError(gettext("Исправить можно только результат, ожидающий проверки или уже проверенный."))
     if after_in < 0 or after_out < 0:
         raise ValueError(gettext("Количество не может быть отрицательным."))
 
     before_in = counting_session.effective_count_in
     before_out = counting_session.effective_count_out
+    if reason == CountingCorrection.Reason.CONFIRMED and (after_in, after_out) != (before_in, before_out):
+        raise ValueError(gettext("Причина «Подтверждено без изменений» не подходит, если значения изменены."))
+    if target_event is not None and target_event.session_id != counting_session.id:
+        raise ValueError(gettext("Событие относится к другой сессии подсчёта."))
 
     correction = CountingCorrection.objects.create(
         tenant=counting_session.tenant,
@@ -203,14 +256,210 @@ def apply_counting_correction(
         note=note,
         corrected_by=user,
     )
-    counting_session.corrected_count_in = after_in
-    counting_session.corrected_count_out = after_out
-    counting_session.reviewer = user
-    counting_session.status = CountingSession.Status.COMPLETED
-    counting_session.save(update_fields=[
-        "corrected_count_in", "corrected_count_out", "reviewer", "status", "updated_at",
-    ])
+    unchanged = (after_in, after_out) == (counting_session.raw_count_in, counting_session.raw_count_out)
+    _finish_review(
+        counting_session, user,
+        outcome=(CountingSession.ReviewOutcome.CONFIRMED_UNCHANGED if unchanged
+                 else CountingSession.ReviewOutcome.CORRECTED),
+        note=note,
+        after_in=after_in, after_out=after_out,
+    )
+    log_action(
+        user, "counting_correct", object_type="CountingSession", object_id=counting_session.id,
+        metadata={"before": [before_in, before_out], "after": [after_in, after_out], "reason": reason},
+    )
     return correction
+
+
+def _lock_for_review(counting_session: CountingSession, user) -> CountingSession:
+    """Заблокировать сессию на время решения и проверить, может ли user её проверять."""
+    if counting_session.tenant_id != user.tenant_id:
+        raise PermissionError(gettext("Корректировка чужого хозяйства запрещена."))
+    locked = CountingSession.objects.select_for_update().select_related("tenant").get(pk=counting_session.pk)
+    if locked.tenant.require_independent_count_review and locked.operator_id == user.id:
+        raise PermissionError(gettext(
+            "В хозяйстве включена независимая проверка: результат подсчёта проверяет "
+            "сотрудник, который не запускал эту сессию."
+        ))
+    return locked
+
+
+def _finish_review(counting_session, user, *, outcome, note="", after_in=None, after_out=None):
+    """Записать решение проверки в сессию."""
+    fields = ["reviewer", "reviewed_at", "review_outcome", "review_note", "status", "updated_at"]
+    if after_in is not None:
+        counting_session.corrected_count_in = after_in
+        counting_session.corrected_count_out = after_out
+        fields += ["corrected_count_in", "corrected_count_out"]
+    counting_session.reviewer = user
+    counting_session.reviewed_at = dj_tz.now()
+    counting_session.review_outcome = outcome
+    counting_session.review_note = note
+    counting_session.status = (
+        CountingSession.Status.CANCELLED if outcome == CountingSession.ReviewOutcome.REJECTED
+        else CountingSession.Status.COMPLETED
+    )
+    counting_session.save(update_fields=fields)
+    if counting_session.is_confirmed and counting_session.target_group_id:
+        reconcile_with_registry(counting_session)
+
+
+def observed_headcount(counting_session: CountingSession) -> int:
+    """Сколько животных в группе по подтверждённому подсчёту (см. HeadcountReconciliation)."""
+    if counting_session.direction == CountingSession.Direction.OUT_OF_PEN:
+        return counting_session.effective_count_out
+    return counting_session.net_count
+
+
+def reconcile_with_registry(counting_session: CountingSession) -> HeadcountReconciliation:
+    """Сверить подтверждённый подсчёт с поголовьем целевой группы по учёту.
+
+    Повторное исправление пересчитывает сверку на момент нового решения;
+    прошлые значения остаются в истории записи. Учёт не меняется.
+    """
+    from apps.core.services import group_animals
+
+    group = counting_session.target_group
+    assert group is not None  # вызывается только для сессий с целевой группой
+    animals = list(group_animals(group).order_by("inventory_number").values("id", "inventory_number"))
+    expected = len(animals)
+    observed = observed_headcount(counting_session)
+    discrepancy = observed - expected
+    recon = HeadcountReconciliation.objects.filter(session=counting_session).first()
+    if recon is None:
+        recon = HeadcountReconciliation(tenant=counting_session.tenant, session=counting_session)
+    recon.target_group = group
+    recon.expected_count = expected
+    recon.observed_count = observed
+    recon.discrepancy = discrepancy
+    recon.registry_snapshot = [{"id": str(a["id"]), "inventory_number": a["inventory_number"]} for a in animals]
+    recon.snapshot_at = dj_tz.now()
+    recon.status = HeadcountReconciliation.Status.MATCHED if discrepancy == 0 else HeadcountReconciliation.Status.OPEN
+    recon.resolution = ""
+    recon.resolution_note = ""
+    recon.resolved_by = None
+    recon.resolved_at = None
+    recon.save()
+    if recon.status == HeadcountReconciliation.Status.OPEN:
+        _notify_discrepancy(recon)
+    return recon
+
+
+def _notify_discrepancy(recon: HeadcountReconciliation) -> None:
+    """Сообщить зоотехникам, владельцу и администраторам о расхождении с учётом."""
+    from apps.accounts.models import User
+    from apps.notifications.models import Notification
+    from apps.notifications.services import create_notification
+
+    recipients = User.objects.filter(
+        tenant=recon.tenant, is_active=True,
+        role__in=[User.Role.OWNER, User.Role.ADMIN, User.Role.ZOOTECH],
+    )
+    group, observed, expected = recon.target_group.name, recon.observed_count, recon.expected_count
+    for user in recipients:
+        create_notification(
+            user,
+            lambda: gettext("Подсчёт камерой расходится с учётом: {group}").format(group=group),
+            lambda: gettext(
+                "По подтверждённому подсчёту в группе {observed}, по учёту {expected}. "
+                "Проверьте перемещения и выбытия или отметьте ошибку подсчёта."
+            ).format(observed=observed, expected=expected),
+            notification_type=Notification.NotificationType.COUNT_DISCREPANCY,
+            tenant=recon.tenant,
+            object_type="HeadcountReconciliation",
+            object_id=recon.id,
+        )
+
+
+@transaction.atomic
+def resolve_reconciliation(
+    *, reconciliation: HeadcountReconciliation, user, resolution: str, note: str = "",
+    transfer_ids=(), culling_ids=(),
+) -> HeadcountReconciliation:
+    """Разобрать расхождение: связать события, исправившие учёт, или отметить ошибку подсчёта."""
+    from apps.events.models import CullingDecision, TransferRecord
+
+    if reconciliation.tenant_id != user.tenant_id:
+        raise PermissionError(gettext("Сверка принадлежит другому хозяйству."))
+    recon = HeadcountReconciliation.objects.select_for_update().get(pk=reconciliation.pk)
+    if recon.status != HeadcountReconciliation.Status.OPEN:
+        raise ValueError(gettext("Разобрать можно только открытое расхождение."))
+    if resolution not in HeadcountReconciliation.Resolution.values:
+        raise ValueError(gettext("Неизвестный способ разбора."))
+    group = recon.target_group
+    transfers = list(TransferRecord.objects.filter(pk__in=list(transfer_ids), tenant=recon.tenant))
+    cullings = list(CullingDecision.objects.filter(pk__in=list(culling_ids), tenant=recon.tenant))
+    if len(transfers) != len(set(transfer_ids)) or len(cullings) != len(set(culling_ids)):
+        raise ValueError(gettext("Часть событий не найдена в учёте хозяйства."))
+    if any(group.pk not in {t.from_group_id, t.to_group_id} for t in transfers):
+        raise ValueError(gettext("Перемещение не касается группы этой сверки."))
+    if resolution == HeadcountReconciliation.Resolution.REGISTRY_UPDATED and not (transfers or cullings):
+        raise ValueError(gettext("Укажите события учёта, которыми исправлено расхождение."))
+    if resolution != HeadcountReconciliation.Resolution.REGISTRY_UPDATED and not (note or "").strip():
+        raise ValueError(gettext("Поясните, почему учёт не меняется."))
+    recon.status = HeadcountReconciliation.Status.RESOLVED
+    recon.resolution = resolution
+    recon.resolution_note = (note or "").strip()
+    recon.resolved_by = user
+    recon.resolved_at = dj_tz.now()
+    recon.save()
+    recon.transfer_events.set(transfers)
+    recon.culling_events.set(cullings)
+    log_action(
+        user, "headcount_reconciliation_resolve", object_type="HeadcountReconciliation", object_id=recon.id,
+        metadata={
+            "resolution": resolution,
+            "transfers": [str(t.pk) for t in transfers],
+            "cullings": [str(c.pk) for c in cullings],
+        },
+    )
+    return recon
+
+
+@transaction.atomic
+def confirm_counting_session(*, counting_session: CountingSession, user, note: str = "") -> CountingCorrection:
+    """Подтвердить предварительный результат без изменений: он становится учётным."""
+    counting_session = _lock_for_review(counting_session, user)
+    if counting_session.status != CountingSession.Status.AWAITING_REVIEW:
+        raise ValueError(gettext("Подтвердить можно только результат, ожидающий проверки."))
+    raw_in, raw_out = counting_session.raw_count_in, counting_session.raw_count_out
+    correction = CountingCorrection.objects.create(
+        tenant=counting_session.tenant,
+        session=counting_session,
+        before_count_in=raw_in,
+        before_count_out=raw_out,
+        after_count_in=raw_in,
+        after_count_out=raw_out,
+        reason=CountingCorrection.Reason.CONFIRMED,
+        note=note,
+        corrected_by=user,
+    )
+    _finish_review(
+        counting_session, user,
+        outcome=CountingSession.ReviewOutcome.CONFIRMED_UNCHANGED, note=note,
+        after_in=raw_in, after_out=raw_out,
+    )
+    log_action(
+        user, "counting_confirm", object_type="CountingSession", object_id=counting_session.id,
+        metadata={"count": [raw_in, raw_out]},
+    )
+    return correction
+
+
+@transaction.atomic
+def reject_counting_session(*, counting_session: CountingSession, user, note: str) -> CountingSession:
+    """Отклонить результат (непригодная запись, не та группа): в учёт он не попадает."""
+    if not (note or "").strip():
+        raise ValueError(gettext("Укажите, почему результат отклонён."))
+    counting_session = _lock_for_review(counting_session, user)
+    if counting_session.status != CountingSession.Status.AWAITING_REVIEW:
+        raise ValueError(gettext("Отклонить можно только результат, ожидающий проверки."))
+    _finish_review(counting_session, user, outcome=CountingSession.ReviewOutcome.REJECTED, note=note.strip())
+    log_action(
+        user, "counting_reject", object_type="CountingSession", object_id=counting_session.id,
+        metadata={"note": note.strip()[:500]},
+    )
+    return counting_session
 
 
 # ---------------------------------------------------------------------------
@@ -478,6 +727,7 @@ def process_uploaded_video(
                 species=uv.species or _fallback_species(uv.tenant),
                 direction=uv.direction,
                 zone_config=uv.zone_config or {},
+                target_group=uv.target_group,
                 status=CountingSession.Status.RUNNING,
                 started_at=dj_tz.now(),
                 model_version=uv.model_version,
@@ -515,8 +765,9 @@ def process_uploaded_video(
         pipeline = CountingPipeline(
             detector=detector,
             zone_config=uv.zone_config or {},
-            direction_mode=("out_of_pen" if uv.direction == CountingSession.Direction.OUT_OF_PEN else "into_pen"),
+            direction_mode=direction_mode_for(uv.direction),
             difficult_callback=_callback,
+            keep_classes=keep_classes_for(uv.model_version),
         )
 
         uv.status = UploadedVideo.Status.INFERRING
@@ -537,8 +788,8 @@ def process_uploaded_video(
 
         skip = max(1, uv.frame_skip or 1)
         for frame_idx, rgb in vp.iter_video_frames(file_path, frame_skip=skip):
-            # Получить детекции через тот же pipeline (детектор там же).
-            # Для overlay сохраним список боксов до того, как pipeline их «съест» в треки.
+            # Детектор вызывается один раз на кадр: те же детекции идут в overlay,
+            # статистику и pipeline.step.
             dets_all = detector.detect(rgb)
             if render_overlay:
                 detections_per_frame[frame_idx] = dets_all
@@ -547,10 +798,7 @@ def process_uploaded_video(
                 top = max((d.score for d in dets_all), default=0.0)
                 score_sum += top
                 score_n += 1
-            # Один шаг pipeline — но мы уже получили dets_all снаружи, поэтому
-            # просто запустим pipeline.step (он внутри сам вызовет detector.detect).
-            # Это даёт двойную работу для overlay-режима — терпимо для offline-batch.
-            ev_list = pipeline.step(rgb, frame_idx)
+            ev_list = pipeline.step(rgb, frame_idx, detections=dets_all)
             for ev in ev_list:
                 CountingEvent.objects.create(
                     tenant=uv.tenant,
@@ -633,9 +881,15 @@ def process_uploaded_video(
         cs.confidence = pipeline.average_confidence
         cs.status = CountingSession.Status.AWAITING_REVIEW
         cs.finished_at = dj_tz.now()
+        cs.review_requested_at = cs.finished_at
+        record_provenance(
+            cs, pipeline, uv.model_version,
+            frames=frames_processed, frame_skip=skip, source_fps=meta.fps or None,
+        )
         cs.save(update_fields=[
             "raw_count_in", "raw_count_out", "confidence",
-            "status", "finished_at", "updated_at",
+            "status", "finished_at", "review_requested_at",
+            "detector_kind", "pipeline_params", "updated_at",
         ])
 
         # CSV отчёт.

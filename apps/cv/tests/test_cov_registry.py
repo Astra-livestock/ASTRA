@@ -127,6 +127,21 @@ class TestOnnxDetection:
         raw[:, 0] = [16, 16, 8, 8, 0.9]
         rows = backend._decode_yolo(raw)
         assert rows[0][:4] == (12.0, 12.0, 20.0, 20.0)
+        assert backend._decode_yolo(raw, score_threshold=0.95) == []
+
+    def test_max_det_caps_boxes_with_and_without_nms(self):
+        rows = np.array([[i * 6, 0, i * 6 + 5, 10, 0.5 + i / 100, 0] for i in range(5)], dtype=np.float32)
+        for apply_nms in (True, False):
+            backend = registry.OnnxDetectionBackend(FakeSession(rows), "i", {
+                "input_size": 32, "max_det": 2, "apply_nms": apply_nms, "score_threshold": 0.1})
+            dets = backend.detect(RGB)
+            assert len(dets) == 2 and dets[0].score >= dets[1].score
+
+    def test_xyxy_rows_below_threshold_are_dropped(self):
+        rows = np.array([[0, 0, 10, 10, 0.9, 0], [12, 0, 22, 10, 0.05, 0]], dtype=np.float32)
+        backend = registry.OnnxDetectionBackend(FakeSession(rows), "i", {"input_size": 32, "score_threshold": 0.25})
+        dets = backend.detect(RGB)
+        assert [d.score for d in dets] == [pytest.approx(0.9)]
 
 
 class TestBuildInference:

@@ -71,9 +71,12 @@ class FakePipeline:
         self.raw_count_out = 0
         self.average_confidence = 0.9
 
-    def step(self, rgb, idx):
+    def step(self, rgb, idx, detections=None):
         return [SimpleNamespace(direction="in" if idx % 2 == 0 else "out", track_id=f"t{idx}", score=0.9,
                                 bbox=(1, 2, 3, 4))]
+
+    def params_snapshot(self):
+        return {"detector": "model", "min_score": 0.25}
 
 
 @pytest.mark.django_db

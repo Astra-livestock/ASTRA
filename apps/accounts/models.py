@@ -26,6 +26,14 @@ class Tenant(models.Model):
         default=False,
         help_text=gettext_lazy("Если включено, все запросы на изменение получают ответ 503"),
     )
+    require_independent_count_review = models.BooleanField(
+        gettext_lazy("Подсчёт камерой проверяет другой сотрудник"),
+        default=False,
+        help_text=gettext_lazy(
+            "Если включено, подтвердить, исправить или отклонить результат подсчёта "
+            "может только сотрудник, который не запускал эту сессию."
+        ),
+    )
     # --- Страновой профиль: валюта, выгрузки в гос-системы СНГ, форматы (модули finance и cis) ---
     country_code = models.CharField(
         gettext_lazy("Код страны"),

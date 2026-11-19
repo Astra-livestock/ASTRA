@@ -46,7 +46,8 @@ def build_gt_from_corrections(
             existing.gt_count_out = gt_out
             existing.gt_total = gt_in + gt_out
             existing.notes = f"proxy from correction by {last_corr.corrected_by_id}"
-            existing.save(update_fields=["gt_count_in", "gt_count_out", "gt_total", "notes"])
+            existing.source = LabCountingGT.Source.OPERATOR
+            existing.save(update_fields=["gt_count_in", "gt_count_out", "gt_total", "notes", "source"])
         else:
             LabCountingGT.objects.create(
                 dataset=dataset,
@@ -54,6 +55,7 @@ def build_gt_from_corrections(
                 gt_count_in=gt_in,
                 gt_count_out=gt_out,
                 gt_total=gt_in + gt_out,
+                source=LabCountingGT.Source.OPERATOR,
                 notes=f"proxy from correction by {last_corr.corrected_by_id}",
             )
             created += 1

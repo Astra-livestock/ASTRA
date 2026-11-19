@@ -322,23 +322,35 @@ def compute_detection_metrics(
     gts_per_image: dict[int, list[dict]],
     classes: list[dict],
     iou_threshold: float = 0.5,
+    score_threshold: float | None = None,
 ) -> dict[str, Any]:
     """Полный набор метрик детекции для LabMetricSnapshot.data_json.
 
     preds_per_image: {image_id: [{bbox_json, score, class_id}, ...]}
     gts_per_image:   {image_id: [{bbox_json, class_id}, ...]}
     classes: список [{id, name}, ...]
+    score_threshold: рабочий порог уверенности. TP/FP/FN, P/R/F1 и матрица
+        ошибок считаются только по предсказаниям не ниже порога; mAP и кривые
+        PR/ROC — по всем предсказаниям (их нужно получать на низком пороге,
+        иначе площадь под кривой обрезана и mAP занижен).
     """
     n_classes = max(1, len(classes))
 
-    # 1. Matching + PR/ROC/CM
+    # 1. Matching + PR/ROC (все предсказания) и скалярные метрики (рабочий порог)
     matched = match_predictions_to_ground_truth(
         preds_per_image, gts_per_image, iou_threshold=iou_threshold
     )
+    if score_threshold is None:
+        matched_op = matched
+    else:
+        matched_op = match_predictions_to_ground_truth(
+            {k: [p for p in v if float(p.get("score", 0.0)) >= score_threshold] for k, v in preds_per_image.items()},
+            gts_per_image, iou_threshold=iou_threshold,
+        )
     pr = compute_pr_curve(matched["scores"], matched["matches"], matched["total_gt"])
     roc = compute_roc_curve(matched["scores"], matched["matches"], matched["total_gt"])
     cm = compute_confusion_matrix(
-        matched["pred_labels"], matched["matches"], matched["target_labels"], n_classes
+        matched_op["pred_labels"], matched_op["matches"], matched_op["target_labels"], n_classes
     )
 
     # 2. mAP (COCOeval): подготовим формат
@@ -364,16 +376,18 @@ def compute_detection_metrics(
     map_metrics = compute_map_pycocotools(per_img_preds, per_img_gts)
 
     # 3. Итоговые скалярные метрики (на уровне выбранного IoU threshold)
-    n_tp = int(matched["matches"].sum())
-    n_fp = int((1 - matched["matches"]).sum())
-    n_fn = max(0, matched["total_gt"] - n_tp)
+    n_tp = int(matched_op["matches"].sum())
+    n_fp = int((1 - matched_op["matches"]).sum())
+    n_fn = max(0, matched_op["total_gt"] - n_tp)
     precision = n_tp / max(1, n_tp + n_fp)
     recall = n_tp / max(1, n_tp + n_fn)
     f1 = 2 * precision * recall / max(1e-9, precision + recall)
 
     return {
         "iou_threshold": iou_threshold,
+        "score_threshold": score_threshold,
         "n_predictions": int(len(matched["scores"])),
+        "n_predictions_at_threshold": int(len(matched_op["scores"])),
         "n_ground_truth": int(matched["total_gt"]),
         "tp": n_tp,
         "fp": n_fp,

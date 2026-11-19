@@ -97,12 +97,12 @@ class HousingGroupViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         if self.request.user.tenant_id:
-            from django.db.models import Count
+            from .services import headcount_annotation
 
             qs = (
                 HousingGroup.objects.filter(tenant=self.request.user.tenant)
                 .select_related("location", "species")
-                .annotate(animals_total=Count("animals"))
+                .annotate(animals_total=headcount_annotation())
                 .order_by("name")
             )
             species = self.request.query_params.get("species")

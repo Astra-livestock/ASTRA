@@ -93,9 +93,23 @@ current record of each chain.
 - "Cameras" → "Add camera": a USB camera, an IP camera (RTSP), a depth camera
   (RealSense, ZED 2i) or a video file. The "Test connection" button in the
   camera list shows whether the camera responds.
-- "Head counting" → "New session": draw the passage line and direction on the
-  frame, record the passage and click "Run the counting". The result can be
-  **corrected manually** with a reason — both values are kept.
+- "Head counting" → "New session": draw the passage line on the frame, choose
+  the direction and, to check the result against the register, a target
+  group. Record the passage and click "Run the counting".
+- The camera result is **preliminary**: the session gets the status "Awaiting
+  review". Its page shows the counted values, the counting parameters and
+  three actions: "Confirm unchanged", "Correct" (final numbers and a reason)
+  and "Reject" (unusable recording, with an explanation). Only after a
+  decision does the result become the record; every decision is kept in the
+  review journal. If the farm setting "Camera counts are reviewed by another
+  employee" is on, you cannot review a session you ran yourself.
+- "Headcount reconciliations": a confirmed count with a target group is
+  compared with the group's headcount in the register. A discrepancy sends a
+  notification; the register is not changed automatically — record a
+  transfer or culling and close the reconciliation with a link to those
+  events (or mark it "counting error" / "accepted").
+- "Review quality" — the share of counts confirmed unchanged, corrected and
+  rejected, the time counts wait for review, correction reasons; CSV export.
 - "Video processing" — upload a clip (mp4, avi, mov, mkv, webm, m4v); the live
   frame with bounding boxes is shown during processing. Difficult frames (low
   model confidence) can be moved to a lab dataset for fine-tuning.
@@ -112,8 +126,12 @@ demonstration algorithm — production accuracy requires the lab (section 9).
    frames from an uploaded video or move difficult frames. Annotate in the
    built-in editor (draw boxes with the mouse, choose the class with keys 1–9,
    delete a box with Delete).
-3. A model "Run" on the dataset gives mAP, precision, recall, speed and a PDF
-   report.
+3. A model "Run" on the dataset gives mAP, precision, recall, per-image
+   counting (MAE, MAPE, bias, by image tag), speed and a PDF report. For
+   off-the-shelf COCO models set "Model classes" to 18 and "Class mapping" to
+   18:0. Select several runs → "Compare selected": a paired per-image
+   comparison and a ZIP with the materials (manifest, metrics, per-image
+   counts).
 4. "Fine-tuning" → "New fine-tuning job": base model, dataset, number of
    epochs. Loss and mAP charts update every epoch; the result is a new model
    version with the "Draft" status. After checking it with a run, mark it as

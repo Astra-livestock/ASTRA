@@ -10,8 +10,24 @@ test_tenant_isolation: status_culled_only_via_culling_event и др.).
 CullingDecision.previous_status (болен, карантин и т.п.), а не «active».
 """
 from django.db import transaction
+from django.db.models import Count, Q
 
-from .models import AnimalGroupHistory
+from .models import Animal, AnimalGroupHistory
+
+
+def present_in_group_q(prefix: str = "") -> Q:
+    """Условие «животное числится в группе» (Animal.PRESENT_STATUSES), с префиксом связи."""
+    return Q(**{f"{prefix}status__in": Animal.PRESENT_STATUSES})
+
+
+def headcount_annotation() -> Count:
+    """Поголовье группы для annotate(): одно правило для всех списков и отчётов."""
+    return Count("animals", filter=present_in_group_q("animals__"))
+
+
+def group_animals(group):
+    """Животные, которые по учёту сейчас находятся в группе."""
+    return Animal.objects.filter(current_group=group).filter(present_in_group_q())
 
 
 class EffectiveStateService:

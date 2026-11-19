@@ -7,6 +7,7 @@ from apps.cameras import services as cam_services
 from apps.cameras.adapters import CameraManager
 from apps.cameras.tests.factories import CameraDeviceFactory
 from apps.core.tests.factories import AnimalFactory, SpeciesFactory
+from apps.cv.models import CountingSession
 from apps.cv.tests.factories import (
     HealthAssessmentFactory,
     ModelVersionFactory,
@@ -76,6 +77,13 @@ class TestCountingSessionAPI:
         }, format="json")
         assert r.status_code == 201, r.content
         sid = r.json()["id"]
+
+        # Черновик, по которому подсчёт не запускали, исправить нельзя.
+        r = c.post(f"/api/counting-sessions/{sid}/correct/", {
+            "after_count_in": 12, "after_count_out": 0, "reason": "missed",
+        }, format="json")
+        assert r.status_code == 400, r.content
+        CountingSession.objects.filter(pk=sid).update(status=CountingSession.Status.AWAITING_REVIEW)
 
         # Correct.
         r = c.post(f"/api/counting-sessions/{sid}/correct/", {

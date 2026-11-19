@@ -107,10 +107,28 @@ python manage.py makemigrations --check --dry-run
 
 **CI** ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) на каждый push:
 
-- **test:** ruff, mypy, миграции, `check --deploy`, pytest с покрытием на PostgreSQL 17 и Redis 7;
+- **test** ([`tests.yml`](../.github/workflows/tests.yml), тот же набор запускается при выпуске): ruff, mypy, миграции, `check --deploy`, pytest с покрытием на PostgreSQL 17 и Redis 7;
 - **infra:** `docker compose config`, закрепление образов по digest (все профили), актуальность lock-файлов, ShellCheck, Hadolint;
 - **stack-smoke:** стек поднимается «как у пользователя», health, закрытые файлы, бэкап, DR-drill, заголовки безопасности, страница обслуживания, PITR `--verify`, браузерная проверка всех страниц на русском и английском (`scripts/browser_smoke.py`);
 - **security-scan:** pip-audit (оба lock-файла, `requirements-dev.txt` и `requirements-e2e.txt`), Trivy (зависимости, образ приложения, сторонние образы; CRITICAL/HIGH). Принятые находки со сроком пересмотра — `.trivyignore`.
+
+### Отчёты тестов и DOI
+
+**Где взять отчёты.** Каждый запуск CI сохраняет артефакты (вкладка Actions → запуск → Artifacts, хранятся 90 дней, в том числе при падении):
+
+- `test-reports` — `junit.xml` (результат каждого теста), `coverage.xml` (Cobertura), `htmlcov/` (покрытие в HTML), `summary.md` и `summary.json` (число тестов, пройдено, упало, пропущено, покрытие строк, коммит, окружение); та же сводка видна на странице запуска;
+- `browser-smoke` — `browser-smoke-ru.json` и `browser-smoke-en.json` браузерной проверки.
+
+Версионированный отчёт — в GitHub Release тега `vX.Y.Z`: [`release.yml`](../.github/workflows/release.yml) прогоняет тот же набор на коммите тега (без успешных тестов выпуск не создаётся) и прикладывает `astra-X.Y.Z-junit.xml`, `-coverage.xml`, `-coverage-html.tar.gz`, `-test-summary.md`, `-test-summary.json` и `-openapi.yaml`; все файлы входят в `SHA256SUMS.txt`, сводка добавляется в описание выпуска. Проверка целостности: `sha256sum -c SHA256SUMS.txt`.
+
+Локально те же отчёты: `pytest --cov=apps --cov-report=xml:reports/coverage.xml --cov-report=html:reports/htmlcov --junitxml=reports/junit.xml`.
+
+**DOI через Zenodo.** Метаданные архива — [`.zenodo.json`](../.zenodo.json) (перед первым выпуском замените заглушку в `creators` на авторов: `Фамилия, Имя`, организация, при желании `orcid`), цитирование — [`CITATION.cff`](../CITATION.cff).
+
+1. Сделайте репозиторий публичным (Zenodo архивирует только публичные).
+2. Войдите в [zenodo.org](https://zenodo.org) через GitHub, откройте Settings → GitHub и включите переключатель у репозитория.
+3. Выпустите тег (`git tag v2.2.0 && git push origin v2.2.0`): после GitHub Release Zenodo сам создаст архив исходников тега с DOI (файлы отчёта остаются в GitHub Release, ссылка на него — в описании архива).
+4. Впишите concept DOI (все версии) и version DOI в `CITATION.cff` — шаблон `identifiers` там закомментирован — и при желании значок DOI в README.
 
 ## Структура репозитория
 

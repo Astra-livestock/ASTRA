@@ -200,7 +200,7 @@ curl -k https://localhost/api/health/                    # {"status": "healthy",
 
 | Задача | Как | Подробнее |
 |---|---|---|
-| **Обновление** | `bash scripts/deploy.sh` (до `origin/main` с зелёным CI) или `bash scripts/deploy.sh v2.1.0`. Перед обновлением делается страховочная копия. Версия принимается только после проверки `release_check`; при ошибке сборки, запуска или проверки — автоматический откат | [RUNBOOK §9](docs/RUNBOOK.md#9-обновление-и-откат) |
+| **Обновление** | `bash scripts/deploy.sh` (до `origin/main` с зелёным CI) или `bash scripts/deploy.sh v2.2.0`. Перед обновлением делается страховочная копия. Версия принимается только после проверки `release_check`; при ошибке сборки, запуска или проверки — автоматический откат | [RUNBOOK §9](docs/RUNBOOK.md#9-обновление-и-откат) |
 | **Бэкап сейчас** | `docker compose exec web python manage.py backup_now` | [RUNBOOK §1](docs/RUNBOOK.md#1-ежедневные-бэкапы) |
 | **Восстановление из дампа** | `docker compose exec web bash scripts/restore.sh /backups/farmdb_….dump --with-media /backups/media_….tar.gz`. Дамп восстанавливается в отдельную базу и проверяется; прежняя база остаётся для отката | [RUNBOOK §1](docs/RUNBOOK.md#1-ежедневные-бэкапы) |
 | **Восстановление на момент времени** | `bash scripts/pitr_restore.sh base_… --target-time "2026-11-12 14:30:00+03"` | [RUNBOOK §2](docs/RUNBOOK.md#2-восстановление-на-момент-времени-pitr) |
@@ -385,7 +385,7 @@ pytest -q --cov=apps --cov-fail-under=100      # ~2 550 тестов на Postgr
 
 ## Состояние проекта
 
-Текущая версия — **2.1.0**; изменения после неё — в разделе `Unreleased` [журнала изменений](CHANGELOG.md).
+Текущая версия — **2.2.0**; изменения после неё — в разделе `Unreleased` [журнала изменений](CHANGELOG.md).
 
 | Применение | Готовность |
 |---|---|

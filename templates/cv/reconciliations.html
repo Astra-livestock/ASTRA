@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Сверки поголовья — АСТРА" %}{% endblock %}
+
+{% block content %}
+<div class="top-bar">
+  <h1 class="h4 mb-0"><i class="bi bi-clipboard-data"></i> {% translate "Сверки поголовья" %}</h1>
+</div>
+
+<p class="text-muted small">{% translate "Подтверждённый подсчёт камерой сравнивается с поголовьем группы по учёту. Учёт сам не меняется: расхождение разбирает сотрудник." %}</p>
+
+<nav class="mb-3" aria-label="{% translate "Фильтр по статусу" %}">
+  <div class="btn-group flex-wrap" role="group">
+    <a href="{% url 'cv:reconciliations' %}" class="btn btn-sm {% if not state %}btn-primary{% else %}btn-outline-primary{% endif %}">{% translate "Все" %}</a>
+    {% for value, label in statuses %}
+    <a href="?status={{ value }}" class="btn btn-sm {% if state == value %}btn-primary{% else %}btn-outline-primary{% endif %}">
+      {{ label }} <span class="badge bg-light text-dark">{% for k, v in counts.items %}{% if k == value %}{{ v }}{% endif %}{% endfor %}</span>
+    </a>
+    {% endfor %}
+  </div>
+</nav>
+
+<div class="card p-3">
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>{% translate "Создана" %}</th>
+          <th>{% translate "Группа" %}</th>
+          <th>{% translate "По камере" %}</th>
+          <th>{% translate "По учёту" %}</th>
+          <th>{% translate "Расхождение" %}</th>
+          <th>{% translate "Статус" %}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reconciliations %}
+        <tr>
+          <td>{{ r.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
+          <td>{{ r.target_group.name }}</td>
+          <td>{{ r.observed_count }}</td>
+          <td>{{ r.expected_count }}</td>
+          <td class="{% if r.discrepancy %}fw-semibold text-danger{% endif %}">{% if r.discrepancy > 0 %}+{% endif %}{{ r.discrepancy }}</td>
+          <td><span class="badge bg-{% if r.status == 'matched' %}success{% elif r.status == 'open' %}warning text-dark{% else %}secondary{% endif %}">{{ r.get_status_display }}</span></td>
+          <td><a href="{% url 'cv:reconciliation_detail' r.id %}" class="btn btn-sm btn-outline-primary">{% translate "Открыть" %}</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-muted py-4">{% translate "Сверок пока нет. Они появляются после проверки подсчёта с указанной группой." %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

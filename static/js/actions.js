@@ -22,7 +22,7 @@
     "createCounting", "discoverDevices", "finishSession", "openPreview", "overrideAssessment",
     "reconstruct", "reload", "runPipeline", "runScore", "startMulti", "startRecording",
     "startSession", "stopMulti", "stopRec", "stopRecording", "submitAddCamera",
-    "submitCorrection", "togglePreview", "toggleSidebar",
+    "submitReviewDecision", "togglePreview", "toggleSidebar",
   ]);
 
   function call(el, attr) {

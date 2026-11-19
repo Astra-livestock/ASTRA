@@ -241,6 +241,54 @@ class RunDetailView(View):
 
 
 @method_decorator(permission_required("cv_lab:write"), name="dispatch")
+class RunCompareView(View):
+    """Сравнение прогонов на одном наборе: сводная таблица и парное сравнение по кадрам."""
+
+    def get(self, request):
+        import uuid
+
+        from django.http import Http404
+
+        from .services.evidence import compare_runs
+
+        tenant = _tenant(request)
+        try:
+            ids = list(dict.fromkeys(uuid.UUID(x.strip()) for x in request.GET.get("runs", "").split(",") if x.strip()))
+        except ValueError as exc:
+            raise Http404 from exc
+        found = {r.id: r for r in LabRun.objects.filter(lab_session__tenant=tenant, id__in=ids)
+                 .select_related("model_version", "dataset", "lab_session")}
+        if not ids or len(found) != len(ids):
+            raise Http404
+        runs = [found[i] for i in ids]
+        error = None
+        comparison = None
+        try:
+            comparison = compare_runs(runs)
+        except ValueError as exc:
+            error = str(exc)
+        names = {str(r.id): f"{r.model_version.name} {r.model_version.version}" for r in runs}
+        if comparison:
+            for row in comparison["paired_vs_baseline"]:
+                row["run_name"] = names[row["run"]]
+            tags = sorted({t for by in comparison["by_tag"].values() for t in by})
+            tag_rows = [
+                {"tag": t, "cells": [comparison["by_tag"][str(r.id)].get(t) for r in runs]} for t in tags
+            ]
+        else:
+            tag_rows = []
+        ctx = {
+            "runs": runs,
+            "comparison": comparison,
+            "tag_rows": tag_rows,
+            "baseline_name": names[str(runs[0].id)],
+            "error": error,
+            "runs_param": ",".join(str(i) for i in ids),
+        }
+        return render(request, "cv_lab/runs/compare.html", ctx)
+
+
+@method_decorator(permission_required("cv_lab:write"), name="dispatch")
 class DatasetAnnotatorView(View):
     """Konva-аннотатор: одна страница для одного LabDatasetItem.
 

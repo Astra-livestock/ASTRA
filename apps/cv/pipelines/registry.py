@@ -120,7 +120,8 @@ class OnnxDetectionBackend(_BaseDetectionBackend):
         if not outputs:
             return []
         score_thr = float(self.config.get("score_threshold") or _settings_default("CV_DEFAULT_CONFIDENCE", 0.25))
-        rows = self._decode_yolo(outputs[0]) if self.output_format == "yolo" else self._decode_xyxy(outputs[0])
+        rows = (self._decode_yolo(outputs[0], score_thr) if self.output_format == "yolo"
+                else self._decode_xyxy(outputs[0]))
         h, w = rgb.shape[:2]
         raw = []
         for x1, y1, x2, y2, score, cls in rows:
@@ -134,10 +135,14 @@ class OnnxDetectionBackend(_BaseDetectionBackend):
             if bx2 <= bx1 or by2 <= by1:
                 continue
             raw.append(self._detection(bx1, by1, bx2, by2, score, int(cls)))
+        # Не больше max_det рамок на кадр (как в Ultralytics, по умолчанию 300):
+        # иначе на низком пороге оценки NMS разбирал бы тысячи кандидатов.
+        max_det = int(self.config.get("max_det") or 300)
         if self.config.get("apply_nms", True):
             iou_thr = float(self.config.get("nms_iou") or _settings_default("CV_DEFAULT_IOU", 0.45))
-            return _greedy_nms(raw, iou_thr)
-        return raw
+            raw = sorted(raw, key=lambda d: d.score, reverse=True)[: max_det * 10]
+            return _greedy_nms(raw, iou_thr)[:max_det]
+        return sorted(raw, key=lambda d: d.score, reverse=True)[:max_det]
 
     def _detection(self, x1, y1, x2, y2, score, cls):
         from .counting import Detection
@@ -154,7 +159,12 @@ class OnnxDetectionBackend(_BaseDetectionBackend):
             arr = arr[0]
         return [tuple(float(v) for v in row[:6]) for row in arr if len(row) >= 6]
 
-    def _decode_yolo(self, out) -> list[tuple]:
+    def _decode_yolo(self, out, score_threshold: float = 0.0) -> list[tuple]:
+        """Выход Ultralytics → строки (x1, y1, x2, y2, score, cls).
+
+        Рамки ниже score_threshold отбрасываются векторно, до построения
+        списка: на входе 1280 якорей ~33 600, и почти все они пустые.
+        """
         import numpy as np
 
         arr = np.asarray(out, dtype="float32")
@@ -173,11 +183,12 @@ class OnnxDetectionBackend(_BaseDetectionBackend):
         boxes, scores = arr[:, :4], arr[:, 4:]
         cls = scores.argmax(axis=1)
         conf = scores[np.arange(len(scores)), cls]
+        keep = np.nonzero(conf >= score_threshold)[0]
         cx, cy, bw, bh = boxes[:, 0], boxes[:, 1], boxes[:, 2], boxes[:, 3]
         return [
             (float(cx[i] - bw[i] / 2), float(cy[i] - bh[i] / 2), float(cx[i] + bw[i] / 2),
              float(cy[i] + bh[i] / 2), float(conf[i]), int(cls[i]))
-            for i in range(len(arr))
+            for i in keep
         ]
 
     @staticmethod

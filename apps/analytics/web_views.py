@@ -61,9 +61,7 @@ def farm_health_dashboard(request):
     if not tenant:
         return render(request, "analytics/farm_health.html", {"tenant": None})
 
-    animals = Animal.objects.filter(tenant=tenant).exclude(
-        status__in=[Animal.Status.CULLED, Animal.Status.DECEASED, Animal.Status.ARCHIVED],
-    )
+    animals = Animal.objects.filter(tenant=tenant, status__in=Animal.PRESENT_STATUSES)
     total_active = animals.count()
 
     # 1. Без взвешивания > 90 дней.
@@ -188,6 +186,7 @@ def farm_health_dashboard(request):
                 "count": overdue_count,
                 "sample": overdue_sample,
             },
+            "count_discrepancies": _open_count_discrepancies(tenant),
             "adg_by_group": adg_by_group,
             "vaccination_coverage": {
                 "covered": vaccination_coverage_count,
@@ -292,3 +291,13 @@ def pdf_status(request, task_key):
     if data is None:
         return JsonResponse({"status": "unknown", "message": gettext("Задача не найдена или истекла.")})
     return JsonResponse(data)
+
+
+def _open_count_discrepancies(tenant) -> dict:
+    """Открытые расхождения подтверждённого подсчёта камерой с учётом групп."""
+    from apps.cv.models import HeadcountReconciliation
+
+    qs = HeadcountReconciliation.objects.filter(
+        tenant=tenant, status=HeadcountReconciliation.Status.OPEN,
+    ).select_related("target_group").order_by("-created_at")
+    return {"count": qs.count(), "sample": list(qs[:10])}

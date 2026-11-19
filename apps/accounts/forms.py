@@ -94,6 +94,9 @@ class UserActionForm(forms.Form):
 class TenantSettingsForm(forms.Form):
     name = forms.CharField(label=gettext_lazy("Название хозяйства"), max_length=255)
     maintenance_mode = forms.BooleanField(label=gettext_lazy("Режим обслуживания"), required=False)
+    require_independent_count_review = forms.BooleanField(
+        label=gettext_lazy("Подсчёт камерой проверяет другой сотрудник"), required=False,
+    )
 
 
 AVAILABLE_MODULES = [

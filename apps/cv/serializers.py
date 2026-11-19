@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.utils.translation import gettext
 from rest_framework import serializers
 
 from .models import (
@@ -7,6 +8,7 @@ from .models import (
     CountingEvent,
     CountingSession,
     DifficultFrame,
+    HeadcountReconciliation,
     HealthAssessment,
     HealthAssessmentEvidence,
     InferenceRun,
@@ -65,6 +67,14 @@ class CountingSessionSerializer(serializers.ModelSerializer):
     effective_count_in = serializers.IntegerField(read_only=True)
     effective_count_out = serializers.IntegerField(read_only=True)
     net_count = serializers.IntegerField(read_only=True)
+    is_confirmed = serializers.BooleanField(read_only=True)
+    confirmed_count_in = serializers.IntegerField(read_only=True, allow_null=True)
+    confirmed_count_out = serializers.IntegerField(read_only=True, allow_null=True)
+    confirmed_net = serializers.IntegerField(read_only=True, allow_null=True)
+
+    # Пока сессия черновик, можно поправить её настройку; результат и статус
+    # меняются только действиями run / confirm / correct / reject.
+    EDITABLE_AFTER_START = {"notes"}
 
     class Meta:
         model = CountingSession
@@ -74,16 +84,73 @@ class CountingSessionSerializer(serializers.ModelSerializer):
             "raw_count_in", "raw_count_out",
             "corrected_count_in", "corrected_count_out",
             "effective_count_in", "effective_count_out", "net_count",
+            "is_confirmed", "confirmed_count_in", "confirmed_count_out", "confirmed_net",
             "confidence",
             "started_at", "finished_at", "operator", "reviewer",
+            "review_requested_at", "reviewed_at", "review_outcome", "review_note",
+            "detector_kind", "pipeline_params",
             "model_version", "notes",
             "created_at", "updated_at",
         ]
         read_only_fields = [
-            "id", "raw_count_in", "raw_count_out", "confidence",
+            "id", "status", "raw_count_in", "raw_count_out",
+            "corrected_count_in", "corrected_count_out", "confidence",
             "started_at", "finished_at", "operator", "reviewer",
+            "review_requested_at", "reviewed_at", "review_outcome", "review_note",
+            "detector_kind", "pipeline_params",
             "created_at", "updated_at",
         ]
+
+    def validate(self, attrs):
+        request = self.context.get("request")
+        tenant_id = getattr(getattr(request, "user", None), "tenant_id", None)
+        for field_name in ("camera", "camera_session", "location", "target_group"):
+            obj = attrs.get(field_name)
+            if obj is not None and obj.tenant_id != tenant_id:
+                raise serializers.ValidationError({
+                    field_name: gettext("{field_name} принадлежит другому хозяйству.").format(field_name=field_name),
+                })
+        return attrs
+
+    def update(self, instance, validated_data):
+        if instance.status != CountingSession.Status.DRAFT:
+            locked = set(validated_data) - self.EDITABLE_AFTER_START
+            if locked:
+                raise serializers.ValidationError({
+                    name: gettext("После запуска подсчёта это поле изменить нельзя.") for name in sorted(locked)
+                })
+        return super().update(instance, validated_data)
+
+
+class HeadcountReconciliationSerializer(serializers.ModelSerializer):
+    target_group_name = serializers.CharField(source="target_group.name", read_only=True)
+
+    class Meta:
+        model = HeadcountReconciliation
+        fields = [
+            "id", "session", "target_group", "target_group_name",
+            "expected_count", "observed_count", "discrepancy",
+            "registry_snapshot", "snapshot_at",
+            "status", "resolution", "resolution_note", "resolved_by", "resolved_at",
+            "transfer_events", "culling_events",
+            "created_at", "updated_at",
+        ]
+        read_only_fields = fields
+
+
+class ResolveReconciliationSerializer(serializers.Serializer):
+    resolution = serializers.ChoiceField(choices=HeadcountReconciliation.Resolution.values)
+    note = serializers.CharField(required=False, allow_blank=True, default="")
+    transfer_ids = serializers.ListField(child=serializers.UUIDField(), required=False, default=list)
+    culling_ids = serializers.ListField(child=serializers.UUIDField(), required=False, default=list)
+
+
+class ConfirmCountingSerializer(serializers.Serializer):
+    note = serializers.CharField(required=False, allow_blank=True, default="")
+
+
+class RejectCountingSerializer(serializers.Serializer):
+    note = serializers.CharField()
 
 
 class HealthAssessmentEvidenceSerializer(serializers.ModelSerializer):
@@ -207,6 +274,7 @@ class UploadedVideoCreateSerializer(serializers.Serializer):
         default=CountingSession.Direction.INTO_PEN,
     )
     zone_config = serializers.JSONField(required=False, default=dict)
+    target_group_id = serializers.UUIDField(required=False, allow_null=True)
 
 
 class StartUploadedVideoSerializer(serializers.Serializer):

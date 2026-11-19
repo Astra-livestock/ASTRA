@@ -87,7 +87,7 @@ class TestApplyCountingCorrection:
         u = UserFactory(tenant=t)
         sp = SpeciesFactory()
         cam = CameraDeviceFactory(tenant=t)
-        cs = CountingSessionFactory(tenant=t, camera=cam, species=sp)
+        cs = CountingSessionFactory(tenant=t, camera=cam, species=sp, status=CountingSession.Status.AWAITING_REVIEW)
         c = cv_services.apply_counting_correction(
             counting_session=cs,
             after_in=5, after_out=0,

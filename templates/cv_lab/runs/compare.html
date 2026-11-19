@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% load i18n l10n %}
+
+{% block title %}{% translate "Сравнение прогонов — Лаборатория CV" %}{% endblock %}
+
+{% block content %}
+{% include "_partials/page_header.html" with title=_("Сравнение прогонов") subtitle=_("Одни и те же кадры, разные модели и параметры") icon="bi-layout-split" %}
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a href="{% url 'cv_lab:run_list' %}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-left"></i> {% translate "К прогонам" %}</a>
+  {% if comparison %}
+  <a href="{% url 'lab-run-export' %}?runs={{ runs_param }}" class="btn btn-sm btn-primary ms-auto"><i class="bi bi-file-earmark-zip"></i> {% translate "Скачать материалы (ZIP)" %}</a>
+  {% endif %}
+</div>
+
+{% if error %}
+<div class="alert alert-warning">{{ error }}</div>
+{% else %}
+<div class="card mb-3">
+  <div class="card-header fw-semibold">{% translate "Сводные метрики" %}</div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-sm align-middle m-0">
+        <thead>
+          <tr>
+            <th>{% translate "Модель" %}</th>
+            <th>{% translate "Кадров с эталоном" %}</th>
+            <th>MAE</th>
+            <th>MAPE, %</th>
+            <th>RMSE</th>
+            <th>{% translate "Смещение" %}</th>
+            <th>P / R</th>
+            <th>mAP@0.5</th>
+            <th>mAP@[.5:.95]</th>
+            <th>{% translate "Задержка p50, мс" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in comparison.runs %}
+          <tr>
+            <td><a href="{% url 'cv_lab:run_detail' row.run %}">{{ row.model }} {{ row.model_version }}</a>{% if forloop.first %} <span class="badge bg-secondary">{% translate "базовый" %}</span>{% endif %}</td>
+            <td>{{ row.count_n_images|default:"—" }}</td>
+            <td>{% if row.count_mae is not None %}{{ row.count_mae|floatformat:2 }}{% else %}—{% endif %}</td>
+            <td>{% if row.count_mape is not None %}{{ row.count_mape|floatformat:1 }}{% else %}—{% endif %}</td>
+            <td>{% if row.count_rmse is not None %}{{ row.count_rmse|floatformat:2 }}{% else %}—{% endif %}</td>
+            <td>{% if row.count_bias is not None %}{{ row.count_bias|floatformat:2 }}{% else %}—{% endif %}</td>
+            <td>{% if row.precision is not None %}{{ row.precision|floatformat:3 }} / {{ row.recall|floatformat:3 }}{% else %}—{% endif %}</td>
+            <td>{% if row.map_50 is not None %}{{ row.map_50|floatformat:3 }}{% else %}—{% endif %}</td>
+            <td>{% if row.map_50_95 is not None %}{{ row.map_50_95|floatformat:3 }}{% else %}—{% endif %}</td>
+            <td>{% if row.latency_p50_ms is not None %}{{ row.latency_p50_ms|floatformat:1 }}{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card-footer small text-muted">{% translate "Смещение — среднее (насчитано − эталон): отрицательное значит, что модель недосчитывает. MAPE — только по кадрам, где эталон больше нуля." %}</div>
+</div>
+
+{% if comparison.paired_vs_baseline %}
+<div class="card mb-3">
+  <div class="card-header fw-semibold">{% blocktranslate with name=baseline_name %}Парное сравнение с базовым прогоном ({{ name }}){% endblocktranslate %}</div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-sm align-middle m-0">
+        <thead>
+          <tr>
+            <th>{% translate "Модель" %}</th>
+            <th>{% translate "Общих кадров" %}</th>
+            <th>{% translate "Точнее базового" %}</th>
+            <th>{% translate "Так же" %}</th>
+            <th>{% translate "Хуже базового" %}</th>
+            <th>{% translate "Средняя разница ошибки" %}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in comparison.paired_vs_baseline %}
+          <tr>
+            <td>{{ row.run_name }}</td>
+            <td>{{ row.n_common }}</td>
+            <td class="text-success">{{ row.b_better }}</td>
+            <td>{{ row.equal }}</td>
+            <td class="text-danger">{{ row.b_worse }}</td>
+            <td>{% if row.mean_ae_difference is not None %}{{ row.mean_ae_difference|floatformat:2 }}{% else %}—{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card-footer small text-muted">{% translate "Разница ошибки — среднее (ошибка прогона − ошибка базового) по общим кадрам; отрицательная значит, что прогон точнее." %}</div>
+</div>
+{% endif %}
+
+{% if tag_rows %}
+<div class="card mb-3">
+  <div class="card-header fw-semibold">{% translate "MAE по условиям съёмки (теги кадров)" %}</div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-sm align-middle m-0">
+        <thead>
+          <tr>
+            <th>{% translate "Тег" %}</th>
+            {% for r in runs %}<th>{{ r.model_version.name }} {{ r.model_version.version }}</th>{% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in tag_rows %}
+          <tr>
+            <td>{{ row.tag }}</td>
+            {% for cell in row.cells %}
+            <td>{% if cell and cell.mae is not None %}{{ cell.mae|floatformat:2 }} <span class="text-muted small">(n={{ cell.n_images }})</span>{% else %}—{% endif %}</td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

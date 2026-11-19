@@ -8,49 +8,114 @@
   <a href="{% url 'cv:counting' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i> {% translate "К списку" %}</a>
 </div>
 
+{% if session.status == 'awaiting_review' %}
+<div class="alert alert-warning d-flex align-items-start gap-2" role="status">
+  <i class="bi bi-hourglass-split"></i>
+  <div>
+    <strong>{% translate "Результат предварительный." %}</strong>
+    {% translate "Он не попадает в учёт, пока сотрудник не подтвердит, не исправит или не отклонит его." %}
+    {% if blocked_by_independent_review %}<div class="small mt-1">{% translate "Вы запускали этот подсчёт, а в хозяйстве включена независимая проверка: проверить его должен другой сотрудник." %}</div>{% endif %}
+  </div>
+</div>
+{% elif session.is_confirmed %}
+<div class="alert alert-success d-flex align-items-start gap-2" role="status">
+  <i class="bi bi-patch-check"></i>
+  <div>
+    <strong>{{ session.get_review_outcome_display }}.</strong>
+    {% blocktranslate with who=session.reviewer.email when=session.reviewed_at|date:"SHORT_DATETIME_FORMAT" %}Проверил {{ who }}, {{ when }}.{% endblocktranslate %}
+  </div>
+</div>
+{% elif session.review_outcome == 'rejected' %}
+<div class="alert alert-secondary d-flex align-items-start gap-2" role="status">
+  <i class="bi bi-x-octagon"></i>
+  <div>
+    <strong>{% translate "Результат отклонён и в учёт не попадает." %}</strong>
+    {% blocktranslate with who=session.reviewer.email when=session.reviewed_at|date:"SHORT_DATETIME_FORMAT" %}Отклонил {{ who }}, {{ when }}.{% endblocktranslate %}
+    {% if session.review_note %}<div class="small mt-1">{{ session.review_note }}</div>{% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if session.detector_kind == 'heuristic' %}
+<div class="alert alert-info small" role="note">
+  <i class="bi bi-info-circle"></i>
+  {% translate "Подсчёт выполнен эвристическим детектором для демонстрации интерфейса: обученная модель не была загружена. Для учёта такой результат не годится." %}
+</div>
+{% endif %}
+
 <div class="card p-3 mb-3">
-  <div class="row small">
+  <div class="row small g-2">
     <div class="col-md-3"><strong>{% translate "Статус" %}</strong><div>{{ session.get_status_display }}</div></div>
     <div class="col-md-3"><strong>{% translate "Камера" %}</strong><div>{{ session.camera.name }}</div></div>
-    <div class="col-md-3"><strong>{% translate "Модель" %}</strong><div>{{ session.model_version|default:"baseline / heuristic" }}</div></div>
-    <div class="col-md-3"><strong>{% translate "Уверенность" %}</strong><div>{{ session.confidence|floatformat:"2g"|default:"—" }}</div></div>
+    <div class="col-md-3"><strong>{% translate "Модель" %}</strong><div>{{ session.model_version|default:"—" }}{% if session.detector_kind %} · {{ session.get_detector_kind_display }}{% endif %}</div></div>
+    <div class="col-md-3"><strong>{% translate "Средняя уверенность по пересечениям" %}</strong><div>{{ session.confidence|floatformat:"2g"|default:"—" }}</div></div>
+    <div class="col-md-3"><strong>{% translate "Запустил" %}</strong><div>{{ session.operator.email|default:"—" }}</div></div>
+    <div class="col-md-3"><strong>{% translate "Передана на проверку" %}</strong><div>{{ session.review_requested_at|date:"SHORT_DATETIME_FORMAT"|default:"—" }}</div></div>
+    <div class="col-md-3"><strong>{% translate "Проверил" %}</strong><div>{{ session.reviewer.email|default:"—" }}</div></div>
+    <div class="col-md-3"><strong>{% translate "Проверена" %}</strong><div>{{ session.reviewed_at|date:"SHORT_DATETIME_FORMAT"|default:"—" }}</div></div>
   </div>
 </div>
 
 <div class="row mb-3">
   <div class="col-md-4">
     <div class="card stat-card">
-      <div class="label">{% translate "Сырое: вошло" %}</div>
-      <div class="number">{{ session.raw_count_in }}</div>
-      <div class="text-muted small">{% translate "по алгоритму" %}</div>
+      <div class="label">{% translate "Предварительно: вошло / вышло" %}</div>
+      <div class="number">{{ session.raw_count_in }} / {{ session.raw_count_out }}</div>
+      <div class="text-muted small">{% translate "по алгоритму, не меняется" %}</div>
     </div>
   </div>
   <div class="col-md-4">
     <div class="card stat-card">
-      <div class="label">{% translate "Сырое: вышло" %}</div>
-      <div class="number">{{ session.raw_count_out }}</div>
+      <div class="label">{% translate "Учётное значение: вошло / вышло" %}</div>
+      <div class="number">{% if session.is_confirmed %}{{ session.confirmed_count_in }} / {{ session.confirmed_count_out }}{% else %}—{% endif %}</div>
+      <div class="text-muted small">{% translate "после проверки сотрудником" %}</div>
     </div>
   </div>
   <div class="col-md-4">
     <div class="card stat-card">
-      <div class="label">{% translate "После корректировки" %}</div>
-      <div class="number">{% if session.corrected_count_in is not None %}{{ session.corrected_count_in }} / {{ session.corrected_count_out }}{% else %}—{% endif %}</div>
-      <div class="text-muted small">{% translate "оператором" %}</div>
+      <div class="label">{% translate "Чистое изменение" %}</div>
+      <div class="number">{% if session.is_confirmed %}{{ session.confirmed_net }}{% else %}—{% endif %}</div>
+      <div class="text-muted small">{% translate "вошло − вышло, после проверки" %}</div>
     </div>
   </div>
 </div>
 
+{% if reconciliation %}
+<div class="alert alert-{% if reconciliation.status == 'open' %}warning{% elif reconciliation.status == 'matched' %}success{% else %}secondary{% endif %} d-flex justify-content-between align-items-center flex-wrap gap-2" role="status">
+  <div>
+    <strong>{% translate "Сверка с учётом" %}:</strong>
+    {% blocktranslate with group=reconciliation.target_group.name observed=reconciliation.observed_count expected=reconciliation.expected_count %}{{ group }} — по камере {{ observed }}, по учёту {{ expected }}.{% endblocktranslate %}
+    {{ reconciliation.get_status_display }}
+  </div>
+  <a href="{% url 'cv:reconciliation_detail' reconciliation.id %}" class="btn btn-sm btn-outline-dark">{% translate "Открыть сверку" %}</a>
+</div>
+{% elif session.target_group %}
+<p class="small text-muted">{% blocktranslate with group=session.target_group.name %}После проверки результат будет сверен с поголовьем группы «{{ group }}».{% endblocktranslate %}</p>
+{% endif %}
+
 <div class="card p-3 mb-3">
   <h6>{% translate "Действия" %}</h6>
-  <div class="d-flex flex-wrap gap-2 mb-3">
+  <div class="d-flex flex-wrap gap-2">
     {% if session.status == 'draft' or session.status == 'running' %}
     <button class="btn btn-outline-primary btn-sm" data-action="runPipeline">
       <i class="bi bi-play-fill"></i> {% translate "Запустить подсчёт по кадрам съёмки" %}
     </button>
     {% endif %}
-    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#correctionModal">
-      <i class="bi bi-pencil"></i> {% translate "Ручная корректировка" %}
+    {% if can_review and session.status == 'awaiting_review' %}
+    <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#confirmModal">
+      <i class="bi bi-check2-circle"></i> {% translate "Подтвердить без изменений" %}
     </button>
+    {% endif %}
+    {% if can_review and session.status == 'awaiting_review' or can_review and session.status == 'completed' %}
+    <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#correctionModal">
+      <i class="bi bi-pencil"></i> {% if session.status == 'completed' %}{% translate "Исправить ещё раз" %}{% else %}{% translate "Исправить" %}{% endif %}
+    </button>
+    {% endif %}
+    {% if can_review and session.status == 'awaiting_review' %}
+    <button class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#rejectModal">
+      <i class="bi bi-x-octagon"></i> {% translate "Отклонить" %}
+    </button>
+    {% endif %}
   </div>
 </div>
 
@@ -77,8 +142,8 @@
   </div>
 </div>
 
-<h6>{% translate "Корректировки" %}</h6>
-<div class="card p-3">
+<h6>{% translate "Журнал проверки" %}</h6>
+<div class="card p-3 mb-3">
   <div class="table-responsive">
     <table class="table table-sm">
       <thead><tr><th>{% translate "Когда" %}</th><th>{% translate "Кто" %}</th><th>{% translate "Было" %}</th><th>{% translate "Стало" %}</th><th>{% translate "Причина" %}</th><th>{% translate "Комментарий" %}</th></tr></thead>
@@ -93,10 +158,40 @@
           <td>{{ c.note }}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="text-muted">{% translate "Корректировок нет." %}</td></tr>
+        <tr><td colspan="6" class="text-muted">{% translate "Решений проверки пока нет." %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
+  </div>
+  <div class="text-muted small">{% translate "Записи журнала не изменяются и не удаляются." %}</div>
+</div>
+
+{% if session.pipeline_params %}
+<details class="card p-3 mb-3">
+  <summary class="small fw-semibold">{% translate "Параметры, с которыми получен результат" %}</summary>
+  <pre class="small mb-0 mt-2"><code>{{ pipeline_params_json }}</code></pre>
+</details>
+{% endif %}
+
+{% if can_review %}
+<!-- Confirm modal -->
+<div class="modal fade" id="confirmModal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">{% translate "Подтвердить без изменений" %}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate "Закрыть" %}"></button></div>
+      <div class="modal-body">
+        <p class="small">{% blocktranslate with c_in=session.raw_count_in c_out=session.raw_count_out %}Вы подтверждаете, что вошло {{ c_in }} и вышло {{ c_out }}. Значение станет учётным, решение запишется в журнал.{% endblocktranslate %}</p>
+        <form id="confirmForm">
+          <label for="f_confirm_note" class="form-label small">{% translate "Комментарий" %}</label>
+          <textarea id="f_confirm_note" class="form-control" name="note" rows="2"></textarea>
+          <div id="confirmErr" class="alert alert-danger small mt-2" style="display:none"></div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">{% translate "Отмена" %}</button>
+        <button class="btn btn-success" data-action="submitReviewDecision" data-args='["confirm", "confirmForm", "confirmErr"]'>{% translate "Подтвердить" %}</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -104,7 +199,7 @@
 <div class="modal fade" id="correctionModal">
   <div class="modal-dialog">
     <div class="modal-content">
-      <div class="modal-header"><h5 class="modal-title">{% translate "Ручная корректировка" %}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate "Закрыть" %}"></button></div>
+      <div class="modal-header"><h5 class="modal-title">{% translate "Исправить результат" %}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate "Закрыть" %}"></button></div>
       <div class="modal-body">
         <form id="correctionForm">
           <div class="row">
@@ -137,11 +232,33 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-outline-secondary" data-bs-dismiss="modal">{% translate "Отмена" %}</button>
-        <button class="btn btn-primary" data-action="submitCorrection">{% translate "Сохранить" %}</button>
+        <button class="btn btn-primary" data-action="submitReviewDecision" data-args='["correct", "correctionForm", "corrErr"]'>{% translate "Сохранить" %}</button>
       </div>
     </div>
   </div>
 </div>
+
+<!-- Reject modal -->
+<div class="modal fade" id="rejectModal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title">{% translate "Отклонить результат" %}</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate "Закрыть" %}"></button></div>
+      <div class="modal-body">
+        <p class="small">{% translate "Отклонённый результат не попадёт в учёт. Используйте, если запись непригодна: не та группа, камера сдвинута, животные не прошли через линию." %}</p>
+        <form id="rejectForm">
+          <label for="f_reject_note" class="form-label small">{% translate "Причина отклонения" %}</label>
+          <textarea id="f_reject_note" class="form-control" name="note" rows="2" required></textarea>
+          <div id="rejectErr" class="alert alert-danger small mt-2" style="display:none"></div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline-secondary" data-bs-dismiss="modal">{% translate "Отмена" %}</button>
+        <button class="btn btn-danger" data-action="submitReviewDecision" data-args='["reject", "rejectForm", "rejectErr"]'>{% translate "Отклонить" %}</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
 
 <script nonce="{{ csp_nonce }}">
 function csrf() {
@@ -154,14 +271,21 @@ async function runPipeline(){
   if (!r.ok){ const d = await r.json().catch(()=>({})); alert(JSON.stringify(d)); return; }
   location.reload();
 }
-async function submitCorrection(){
-  const fd = Object.fromEntries(new FormData(document.getElementById('correctionForm')).entries());
-  fd.after_count_in = Number(fd.after_count_in);
-  fd.after_count_out = Number(fd.after_count_out);
-  const r = await fetch('/api/counting-sessions/{{ session.id }}/correct/', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json','X-CSRFToken':csrf()}, body: JSON.stringify(fd)});
-  const errBox = document.getElementById('corrErr');
+async function submitReviewDecision(kind, formId, errId){
+  const fd = Object.fromEntries(new FormData(document.getElementById(formId)).entries());
+  if (kind === 'correct') {
+    fd.after_count_in = Number(fd.after_count_in);
+    fd.after_count_out = Number(fd.after_count_out);
+  }
+  const errBox = document.getElementById(errId);
   errBox.style.display = 'none';
-  if (!r.ok){ const d = await r.json().catch(()=>({})); errBox.innerText = JSON.stringify(d); errBox.style.display='block'; return; }
+  const r = await fetch('/api/counting-sessions/{{ session.id }}/' + kind + '/', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json','X-CSRFToken':csrf()}, body: JSON.stringify(fd)});
+  if (!r.ok){
+    const d = await r.json().catch(()=>({}));
+    errBox.innerText = d.detail || JSON.stringify(d);
+    errBox.style.display = 'block';
+    return;
+  }
   location.reload();
 }
 </script>

@@ -7,6 +7,8 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 
 ## [Unreleased]
 
+## [2.2.0] — 2026-11-19
+
 ### Upgrade steps
 
 1. Make a backup: `docker compose exec web python manage.py backup_now`.
@@ -23,6 +25,13 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 5. The web server now starts at most 4 gunicorn workers by default. If `.env`
    sets `GUNICORN_WORKERS` above 5, raise `WEB_MEMORY_LIMIT`
    (docs/en/DEPLOYMENT.md).
+6. Migrations `cv.0005`–`0006`, `accounts.0009`, `notifications.0003`,
+   `cv_lab.0003`. Counting sessions "Awaiting review" get the time they were
+   sent for review; completed ones get their review outcome restored from the
+   last journal entry. New counts reach the register only after the
+   reviewer's decision (see "Changed"). Lab references built from operator
+   corrections are marked as indirect and are no longer used in accuracy
+   metrics by default.
 
 ### Security
 
@@ -40,6 +49,46 @@ Before updating a server, read the version's **"Upgrade steps"** section.
   versions behind the latest patch releases (`scripts/check_release_lag.py`).
 
 ### Added
+
+- **Operator review of counts.** The camera result is preliminary ("Awaiting
+  review"); it becomes the record after a decision: "Confirm unchanged",
+  "Correct" (with a reason) or "Reject". Every decision is an immutable
+  journal entry and an action-log entry; API actions `confirm`, `correct`,
+  `reject`, `corrections`. Farm setting "Camera counts are reviewed by another
+  employee" (off by default).
+- **Reconciling counts with the herd register.** Counting sessions and
+  uploaded videos have a target group; a confirmed count is compared with the
+  group's headcount in the register, a register snapshot is stored, and a
+  discrepancy sends a notification. The register is never changed
+  automatically: a discrepancy is closed with links to transfer or culling
+  events. "Headcount reconciliations" page, an open-discrepancies card on the
+  farm health dashboard, camera check in group occupancy.
+- **Review quality** (`/review-quality/`, CSV): shares of counts confirmed,
+  corrected and rejected, time to review, size and reasons of corrections,
+  discrepancies with the register — by model and by detector kind.
+- **Reproducible evaluation in the CV Lab.** Mapping between model and
+  annotation classes (`keep_classes`, `class_map`, `class_agnostic`), mAP at a
+  0.001 threshold and P/R/counts at the operating threshold, per-image
+  counting (MAE, RMSE, MAPE, bias, breakdown by image tag), run provenance
+  (weights SHA-256, dataset fingerprint, parameters, versions, hardware), run
+  comparison with a paired per-image table, a ZIP with the materials, the
+  `cv_evaluate` and `cv_import_mot` commands (video with MOT track annotation
+  → images and a passage reference), re-running the model over video for
+  passage metrics.
+- `scripts/generate_sample_video.py` writes the crossing reference
+  `<video>.gt.json`; end-to-end test "video → count → review →
+  reconciliation".
+- Open datasets for evaluation: `scripts/fetch_eval_datasets.py` and
+  `docs/en/DATASETS.md` (sources, CC BY 4.0 licences, checksums).
+- Reproducible YOLO11 experiment on ICAERUS: `scripts/experiment_icaerus.py`
+  (YOLO export with a by-video split, ONNX export, seeded fine-tuning, model
+  registration) and `scripts/experiment_gpu.Dockerfile`, a GPU training
+  environment for research that is not shipped; steps in `docs/en/CV.md`, 4.5.
+- `manage.py cv_import_coco_video`: a sample of frames from a video with
+  per-frame COCO annotation (seed, downscaling, target classes, the
+  `other_species` tag) for cross-dataset evaluation on AUTH-Sheep;
+  `scripts/experiment_figures.py` builds the experiment figures from
+  `cv_evaluate` outputs only.
 
 - **Browser check in CI** (`scripts/browser_smoke.py`): every page is opened
   in Chromium through nginx with production settings, in Russian and English;
@@ -69,6 +118,19 @@ Before updating a server, read the version's **"Upgrade steps"** section.
   the upload form explains which side of the line counts as the way in.
 
 ### Changed
+
+- **No way around the review.** The status and values of a counting session
+  can no longer be changed with `PATCH`; recorded values
+  (`confirmed_count_*`) are `null` until the reviewer decides; a draft cannot
+  be corrected.
+- Camera counting uses polygon and gate zones the same way as video
+  processing, filters detector classes (the model's `keep_classes`), stores
+  the run parameters and library versions; falling back to the heuristic is
+  marked "demo". Video processing calls the detector once per frame.
+- Group headcount is computed the same way everywhere (active, sick,
+  quarantine): group list, API, analytics, farm health.
+- CV Lab: fine-tuning metrics refer to the best epoch (the `best.pt`
+  weights), training uses a fixed seed.
 
 - **CSP without `'unsafe-inline'` for scripts.** Inline scripts run only with
   a nonce that changes in every response; `onclick=` handlers and

@@ -28,6 +28,16 @@
               </label>
             </div>
           </div>
+          <div class="mb-3">
+            <div class="form-check form-switch">
+              <input class="form-check-input" type="checkbox" name="require_independent_count_review" id="require_independent_count_review"
+                     {% if tenant.require_independent_count_review %}checked{% endif %}>
+              <label class="form-check-label" for="require_independent_count_review">
+                {% translate "Подсчёт камерой проверяет другой сотрудник" %}
+                <small class="text-muted d-block">{% translate "Подтвердить или исправить результат сможет только тот, кто не запускал подсчёт." %}</small>
+              </label>
+            </div>
+          </div>
           <button type="submit" class="btn btn-primary">
             <i class="bi bi-check-lg"></i> {% translate "Сохранить" %}
           </button>

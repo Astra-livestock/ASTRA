@@ -4,8 +4,8 @@ title: "ASTRA — система учёта и мониторинга погол
 type: software
 authors:
   - name: "ASTRA authors"
-version: 2.1.0
-date-released: 2026-11-14
+version: 2.2.0
+date-released: 2026-11-19
 license: MIT
 repository-code: "https://github.com/andreyandreyka56-cloud/Diplom_HMS"
 abstract: >-
@@ -20,3 +20,18 @@ keywords:
   - computer vision
   - django
   - veterinary
+# DOI появится после первого архива выпуска в Zenodo (docs/DEVELOPMENT.md,
+# «Отчёты тестов и DOI»). Тогда раскомментируйте блок и подставьте DOI:
+# concept DOI — все версии, version DOI — конкретный выпуск.
+# The DOI appears after Zenodo archives the first release; then uncomment:
+# doi: 10.5281/zenodo.XXXXXXX
+# identifiers:
+#   - type: doi
+#     value: 10.5281/zenodo.XXXXXXX
+#     description: "Concept DOI — все версии / all versions"
+#   - type: doi
+#     value: 10.5281/zenodo.YYYYYYY
+#     description: "Version DOI — v2.2.0"
+#   - type: url
+#     value: "https://github.com/andreyandreyka56-cloud/Diplom_HMS/releases/tag/v2.2.0"
+#     description: "GitHub Release с отчётом тестов / with the test report"

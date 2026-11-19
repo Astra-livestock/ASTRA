@@ -14,13 +14,14 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from apps.accounts.permissions import TenantPermission
+from apps.accounts.permissions import TenantPermission, user_has_permission
 
 from . import services
 from .models import (
     CountingEvent,
     CountingSession,
     DifficultFrame,
+    HeadcountReconciliation,
     HealthAssessment,
     InferenceRun,
     ModelVersion,
@@ -29,15 +30,19 @@ from .models import (
 from .permissions import CvAccessPermission, CvAdminPermission
 from .serializers import (
     ApplyCountingCorrectionSerializer,
+    ConfirmCountingSerializer,
     CountingCorrectionSerializer,
     CountingEventSerializer,
     CountingSessionSerializer,
     DifficultFrameSerializer,
+    HeadcountReconciliationSerializer,
     HealthAssessmentSerializer,
     InferenceRunSerializer,
     MarkReviewedSerializer,
     ModelVersionSerializer,
     OverrideHealthSerializer,
+    RejectCountingSerializer,
+    ResolveReconciliationSerializer,
     RunCountingSerializer,
     ScoreHealthSerializer,
     StartUploadedVideoSerializer,
@@ -50,6 +55,16 @@ logger = logging.getLogger(__name__)
 
 def _tenant(request):
     return getattr(request, "tenant", None) or getattr(request.user, "tenant", None)
+
+
+def _review_call(func, **kwargs):
+    """Выполнить решение проверки; запрет правил — 400/403 с понятным текстом."""
+    try:
+        return func(**kwargs), None
+    except PermissionError as exc:
+        return None, Response({"detail": str(exc)}, status=status.HTTP_403_FORBIDDEN)
+    except ValueError as exc:
+        return None, Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class ModelVersionViewSet(viewsets.ModelViewSet):
@@ -124,7 +139,8 @@ class CountingSessionViewSet(viewsets.ModelViewSet):
         target = None
         if te:
             target = get_object_or_404(CountingEvent, pk=te, session=session)
-        correction = services.apply_counting_correction(
+        correction, error = _review_call(
+            services.apply_counting_correction,
             counting_session=session,
             after_in=ser.validated_data["after_count_in"],
             after_out=ser.validated_data["after_count_out"],
@@ -133,16 +149,95 @@ class CountingSessionViewSet(viewsets.ModelViewSet):
             user=request.user,
             target_event=target,
         )
+        if error is not None:
+            return error
         return Response(
             CountingCorrectionSerializer(correction).data,
             status=status.HTTP_201_CREATED,
         )
+
+    @action(detail=True, methods=["post"], url_path="confirm")
+    def confirm(self, request, pk=None):
+        """Подтвердить предварительный результат без изменений."""
+        session = self.get_object()
+        ser = ConfirmCountingSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        correction, error = _review_call(
+            services.confirm_counting_session,
+            counting_session=session, user=request.user, note=ser.validated_data["note"],
+        )
+        if error is not None:
+            return error
+        return Response(CountingCorrectionSerializer(correction).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["post"], url_path="reject")
+    def reject(self, request, pk=None):
+        """Отклонить результат: в учёт он не попадает."""
+        session = self.get_object()
+        ser = RejectCountingSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        rejected, error = _review_call(
+            services.reject_counting_session,
+            counting_session=session, user=request.user, note=ser.validated_data["note"],
+        )
+        if error is not None:
+            return error
+        return Response(CountingSessionSerializer(rejected).data)
+
+    @action(detail=True, methods=["get"], url_path="corrections")
+    def corrections(self, request, pk=None):
+        """Журнал решений проверки (неизменяемый)."""
+        session = self.get_object()
+        qs = session.corrections.select_related("corrected_by").order_by("created_at")
+        return Response(CountingCorrectionSerializer(qs, many=True).data)
 
     @action(detail=True, methods=["get"], url_path="events")
     def events(self, request, pk=None):
         session = self.get_object()
         qs = session.events.order_by("occurred_at")
         return Response(CountingEventSerializer(qs, many=True).data)
+
+
+class HeadcountReconciliationViewSet(viewsets.ReadOnlyModelViewSet):
+    """Сверки подтверждённых подсчётов с поголовьем групп по учёту."""
+
+    serializer_class = HeadcountReconciliationSerializer
+    permission_classes = [IsAuthenticated, TenantPermission, CvAccessPermission]
+
+    def get_queryset(self):
+        tenant = _tenant(self.request)
+        if not tenant:
+            return HeadcountReconciliation.objects.none()
+        qs = HeadcountReconciliation.objects.filter(tenant=tenant).select_related("target_group")
+        state = self.request.query_params.get("status")
+        if state:
+            qs = qs.filter(status=state)
+        group = self.request.query_params.get("group")
+        if group:
+            qs = qs.filter(target_group_id=group)
+        session = self.request.query_params.get("session")
+        if session:
+            qs = qs.filter(session_id=session)
+        return qs.prefetch_related("transfer_events", "culling_events").order_by("-created_at")
+
+    @action(detail=True, methods=["post"], url_path="resolve")
+    def resolve(self, request, pk=None):
+        """Разобрать расхождение: связать события учёта или отметить ошибку подсчёта."""
+        recon = self.get_object()
+        if not user_has_permission(request.user, "transfer:write"):
+            return Response({"detail": gettext("Нужно право на изменение учёта перемещений.")},
+                            status=status.HTTP_403_FORBIDDEN)
+        ser = ResolveReconciliationSerializer(data=request.data)
+        ser.is_valid(raise_exception=True)
+        resolved, error = _review_call(
+            services.resolve_reconciliation,
+            reconciliation=recon, user=request.user,
+            resolution=ser.validated_data["resolution"], note=ser.validated_data["note"],
+            transfer_ids=ser.validated_data["transfer_ids"], culling_ids=ser.validated_data["culling_ids"],
+        )
+        if error is not None:
+            return error
+        return Response(HeadcountReconciliationSerializer(resolved).data)
 
 
 class HealthAssessmentViewSet(viewsets.ReadOnlyModelViewSet):
@@ -282,6 +377,10 @@ class UploadedVideoViewSet(viewsets.ModelViewSet):
         model_version = None
         if ser.validated_data.get("model_version_id"):
             model_version = get_object_or_404(ModelVersion.objects.visible_to(_tenant(request)), pk=ser.validated_data["model_version_id"])
+        target_group = None
+        if ser.validated_data.get("target_group_id"):
+            from apps.core.models import HousingGroup
+            target_group = get_object_or_404(HousingGroup, pk=ser.validated_data["target_group_id"], tenant=tenant)
 
         uv = UploadedVideo.objects.create(
             tenant=tenant,
@@ -295,6 +394,7 @@ class UploadedVideoViewSet(viewsets.ModelViewSet):
             direction=ser.validated_data.get("direction") or CountingSession.Direction.INTO_PEN,
             species=species,
             model_version=model_version,
+            target_group=target_group,
             status=UploadedVideo.Status.PENDING,
         )
 

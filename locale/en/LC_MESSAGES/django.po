@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ASTRA\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-18 11:09+0000\n"
+"POT-Creation-Date: 2026-11-19 23:08+0500\n"
 "PO-Revision-Date: 2026-11-13 00:00+0000\n"
 "Last-Translator: ASTRA team\n"
 "Language-Team: English\n"
@@ -121,6 +121,11 @@ msgstr "Farm name"
 msgid "Режим обслуживания"
 msgstr "Maintenance mode"
 
+#: apps/accounts/forms.py apps/accounts/models.py
+#: templates/accounts/admin_settings.html
+msgid "Подсчёт камерой проверяет другой сотрудник"
+msgstr "Camera counts are reviewed by another employee"
+
 #: apps/accounts/forms.py apps/species_mrs/apps.py
 msgid "МРС (овцы, козы)"
 msgstr "Small ruminants (sheep, goats)"
@@ -174,6 +179,14 @@ msgstr "Active"
 #: apps/accounts/models.py
 msgid "Если включено, все запросы на изменение получают ответ 503"
 msgstr "When enabled, every write request receives a 503 response"
+
+#: apps/accounts/models.py
+msgid ""
+"Если включено, подтвердить, исправить или отклонить результат подсчёта может "
+"только сотрудник, который не запускал эту сессию."
+msgstr ""
+"When enabled, only an employee who did not start the counting session can "
+"confirm, correct or reject its result."
 
 #: apps/accounts/models.py apps/cis/models.py
 msgid "Код страны"
@@ -849,18 +862,19 @@ msgstr "Default FPS"
 #: templates/core/animal_form.html templates/core/animal_list.html
 #: templates/core/export.html templates/cv/counting.html
 #: templates/cv/counting_detail.html templates/cv/history.html
-#: templates/cv/video_upload.html templates/cv_lab/home.html
-#: templates/cv_lab/live/list.html templates/cv_lab/runs/list.html
-#: templates/cv_lab/session_detail.html templates/cv_lab/session_list.html
-#: templates/cv_lab/training/detail.html templates/cv_lab/training/list.html
-#: templates/dashboard.html templates/events/weighing_list.html
-#: templates/feed/batch_list.html templates/feed/horizon.html
-#: templates/feed/item_list.html templates/feed/supplier_detail.html
-#: templates/feed/supplier_form.html templates/feed/supplier_list.html
-#: templates/finance/batch_list.html templates/integration/outbox_list.html
-#: templates/iot/device_detail.html templates/iot/device_list.html
-#: templates/rations/assign_list.html templates/rations/detail.html
-#: templates/veterinary/drug_list.html templates/veterinary/schedule_list.html
+#: templates/cv/reconciliations.html templates/cv/video_upload.html
+#: templates/cv_lab/home.html templates/cv_lab/live/list.html
+#: templates/cv_lab/runs/list.html templates/cv_lab/session_detail.html
+#: templates/cv_lab/session_list.html templates/cv_lab/training/detail.html
+#: templates/cv_lab/training/list.html templates/dashboard.html
+#: templates/events/weighing_list.html templates/feed/batch_list.html
+#: templates/feed/horizon.html templates/feed/item_list.html
+#: templates/feed/supplier_detail.html templates/feed/supplier_form.html
+#: templates/feed/supplier_list.html templates/finance/batch_list.html
+#: templates/integration/outbox_list.html templates/iot/device_detail.html
+#: templates/iot/device_list.html templates/rations/assign_list.html
+#: templates/rations/detail.html templates/veterinary/drug_list.html
+#: templates/veterinary/schedule_list.html
 msgid "Статус"
 msgstr "Status"
 
@@ -968,8 +982,9 @@ msgstr "Operator"
 #: apps/cameras/models.py apps/core/models.py apps/cv/models.py
 #: templates/cameras/capture.html templates/cameras/multi.html
 #: templates/cameras/session_detail.html templates/cv/counting_detail.html
-#: templates/events/transfer_form.html templates/events/weighing_form.html
-#: templates/events/weighing_list.html templates/veterinary/action_detail.html
+#: templates/cv/reconciliation_detail.html templates/events/transfer_form.html
+#: templates/events/weighing_form.html templates/events/weighing_list.html
+#: templates/veterinary/action_detail.html
 #: templates/veterinary/action_form.html
 msgid "Комментарий"
 msgstr "Comment"
@@ -1013,7 +1028,7 @@ msgstr "Capture session"
 msgid "Сессии съёмки"
 msgstr "Capture sessions"
 
-#: apps/cameras/models.py apps/cv/models.py
+#: apps/cameras/models.py apps/cv/models.py apps/cv/serializers.py
 #, python-brace-format
 msgid "{field_name} принадлежит другому хозяйству."
 msgstr "{field_name} belongs to another farm."
@@ -2781,11 +2796,33 @@ msgstr "Two-way count"
 msgid "Идёт подсчёт"
 msgstr "Counting in progress"
 
-#: apps/cv/models.py
+#: apps/cv/models.py apps/cv/web_views.py
 msgid "Ожидает проверки"
 msgstr "Awaiting review"
 
-#: apps/cv/models.py apps/finance/models.py
+#: apps/cv/models.py templates/cv/review_quality.html
+msgid "Подтверждено без изменений"
+msgstr "Confirmed unchanged"
+
+#: apps/cv/models.py
+msgid "Исправлено оператором"
+msgstr "Corrected by operator"
+
+#: apps/cv/models.py templates/cv/review_quality.html
+msgid "Отклонено"
+msgstr "Rejected"
+
+#: apps/cv/models.py templates/cv/review_quality.html
+msgid "Обученная модель"
+msgstr "Trained model"
+
+#: apps/cv/models.py templates/cv/counting.html
+#: templates/cv/review_quality.html
+msgid "Эвристика (демонстрация)"
+msgstr "Heuristic (demo)"
+
+#: apps/cv/models.py apps/finance/models.py templates/cv/counting.html
+#: templates/cv/video_upload.html
 msgid "Целевая группа"
 msgstr "Target group"
 
@@ -2807,11 +2844,11 @@ msgstr ""
 "Line/polygon: {\"line\": [[x1,y1],[x2,y2]], \"frame_size\": [W,H]} or "
 "{\"polygon\": [...]}"
 
-#: apps/cv/models.py templates/cv/counting_detail.html
+#: apps/cv/models.py
 msgid "Сырое: вошло"
 msgstr "Raw: in"
 
-#: apps/cv/models.py templates/cv/counting_detail.html
+#: apps/cv/models.py
 msgid "Сырое: вышло"
 msgstr "Raw: out"
 
@@ -2827,15 +2864,45 @@ msgstr "After correction: out"
 msgid "Уверенность алгоритма"
 msgstr "Algorithm confidence"
 
-#: apps/cv/models.py
+#: apps/cv/models.py templates/cv/counting_detail.html
 msgid "Проверил"
 msgstr "Reviewed by"
+
+#: apps/cv/models.py templates/cv/counting_detail.html
+msgid "Передана на проверку"
+msgstr "Submitted for review"
+
+#: apps/cv/models.py templates/cv/counting_detail.html
+msgid "Проверена"
+msgstr "Reviewed"
+
+#: apps/cv/models.py
+msgid "Решение проверки"
+msgstr "Review decision"
+
+#: apps/cv/models.py
+msgid "Комментарий проверяющего"
+msgstr "Reviewer comment"
+
+#: apps/cv/models.py
+msgid "Детектор"
+msgstr "Detector"
+
+#: apps/cv/models.py
+msgid "Параметры подсчёта"
+msgstr "Counting parameters"
+
+#: apps/cv/models.py
+msgid "Пороги, классы, трекер, зона и версии ПО, с которыми получен результат."
+msgstr ""
+"Thresholds, classes, tracker, zone and software versions used to produce the "
+"result."
 
 #: apps/cv/models.py
 msgid "Примечания"
 msgstr "Notes"
 
-#: apps/cv/models.py apps/cv_lab/models.py
+#: apps/cv/models.py apps/cv_lab/models.py templates/cv/video_processing.html
 msgid "Сессия подсчёта"
 msgstr "Counting session"
 
@@ -2970,10 +3037,107 @@ msgstr "A counting correction cannot be changed (audit trail)."
 msgid "Удалять корректировки подсчёта запрещено (журнал аудита)."
 msgstr "Deleting counting corrections is not allowed (audit trail)."
 
+#: apps/cv/models.py
+msgid "Совпало с учётом"
+msgstr "Matches the records"
+
+#: apps/cv/models.py templates/cv/reconciliation_detail.html
+#: templates/cv/reconciliations.html templates/rations/feeding_report.html
+msgid "Расхождение"
+msgstr "Variance"
+
+#: apps/cv/models.py
+msgid "Разобрано"
+msgstr "Resolved"
+
+#: apps/cv/models.py
+msgid "Учёт исправлен событиями"
+msgstr "Records corrected with events"
+
+#: apps/cv/models.py
+msgid "Ошибка подсчёта, учёт верен"
+msgstr "Counting error, records are correct"
+
+#: apps/cv/models.py
+msgid "Принято без изменений учёта"
+msgstr "Accepted without changing the records"
+
+#: apps/cv/models.py apps/feed/web_views.py apps/finance/models.py
+#: apps/iot/models.py apps/rations/models.py apps/veterinary/models.py
+#: templates/analytics/farm_health.html
+#: templates/analytics/pdf/animal_card.html templates/core/animal_form.html
+#: templates/core/animal_list.html templates/cv/reconciliations.html
+#: templates/finance/cost_calc.html templates/finance/cost_entry_form.html
+#: templates/iot/device_detail.html templates/rations/assign_list.html
+#: templates/rations/detail.html templates/rations/feeding_report.html
+msgid "Группа"
+msgstr "Group"
+
+#: apps/cv/models.py templates/analytics/farm_health.html
+#: templates/cv/reconciliation_detail.html templates/cv/reconciliations.html
+msgid "По учёту"
+msgstr "Per records"
+
+#: apps/cv/models.py templates/cv/reconciliation_detail.html
+msgid "По камере после проверки"
+msgstr "Camera count after review"
+
+#: apps/cv/models.py
+msgid "По камере − по учёту."
+msgstr "Camera count minus recorded count."
+
+#: apps/cv/models.py
+msgid "Снимок учёта"
+msgstr "Records snapshot"
+
+#: apps/cv/models.py
+msgid ""
+"Животные, числившиеся в группе в момент решения: id и инвентарный номер."
+msgstr ""
+"Animals recorded in the group at the time of the decision: id and inventory "
+"number."
+
+#: apps/cv/models.py
+msgid "Время снимка"
+msgstr "Snapshot time"
+
+#: apps/cv/models.py templates/cv/reconciliation_detail.html
+msgid "Как разобрано"
+msgstr "Resolution"
+
+#: apps/cv/models.py
+msgid "Кто разобрал"
+msgstr "Resolved by"
+
+#: apps/cv/models.py
+msgid "Когда разобрано"
+msgstr "Resolved at"
+
+#: apps/cv/models.py
+msgid "Перемещения, исправившие учёт"
+msgstr "Transfers that corrected the records"
+
+#: apps/cv/models.py
+msgid "Выбытия, исправившие учёт"
+msgstr "Removals that corrected the records"
+
+#: apps/cv/models.py
+msgid "Сверка поголовья"
+msgstr "Headcount reconciliation"
+
+#: apps/cv/models.py templates/base.html templates/cv/reconciliations.html
+msgid "Сверки поголовья"
+msgstr "Headcount reconciliations"
+
+#: apps/cv/models.py
+#, python-brace-format
+msgid "Сверка {group}: {observed} / {expected}"
+msgstr "Reconciliation {group}: {observed} / {expected}"
+
 #: apps/cv/models.py apps/cv_lab/models.py templates/cv/counting_detail.html
 #: templates/cv/history.html templates/cv/video_processing.html
 #: templates/cv/video_upload.html templates/cv_lab/live/list.html
-#: templates/cv_lab/runs/list.html
+#: templates/cv_lab/runs/compare.html templates/cv_lab/runs/list.html
 msgid "Модель"
 msgstr "Model"
 
@@ -2981,7 +3145,7 @@ msgstr "Model"
 msgid "Ручная оценка"
 msgstr "Manual assessment"
 
-#: apps/cv/models.py templates/cv/counting_detail.html
+#: apps/cv/models.py
 msgid "Ручная корректировка"
 msgstr "Manual correction"
 
@@ -3143,6 +3307,10 @@ msgstr "Original name"
 #: apps/cv/models.py
 msgid "FPS оригинала"
 msgstr "Original FPS"
+
+#: apps/cv/models.py
+msgid "С поголовьем этой группы сверяется подтверждённый подсчёт."
+msgstr "The confirmed count is reconciled with this group's headcount."
 
 #: apps/cv/models.py
 msgid "Шаг между кадрами"
@@ -3488,6 +3656,10 @@ msgstr "TorchScript model: score {score}."
 msgid "Ошибка модели."
 msgstr "Model error."
 
+#: apps/cv/serializers.py
+msgid "После запуска подсчёта это поле изменить нельзя."
+msgstr "This field cannot be changed after counting has started."
+
 #: apps/cv/services.py
 #, python-brace-format
 msgid "Сессия в статусе {status} — запуск запрещён."
@@ -3498,12 +3670,90 @@ msgid "Нет привязанной сессии съёмки — нечего 
 msgstr "No linked capture session — nothing to process."
 
 #: apps/cv/services.py
-msgid "Корректировка чужого хозяйства запрещена."
-msgstr "Correcting another farm's data is not allowed."
+msgid ""
+"Исправить можно только результат, ожидающий проверки или уже проверенный."
+msgstr ""
+"Only a result that is awaiting review or already reviewed can be corrected."
 
 #: apps/cv/services.py
 msgid "Количество не может быть отрицательным."
 msgstr "The count cannot be negative."
+
+#: apps/cv/services.py
+msgid ""
+"Причина «Подтверждено без изменений» не подходит, если значения изменены."
+msgstr ""
+"The reason “Confirmed unchanged” cannot be used when the values are changed."
+
+#: apps/cv/services.py
+msgid "Событие относится к другой сессии подсчёта."
+msgstr "The event belongs to another counting session."
+
+#: apps/cv/services.py
+msgid "Корректировка чужого хозяйства запрещена."
+msgstr "Correcting another farm's data is not allowed."
+
+#: apps/cv/services.py
+msgid ""
+"В хозяйстве включена независимая проверка: результат подсчёта проверяет "
+"сотрудник, который не запускал эту сессию."
+msgstr ""
+"Independent review is enabled for this farm: the counting result must be "
+"reviewed by an employee who did not start this session."
+
+#: apps/cv/services.py
+#, python-brace-format
+msgid "Подсчёт камерой расходится с учётом: {group}"
+msgstr "Camera count differs from the records: {group}"
+
+#: apps/cv/services.py
+#, python-brace-format
+msgid ""
+"По подтверждённому подсчёту в группе {observed}, по учёту {expected}. "
+"Проверьте перемещения и выбытия или отметьте ошибку подсчёта."
+msgstr ""
+"The confirmed count shows {observed} animals in the group, the records show "
+"{expected}. Check transfers and removals or mark it as a counting error."
+
+#: apps/cv/services.py
+msgid "Сверка принадлежит другому хозяйству."
+msgstr "The reconciliation belongs to another farm."
+
+#: apps/cv/services.py
+msgid "Разобрать можно только открытое расхождение."
+msgstr "Only an open discrepancy can be resolved."
+
+#: apps/cv/services.py
+msgid "Неизвестный способ разбора."
+msgstr "Unknown resolution."
+
+#: apps/cv/services.py
+msgid "Часть событий не найдена в учёте хозяйства."
+msgstr "Some events were not found in this farm's records."
+
+#: apps/cv/services.py
+msgid "Перемещение не касается группы этой сверки."
+msgstr "The transfer does not involve the group of this reconciliation."
+
+#: apps/cv/services.py
+msgid "Укажите события учёта, которыми исправлено расхождение."
+msgstr "Select the record events that resolved the discrepancy."
+
+#: apps/cv/services.py
+msgid "Поясните, почему учёт не меняется."
+msgstr "Explain why the records are not changed."
+
+#: apps/cv/services.py
+msgid "Подтвердить можно только результат, ожидающий проверки."
+msgstr "Only a result that is awaiting review can be confirmed."
+
+#: apps/cv/services.py
+msgid "Укажите, почему результат отклонён."
+msgstr "Please state why the result is rejected."
+
+#: apps/cv/services.py
+msgid "Отклонить можно только результат, ожидающий проверки."
+msgstr "Only a result that is awaiting review can be rejected."
 
 #: apps/cv/services.py
 msgid "Снимок принадлежит другому хозяйству."
@@ -3570,6 +3820,10 @@ msgstr "Pillow is not installed — cannot save the preview."
 msgid "Изменять общую модель может только суперпользователь."
 msgstr "Only a superuser can modify a shared model."
 
+#: apps/cv/views.py apps/cv/web_views.py
+msgid "Нужно право на изменение учёта перемещений."
+msgstr "You need permission to change transfer records."
+
 #: apps/cv/views.py apps/cv_lab/views.py templates/cv/video_upload.html
 #: templates/cv_lab/datasets/detail.html
 #, python-brace-format
@@ -3613,6 +3867,10 @@ msgstr "Could not save the file: {exc}"
 #: apps/cv/views.py
 msgid "Удалять видео может только администратор."
 msgstr "Only an administrator can delete videos."
+
+#: apps/cv/web_views.py
+msgid "Неверный идентификатор события."
+msgstr "Invalid event identifier."
 
 #: apps/cv_lab/apps.py templates/base.html templates/cv_lab/home.html
 msgid "Лаборатория CV"
@@ -3662,9 +3920,10 @@ msgstr "Creator"
 #: apps/cv_lab/models.py templates/cameras/capture.html
 #: templates/cameras/multi.html templates/cameras/recordings.html
 #: templates/cis/dashboard.html templates/cis/export_list.html
-#: templates/cv/counting.html templates/cv_lab/home.html
-#: templates/cv_lab/live/list.html templates/cv_lab/session_detail.html
-#: templates/cv_lab/session_list.html templates/cv_lab/training/list.html
+#: templates/cv/counting.html templates/cv/reconciliations.html
+#: templates/cv_lab/home.html templates/cv_lab/live/list.html
+#: templates/cv_lab/session_detail.html templates/cv_lab/session_list.html
+#: templates/cv_lab/training/list.html
 msgid "Создана"
 msgstr "Created"
 
@@ -3711,6 +3970,14 @@ msgstr "Extracted from video"
 #: apps/cv_lab/models.py
 msgid "Ручная разметка"
 msgstr "Manual annotation"
+
+#: apps/cv_lab/models.py
+msgid "Видео с разметкой треков MOT"
+msgstr "Video with MOT track annotation"
+
+#: apps/cv_lab/models.py
+msgid "Видео с покадровой разметкой COCO"
+msgstr "Video with per-frame COCO annotation"
 
 #: apps/cv_lab/models.py
 msgid "Файл источника"
@@ -3771,6 +4038,14 @@ msgid "Источник: снимок камеры"
 msgstr "Source: camera capture"
 
 #: apps/cv_lab/models.py
+msgid "Теги кадра"
+msgstr "Frame tags"
+
+#: apps/cv_lab/models.py
+msgid "Эталонное число животных"
+msgstr "Reference animal count"
+
+#: apps/cv_lab/models.py
 msgid "Кадр датасета"
 msgstr "Dataset frame"
 
@@ -3816,8 +4091,24 @@ msgid "Разметка (рамки)"
 msgstr "Annotations (bounding boxes)"
 
 #: apps/cv_lab/models.py
+msgid "Независимый эталон (разметка, ручной подсчёт)"
+msgstr "Independent reference (annotation, manual count)"
+
+#: apps/cv_lab/models.py
+msgid "Синтетическое видео"
+msgstr "Synthetic video"
+
+#: apps/cv_lab/models.py
+msgid "Исправление оператора (косвенный эталон)"
+msgstr "Operator correction (indirect reference)"
+
+#: apps/cv_lab/models.py
 msgid "GT всего"
 msgstr "Total ground truth"
+
+#: apps/cv_lab/models.py
+msgid "Источник эталона"
+msgstr "Reference source"
 
 #: apps/cv_lab/models.py
 msgid "GT подсчёта"
@@ -3909,6 +4200,10 @@ msgstr "Technical metrics"
 #: apps/cv_lab/models.py
 msgid "Поведенческие метрики"
 msgstr "Behavioural metrics"
+
+#: apps/cv_lab/models.py templates/cv_lab/runs/detail.html
+msgid "Подсчёт по кадрам"
+msgstr "Per-image counting"
 
 #: apps/cv_lab/models.py templates/base.html
 msgid "Данные"
@@ -4050,6 +4345,19 @@ msgstr "bbox: x2>x1 and y2>y1 are required."
 msgid "Не удалось открыть камеру {camera}: source={source}"
 msgstr "Could not open camera {camera}: source={source}"
 
+#: apps/cv_lab/services/evidence.py
+msgid "Не выбрано ни одного прогона."
+msgstr "No runs selected."
+
+#: apps/cv_lab/services/evidence.py
+msgid "Сравнивать можно только завершённые прогоны."
+msgstr "Only completed runs can be compared."
+
+#: apps/cv_lab/services/evidence.py
+msgid "Прогоны выполнены на разных наборах — сравнение по кадрам невозможно."
+msgstr ""
+"The runs use different datasets, so a per-image comparison is not possible."
+
 #: apps/cv_lab/services/frame_extractor.py
 msgid "У загруженного видео нет файла."
 msgstr "The uploaded video has no file."
@@ -4157,6 +4465,14 @@ msgid "Нельзя отменить — некорректный статус."
 msgstr "Cannot cancel — invalid status."
 
 #: apps/cv_lab/views.py
+msgid "Сравнение прогонов на одном наборе (?runs=id1,id2)"
+msgstr "Compare runs on one dataset (?runs=id1,id2)"
+
+#: apps/cv_lab/views.py
+msgid "ZIP с материалами прогонов: манифест, метрики, подсчёт по кадрам"
+msgstr "ZIP with run materials: manifest, metrics, per-image counts"
+
+#: apps/cv_lab/views.py
 msgid "Уже идёт"
 msgstr "Already running"
 
@@ -4191,7 +4507,8 @@ msgstr "Weighings"
 msgid "{animal} — {weight} кг ({date})"
 msgstr "{animal} — {weight} kg ({date})"
 
-#: apps/events/models.py apps/integration/models.py templates/dashboard.html
+#: apps/events/models.py apps/integration/models.py
+#: templates/cv/reconciliation_detail.html templates/dashboard.html
 #: templates/events/transfer_list.html
 msgid "Перемещение"
 msgstr "Transfer"
@@ -4746,17 +5063,6 @@ msgstr "Unit price"
 #: templates/finance/dashboard.html templates/finance/revenue_list.html
 msgid "Сумма"
 msgstr "Amount"
-
-#: apps/feed/web_views.py apps/finance/models.py apps/iot/models.py
-#: apps/rations/models.py apps/veterinary/models.py
-#: templates/analytics/farm_health.html
-#: templates/analytics/pdf/animal_card.html templates/core/animal_form.html
-#: templates/core/animal_list.html templates/finance/cost_calc.html
-#: templates/finance/cost_entry_form.html templates/iot/device_detail.html
-#: templates/rations/assign_list.html templates/rations/detail.html
-#: templates/rations/feeding_report.html
-msgid "Группа"
-msgstr "Group"
 
 #: apps/feed/web_views.py apps/finance/web_views.py
 #: templates/feed/issue_form.html templates/finance/cost_entry_list.html
@@ -6456,6 +6762,10 @@ msgid "Системное"
 msgstr "System"
 
 #: apps/notifications/models.py
+msgid "Расхождение подсчёта с учётом"
+msgstr "Count differs from records"
+
+#: apps/notifications/models.py
 msgid "Получатель"
 msgstr "Recipient"
 
@@ -7251,6 +7561,14 @@ msgstr "General"
 msgid "(блокирует запись данных)"
 msgstr "(blocks data entry)"
 
+#: templates/accounts/admin_settings.html
+msgid ""
+"Подтвердить или исправить результат сможет только тот, кто не запускал "
+"подсчёт."
+msgstr ""
+"Only someone who did not start the count will be able to confirm or correct "
+"the result."
+
 #: templates/accounts/admin_settings.html templates/accounts/password_form.html
 #: templates/cameras/list.html templates/core/animal_detail.html
 #: templates/core/animal_form.html templates/core/breed_form.html
@@ -7462,7 +7780,7 @@ msgstr "Approve"
 msgid "Отклонить заявку"
 msgstr "Reject request"
 
-#: templates/accounts/pending_users.html
+#: templates/accounts/pending_users.html templates/cv/counting_detail.html
 msgid "Отклонить"
 msgstr "Reject"
 
@@ -7635,6 +7953,18 @@ msgstr "Overdue procedures"
 #: templates/analytics/farm_health.html
 msgid "Все запланированные процедуры в срок."
 msgstr "All scheduled procedures are on time."
+
+#: templates/analytics/farm_health.html
+msgid "Подсчёт камерой расходится с учётом"
+msgstr "Camera count differs from the records"
+
+#: templates/analytics/farm_health.html templates/cv/reconciliations.html
+msgid "По камере"
+msgstr "Camera count"
+
+#: templates/analytics/farm_health.html templates/integration/outbox_list.html
+msgid "Открытых расхождений нет."
+msgstr "No open discrepancies."
 
 #: templates/analytics/farm_health.html
 msgid "Покрытие вакцинацией (12 мес)"
@@ -7859,6 +8189,10 @@ msgstr "Cameras and CV"
 msgid "Подсчёт поголовья"
 msgstr "Head counting"
 
+#: templates/base.html
+msgid "Качество проверки"
+msgstr "Review quality"
+
 #: templates/base.html templates/cv/video_processing.html
 msgid "Обработка видео"
 msgstr "Video processing"
@@ -8047,8 +8381,9 @@ msgid "Недавние сессии"
 msgstr "Recent sessions"
 
 #: templates/cameras/capture.html templates/cv/counting.html
-#: templates/cv/video_upload.html templates/feed/supplier_list.html
-#: templates/finance/batch_list.html templates/pwa/scan.html
+#: templates/cv/reconciliations.html templates/cv/video_upload.html
+#: templates/feed/supplier_list.html templates/finance/batch_list.html
+#: templates/pwa/scan.html
 msgid "Открыть"
 msgstr "Open"
 
@@ -8844,7 +9179,7 @@ msgstr "Files for submission to government registry systems (last 100)."
 msgid "Страна / система"
 msgstr "Country / system"
 
-#: templates/cis/export_list.html
+#: templates/cis/export_list.html templates/cv/review_quality.html
 msgid "Период"
 msgstr "Period"
 
@@ -9094,7 +9429,7 @@ msgid "Животные — АСТРА"
 msgstr "Animals — ASTRA"
 
 #: templates/core/animal_list.html templates/core/export.html
-#: templates/integration/conflict_list.html
+#: templates/cv/reconciliations.html templates/integration/conflict_list.html
 #: templates/veterinary/action_list.html
 #: templates/veterinary/schedule_list.html
 msgid "Все"
@@ -9327,8 +9662,12 @@ msgid "Насчитано (вход / выход)"
 msgstr "Counted (in / out)"
 
 #: templates/cv/counting.html
-msgid "С поправками (вход / выход)"
-msgstr "Corrected (in / out)"
+msgid "Учётное после проверки (вход / выход)"
+msgstr "Recorded after review (in / out)"
+
+#: templates/cv/counting.html
+msgid "демо"
+msgstr "demo"
 
 #: templates/cv/counting.html
 msgid "Сессий подсчёта пока нет."
@@ -9341,6 +9680,15 @@ msgstr "New counting session"
 #: templates/cv/counting.html
 msgid "Двухсторонний"
 msgstr "Two-way"
+
+#: templates/cv/counting.html templates/cv/video_upload.html
+msgid "— без сверки с учётом —"
+msgstr "— no reconciliation with records —"
+
+#: templates/cv/counting.html
+msgid "Подтверждённый подсчёт будет сверен с поголовьем этой группы по учёту."
+msgstr ""
+"The confirmed count will be reconciled with this group's recorded headcount."
 
 #: templates/cv/counting.html
 msgid "Линия (x1,y1,x2,y2 в пикселях)"
@@ -9364,31 +9712,125 @@ msgstr "Count %(id)s — ASTRA"
 msgid "Подсчёт %(name)s · %(get_direction_display)s"
 msgstr "Count %(name)s · %(get_direction_display)s"
 
-#: templates/cv/counting_detail.html templates/cv/video_processing.html
-#: templates/feed/item_form.html templates/feed/supplier_detail.html
-#: templates/feed/supplier_form.html templates/feed/warehouse_form.html
-#: templates/finance/batch_detail.html templates/finance/batch_form.html
-#: templates/finance/cost_entry_form.html templates/finance/revenue_form.html
-#: templates/iot/device_detail.html templates/rations/detail.html
-#: templates/rations/form.html
+#: templates/cv/counting_detail.html templates/cv/reconciliation_detail.html
+#: templates/cv/video_processing.html templates/feed/item_form.html
+#: templates/feed/supplier_detail.html templates/feed/supplier_form.html
+#: templates/feed/warehouse_form.html templates/finance/batch_detail.html
+#: templates/finance/batch_form.html templates/finance/cost_entry_form.html
+#: templates/finance/revenue_form.html templates/iot/device_detail.html
+#: templates/rations/detail.html templates/rations/form.html
 msgid "К списку"
 msgstr "Back to list"
 
 #: templates/cv/counting_detail.html
-msgid "по алгоритму"
-msgstr "by the algorithm"
+msgid "Результат предварительный."
+msgstr "This result is provisional."
 
 #: templates/cv/counting_detail.html
-msgid "После корректировки"
-msgstr "After correction"
+msgid ""
+"Он не попадает в учёт, пока сотрудник не подтвердит, не исправит или не "
+"отклонит его."
+msgstr ""
+"It is not added to the inventory until an employee confirms, corrects or "
+"rejects it."
 
 #: templates/cv/counting_detail.html
-msgid "оператором"
-msgstr "by the operator"
+msgid ""
+"Вы запускали этот подсчёт, а в хозяйстве включена независимая проверка: "
+"проверить его должен другой сотрудник."
+msgstr ""
+"You started this count and independent review is enabled for this farm, so "
+"another employee must review it."
+
+#: templates/cv/counting_detail.html
+#, python-format
+msgid "Проверил %(who)s, %(when)s."
+msgstr "Reviewed by %(who)s, %(when)s."
+
+#: templates/cv/counting_detail.html
+msgid "Результат отклонён и в учёт не попадает."
+msgstr "The result was rejected and is not added to the inventory."
+
+#: templates/cv/counting_detail.html
+#, python-format
+msgid "Отклонил %(who)s, %(when)s."
+msgstr "Rejected by %(who)s, %(when)s."
+
+#: templates/cv/counting_detail.html
+msgid ""
+"Подсчёт выполнен эвристическим детектором для демонстрации интерфейса: "
+"обученная модель не была загружена. Для учёта такой результат не годится."
+msgstr ""
+"This count was produced by the heuristic demo detector because no trained "
+"model was loaded. Such a result is not suitable for inventory records."
+
+#: templates/cv/counting_detail.html
+msgid "Средняя уверенность по пересечениям"
+msgstr "Mean confidence of line crossings"
+
+#: templates/cv/counting_detail.html
+msgid "Запустил"
+msgstr "Started by"
+
+#: templates/cv/counting_detail.html
+msgid "Предварительно: вошло / вышло"
+msgstr "Provisional: in / out"
+
+#: templates/cv/counting_detail.html
+msgid "по алгоритму, не меняется"
+msgstr "from the algorithm, never changed"
+
+#: templates/cv/counting_detail.html
+msgid "Учётное значение: вошло / вышло"
+msgstr "Recorded value: in / out"
+
+#: templates/cv/counting_detail.html
+msgid "после проверки сотрудником"
+msgstr "after review by an employee"
+
+#: templates/cv/counting_detail.html
+msgid "Чистое изменение"
+msgstr "Net change"
+
+#: templates/cv/counting_detail.html
+msgid "вошло − вышло, после проверки"
+msgstr "in − out, after review"
+
+#: templates/cv/counting_detail.html templates/cv/review_quality.html
+msgid "Сверка с учётом"
+msgstr "Reconciliation with records"
+
+#: templates/cv/counting_detail.html
+#, python-format
+msgid "%(group)s — по камере %(observed)s, по учёту %(expected)s."
+msgstr "%(group)s — camera count %(observed)s, recorded %(expected)s."
+
+#: templates/cv/counting_detail.html
+msgid "Открыть сверку"
+msgstr "Open reconciliation"
+
+#: templates/cv/counting_detail.html
+#, python-format
+msgid "После проверки результат будет сверен с поголовьем группы «%(group)s»."
+msgstr ""
+"After review, the result will be reconciled with the headcount of the group "
+"“%(group)s”."
 
 #: templates/cv/counting_detail.html
 msgid "Запустить подсчёт по кадрам съёмки"
 msgstr "Run counting on the capture frames"
+
+#: templates/cv/counting_detail.html
+msgid "Подтвердить без изменений"
+msgstr "Confirm unchanged"
+
+#: templates/cv/counting_detail.html
+msgid "Исправить ещё раз"
+msgstr "Correct again"
+
+#: templates/cv/counting_detail.html
+msgid "Исправить"
+msgstr "Correct"
 
 #: templates/cv/counting_detail.html
 #, python-format
@@ -9413,8 +9855,8 @@ msgid "Событий нет. Запустите подсчёт."
 msgstr "No events. Run the counting."
 
 #: templates/cv/counting_detail.html
-msgid "Корректировки"
-msgstr "Corrections"
+msgid "Журнал проверки"
+msgstr "Review log"
 
 #: templates/cv/counting_detail.html templates/cv/health.html
 #: templates/cv/history.html
@@ -9434,12 +9876,53 @@ msgid "Стало"
 msgstr "Now"
 
 #: templates/cv/counting_detail.html
-msgid "Корректировок нет."
-msgstr "No corrections."
+msgid "Решений проверки пока нет."
+msgstr "No review decisions yet."
+
+#: templates/cv/counting_detail.html
+msgid "Записи журнала не изменяются и не удаляются."
+msgstr "Log entries are never changed or deleted."
+
+#: templates/cv/counting_detail.html
+msgid "Параметры, с которыми получен результат"
+msgstr "Parameters used to produce the result"
+
+#: templates/cv/counting_detail.html
+#, python-format
+msgid ""
+"Вы подтверждаете, что вошло %(c_in)s и вышло %(c_out)s. Значение станет "
+"учётным, решение запишется в журнал."
+msgstr ""
+"You confirm that %(c_in)s went in and %(c_out)s went out. The value becomes "
+"the recorded value and the decision is written to the log."
+
+#: templates/cv/counting_detail.html
+msgid "Подтвердить"
+msgstr "Confirm"
+
+#: templates/cv/counting_detail.html
+msgid "Исправить результат"
+msgstr "Correct the result"
 
 #: templates/cv/counting_detail.html
 msgid "Пропуск"
 msgstr "Missed"
+
+#: templates/cv/counting_detail.html
+msgid "Отклонить результат"
+msgstr "Reject the result"
+
+#: templates/cv/counting_detail.html
+msgid ""
+"Отклонённый результат не попадёт в учёт. Используйте, если запись "
+"непригодна: не та группа, камера сдвинута, животные не прошли через линию."
+msgstr ""
+"A rejected result is not added to the inventory. Use this when the recording "
+"is unusable: wrong group, camera moved, animals did not pass the line."
+
+#: templates/cv/counting_detail.html
+msgid "Причина отклонения"
+msgstr "Reason for rejection"
 
 #: templates/cv/counting_detail.html
 msgid ""
@@ -9633,6 +10116,219 @@ msgstr "show"
 msgid "Запусков пока нет."
 msgstr "No runs yet."
 
+#: templates/cv/reconciliation_detail.html
+#, python-format
+msgid "Сверка: %(group)s — АСТРА"
+msgstr "Reconciliation: %(group)s — ASTRA"
+
+#: templates/cv/reconciliation_detail.html
+#, python-format
+msgid "Сверка поголовья: %(group)s"
+msgstr "Headcount reconciliation: %(group)s"
+
+#: templates/cv/reconciliation_detail.html
+msgid "сессия подсчёта"
+msgstr "counting session"
+
+#: templates/cv/reconciliation_detail.html
+#, python-format
+msgid "снимок на %(when)s"
+msgstr "snapshot as of %(when)s"
+
+#: templates/cv/reconciliation_detail.html
+#, python-format
+msgid "Разобрал %(who)s, %(when)s."
+msgstr "Resolved by %(who)s, %(when)s."
+
+#: templates/cv/reconciliation_detail.html
+msgid "Выбытие"
+msgstr "Removal"
+
+#: templates/cv/reconciliation_detail.html
+msgid "Подтверждённый подсчёт совпал с учётом."
+msgstr "The confirmed count matches the records."
+
+#: templates/cv/reconciliation_detail.html
+msgid "Разобрать расхождение"
+msgstr "Resolve the discrepancy"
+
+#: templates/cv/reconciliation_detail.html
+msgid ""
+"Если в учёте не хватало событий, сначала оформите перемещение или выбытие "
+"обычным способом, затем отметьте их здесь."
+msgstr ""
+"If events were missing from the records, first register the transfer or "
+"removal as usual, then select it here."
+
+#: templates/cv/reconciliation_detail.html
+msgid "Перемещения по этой группе"
+msgstr "Transfers involving this group"
+
+#: templates/cv/reconciliation_detail.html
+msgid "Выбытия животных этой группы"
+msgstr "Removals of animals from this group"
+
+#: templates/cv/reconciliation_detail.html
+msgid "Сохранить разбор"
+msgstr "Save resolution"
+
+#: templates/cv/reconciliation_detail.html
+#, python-format
+msgid "Снимок учёта (животных: %(n)s)"
+msgstr "Records snapshot (animals: %(n)s)"
+
+#: templates/cv/reconciliations.html
+msgid "Сверки поголовья — АСТРА"
+msgstr "Headcount reconciliations — ASTRA"
+
+#: templates/cv/reconciliations.html
+msgid ""
+"Подтверждённый подсчёт камерой сравнивается с поголовьем группы по учёту. "
+"Учёт сам не меняется: расхождение разбирает сотрудник."
+msgstr ""
+"A confirmed camera count is compared with the group's recorded headcount. "
+"Records are never changed automatically: an employee resolves any "
+"discrepancy."
+
+#: templates/cv/reconciliations.html
+msgid "Фильтр по статусу"
+msgstr "Filter by status"
+
+#: templates/cv/reconciliations.html
+msgid ""
+"Сверок пока нет. Они появляются после проверки подсчёта с указанной группой."
+msgstr ""
+"No reconciliations yet. They appear after a count with a target group has "
+"been reviewed."
+
+#: templates/cv/review_quality.html
+msgid "Качество проверки подсчётов — АСТРА"
+msgstr "Count review quality — ASTRA"
+
+#: templates/cv/review_quality.html
+msgid "Качество проверки подсчётов"
+msgstr "Count review quality"
+
+#: templates/cv/review_quality.html
+msgid "Скачать CSV"
+msgstr "Download CSV"
+
+#: templates/cv/review_quality.html
+msgid ""
+"Как часто и насколько сотрудники правят предварительный подсчёт камеры. Это "
+"показатели процесса, а не точности модели: проверяющий видит результат "
+"модели."
+msgstr ""
+"How often and by how much staff correct the preliminary camera count. These "
+"are process indicators, not model accuracy: the reviewer sees the model "
+"result."
+
+#: templates/cv/review_quality.html
+#, python-format
+msgid "%(n)s день"
+msgid_plural "%(n)s дней"
+msgstr[0] "%(n)s day"
+msgstr[1] "%(n)s days"
+
+#: templates/cv/review_quality.html
+msgid "Всё время"
+msgstr "All time"
+
+#: templates/cv/review_quality.html
+msgid "Передано на проверку"
+msgstr "Sent for review"
+
+#: templates/cv/review_quality.html
+#, python-format
+msgid "решено: %(n)s"
+msgstr "decided: %(n)s"
+
+#: templates/cv/review_quality.html
+msgid "исправлено"
+msgstr "corrected"
+
+#: templates/cv/review_quality.html
+msgid "отклонено"
+msgstr "rejected"
+
+#: templates/cv/review_quality.html
+msgid "Ожидание проверки, медиана"
+msgstr "Time to review, median"
+
+#: templates/cv/review_quality.html
+msgid "ч"
+msgstr "h"
+
+#: templates/cv/review_quality.html
+msgid "90-й процентиль"
+msgstr "90th percentile"
+
+#: templates/cv/review_quality.html
+msgid "Средняя величина правки"
+msgstr "Mean correction size"
+
+#: templates/cv/review_quality.html
+msgid "голов на сессию (вошло + вышло)"
+msgstr "head per session (in + out)"
+
+#: templates/cv/review_quality.html
+msgid "Исходы проверки"
+msgstr "Review outcomes"
+
+#: templates/cv/review_quality.html
+msgid "Данных за период нет."
+msgstr "No data for this period."
+
+#: templates/cv/review_quality.html
+msgid "Причины исправлений"
+msgstr "Correction reasons"
+
+#: templates/cv/review_quality.html
+msgid "Исправлений нет."
+msgstr "No corrections."
+
+#: templates/cv/review_quality.html
+#, python-format
+msgid "Сверено подсчётов: %(n)s"
+msgstr "Counts reconciled: %(n)s"
+
+#: templates/cv/review_quality.html
+msgid "С расхождением"
+msgstr "With a discrepancy"
+
+#: templates/cv/review_quality.html
+#, python-format
+msgid "Проверено самим оператором: %(n)s"
+msgstr "Reviewed by the operator themselves: %(n)s"
+
+#: templates/cv/review_quality.html
+msgid "По моделям и видам детектора"
+msgstr "By model and detector kind"
+
+#: templates/cv/review_quality.html
+msgid "Модель / детектор"
+msgstr "Model / detector"
+
+#: templates/cv/review_quality.html
+msgid "Сессий"
+msgstr "Sessions"
+
+#: templates/cv/review_quality.html
+msgid "Без изменений"
+msgstr "Unchanged"
+
+#: templates/cv/review_quality.html
+msgid "Исправлено"
+msgstr "Corrected"
+
+#: templates/cv/review_quality.html
+msgid "Средняя правка"
+msgstr "Mean correction"
+
+#: templates/cv/review_quality.html
+msgid "Ожидание, медиана, ч"
+msgstr "Time to review, median, h"
+
 #: templates/cv/video_processing.html
 #, python-format
 msgid "Обработка видео — %(original_name)s"
@@ -9646,6 +10342,18 @@ msgstr "· %(duration_sec)s s"
 #: templates/cv/video_processing.html templates/cv_lab/live/detail.html
 msgid "Остановить"
 msgstr "Stop"
+
+#: templates/cv/video_processing.html
+msgid "Проверить подсчёт"
+msgstr "Review the count"
+
+#: templates/cv/video_processing.html
+msgid ""
+"Обработка видео завершена, но результат подсчёта предварительный: в учёт он "
+"попадёт только после проверки сотрудником."
+msgstr ""
+"Video processing is finished, but the count is provisional: it will be added "
+"to the inventory only after an employee reviews it."
 
 #: templates/cv/video_processing.html
 msgid "Ожидание первого кадра…"
@@ -9962,6 +10670,7 @@ msgid "Кадры и разметка"
 msgstr "Frames and annotations"
 
 #: templates/cv_lab/datasets/detail.html templates/cv_lab/datasets/list.html
+#: templates/cv_lab/runs/detail.html
 msgid "Кадров"
 msgstr "Frames"
 
@@ -10298,6 +11007,95 @@ msgstr "Confusion matrix"
 msgid "Распределение уверенности"
 msgstr "Confidence distribution"
 
+#: templates/cv_lab/runs/compare.html
+msgid "Сравнение прогонов — Лаборатория CV"
+msgstr "Run comparison — CV Lab"
+
+#: templates/cv_lab/runs/compare.html
+msgid "Сравнение прогонов"
+msgstr "Run comparison"
+
+#: templates/cv_lab/runs/compare.html
+msgid "Одни и те же кадры, разные модели и параметры"
+msgstr "Same images, different models and parameters"
+
+#: templates/cv_lab/runs/compare.html
+msgid "К прогонам"
+msgstr "Back to runs"
+
+#: templates/cv_lab/runs/compare.html
+msgid "Скачать материалы (ZIP)"
+msgstr "Download materials (ZIP)"
+
+#: templates/cv_lab/runs/compare.html
+msgid "Сводные метрики"
+msgstr "Summary metrics"
+
+#: templates/cv_lab/runs/compare.html templates/cv_lab/runs/detail.html
+msgid "Кадров с эталоном"
+msgstr "Images with reference"
+
+#: templates/cv_lab/runs/compare.html templates/cv_lab/runs/detail.html
+msgid "Смещение"
+msgstr "Bias"
+
+#: templates/cv_lab/runs/compare.html
+msgid "Задержка p50, мс"
+msgstr "Latency p50, ms"
+
+#: templates/cv_lab/runs/compare.html
+msgid "базовый"
+msgstr "baseline"
+
+#: templates/cv_lab/runs/compare.html
+msgid ""
+"Смещение — среднее (насчитано − эталон): отрицательное значит, что модель "
+"недосчитывает. MAPE — только по кадрам, где эталон больше нуля."
+msgstr ""
+"Bias is the mean of (counted − reference): a negative value means the model "
+"undercounts. MAPE uses only images where the reference is above zero."
+
+#: templates/cv_lab/runs/compare.html
+#, python-format
+msgid "Парное сравнение с базовым прогоном (%(name)s)"
+msgstr "Paired comparison with the baseline run (%(name)s)"
+
+#: templates/cv_lab/runs/compare.html
+msgid "Общих кадров"
+msgstr "Common images"
+
+#: templates/cv_lab/runs/compare.html
+msgid "Точнее базового"
+msgstr "More accurate than baseline"
+
+#: templates/cv_lab/runs/compare.html
+msgid "Так же"
+msgstr "Same"
+
+#: templates/cv_lab/runs/compare.html
+msgid "Хуже базового"
+msgstr "Worse than baseline"
+
+#: templates/cv_lab/runs/compare.html
+msgid "Средняя разница ошибки"
+msgstr "Mean error difference"
+
+#: templates/cv_lab/runs/compare.html
+msgid ""
+"Разница ошибки — среднее (ошибка прогона − ошибка базового) по общим кадрам; "
+"отрицательная значит, что прогон точнее."
+msgstr ""
+"Error difference is the mean of (run error − baseline error) over common "
+"images; a negative value means the run is more accurate."
+
+#: templates/cv_lab/runs/compare.html
+msgid "MAE по условиям съёмки (теги кадров)"
+msgstr "MAE by capture conditions (image tags)"
+
+#: templates/cv_lab/runs/compare.html templates/cv_lab/runs/detail.html
+msgid "Тег"
+msgstr "Tag"
+
 #: templates/cv_lab/runs/detail.html
 #, python-format
 msgid "Прогон %(model_version)s — Лаборатория CV"
@@ -10325,6 +11123,36 @@ msgstr ""
 #: templates/cv_lab/runs/detail.html templates/cv_lab/training/detail.html
 msgid "Отменить"
 msgstr "Cancel"
+
+#: templates/cv_lab/runs/detail.html
+msgid "Материалы (ZIP)"
+msgstr "Materials (ZIP)"
+
+#: templates/cv_lab/runs/detail.html
+#, python-format
+msgid ""
+"Рабочий порог уверенности %(conf)s. Всего по эталону: %(gt)s, насчитано "
+"моделью: %(pred)s."
+msgstr ""
+"Operating confidence threshold %(conf)s. Reference total: %(gt)s, counted by "
+"the model: %(pred)s."
+
+#: templates/cv_lab/runs/detail.html
+#, python-format
+msgid "Кадров без животных (не входят в MAPE): %(n)s."
+msgstr "Images without animals (excluded from MAPE): %(n)s."
+
+#: templates/cv_lab/runs/detail.html
+msgid "Происхождение прогона: модель, набор, параметры, среда"
+msgstr "Run provenance: model, dataset, parameters, environment"
+
+#: templates/cv_lab/runs/detail.html
+msgid "SHA-256 весов"
+msgstr "Weights SHA-256"
+
+#: templates/cv_lab/runs/detail.html
+msgid "Отпечаток набора"
+msgstr "Dataset fingerprint"
 
 #: templates/cv_lab/runs/detail.html
 msgid "ROC-кривая"
@@ -10387,6 +11215,28 @@ msgid "Новый прогон"
 msgstr "New run"
 
 #: templates/cv_lab/runs/list.html
+msgid ""
+"Отметьте завершённые прогоны на одном наборе; первый отмеченный — базовый."
+msgstr ""
+"Select completed runs on one dataset; the first one selected is the baseline."
+
+#: templates/cv_lab/runs/list.html
+msgid "Сравнить отмеченные"
+msgstr "Compare selected"
+
+#: templates/cv_lab/runs/list.html
+msgid "Выбор"
+msgstr "Select"
+
+#: templates/cv_lab/runs/list.html
+msgid "MAE подсчёта по кадрам"
+msgstr "Per-image count MAE"
+
+#: templates/cv_lab/runs/list.html
+msgid "Выбрать для сравнения"
+msgstr "Select for comparison"
+
+#: templates/cv_lab/runs/list.html
 msgid "Прогонов пока нет"
 msgstr "No runs yet"
 
@@ -10411,6 +11261,35 @@ msgstr ""
 #: templates/cv_lab/runs/list.html
 msgid "IoU для оценки (0..1)"
 msgstr "IoU for evaluation (0..1)"
+
+#: templates/cv_lab/runs/list.html
+msgid "Рабочий порог уверенности"
+msgstr "Operating confidence threshold"
+
+#: templates/cv_lab/runs/list.html
+msgid "Для подсчёта и P/R. mAP считается по всем рамкам (порог 0,001)."
+msgstr ""
+"Used for counting and P/R. mAP is computed over all boxes (threshold 0.001)."
+
+#: templates/cv_lab/runs/list.html
+msgid "Классы модели"
+msgstr "Model classes"
+
+#: templates/cv_lab/runs/list.html
+msgid "ID через запятую; пусто — все. Для моделей COCO овца — 18."
+msgstr "Comma-separated IDs; empty means all. For COCO models, sheep is 18."
+
+#: templates/cv_lab/runs/list.html
+msgid "Сопоставление классов"
+msgstr "Class mapping"
+
+#: templates/cv_lab/runs/list.html
+msgid "«класс модели:класс разметки» через запятую."
+msgstr "Comma-separated “model class:annotation class” pairs."
+
+#: templates/cv_lab/runs/list.html
+msgid "Без учёта класса"
+msgstr "Class-agnostic"
 
 #: templates/cv_lab/session_detail.html
 #, python-format
@@ -11696,10 +12575,6 @@ msgstr "Accept VetIS"
 msgid "Игнорировать"
 msgstr "Ignore"
 
-#: templates/integration/outbox_list.html
-msgid "Открытых расхождений нет."
-msgstr "No open discrepancies."
-
 #: templates/iot/device_detail.html
 #, python-format
 msgid "%(name)s — устройство IoT"
@@ -12031,10 +12906,6 @@ msgstr "Variance (savings)"
 #: templates/rations/feeding_report.html
 msgid "Сравнение по группам"
 msgstr "Comparison by group"
-
-#: templates/rations/feeding_report.html
-msgid "Расхождение"
-msgstr "Variance"
 
 #: templates/rations/feeding_report.html
 msgid "Записи кормления появятся после первой выдачи рациона."

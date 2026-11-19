@@ -1,8 +1,14 @@
 name: Release
 
-# Выпуск по тегу vX.Y.Z: проверка версии, архив исходников, SBOM (CycloneDX)
-# зависимостей и образа, контрольные суммы, GitHub Release с описанием из
-# CHANGELOG.md. Порядок выпуска — CONTRIBUTING.md, «Выпуск версии».
+# Выпуск по тегу vX.Y.Z: полный набор тестов (tests.yml, как в CI), проверка
+# версии, архив исходников, SBOM (CycloneDX) зависимостей и образа, отчёт
+# тестов этой версии (JUnit, Cobertura, HTML-покрытие, сводка), схема OpenAPI,
+# контрольные суммы, GitHub Release с описанием из CHANGELOG.md. Порядок
+# выпуска — CONTRIBUTING.md, «Выпуск версии». Если подключён Zenodo, каждый
+# GitHub Release архивируется там с DOI (метаданные — .zenodo.json).
+#
+# Release on a vX.Y.Z tag: the full test suite (tests.yml, same as CI), source
+# archive, SBOMs, the versioned test report and OpenAPI schema, checksums.
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
@@ -11,7 +17,15 @@ permissions:
   contents: read
 
 jobs:
+  # Тесты на коммите тега; без них выпуск не создаётся
+  test:
+    uses: ./.github/workflows/tests.yml
+    with:
+      artifact-name: test-reports
+      retention-days: 365
+
   release:
+    needs: test
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -75,6 +89,30 @@ jobs:
           image-ref: astra-app:${{ env.VERSION }}
           format: cyclonedx
           output: dist/astra-${{ env.VERSION }}-sbom-image.cdx.json
+
+      - name: Отчёты тестов (артефакт job test)
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          name: test-reports
+          path: reports
+
+      - name: Отчёт тестов и схема API в составе выпуска
+        run: |
+          for f in junit.xml coverage.xml summary.md summary.json htmlcov/index.html; do
+            test -s "reports/$f" || { echo "нет reports/$f"; exit 1; }
+          done
+          cp reports/junit.xml        "dist/astra-$VERSION-junit.xml"
+          cp reports/coverage.xml     "dist/astra-$VERSION-coverage.xml"
+          cp reports/summary.md       "dist/astra-$VERSION-test-summary.md"
+          cp reports/summary.json     "dist/astra-$VERSION-test-summary.json"
+          tar -czf "dist/astra-$VERSION-coverage-html.tar.gz" -C reports --transform "s,^htmlcov,astra-$VERSION-coverage-html," htmlcov
+          cp docs/openapi.yaml        "dist/astra-$VERSION-openapi.yaml"
+          {
+            echo
+            echo "## Тесты / Tests"
+            echo
+            sed '1,2d' reports/summary.md
+          } >> release-notes.md
 
       - name: Контрольные суммы
         working-directory: dist

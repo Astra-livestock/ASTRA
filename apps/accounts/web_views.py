@@ -269,7 +269,10 @@ def admin_settings_view(request):
             if form.is_valid():
                 tenant.name = form.cleaned_data["name"]
                 tenant.maintenance_mode = form.cleaned_data["maintenance_mode"]
-                tenant.save(update_fields=["name", "maintenance_mode", "updated_at"])
+                tenant.require_independent_count_review = form.cleaned_data["require_independent_count_review"]
+                tenant.save(update_fields=[
+                    "name", "maintenance_mode", "require_independent_count_review", "updated_at",
+                ])
                 messages.success(request, gettext("Настройки сохранены."))
             else:
                 _form_errors_to_messages(request, form.errors)

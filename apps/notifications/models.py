@@ -14,6 +14,7 @@ class Notification(models.Model):
         WEIGHT_ALERT = "weight_alert", gettext_lazy("Оповещение о весе")
         SYSTEM = "system", gettext_lazy("Системное")
         IMPORT_COMPLETE = "import_complete", gettext_lazy("Импорт завершён")
+        COUNT_DISCREPANCY = "count_discrepancy", gettext_lazy("Расхождение подсчёта с учётом")
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     user = models.ForeignKey(

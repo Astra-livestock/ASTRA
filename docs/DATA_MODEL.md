@@ -119,6 +119,11 @@ erDiagram
     cameras_camerasession ||--o{ cameras_capture : "кадры"
     cameras_cameradevice ||--o{ cv_countingsession : "подсчёт"
     cv_countingsession ||--o{ cv_countingevent : "пересечения"
+    cv_countingsession ||--o{ cv_countingcorrection : "решения проверки"
+    cv_countingsession ||--o| cv_headcountreconciliation : "сверка"
+    core_housinggroup ||--o{ cv_countingsession : "целевая группа"
+    cv_headcountreconciliation }o--o{ events_transferrecord : "исправление учёта"
+    cv_headcountreconciliation }o--o{ events_cullingdecision : "исправление учёта"
     cv_modelversion ||--o{ cv_countingsession : "модель"
     cv_modelversion ||--o{ cv_healthassessment : "модель"
     core_animal ||--o{ cv_healthassessment : "оценки"
@@ -135,6 +140,26 @@ erDiagram
         int raw_count_out
         int corrected_count_in
         int corrected_count_out
+        datetime review_requested_at
+        datetime reviewed_at
+        string review_outcome
+        string detector_kind
+        json pipeline_params
+    }
+    cv_countingcorrection {
+        int before_count_in
+        int before_count_out
+        int after_count_in
+        int after_count_out
+        string reason
+    }
+    cv_headcountreconciliation {
+        int expected_count
+        int observed_count
+        int discrepancy
+        json registry_snapshot
+        string status
+        string resolution
     }
     cv_modelversion {
         string name
@@ -147,6 +172,12 @@ erDiagram
     }
 ```
 
+`CountingCorrection` неизменяема: каждое решение проверки (подтверждение,
+исправление, повторное исправление) — новая запись. Учётное значение сессии
+определено только при `status = completed` и `review_outcome` «подтверждено»
+или «исправлено». `HeadcountReconciliation` хранит снимок учёта на момент
+решения; учёт она не меняет, а ссылается на события, которыми его исправили.
+
 ## Лаборатория CV: датасеты, прогоны, обучение
 
 ```mermaid
@@ -154,12 +185,27 @@ erDiagram
     cv_lab_labsession ||--o{ cv_lab_labdataset : "датасеты"
     cv_lab_labdataset ||--o{ cv_lab_labdatasetitem : "кадры"
     cv_lab_labdatasetitem ||--o{ cv_lab_labannotation : "разметка"
+    cv_lab_labdataset ||--o{ cv_lab_labcountinggt : "эталон прохода"
     cv_lab_labsession ||--o{ cv_lab_labrun : "прогоны"
     cv_lab_labrun ||--o{ cv_lab_labmetricsnapshot : "метрики"
     cv_lab_labsession ||--o{ cv_lab_labtrainingjob : "обучение"
     cv_lab_labtrainingjob ||--o{ cv_lab_labtrainingmetric : "эпохи"
     cv_modelversion ||--o{ cv_lab_labtrainingjob : "базовая модель"
     cv_lab_labtrainingjob |o--o| cv_modelversion : "результат"
+    cv_lab_labdatasetitem {
+        int frame_index
+        json tags
+        int gt_count
+    }
+    cv_lab_labcountinggt {
+        int gt_count_in
+        int gt_count_out
+        string source
+    }
+    cv_lab_labrun {
+        json params_json
+        json summary_json
+    }
     cv_lab_labannotation {
         int class_id
         string class_name

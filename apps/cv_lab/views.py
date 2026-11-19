@@ -461,6 +461,51 @@ class LabRunViewSet(viewsets.ModelViewSet):
         task = generate_lab_pdf_task.delay(str(run.id))
         return Response({"task_id": task.id})
 
+    def _selected_runs(self, request) -> list[LabRun]:
+        """?runs=id1,id2,… в заданном порядке (первый — базовый); чужие и неизвестные id — 404."""
+        import uuid
+
+        from django.http import Http404
+
+        raw = [x for x in (request.query_params.get("runs") or "").split(",") if x.strip()]
+        try:
+            ids = list(dict.fromkeys(uuid.UUID(x.strip()) for x in raw))
+        except ValueError as exc:
+            raise Http404 from exc
+        found = {r.id: r for r in self.get_queryset().filter(id__in=ids)}
+        if len(found) != len(ids):
+            raise Http404
+        return [found[i] for i in ids]
+
+    @extend_schema(responses=OpenApiTypes.OBJECT, summary=gettext_lazy("Сравнение прогонов на одном наборе (?runs=id1,id2)"))
+    @action(detail=False, methods=["get"], url_path="compare")
+    def compare(self, request):
+        from .services.evidence import compare_runs
+
+        try:
+            return Response(compare_runs(self._selected_runs(request)))
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=400)
+
+    @extend_schema(responses={(200, "application/zip"): OpenApiTypes.BINARY},
+                   summary=gettext_lazy("ZIP с материалами прогонов: манифест, метрики, подсчёт по кадрам"))
+    @action(detail=False, methods=["get"], url_path="export")
+    def export(self, request):
+        from django.http import HttpResponse
+
+        from .services.evidence import build_evidence_zip
+
+        runs = self._selected_runs(request)
+        try:
+            payload = build_evidence_zip(runs)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=400)
+        record_audit(lab_session=runs[0].lab_session, user=request.user, action="lab_run.export",
+                     payload={"runs": [str(r.id) for r in runs]})
+        resp = HttpResponse(payload, content_type="application/zip")
+        resp["Content-Disposition"] = f'attachment; filename="astra-evaluation-{dj_tz.now():%Y%m%d-%H%M}.zip"'
+        return resp
+
     @action(detail=True, methods=["post"], url_path="evaluate-counting")
     def evaluate_counting_action(self, request, pk=None):
         """Запустить расчёт counting-метрик после изменения GT (этап 4)."""

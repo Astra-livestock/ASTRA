@@ -135,6 +135,36 @@
     </div>
   </div>
 
+  <!-- Расхождения подсчёта камерой с учётом -->
+  <div class="col-md-6">
+    <div class="card p-3 h-100 {% if metrics.count_discrepancies.count %}border-start border-4 border-warning{% endif %}">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <h6 class="mb-0"><i class="bi bi-clipboard-data text-warning"></i> {% translate "Подсчёт камерой расходится с учётом" %}</h6>
+        <span class="badge bg-{% if metrics.count_discrepancies.count %}warning text-dark{% else %}success{% endif %}">
+          {{ metrics.count_discrepancies.count }}
+        </span>
+      </div>
+      {% if metrics.count_discrepancies.sample %}
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>{% translate "Группа" %}</th><th>{% translate "По камере" %}</th><th>{% translate "По учёту" %}</th></tr></thead>
+          <tbody>
+            {% for r in metrics.count_discrepancies.sample %}
+            <tr>
+              <td><a href="{% url 'cv:reconciliation_detail' r.id %}">{{ r.target_group.name }}</a></td>
+              <td>{{ r.observed_count }}</td>
+              <td>{{ r.expected_count }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-muted mb-0 small">{% translate "Открытых расхождений нет." %}</p>
+      {% endif %}
+    </div>
+  </div>
+
   <!-- Покрытие вакцинацией -->
   <div class="col-md-6">
     <div class="card p-3 h-100">

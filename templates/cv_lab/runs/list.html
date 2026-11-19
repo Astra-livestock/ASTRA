@@ -30,16 +30,23 @@
 <div class="card">
   <div class="card-body p-0">
     {% if runs %}
+      <form method="get" action="{% url 'cv_lab:run_compare' %}" id="compareForm" class="d-flex flex-wrap gap-2 align-items-center p-2 border-bottom">
+        <input type="hidden" name="runs" id="compareRuns">
+        <span class="small text-muted">{% translate "Отметьте завершённые прогоны на одном наборе; первый отмеченный — базовый." %}</span>
+        <button type="submit" class="btn btn-sm btn-outline-primary ms-auto"><i class="bi bi-layout-split"></i> {% translate "Сравнить отмеченные" %}</button>
+      </form>
       <div class="table-responsive">
         <table class="table table-hover m-0">
           <thead>
             <tr>
+              <th><span class="visually-hidden">{% translate "Выбор" %}</span></th>
               <th>{% translate "Модель" %}</th>
               <th>{% translate "Датасет" %}</th>
               <th>{% translate "Статус" %}</th>
               <th>{% translate "Прогресс" %}</th>
               <th>mAP@0.5</th>
               <th>P / R / F1</th>
+              <th>{% translate "MAE подсчёта по кадрам" %}</th>
               <th>FPS p50</th>
               <th>{% translate "Создан" %}</th>
             </tr>
@@ -47,6 +54,7 @@
           <tbody>
             {% for r in runs %}
               <tr>
+                <td>{% if r.status == 'completed' %}<input type="checkbox" class="form-check-input compare-pick" value="{{ r.id }}" aria-label="{% translate "Выбрать для сравнения" %}">{% endif %}</td>
                 <td><a href="{% url 'cv_lab:run_detail' r.id %}">{{ r.model_version.name }} {{ r.model_version.version }}</a></td>
                 <td>{{ r.dataset.name|default:"—" }}</td>
                 <td>
@@ -62,6 +70,7 @@
                   {% if r.summary_json.recall %}{{ r.summary_json.recall|floatformat:"2g" }}{% else %}—{% endif %} /
                   {% if r.summary_json.f1 %}{{ r.summary_json.f1|floatformat:"2g" }}{% else %}—{% endif %}
                 </td>
+                <td>{% if r.summary_json.count_mae is not None %}{{ r.summary_json.count_mae|floatformat:2 }}{% if r.summary_json.count_mape is not None %} <span class="text-muted small">({{ r.summary_json.count_mape|floatformat:1 }} %)</span>{% endif %}{% else %}—{% endif %}</td>
                 <td>{% if r.summary_json.fps_p50 %}{{ r.summary_json.fps_p50|floatformat:1 }}{% else %}—{% endif %}</td>
                 <td>{{ r.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
               </tr>
@@ -110,6 +119,29 @@
             <label for="f_iou_for_eval" class="form-label">{% translate "IoU для оценки (0..1)" %}</label>
             <input id="f_iou_for_eval" type="number" step="0.05" name="iou_for_eval" class="form-control" value="0.5" min="0" max="1">
           </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label for="f_count_conf" class="form-label">{% translate "Рабочий порог уверенности" %}</label>
+              <input id="f_count_conf" type="number" step="0.05" name="count_conf" class="form-control" value="0.25" min="0" max="1">
+              <div class="form-text">{% translate "Для подсчёта и P/R. mAP считается по всем рамкам (порог 0,001)." %}</div>
+            </div>
+            <div class="col-6">
+              <label for="f_keep_classes" class="form-label">{% translate "Классы модели" %}</label>
+              <input id="f_keep_classes" type="text" name="keep_classes" class="form-control" placeholder="18">
+              <div class="form-text">{% translate "ID через запятую; пусто — все. Для моделей COCO овца — 18." %}</div>
+            </div>
+            <div class="col-6">
+              <label for="f_class_map" class="form-label">{% translate "Сопоставление классов" %}</label>
+              <input id="f_class_map" type="text" name="class_map" class="form-control" placeholder="18:0">
+              <div class="form-text">{% translate "«класс модели:класс разметки» через запятую." %}</div>
+            </div>
+            <div class="col-6 d-flex align-items-end">
+              <div class="form-check mb-2">
+                <input id="f_class_agnostic" type="checkbox" name="class_agnostic" class="form-check-input">
+                <label for="f_class_agnostic" class="form-check-label">{% translate "Без учёта класса" %}</label>
+              </div>
+            </div>
+          </div>
           <div id="createRunError" class="alert alert-danger d-none"></div>
         </div>
         <div class="modal-footer">
@@ -130,6 +162,22 @@
     // cookie csrftoken — HttpOnly; токен отдаёт <meta name="csrf-token"> в base.html
     return document.querySelector('meta[name="csrf-token"]')?.content || '';
   }
+  function idList(text){
+    return String(text || '').split(',').map(x => x.trim()).filter(Boolean).map(Number).filter(n => Number.isInteger(n));
+  }
+  function runParams(fd){
+    const params = {iou_for_eval: parseFloat(fd.get('iou_for_eval')), count_conf: parseFloat(fd.get('count_conf'))};
+    const keep = idList(fd.get('keep_classes'));
+    if (keep.length) params.keep_classes = keep;
+    const map = {};
+    String(fd.get('class_map') || '').split(',').forEach(pair => {
+      const [a, b] = pair.split(':').map(x => Number(String(x).trim()));
+      if (Number.isInteger(a) && Number.isInteger(b)) map[a] = b;
+    });
+    if (Object.keys(map).length) params.class_map = map;
+    if (fd.get('class_agnostic')) params.class_agnostic = true;
+    return params;
+  }
   form.addEventListener('submit', async function(ev){
     ev.preventDefault();
     errBox.classList.add('d-none');
@@ -139,7 +187,7 @@
       dataset: fd.get('dataset'),
       model_version: fd.get('model_version'),
       kind: 'offline_dataset',
-      params_json: {iou_for_eval: parseFloat(fd.get('iou_for_eval'))},
+      params_json: runParams(fd),
     };
     try {
       const resp = await fetch('/api/cv/lab/runs/', {
@@ -165,6 +213,20 @@
       errBox.textContent = '{{ _("Сетевая ошибка:")|escapejs }} ' + e.message;
       errBox.classList.remove('d-none');
     }
+  });
+})();
+(function(){
+  const cmp = document.getElementById('compareForm');
+  if (!cmp) return;
+  const picked = [];  // порядок отметки: первый — базовый
+  document.querySelectorAll('.compare-pick').forEach(cb => cb.addEventListener('change', () => {
+    const i = picked.indexOf(cb.value);
+    if (cb.checked && i < 0) picked.push(cb.value);
+    if (!cb.checked && i >= 0) picked.splice(i, 1);
+  }));
+  cmp.addEventListener('submit', ev => {
+    if (!picked.length) { ev.preventDefault(); return; }
+    document.getElementById('compareRuns').value = picked.join(',');
   });
 })();
 </script>

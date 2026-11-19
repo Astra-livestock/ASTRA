@@ -185,6 +185,10 @@ class Animal(TenantFKValidationMixin, models.Model):
         DECEASED = "deceased", gettext_lazy("Погиб")
         ARCHIVED = "archived", gettext_lazy("Архив")
 
+    # Статусы животных, которые физически находятся в группе: по ним считается
+    # поголовье группы везде (списки, отчёты, сверка с подсчётом камерой).
+    PRESENT_STATUSES = (Status.ACTIVE, Status.QUARANTINE, Status.SICK)
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     inventory_number = models.CharField(gettext_lazy("Инвентарный номер"), max_length=50)
     name = models.CharField(gettext_lazy("Кличка"), max_length=200, blank=True)

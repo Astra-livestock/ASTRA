@@ -107,10 +107,28 @@ After an API change, update the schema: `python manage.py spectacular --file doc
 
 **CI** ([`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)) on every push:
 
-- **test:** ruff, mypy, migrations, `check --deploy`, pytest with coverage on PostgreSQL 17 and Redis 7;
+- **test** ([`tests.yml`](../../.github/workflows/tests.yml), the same suite runs on release): ruff, mypy, migrations, `check --deploy`, pytest with coverage on PostgreSQL 17 and Redis 7;
 - **infra:** `docker compose config`, image pinning by digest (all profiles), up-to-date lock files, ShellCheck, Hadolint;
 - **stack-smoke:** the stack starts "as a user would start it", health checks, protected files, backup, DR drill, security headers, the maintenance page, PITR `--verify`, a browser check of every page in Russian and English (`scripts/browser_smoke.py`);
 - **security-scan:** pip-audit (both lock files, `requirements-dev.txt` and `requirements-e2e.txt`), Trivy (dependencies, the application image, third-party images; CRITICAL/HIGH). Accepted findings with a review date are listed in `.trivyignore`.
+
+### Test reports and DOI
+
+**Where to get the reports.** Every CI run keeps artifacts (Actions tab → the run → Artifacts; kept for 90 days, also when the run fails):
+
+- `test-reports` — `junit.xml` (the result of every test), `coverage.xml` (Cobertura), `htmlcov/` (HTML coverage), `summary.md` and `summary.json` (tests, passed, failed, skipped, line coverage, commit, environment); the same summary is shown on the run page;
+- `browser-smoke` — `browser-smoke-ru.json` and `browser-smoke-en.json` from the browser check.
+
+The versioned report is part of the GitHub Release for tag `vX.Y.Z`: [`release.yml`](../../.github/workflows/release.yml) runs the same suite on the tagged commit (no release is created unless it passes) and attaches `astra-X.Y.Z-junit.xml`, `-coverage.xml`, `-coverage-html.tar.gz`, `-test-summary.md`, `-test-summary.json` and `-openapi.yaml`; all files are listed in `SHA256SUMS.txt`, and the summary is added to the release notes. Integrity check: `sha256sum -c SHA256SUMS.txt`.
+
+The same reports locally: `pytest --cov=apps --cov-report=xml:reports/coverage.xml --cov-report=html:reports/htmlcov --junitxml=reports/junit.xml`.
+
+**DOI via Zenodo.** Archive metadata is in [`.zenodo.json`](../../.zenodo.json) (before the first release, replace the placeholder in `creators` with the authors: `Family name, Given name`, affiliation, optionally `orcid`); citation data is in [`CITATION.cff`](../../CITATION.cff).
+
+1. Make the repository public (Zenodo archives public repositories only).
+2. Sign in to [zenodo.org](https://zenodo.org) with GitHub, open Settings → GitHub and switch the repository on.
+3. Push a tag (`git tag v2.2.0 && git push origin v2.2.0`): once the GitHub Release is published, Zenodo archives the tagged sources and mints a DOI (the report files stay in the GitHub Release, which the archive description points to).
+4. Put the concept DOI (all versions) and the version DOI into `CITATION.cff` — the `identifiers` template is commented out there — and optionally a DOI badge in the README.
 
 ## Repository layout
 

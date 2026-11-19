@@ -108,10 +108,17 @@
                         <label for="f_frame_skip" class="form-label">{% translate "Шаг кадров" %}</label>
                         <input id="f_frame_skip" type="number" name="frame_skip" class="form-control" min="1" max="60" value="3">
                     </div>
-                    <div class="col-12">
+                    <div class="col-6">
                         <label for="f_direction" class="form-label">{% translate "Направление" %}</label>
                         <select id="f_direction" name="direction" class="form-select">
                             {% for value, label in directions %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label for="f_target_group_id" class="form-label">{% translate "Целевая группа" %}</label>
+                        <select id="f_target_group_id" name="target_group_id" class="form-select">
+                            <option value="">{% translate "— без сверки с учётом —" %}</option>
+                            {% for g in groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}
                         </select>
                     </div>
                     <div class="col-12">

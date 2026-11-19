@@ -216,6 +216,12 @@
   <a href="{% url 'cv:counting' %}" class="nav-link {% if request.resolver_match.namespace == 'cv' and 'counting' in request.resolver_match.url_name %}active{% endif %}">
     <i class="bi bi-people"></i> {% translate "Подсчёт поголовья" %}
   </a>
+  <a href="{% url 'cv:reconciliations' %}" class="nav-link {% if request.resolver_match.namespace == 'cv' and 'reconciliation' in request.resolver_match.url_name %}active{% endif %}">
+    <i class="bi bi-clipboard-data"></i> {% translate "Сверки поголовья" %}
+  </a>
+  <a href="{% url 'cv:review_quality' %}" class="nav-link {% if request.resolver_match.url_name == 'review_quality' %}active{% endif %}">
+    <i class="bi bi-clipboard-check"></i> {% translate "Качество проверки" %}
+  </a>
   <a href="{% url 'cv:video_upload' %}" class="nav-link {% if request.resolver_match.namespace == 'cv' and 'video' in request.resolver_match.url_name %}active{% endif %}">
     <i class="bi bi-film"></i> {% translate "Обработка видео" %}
   </a>

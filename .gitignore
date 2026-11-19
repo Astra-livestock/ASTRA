@@ -55,3 +55,16 @@ backups/
 # Состояние scripts/deploy.sh (текущая версия образа)
 .deploy-state
 mqtt_auth/
+
+# Открытые наборы данных для оценки (scripts/fetch_eval_datasets.py, docs/DATASETS.md)
+data/external/
+
+# Веса моделей для оценки (скачиваются, в git не хранятся)
+data/models/
+
+# Результаты эксперимента (scripts/experiment_icaerus.py, docs/CV.md, 4.5)
+data/experiments/
+# Служебные файлы Ultralytics: каталог runs/ при экспорте и веса, которые
+# проверка AMP скачивает в рабочий каталог (только корень репозитория)
+/runs/
+/yolo*.pt

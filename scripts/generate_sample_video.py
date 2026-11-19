@@ -11,6 +11,12 @@ generate_sample_video.py — генерирует короткое демо-ви
     python scripts/generate_sample_video.py
     python scripts/generate_sample_video.py --out media/cv_demo/sample.mp4 --seconds 12
 
+Рядом с видео пишется эталон <out>.gt.json: линия подсчёта (zone_config),
+каждое пересечение (животное, кадр, направление) и итог count_in/count_out.
+Эталон вычисляется из тех же координат, по которым рисуются кадры, поэтому
+он точен по построению и не зависит от детектора. Положительная сторона
+линии — правая: проход слева направо при direction=into_pen — «вход».
+
 Если cv2 (opencv-python-headless) не установлен — fallback на PNG-sequence в
 out/<basename>/frame_xxx.png; VideoFileCameraAdapter с PNG не работает, но
 файл существует.
@@ -21,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import json
 import math
 import sys
 from pathlib import Path
@@ -60,6 +67,72 @@ SCENARIOS = {
 }
 
 
+def animal_boxes(w, h, t_sec, n_animals=3, scenario="gate_entry"):
+    """Рамки животных на момент t_sec: [(x1, y1, x2, y2, видно_целиком), ...]."""
+    sc = SCENARIOS.get(scenario, SCENARIOS["gate_entry"])
+    direction = sc["direction"]
+    wave_amp = sc["wave_amp"]
+    period_sec = 6.0
+    boxes = []
+    for i in range(n_animals):
+        phase = (i / n_animals) + (t_sec / period_sec)
+        if direction == "lr":
+            x_norm = (phase % 1.4) - 0.2
+        elif direction == "rl":
+            x_norm = 1.2 - (phase % 1.4)
+        else:  # static — толкаемся внутри правой половины
+            x_norm = 0.55 + 0.3 * math.sin(t_sec * 0.6 + i * 1.7)
+        cx = int(x_norm * w)
+        cy = int(h * (0.55 + wave_amp * math.sin(t_sec * 1.4 + i * 2)))
+        bw, bh = max(30, w // 8), max(30, h // 5)
+        x1, y1 = cx - bw // 2, cy - bh // 2
+        x2, y2 = cx + bw // 2, cy + bh // 2
+        visible = 0 <= x1 < w and 0 <= x2 < w and 0 <= y1 < h and 0 <= y2 < h
+        boxes.append((x1, y1, x2, y2, visible))
+    return boxes
+
+
+def ground_truth(seconds, fps, w, h, n_animals=3, scenario="gate_entry"):
+    """Эталон пересечений вертикальной линии x = w // 2.
+
+    Пересечение засчитывается, когда центр рамки переходит через линию между
+    соседними кадрами и животное видно целиком в обоих кадрах (перенос
+    спрайта с края на край кадра — не проход).
+    """
+    line_x = w // 2
+    total_frames = int(seconds * fps)
+    prev = None
+    crossings = []
+    for f in range(total_frames):
+        boxes = animal_boxes(w, h, f / float(fps), n_animals, scenario)
+        if prev is not None:
+            for i, (b0, b1) in enumerate(zip(prev, boxes, strict=False)):
+                if not (b0[4] and b1[4]):
+                    continue
+                c0, c1 = (b0[0] + b0[2]) / 2.0, (b1[0] + b1[2]) / 2.0
+                if c0 < line_x <= c1:
+                    crossings.append({"animal": i, "frame": f, "direction": "in"})
+                elif c1 < line_x <= c0:
+                    crossings.append({"animal": i, "frame": f, "direction": "out"})
+        prev = boxes
+    if scenario == "pen_dwell":
+        # В сцене загона линии нет (зона — полигон, животные из него не выходят).
+        crossings = []
+        zone = None
+    else:
+        zone = {"line": [[line_x, h], [line_x, 0]]}
+    return {
+        "scenario": scenario,
+        "seconds": seconds, "fps": fps, "width": w, "height": h, "animals": n_animals,
+        "frames": total_frames,
+        "direction_mode": "into_pen",
+        "zone_config": zone,
+        "count_in": sum(1 for c in crossings if c["direction"] == "in"),
+        "count_out": sum(1 for c in crossings if c["direction"] == "out"),
+        "crossings": crossings,
+    }
+
+
 def _frame(rng, w, h, t_sec, frame_idx, n_animals=3, scenario="gate_entry"):
     """Сгенерировать один кадр (BGR uint8) с движущимися «баранами».
 
@@ -69,10 +142,6 @@ def _frame(rng, w, h, t_sec, frame_idx, n_animals=3, scenario="gate_entry"):
     scenario: ключ из SCENARIOS — определяет движение и направление.
     """
     import numpy as np
-
-    sc = SCENARIOS.get(scenario, SCENARIOS["gate_entry"])
-    direction = sc["direction"]
-    wave_amp = sc["wave_amp"]
 
     # Светло-бежевый фон (песок/дорога).
     bg = np.zeros((h, w, 3), dtype=np.uint8)
@@ -97,25 +166,12 @@ def _frame(rng, w, h, t_sec, frame_idx, n_animals=3, scenario="gate_entry"):
         bg[:, line_x - 1: line_x + 1, :] = (40, 165, 255)
 
     # Анимация баранов.
-    period_sec = 6.0
-    for i in range(n_animals):
-        phase = (i / n_animals) + (t_sec / period_sec)
-        # Позиция X в зависимости от direction
-        if direction == "lr":
-            x_norm = (phase % 1.4) - 0.2
-        elif direction == "rl":
-            x_norm = 1.2 - (phase % 1.4)
-        else:  # static — толкаемся внутри правой половины
-            x_norm = 0.55 + 0.3 * math.sin(t_sec * 0.6 + i * 1.7)
-        cx = int(x_norm * w)
-        cy = int(h * (0.55 + wave_amp * math.sin(t_sec * 1.4 + i * 2)))
-        bw, bh = max(30, w // 8), max(30, h // 5)
-        x1, y1 = cx - bw // 2, cy - bh // 2
-        x2, y2 = cx + bw // 2, cy + bh // 2
+    for x1, y1, x2, y2, visible in animal_boxes(w, h, t_sec, n_animals, scenario):
+        bw, bh = x2 - x1, y2 - y1
         body = (45, 55, 60)
         head = (35, 40, 45)
         legs = (20, 25, 30)
-        if 0 <= x1 < w and 0 <= x2 < w and 0 <= y1 < h and 0 <= y2 < h:
+        if visible:
             bg[y1:y2, x1:x2] = body
             hx1 = min(w - 1, x2)
             hx2 = min(w - 1, x2 + bw // 3)
@@ -186,6 +242,7 @@ def main(argv=None) -> int:
     p.add_argument("--height", type=int, default=540, help="Высота кадра.")
     p.add_argument("--animals", type=int, default=3, help="Кол-во движущихся «баранов».")
     p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--no-gt", action="store_true", help="Не писать эталон <out>.gt.json.")
     p.add_argument(
         "--scenario", default="gate_entry", choices=sorted(SCENARIOS.keys()),
         help="Сценарий движения: gate_entry/gate_exit/herd_dense/corridor/pen_dwell.",
@@ -211,6 +268,12 @@ def main(argv=None) -> int:
             )
 
     out = Path(args.out).expanduser()
+    if not args.no_gt:
+        gt = ground_truth(args.seconds, args.fps, args.width, args.height, args.animals, args.scenario)
+        gt_path = out.with_name(out.name + ".gt.json")
+        gt_path.parent.mkdir(parents=True, exist_ok=True)
+        gt_path.write_text(json.dumps(gt, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"OK: эталон {gt_path}: in={gt['count_in']} out={gt['count_out']}")
     try:
         n, used = _write_video(out, _frames(), args.fps, size)
         print(f"OK: записано {n} кадров в {out} (кодек {used}, {args.width}x{args.height}@{args.fps})")
