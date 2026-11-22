@@ -91,6 +91,24 @@ class TestIoUTracker:
         # Тот же трек продолжается.
         assert len(tracks) == 1
 
+    def test_history_length_equals_observations(self):
+        """Регрессия: новый трек получал центр дважды, и min_track_length=3 срабатывал на 2-м наблюдении."""
+        tr = IoUTracker()
+        tracks = tr.update([Detection(bbox=(0, 0, 10, 10), score=0.9)], 0)
+        assert len(tracks[0].centroid_history) == 1
+        tracks = tr.update([Detection(bbox=(1, 1, 11, 11), score=0.9)], 1)
+        assert len(tracks[0].centroid_history) == 2
+
+    @pytest.mark.parametrize(("min_track_length", "expected_in"), [(3, 0), (2, 1)])
+    def test_crossing_between_first_and_second_observation(self, min_track_length, expected_in):
+        """Трек пересёк линию между 1-м и 2-м кадром и ушёл вниз: при min_track_length=3 не засчитан."""
+        pipeline = CountingPipeline(detector=None, zone_config={"line": [[0, 50], [200, 50]]},
+                                    direction_mode="both", min_score=0.0,
+                                    min_track_length=min_track_length, cooldown_frames=0)
+        for frame, y in enumerate((40, 55, 60, 65, 70)):
+            pipeline.step(None, frame, detections=[Detection(bbox=(80, y - 20, 120, y + 20), score=0.9)])
+        assert pipeline.raw_count_in + pipeline.raw_count_out == expected_in
+
     def test_lost_track_removed(self):
         tr = IoUTracker(max_missing_frames=2)
         tr.update([Detection(bbox=(0, 0, 10, 10), score=0.9)], 0)
@@ -151,9 +169,10 @@ class TestCountingPipeline:
 
             def detect(self, _rgb):
                 self.frames_seen += 1
-                # Перемещение на 8px за кадр — bbox перекрываются.
+                # Перемещение на 8px за кадр — bbox перекрываются; центр (29, 37, 45, 53, …)
+                # пересекает линию x=50 на 4-м наблюдении, после min_track_length=3.
                 offset = (self.frames_seen - 1) * 8
-                x1, x2 = 20 + offset, 70 + offset
+                x1, x2 = 4 + offset, 54 + offset
                 return [Detection(bbox=(x1, 40, x2, 60), score=0.9)]
 
         pipeline = CountingPipeline(

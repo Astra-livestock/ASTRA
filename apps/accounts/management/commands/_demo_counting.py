@@ -7,6 +7,11 @@ reject, сверка), поэтому журнал проверки, сверк�
 Повторный запуск ничего не дублирует: раздел пропускается, если у хозяйства
 уже есть сессии подсчёта.
 
+Сверка идёт на момент съёмки по истории записей (django-simple-history), а
+демо-стадо вносится в момент посева. Чтобы сессии, снятые «несколько часов
+назад», видели это стадо, история демо-животных хозяйства сдвигается на
+HISTORY_SHIFT назад (порядок записей сохраняется). Это только для демо-данных.
+
 Сценарии (целевая группа — первая группа овец):
   1. ожидает проверки — модель недосчитала одну голову;
   2. подтверждено без изменений — совпало с учётом;
@@ -17,9 +22,11 @@ reject, сверка), поэтому журнал проверки, сверк�
 """
 from datetime import timedelta
 
+from django.db.models import F
 from django.utils import timezone
 
 from apps.cameras.models import CameraDevice
+from apps.core.models import Animal
 from apps.core.services import group_animals
 from apps.cv import services as cv_services
 from apps.cv.models import (
@@ -28,6 +35,8 @@ from apps.cv.models import (
     HeadcountReconciliation,
     ModelVersion,
 )
+
+HISTORY_SHIFT = timedelta(days=7)  # больше самой ранней демо-сессии (78 ч назад)
 
 TEXT = {
     "camera": ("Камера у ворот загона", "Pen gate camera"),
@@ -62,6 +71,7 @@ def seed_counting(cmd, *, users, groups):
         defaults={"task": ModelVersion.Task.DETECTION, "framework": "onnx",
                   "config_json": {"output_format": "yolo", "keep_classes": [0], "class_names": {"0": "sheep"}}})
     expected = group_animals(group).count()
+    Animal.history.filter(tenant_id=tenant.id).update(history_date=F("history_date") - HISTORY_SHIFT)
     now = timezone.now()
 
     def session(raw_in, hours_ago, *, kind=CountingSession.DetectorKind.MODEL):

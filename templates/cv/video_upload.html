@@ -131,8 +131,13 @@
                         <label for="f_expected_count" class="form-label">{% translate "Ожидаемое число (необязательно)" %}</label>
                         <input id="f_expected_count" type="number" name="expected_count" class="form-control" min="0">
                     </div>
+                    <div class="col-6">
+                        <label for="f_recorded_at" class="form-label">{% translate "Время съёмки (необязательно)" %}</label>
+                        <input id="f_recorded_at" type="datetime-local" name="recorded_at" class="form-control">
+                    </div>
                     <div class="col-12">
-                        <small class="text-muted">{% translate "При перемещении части животных поголовье группы не сверяется: результат сравнивается с ожидаемым числом." %}</small>
+                        <small class="text-muted">{% translate "При перемещении части животных поголовье группы не сверяется: результат сравнивается с ожидаемым числом." %}
+                        {% translate "Пересчёт сверяется с поголовьем по учёту на время съёмки; если его не указать — на время загрузки." %}</small>
                     </div>
                     <div class="col-12">
                         <label for="f_zone_config" class="form-label">{% translate "Конфигурация зоны (JSON)" %}</label>
@@ -306,6 +311,7 @@
         }
         const fd = new FormData(form);
         if (fd.get('purpose') !== 'movement') fd.delete('expected_count');
+        if (!fd.get('recorded_at')) fd.delete('recorded_at');
         // Подчистим zone_config если он пустой — Django не примет ""
         const zc = fd.get('zone_config');
         if (zc && zc.trim()) {

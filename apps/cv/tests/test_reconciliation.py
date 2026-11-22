@@ -122,6 +122,63 @@ class TestCreation:
         assert recon.history.count() >= 3
 
 
+class TestRecordingTime:
+    """Поголовье по учёту берётся на время съёмки, а не на время решения проверяющего."""
+
+    def _filmed_now(self, tenant, group, zootech, raw_in):
+        from django.utils import timezone
+
+        cs = _session(tenant, group, zootech, raw_in=raw_in)
+        cs.recorded_at = timezone.now()
+        cs.save(update_fields=["recorded_at"])
+        return cs
+
+    def test_transfer_after_recording_is_not_a_discrepancy(self, tenant, group, zootech, herd):
+        cs = self._filmed_now(tenant, group, zootech, raw_in=5)
+        other = HousingGroupFactory(tenant=tenant, species=group.species)
+        moved = herd[0]
+        moved.current_group = other
+        moved.save()  # перевод внесён после съёмки, до проверки
+        services.confirm_counting_session(counting_session=cs, user=zootech)
+        recon = cs.reconciliation
+        assert (recon.expected_count, recon.discrepancy) == (5, 0)
+        assert recon.status == HeadcountReconciliation.Status.MATCHED
+        assert recon.changed_since_recording == 1
+        assert recon.snapshot_at == cs.recorded_at
+        assert moved.inventory_number in {a["inventory_number"] for a in recon.registry_snapshot}
+
+    def test_exit_before_recording_is_counted(self, tenant, group, zootech, herd):
+        herd[0].status = Animal.Status.CULLED
+        herd[0].save()  # выбыло до съёмки
+        cs = self._filmed_now(tenant, group, zootech, raw_in=4)
+        services.confirm_counting_session(counting_session=cs, user=zootech)
+        assert (cs.reconciliation.expected_count, cs.reconciliation.discrepancy) == (4, 0)
+        assert cs.reconciliation.changed_since_recording == 0
+
+    def test_without_recorded_at_uses_session_start(self, tenant, group, zootech, herd):
+        from django.utils import timezone
+
+        cs = _session(tenant, group, zootech, raw_in=5)
+        cs.started_at = timezone.now()
+        cs.save(update_fields=["started_at"])
+        assert services.recording_time(cs) == cs.started_at
+        cs.started_at = None
+        assert services.recording_time(cs) == cs.created_at
+
+    def test_upload_api_rejects_future_recording_time(self, tenant):
+        from datetime import timedelta
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from django.utils import timezone
+
+        resp = _api(UserFactory(tenant=tenant, role="admin")).post(reverse("uploaded-video-list"), {
+            "file": SimpleUploadedFile("a.mp4", b"\x00" * 64, content_type="video/mp4"),
+            "recorded_at": (timezone.now() + timedelta(days=1)).isoformat(),
+        }, format="multipart")
+        assert resp.status_code == 400
+        assert "recorded_at" in str(resp.json())
+
+
 class TestResolve:
     def test_registry_updated_links_events(self, tenant, group, zootech, herd):
         recon = _open_recon(tenant, group, zootech, herd)
@@ -273,6 +330,7 @@ def test_uploaded_video_session_inherits_target_group(tenant, group, media, clip
     assert session.status == CountingSession.Status.AWAITING_REVIEW
     assert session.pipeline_params["frame_skip"] == 2
     assert session.detector_kind == CountingSession.DetectorKind.MODEL
+    assert session.recorded_at == uv.created_at  # время съёмки не указано — берётся время загрузки
 
 
 def test_reconciliation_str(tenant, group, zootech, herd):

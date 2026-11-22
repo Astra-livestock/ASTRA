@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ASTRA\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-21 04:34+0500\n"
+"POT-Creation-Date: 2026-11-22 18:08+0000\n"
 "PO-Revision-Date: 2026-11-13 00:00+0000\n"
 "Last-Translator: ASTRA team\n"
 "Language-Team: English\n"
@@ -1111,7 +1111,7 @@ msgstr "Width"
 msgid "Высота"
 msgstr "Height"
 
-#: apps/cameras/models.py
+#: apps/cameras/models.py apps/cv/models.py
 msgid "Время съёмки"
 msgstr "Capture time"
 
@@ -1959,10 +1959,9 @@ msgid "Запись с такими данными уже существует �
 msgstr ""
 "A record with this data already exists or violates database constraints."
 
-#: apps/core/exports.py apps/core/models.py apps/core/tests/test_i18n.py
-#: apps/integration/models.py templates/base.html
-#: templates/core/animal_detail.html templates/core/animal_form.html
-#: templates/core/animal_list.html
+#: apps/core/exports.py apps/core/models.py apps/integration/models.py
+#: templates/base.html templates/core/animal_detail.html
+#: templates/core/animal_form.html templates/core/animal_list.html
 msgid "Животные"
 msgstr "Animals"
 
@@ -2485,11 +2484,6 @@ msgstr ""
 "Import aborted due to an internal error: {type}. Try again or contact the "
 "administrator."
 
-#: apps/core/tests/test_i18n.py apps/veterinary/apps.py templates/base.html
-#: templates/core/animal_detail.html
-msgid "Ветеринария"
-msgstr "Veterinary"
-
 #: apps/core/validators.py
 #, python-brace-format
 msgid ""
@@ -2866,6 +2860,15 @@ msgstr ""
 "How many animals the operator planned to move across the line (when moving "
 "part of the group)."
 
+#: apps/cv/models.py
+msgid ""
+"Когда животные проходили перед камерой. С поголовьем по учёту на этот момент "
+"сверяется подтверждённый пересчёт; если не указано — время начала сессии."
+msgstr ""
+"When the animals passed the camera. A confirmed recount is reconciled with "
+"the recorded headcount at this time; if not set, the session start time is "
+"used."
+
 #: apps/cv/models.py apps/integration/models.py templates/cv/counting.html
 #: templates/cv/counting_detail.html templates/cv/video_processing.html
 #: templates/cv/video_upload.html
@@ -3152,15 +3155,30 @@ msgid "Снимок учёта"
 msgstr "Records snapshot"
 
 #: apps/cv/models.py
-msgid ""
-"Животные, числившиеся в группе в момент решения: id и инвентарный номер."
+msgid "Животные, числившиеся в группе в момент съёмки: id и инвентарный номер."
 msgstr ""
-"Animals recorded in the group at the time of the decision: id and inventory "
+"Animals recorded in the group at the time of recording: id and inventory "
 "number."
 
 #: apps/cv/models.py
 msgid "Время снимка"
 msgstr "Snapshot time"
+
+#: apps/cv/models.py
+msgid "Момент съёмки, на который взято поголовье по учёту."
+msgstr "The recording time at which the recorded headcount is taken."
+
+#: apps/cv/models.py
+msgid "Изменилось после съёмки"
+msgstr "Changed after recording"
+
+#: apps/cv/models.py
+msgid ""
+"Сколько животных вошло в группу или вышло из неё по учёту между съёмкой и "
+"решением проверяющего."
+msgstr ""
+"How many animals entered or left the group in the records between the "
+"recording and the reviewer's decision."
 
 #: apps/cv/models.py templates/cv/reconciliation_detail.html
 msgid "Как разобрано"
@@ -3372,6 +3390,10 @@ msgstr "Original FPS"
 #: apps/cv/models.py
 msgid "С поголовьем этой группы сверяется подтверждённый подсчёт."
 msgstr "The confirmed count is reconciled with this group's headcount."
+
+#: apps/cv/models.py
+msgid "Когда снято видео; если не указано — время загрузки."
+msgstr "When the video was recorded; if not set, the upload time."
 
 #: apps/cv/models.py
 msgid "Шаг между кадрами"
@@ -3718,6 +3740,10 @@ msgid "Ошибка модели."
 msgstr "Model error."
 
 #: apps/cv/serializers.py
+msgid "Время съёмки не может быть в будущем."
+msgstr "The recording time cannot be in the future."
+
+#: apps/cv/serializers.py
 msgid "Ожидаемое число задаётся только для перемещения части животных."
 msgstr "An expected number can be set only when moving part of the group."
 
@@ -3758,7 +3784,9 @@ msgstr "The event belongs to another counting session."
 msgid ""
 "Результат эвристического детектора нельзя подтвердить без изменений: введите "
 "число, проверенное по видео, или отклоните результат."
-msgstr "A heuristic detector result cannot be confirmed unchanged: enter a number checked against the video, or reject the result."
+msgstr ""
+"A heuristic detector result cannot be confirmed unchanged: enter a number "
+"checked against the video, or reject the result."
 
 #: apps/cv/services.py
 msgid "Корректировка чужого хозяйства запрещена."
@@ -7429,6 +7457,11 @@ msgstr "Gradings"
 msgid "{animal} — класс {grade} ({date})"
 msgstr "{animal} — grade {grade} ({date})"
 
+#: apps/veterinary/apps.py templates/base.html
+#: templates/core/animal_detail.html
+msgid "Ветеринария"
+msgstr "Veterinary"
+
 #: apps/veterinary/models.py templates/veterinary/drug_form.html
 #: templates/veterinary/drug_list.html
 msgid "Действующее вещество"
@@ -9858,7 +9891,10 @@ msgid ""
 "Ни одной рамки нет даже ниже рабочего порога. Это может быть пустой проход, "
 "а может быть сцена, которую модель не распознаёт. Нулевой итог надо "
 "проверить по видео."
-msgstr "There is not a single box, even below the working threshold. This may be an empty passage or a scene the model does not recognise. Check the zero result against the video."
+msgstr ""
+"There is not a single box, even below the working threshold. This may be an "
+"empty passage or a scene the model does not recognise. Check the zero result "
+"against the video."
 
 #: templates/cv/counting_detail.html
 msgid ""
@@ -9866,7 +9902,10 @@ msgid ""
 "обученная модель не была загружена. Подтвердить такой результат без "
 "изменений нельзя — в учёт попадёт только число, которое проверяющий введёт "
 "сам по видео."
-msgstr "This count was produced by the heuristic demo detector because no trained model was loaded. It cannot be confirmed unchanged: only a number the reviewer enters after checking the video goes into the register."
+msgstr ""
+"This count was produced by the heuristic demo detector because no trained "
+"model was loaded. It cannot be confirmed unchanged: only a number the "
+"reviewer enters after checking the video goes into the register."
 
 #: templates/cv/counting_detail.html
 #, python-format
@@ -9913,6 +9952,18 @@ msgstr "Reconciliation with records"
 #, python-format
 msgid "%(group)s — по камере %(observed)s, по учёту %(expected)s."
 msgstr "%(group)s — camera count %(observed)s, recorded %(expected)s."
+
+#: templates/cv/counting_detail.html
+#, python-format
+msgid "Поголовье по учёту на время съёмки: %(when)s."
+msgstr "Recorded headcount at the time of recording: %(when)s."
+
+#: templates/cv/counting_detail.html
+#, python-format
+msgid "После съёмки в группе по учёту изменилось %(n)s животное."
+msgid_plural "После съёмки в группе по учёту изменилось животных: %(n)s."
+msgstr[0] "After the recording, %(n)s animal changed in the group's records."
+msgstr[1] "After the recording, %(n)s animals changed in the group's records."
 
 #: templates/cv/counting_detail.html
 msgid "Открыть сверку"
@@ -10272,8 +10323,15 @@ msgstr "counting session"
 
 #: templates/cv/reconciliation_detail.html
 #, python-format
-msgid "снимок на %(when)s"
-msgstr "snapshot as of %(when)s"
+msgid "на время съёмки, %(when)s"
+msgstr "at the time of recording, %(when)s"
+
+#: templates/cv/reconciliation_detail.html
+#, python-format
+msgid "После съёмки изменилось %(n)s животное."
+msgid_plural "После съёмки изменилось животных: %(n)s."
+msgstr[0] "%(n)s animal changed after the recording."
+msgstr[1] "%(n)s animals changed after the recording."
 
 #: templates/cv/reconciliation_detail.html
 #, python-format
@@ -10645,6 +10703,18 @@ msgstr "— any —"
 #: templates/cv/video_upload.html
 msgid "Шаг кадров"
 msgstr "Frame step"
+
+#: templates/cv/video_upload.html
+msgid "Время съёмки (необязательно)"
+msgstr "Recording time (optional)"
+
+#: templates/cv/video_upload.html
+msgid ""
+"Пересчёт сверяется с поголовьем по учёту на время съёмки; если его не "
+"указать — на время загрузки."
+msgstr ""
+"A recount is reconciled with the recorded headcount at the time of "
+"recording; if it is not given, at the upload time."
 
 #: templates/cv/video_upload.html
 msgid "Конфигурация зоны (JSON)"

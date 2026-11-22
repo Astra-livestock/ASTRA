@@ -77,7 +77,10 @@ def test_video_count_review_and_reconciliation(synthetic, settings, tmp_path):
     dest.parent.mkdir(parents=True)
     shutil.copy(path, dest)
     uv = UploadedVideo.objects.create(tenant=tenant, original_name="gate_entry.mp4", size_bytes=dest.stat().st_size,
-                                      zone_config=gt["zone_config"], target_group=group)
+                                      zone_config=gt["zone_config"], target_group=group,
+                                      # Каждый кадр: тест проверяет проверку и сверку, а при шаге 3 одно из
+                                      # синтетических животных пересекает линию раньше трёх наблюдений трека.
+                                      frame_skip=1)
     uv.file.name = "cv_uploaded_videos/gate_entry.mp4"
     uv.save(update_fields=["file"])
 

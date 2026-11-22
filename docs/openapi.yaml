@@ -11806,6 +11806,14 @@ components:
           type: integer
           readOnly: true
           nullable: true
+        recorded_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: Время съёмки
+          description: Когда животные проходили перед камерой. С поголовьем по учёту
+            на этот момент сверяется подтверждённый пересчёт; если не указано — время
+            начала сессии.
         weak_candidate_share:
           type: number
           format: double
@@ -12025,6 +12033,14 @@ components:
           title: Ожидаемое число
           description: Сколько животных оператор собирался провести через линию (для
             перемещения части группы).
+        recorded_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: Время съёмки
+          description: Когда животные проходили перед камерой. С поголовьем по учёту
+            на этот момент сверяется подтверждённый пересчёт; если не указано — время
+            начала сессии.
         direction:
           allOf:
           - $ref: '#/components/schemas/CountingDirectionEnum'
@@ -13318,13 +13334,20 @@ components:
         registry_snapshot:
           readOnly: true
           title: Снимок учёта
-          description: 'Животные, числившиеся в группе в момент решения: id и инвентарный
+          description: 'Животные, числившиеся в группе в момент съёмки: id и инвентарный
             номер.'
         snapshot_at:
           type: string
           format: date-time
           readOnly: true
           title: Время снимка
+          description: Момент съёмки, на который взято поголовье по учёту.
+        changed_since_recording:
+          type: integer
+          readOnly: true
+          title: Изменилось после съёмки
+          description: Сколько животных вошло в группу или вышло из неё по учёту между
+            съёмкой и решением проверяющего.
         status:
           allOf:
           - $ref: '#/components/schemas/HeadcountReconciliationStatusEnum'
@@ -13376,6 +13399,7 @@ components:
           format: date-time
           readOnly: true
       required:
+      - changed_since_recording
       - created_at
       - culling_events
       - discrepancy
@@ -17727,6 +17751,14 @@ components:
           title: Ожидаемое число
           description: Сколько животных оператор собирался провести через линию (для
             перемещения части группы).
+        recorded_at:
+          type: string
+          format: date-time
+          nullable: true
+          title: Время съёмки
+          description: Когда животные проходили перед камерой. С поголовьем по учёту
+            на этот момент сверяется подтверждённый пересчёт; если не указано — время
+            начала сессии.
         direction:
           allOf:
           - $ref: '#/components/schemas/CountingDirectionEnum'
@@ -20146,6 +20178,13 @@ components:
           readOnly: true
           nullable: true
           title: Ожидаемое число
+        recorded_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          title: Время съёмки
+          description: Когда снято видео; если не указано — время загрузки.
         status:
           allOf:
           - $ref: '#/components/schemas/UploadedVideoStatusEnum'
@@ -20216,6 +20255,7 @@ components:
       - overlay_video_url
       - progress_pct
       - purpose
+      - recorded_at
       - report_csv_url
       - result_json
       - sha256

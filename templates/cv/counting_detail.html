@@ -103,6 +103,8 @@
     <strong>{% translate "Сверка с учётом" %}:</strong>
     {% blocktranslate with group=reconciliation.target_group.name observed=reconciliation.observed_count expected=reconciliation.expected_count %}{{ group }} — по камере {{ observed }}, по учёту {{ expected }}.{% endblocktranslate %}
     {{ reconciliation.get_status_display }}
+    <div class="small">{% blocktranslate with when=reconciliation.snapshot_at|date:"SHORT_DATETIME_FORMAT" %}Поголовье по учёту на время съёмки: {{ when }}.{% endblocktranslate %}
+    {% if reconciliation.changed_since_recording %}{% blocktranslate count n=reconciliation.changed_since_recording %}После съёмки в группе по учёту изменилось {{ n }} животное.{% plural %}После съёмки в группе по учёту изменилось животных: {{ n }}.{% endblocktranslate %}{% endif %}</div>
   </div>
   <a href="{% url 'cv:reconciliation_detail' reconciliation.id %}" class="btn btn-sm btn-outline-dark">{% translate "Открыть сверку" %}</a>
 </div>

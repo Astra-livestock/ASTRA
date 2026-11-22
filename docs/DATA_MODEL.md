@@ -160,6 +160,8 @@ erDiagram
         int observed_count
         int discrepancy
         json registry_snapshot
+        datetime snapshot_at
+        int changed_since_recording
         string status
         string resolution
     }
@@ -177,8 +179,10 @@ erDiagram
 `CountingCorrection` неизменяема: каждое решение проверки (подтверждение,
 исправление, повторное исправление) — новая запись. Учётное значение сессии
 определено только при `status = completed` и `review_outcome` «подтверждено»
-или «исправлено». `HeadcountReconciliation` хранит снимок учёта на момент
-решения; учёт она не меняет, а ссылается на события, которыми его исправили.
+или «исправлено». `HeadcountReconciliation` хранит снимок учёта на время
+съёмки (`snapshot_at` = `CountingSession.recorded_at`, иначе начало сессии) и
+число животных, изменившихся в группе по учёту после съёмки
+(`changed_since_recording`); учёт она не меняет, а ссылается на события, которыми его исправили.
 Сверка создаётся только для сессии с целью «пересчёт всей группы»
 (`purpose = full_recount`); у сессии «перемещение части животных» вместо неё
 показывается разница с `expected_count`. В `pipeline_params.candidates` сессия

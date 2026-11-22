@@ -152,8 +152,9 @@ def run_counting_on_session(
 
     counting_session.status = CountingSession.Status.RUNNING
     counting_session.started_at = counting_session.started_at or dj_tz.now()
+    counting_session.recorded_at = counting_session.recorded_at or counting_session.started_at
     counting_session.model_version = model_version
-    counting_session.save(update_fields=["status", "started_at", "model_version"])
+    counting_session.save(update_fields=["status", "started_at", "recorded_at", "model_version"])
 
     started = time.monotonic()
     for idx, capture in enumerate(frame_captures):
@@ -327,23 +328,52 @@ def _finish_review(counting_session, user, *, outcome, note="", after_in=None, a
         reconcile_with_registry(counting_session)
 
 
+def recording_time(counting_session: CountingSession):
+    """Когда животные проходили перед камерой: время съёмки, иначе начало или создание сессии."""
+    return counting_session.recorded_at or counting_session.started_at or counting_session.created_at
+
+
+def group_animals_at(group, at) -> list[dict]:
+    """Животные, которые по учёту числились в группе в момент `at` (по истории записей).
+
+    Правило то же, что у `group_animals`: текущая группа и статус из
+    Animal.PRESENT_STATUSES. История — записи django-simple-history, то есть
+    состояние учёта, внесённое к этому моменту.
+    """
+    from apps.core.models import Animal
+
+    rows = (
+        Animal.history.as_of(at)
+        .filter(tenant_id=group.tenant_id, current_group_id=group.id, status__in=Animal.PRESENT_STATUSES)
+        .order_by("inventory_number")
+    )
+    return [{"id": str(a.id), "inventory_number": a.inventory_number} for a in rows]
+
+
 def observed_headcount(counting_session: CountingSession) -> int:
     """Сколько животных в группе по подтверждённому подсчёту (см. HeadcountReconciliation)."""
     return counting_session.observed_count
 
 
 def reconcile_with_registry(counting_session: CountingSession) -> HeadcountReconciliation:
-    """Сверить подтверждённый подсчёт с поголовьем целевой группы по учёту.
+    """Сверить подтверждённый подсчёт с поголовьем целевой группы по учёту на момент съёмки.
 
-    Повторное исправление пересчитывает сверку на момент нового решения;
-    прошлые значения остаются в истории записи. Учёт не меняется.
+    Поголовье берётся из истории записей животных на время съёмки
+    (`recording_time`), а не на время решения: между проходом и проверкой
+    видео группа могла измениться. Сколько животных вошло в группу или вышло
+    из неё за это время, сохраняется подсказкой для проверяющего. Повторное
+    исправление пересчитывает сверку; прошлые значения остаются в истории
+    записи. Учёт не меняется.
     """
     from apps.core.services import group_animals
 
     group = counting_session.target_group
     assert group is not None  # вызывается только для сессий с целевой группой
-    animals = list(group_animals(group).order_by("inventory_number").values("id", "inventory_number"))
+    at = recording_time(counting_session)
+    animals = group_animals_at(group, at)
     expected = len(animals)
+    now_ids = {str(pk) for pk in group_animals(group).values_list("id", flat=True)}
+    changed = len(now_ids ^ {a["id"] for a in animals})
     observed = observed_headcount(counting_session)
     discrepancy = observed - expected
     recon = HeadcountReconciliation.objects.filter(session=counting_session).first()
@@ -353,8 +383,9 @@ def reconcile_with_registry(counting_session: CountingSession) -> HeadcountRecon
     recon.expected_count = expected
     recon.observed_count = observed
     recon.discrepancy = discrepancy
-    recon.registry_snapshot = [{"id": str(a["id"]), "inventory_number": a["inventory_number"]} for a in animals]
-    recon.snapshot_at = dj_tz.now()
+    recon.registry_snapshot = animals
+    recon.snapshot_at = at
+    recon.changed_since_recording = changed
     recon.status = HeadcountReconciliation.Status.MATCHED if discrepancy == 0 else HeadcountReconciliation.Status.OPEN
     recon.resolution = ""
     recon.resolution_note = ""
@@ -752,6 +783,7 @@ def process_uploaded_video(
                 target_group=uv.target_group,
                 purpose=uv.purpose,
                 expected_count=uv.expected_count,
+                recorded_at=uv.recorded_at or uv.created_at,
                 status=CountingSession.Status.RUNNING,
                 started_at=dj_tz.now(),
                 model_version=uv.model_version,

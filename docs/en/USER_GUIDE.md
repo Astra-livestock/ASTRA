@@ -118,7 +118,9 @@ current record of each chain.
   viewing angle or altitude does not suit the model, so check the zero result
   against the video.
 - "Headcount reconciliations": a confirmed full group recount is compared
-  with the group's headcount in the register. A discrepancy sends a
+  with the group's headcount in the register at the recording time. Enter the
+  recording time when you upload a video that was not recorded just now;
+  otherwise the upload time is used. A discrepancy sends a
   notification; the register is not changed automatically — record a
   transfer or culling and close the reconciliation with a link to those
   events (or mark it "counting error" / "accepted").

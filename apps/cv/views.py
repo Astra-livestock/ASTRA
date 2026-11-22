@@ -397,6 +397,7 @@ class UploadedVideoViewSet(viewsets.ModelViewSet):
             target_group=target_group,
             purpose=ser.validated_data.get("purpose") or CountingSession.Purpose.FULL_RECOUNT,
             expected_count=ser.validated_data.get("expected_count"),
+            recorded_at=ser.validated_data.get("recorded_at"),
             status=UploadedVideo.Status.PENDING,
         )
 

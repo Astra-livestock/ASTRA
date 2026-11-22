@@ -323,6 +323,15 @@ class CountingSession(models.Model):
         blank=True,
         help_text=gettext_lazy("Сколько животных оператор собирался провести через линию (для перемещения части группы)."),
     )
+    recorded_at = models.DateTimeField(
+        gettext_lazy("Время съёмки"),
+        null=True,
+        blank=True,
+        help_text=gettext_lazy(
+            "Когда животные проходили перед камерой. С поголовьем по учёту на этот момент сверяется "
+            "подтверждённый пересчёт; если не указано — время начала сессии."
+        ),
+    )
 
     direction = models.CharField(
         gettext_lazy("Направление"),
@@ -731,9 +740,19 @@ class HeadcountReconciliation(models.Model):
         gettext_lazy("Снимок учёта"),
         default=list,
         blank=True,
-        help_text=gettext_lazy("Животные, числившиеся в группе в момент решения: id и инвентарный номер."),
+        help_text=gettext_lazy("Животные, числившиеся в группе в момент съёмки: id и инвентарный номер."),
     )
-    snapshot_at = models.DateTimeField(gettext_lazy("Время снимка"))
+    snapshot_at = models.DateTimeField(
+        gettext_lazy("Время снимка"),
+        help_text=gettext_lazy("Момент съёмки, на который взято поголовье по учёту."),
+    )
+    changed_since_recording = models.PositiveIntegerField(
+        gettext_lazy("Изменилось после съёмки"),
+        default=0,
+        help_text=gettext_lazy(
+            "Сколько животных вошло в группу или вышло из неё по учёту между съёмкой и решением проверяющего."
+        ),
+    )
     status = models.CharField(gettext_lazy("Статус"), max_length=20, choices=Status.choices)
     resolution = models.CharField(
         gettext_lazy("Как разобрано"), max_length=30, choices=Resolution.choices, blank=True,
@@ -1078,6 +1097,12 @@ class UploadedVideo(models.Model):
         default=CountingSession.Purpose.FULL_RECOUNT,
     )
     expected_count = models.PositiveIntegerField(gettext_lazy("Ожидаемое число"), null=True, blank=True)
+    recorded_at = models.DateTimeField(
+        gettext_lazy("Время съёмки"),
+        null=True,
+        blank=True,
+        help_text=gettext_lazy("Когда снято видео; если не указано — время загрузки."),
+    )
     mode = models.CharField(gettext_lazy("Режим"), max_length=20, choices=Mode.choices, default=Mode.FAST)
     frame_skip = models.PositiveSmallIntegerField(
         gettext_lazy("Шаг между кадрами"),

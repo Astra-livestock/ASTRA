@@ -14,8 +14,26 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 - Migration `cv.0008` adds a count purpose to counting sessions and uploaded
   videos; existing records get "Full group recount", so their reconciliation
   with the register does not change.
+- Migration `cv.0009` adds a recording time to counting sessions and
+  uploaded videos and, to headcount reconciliations, the number of animals
+  that changed in the group after the recording. Existing reconciliations get
+  0; their register snapshot is not recalculated.
+- Crossing counts after the upgrade may be lower than before: a tracker bug
+  is fixed (see "Fixed"). On the ICAERUS passage at the full frame rate
+  (9 fps) the count changed by at most 2 of 160 crossings; at 4.5 and 3 fps
+  the undercount grew more (`docs/en/CV.md`, section 4.6). For fast passages,
+  choose the frame step so that at least about 9 frames per second are
+  processed.
 - New optional `.env` settings: `CV_CANDIDATE_SCORE` (0.05) and
   `CV_UNDERCOUNT_WARN_SHARE` (0.15); the defaults work without changes.
+
+### Security
+
+- The nginx image is updated to the current `nginx:1.30-alpine` (libxslt
+  1.1.43-r4 with fixes). The libxml2 vulnerability CVE-2026-86144 is not yet
+  fixed in this image; the library is used only by the XSLT and njs modules,
+  which ASTRA does not load, so the finding is accepted until 31 Dec 2026
+  (`.trivyignore`, `docs/en/SECURITY.md`).
 
 ### Added
 
@@ -70,6 +88,15 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 
 ### Changed
 
+- **Reconciliation with the register at the recording time.** The group
+  headcount and the register snapshot are taken from the history of the
+  animal records at the recording time, not at the time of the reviewer's
+  decision: transfers and exits between the passage and the review of the
+  video no longer cause a false discrepancy. The recording time is entered
+  when a video is uploaded (default: upload time); for a live camera it is
+  the session start; the API has a `recorded_at` field. The reconciliation
+  shows how many animals changed in the group's records after the recording
+  (`changed_since_recording`).
 - `docs/en/DATASETS.md`: AUTH-Sheep is cited by its version 1.0 Zenodo
   record (10.5281/zenodo.13843376), whose files match record 17486513; the
   SHA-256 example for `video1.mp4` is corrected.
@@ -95,6 +122,15 @@ Before updating a server, read the version's **"Upgrade steps"** section.
   processing for a trained model too (at most 50 per video): before, the
   model dropped weak boxes itself and such frames were never found. The
   annotated video still shows only the boxes that take part in counting.
+
+### Fixed
+
+- **The tracker counted a crossing one observation early.** A new track got
+  its box centre in the history twice, so the rule "a track must be at least
+  `min_track_length` frames long" (3 by default) was met already at the
+  second observation. The history length now equals the number of
+  observations, as `docs/en/CV.md` describes. An animal that crosses the line
+  before the third observation of its track is not counted.
 
 ## [2.2.0] — 2026-11-20
 

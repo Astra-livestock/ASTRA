@@ -10,6 +10,8 @@ JSON абляций прохода (scripts/experiment_passage.py) и train.json
 
 Пишет data/experiments/gen/summary/:
   runs.csv          — одна строка на (модель, фолд, набор): метрики сводки ZIP;
+                      проход сюда не входит: он считается по кэшу детекций
+                      текущим кодом и лежит в passage.csv;
   passage.csv       — проход: модель, фолд, шаг кадров, трекер, ошибка;
   models.csv        — модель: среднее ± SD по четырём тестовым роликам,
                       суммарная ошибка прохода по 160 пересечениям, внешние наборы;
@@ -43,6 +45,7 @@ METRICS = ("count_mae", "count_rmse", "count_bias", "count_mape", "precision", "
 WARN_SHARE = 0.15        # порог признака недосчёта в АСТРА (CV_UNDERCOUNT_WARN_SHARE), задан заранее
 UNDERCOUNT_RATIO = 0.10  # набор «недосчитан», если модель насчитала меньше 90 % эталона
 FRAME_MARGIN = 2         # кадр «недосчитан», если эталон − найдено > 2
+NMS_FREE = ("yolov10", "yolo26")  # головы без NMS (экспорт yolo_end2end)
 
 
 def label(model: str) -> str:
@@ -102,7 +105,6 @@ def collect() -> tuple[list[dict], list[dict], list[dict]]:
             s, frames = read_zip(z)
             row = {"model": model, "label": label(model), "kind": kind, "fold": fold, "dataset": dataset,
                    "n_frames": int(s["n_frames"]), **{k: _float(s.get(k)) for k in METRICS},
-                   "passage_mae_total": _float(s.get("counting_mae_total")),
                    "gt_total": sum(int(r["gt"]) for r in frames), "pred_total": sum(int(r["pred"]) for r in frames),
                    "best_epoch": train.get("best_epoch")}
             runs.append(row)
@@ -156,9 +158,8 @@ def per_model(runs: list[dict], passage: list[dict]) -> list[dict]:
     return out
 
 
-def undercount(runs: list[dict], frame_rows: list[dict]) -> dict:
-    """Порог 15 % не подбирается на этих данных: проверяется, как он разделяет наборы."""
-    pairs = [r for r in runs if r["count_weak_share"] is not None and r["gt_total"] > 0]
+def _confusion(pairs: list[dict]) -> dict:
+    """Матрица ошибок предупреждения и производные доли (None, если знаменатель 0)."""
     tp = fp = fn = tn = 0
     for r in pairs:
         flagged = r["count_weak_share"] >= WARN_SHARE
@@ -167,6 +168,40 @@ def undercount(runs: list[dict], frame_rows: list[dict]) -> dict:
         fp += flagged and not under
         fn += under and not flagged
         tn += not flagged and not under
+    def ratio(a, b):
+        return a / b if b else None
+
+    return {"pairs": len(pairs), "tp": tp, "fp": fp, "fn": fn, "tn": tn,
+            "sensitivity": ratio(tp, tp + fn), "specificity": ratio(tn, tn + fp), "ppv": ratio(tp, tp + fp)}
+
+
+def _warning_group(r: dict) -> str:
+    """Строка таблицы признака недосчёта: тестовые ролики — по виду модели, внешние наборы — по набору."""
+    ds = r["dataset"]
+    if ds.startswith("clip"):
+        return f"icaerus-clips-{r['kind']}"
+    return "goats" if ds.startswith("goats") else ds
+
+
+def undercount(runs: list[dict], frame_rows: list[dict]) -> dict:
+    """Порог 15 % не подбирается на этих данных: проверяется, как он разделяет наборы.
+
+    by_group — по строкам таблицы статьи; by_head — отдельно для голов с NMS и
+    без NMS (YOLOv10, YOLO26): у последних слабые кандидаты — это другие рамки
+    модели, а не рамки, подавленные NMS. Пары модель × набор не независимы
+    (одни и те же кадры, родственные модели)."""
+    pairs = [r for r in runs if r["count_weak_share"] is not None and r["gt_total"] > 0]
+    total = _confusion(pairs)
+    tp, fp, fn, tn = total["tp"], total["fp"], total["fn"], total["tn"]
+    by_group = {g: _confusion([r for r in pairs if _warning_group(r) == g])
+                for g in sorted({_warning_group(r) for r in pairs})}
+    def nms_free(r):
+        return r["model"].startswith(NMS_FREE)
+
+    by_head = {"nms": _confusion([r for r in pairs if not nms_free(r)]),
+               "nms_free": _confusion([r for r in pairs if nms_free(r)])}
+    by_head_group = {f"{h}:{g}": _confusion([r for r in pairs if _warning_group(r) == g and nms_free(r) == (h == "nms_free")])
+                     for g in by_group for h in ("nms", "nms_free")}
     share = [r["weak"] / (r["weak"] + r["pred"]) if r["weak"] + r["pred"] else 1.0 for r in frame_rows]
     labels = [r["gt"] - r["pred"] > FRAME_MARGIN for r in frame_rows]
     by_dataset = {}
@@ -177,7 +212,8 @@ def undercount(runs: list[dict], frame_rows: list[dict]) -> dict:
     return {
         "warn_share": WARN_SHARE, "undercount_ratio": UNDERCOUNT_RATIO, "frame_margin": FRAME_MARGIN,
         "pairs": len(pairs), "tp": tp, "fp": fp, "fn": fn, "tn": tn,
-        "sensitivity": tp / (tp + fn) if tp + fn else None, "specificity": tn / (tn + fp) if tn + fp else None,
+        "sensitivity": total["sensitivity"], "specificity": total["specificity"], "ppv": total["ppv"],
+        "by_group": by_group, "by_head": by_head, "by_head_group": by_head_group,
         "frames": len(frame_rows), "frames_undercounted": sum(labels),
         "frame_auc_all": auc(share, labels), "frame_auc_by_dataset": by_dataset,
     }

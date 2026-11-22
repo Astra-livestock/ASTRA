@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from django.utils import timezone
 from django.utils.translation import gettext
 from rest_framework import serializers
 
@@ -15,6 +16,13 @@ from .models import (
     ModelVersion,
     UploadedVideo,
 )
+
+
+def _validate_recorded_at(attrs):
+    """Время съёмки не может быть в будущем: с него берётся поголовье по учёту."""
+    recorded_at = attrs.get("recorded_at")
+    if recorded_at is not None and recorded_at > timezone.now():
+        raise serializers.ValidationError({"recorded_at": gettext("Время съёмки не может быть в будущем.")})
 
 
 class ModelVersionSerializer(serializers.ModelSerializer):
@@ -84,7 +92,7 @@ class CountingSessionSerializer(serializers.ModelSerializer):
         model = CountingSession
         fields = [
             "id", "camera", "camera_session", "species", "location", "target_group",
-            "purpose", "expected_count", "expected_difference",
+            "purpose", "expected_count", "expected_difference", "recorded_at",
             "weak_candidate_share", "possible_undercount", "no_candidates",
             "direction", "status", "zone_config",
             "raw_count_in", "raw_count_out",
@@ -116,6 +124,7 @@ class CountingSessionSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({
                     field_name: gettext("{field_name} принадлежит другому хозяйству.").format(field_name=field_name),
                 })
+        _validate_recorded_at(attrs)
         purpose = attrs.get("purpose", getattr(self.instance, "purpose", CountingSession.Purpose.FULL_RECOUNT))
         if attrs.get("expected_count") is not None and purpose != CountingSession.Purpose.MOVEMENT:
             raise serializers.ValidationError({
@@ -141,7 +150,7 @@ class HeadcountReconciliationSerializer(serializers.ModelSerializer):
         fields = [
             "id", "session", "target_group", "target_group_name",
             "expected_count", "observed_count", "discrepancy",
-            "registry_snapshot", "snapshot_at",
+            "registry_snapshot", "snapshot_at", "changed_since_recording",
             "status", "resolution", "resolution_note", "resolved_by", "resolved_at",
             "transfer_events", "culling_events",
             "created_at", "updated_at",
@@ -231,7 +240,7 @@ class UploadedVideoSerializer(serializers.ModelSerializer):
             "duration_sec", "fps", "width", "height",
             "species", "model_version",
             "mode", "frame_skip", "zone_config", "direction",
-            "target_group", "purpose", "expected_count",
+            "target_group", "purpose", "expected_count", "recorded_at",
             "status", "progress_pct",
             "started_at", "finished_at", "error_message",
             "result_json", "report_csv_url", "overlay_video_url",
@@ -242,7 +251,7 @@ class UploadedVideoSerializer(serializers.ModelSerializer):
             "id", "tenant", "uploaded_by", "file_url",
             "size_bytes", "sha256", "mime_type",
             "duration_sec", "fps", "width", "height",
-            "target_group", "purpose", "expected_count",
+            "target_group", "purpose", "expected_count", "recorded_at",
             "status", "progress_pct",
             "started_at", "finished_at", "error_message",
             "result_json", "report_csv_url", "overlay_video_url",
@@ -294,8 +303,10 @@ class UploadedVideoCreateSerializer(serializers.Serializer):
         default=CountingSession.Purpose.FULL_RECOUNT,
     )
     expected_count = serializers.IntegerField(min_value=0, required=False, allow_null=True)
+    recorded_at = serializers.DateTimeField(required=False, allow_null=True)
 
     def validate(self, attrs):
+        _validate_recorded_at(attrs)
         if attrs.get("expected_count") is not None and attrs.get("purpose") != CountingSession.Purpose.MOVEMENT:
             raise serializers.ValidationError({
                 "expected_count": gettext("Ожидаемое число задаётся только для перемещения части животных."),

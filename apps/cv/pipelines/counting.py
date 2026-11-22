@@ -291,7 +291,9 @@ class IoUTracker:
                 unmatched_tracks.discard(best_track)
                 matched_pairs.append((best_track, det))
             else:
-                # Новый трек.
+                # Новый трек. Центр рамки добавляется ниже, в шаге 2, как и у
+                # продолженных треков: длина истории равна числу наблюдений, и
+                # min_track_length в ZoneEvaluator считает именно наблюдения.
                 new_id = f"trk-{self._next_id}"
                 self._next_id += 1
                 self._tracks[new_id] = TrackState(
@@ -299,7 +301,6 @@ class IoUTracker:
                     bbox=det.bbox,
                     score=det.score,
                     last_seen_frame=frame_index,
-                    centroid_history=[_centroid(det.bbox)],
                 )
                 matched_pairs.append((new_id, det))
 

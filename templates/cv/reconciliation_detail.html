@@ -20,7 +20,8 @@
     <div class="card stat-card">
       <div class="label">{% translate "По учёту" %}</div>
       <div class="number">{{ recon.expected_count }}</div>
-      <div class="text-muted small">{% blocktranslate with when=recon.snapshot_at|date:"SHORT_DATETIME_FORMAT" %}снимок на {{ when }}{% endblocktranslate %}</div>
+      <div class="text-muted small">{% blocktranslate with when=recon.snapshot_at|date:"SHORT_DATETIME_FORMAT" %}на время съёмки, {{ when }}{% endblocktranslate %}</div>
+      {% if recon.changed_since_recording %}<div class="small text-warning-emphasis">{% blocktranslate count n=recon.changed_since_recording %}После съёмки изменилось {{ n }} животное.{% plural %}После съёмки изменилось животных: {{ n }}.{% endblocktranslate %}</div>{% endif %}
     </div>
   </div>
   <div class="col-md-4">

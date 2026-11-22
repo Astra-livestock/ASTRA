@@ -160,6 +160,8 @@ erDiagram
         int observed_count
         int discrepancy
         json registry_snapshot
+        datetime snapshot_at
+        int changed_since_recording
         string status
         string resolution
     }
@@ -178,7 +180,10 @@ erDiagram
 correction, a later correction) is a new entry. A session has a recorded
 value only when `status = completed` and `review_outcome` is "confirmed" or
 "corrected". `HeadcountReconciliation` keeps a snapshot of the register at
-the time of the decision; it never changes the register, it links to the
+the recording time (`snapshot_at` = `CountingSession.recorded_at`, otherwise
+the session start) and the number of animals that changed in the group's
+records after the recording (`changed_since_recording`); it never changes the
+register, it links to the
 events that corrected it.
 A reconciliation is created only for a session whose purpose is a full group
 recount (`purpose = full_recount`); a session that moves part of a group

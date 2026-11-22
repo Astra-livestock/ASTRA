@@ -94,7 +94,10 @@ Each frame goes through four steps (`apps/cv/pipelines/counting.py`):
    processed frames in a row without a detection. The tracker does not predict motion: if an animal moves
    by more than about half of its box between frames (IoU of consecutive boxes
    below the threshold), the track breaks — use a smaller `frame_skip` for fast
-   passages.
+   passages. On the ICAERUS passage (section 4.6), at 4.5 and 3 processed
+   frames per second the tracker missed 4–6% and 14–15% of the crossings, so
+   the processed rate should be at least about 9 frames per second. The
+   default (3) assumes 25–30 fps video.
 3. **Zone crossing.** The side of the box centre relative to the line is the
    sign of the cross product; the positive side is to the left of the line
    direction (from point 1 to point 2). A change of side counts as "in" or
@@ -192,8 +195,15 @@ quarantine — the same rule as in the group list and analytics):
 
 - observed value: for "Into pen" and "Both directions" — in − out; for "Out
   of pen" — out;
-- a snapshot of the register (animal IDs and tag numbers) is stored at the
-  time of the decision; a later correction recalculates the reconciliation;
+- the headcount and the register snapshot (animal IDs and tag numbers) are
+  taken **at the recording time** from the history of the animal records, not
+  at the time of the decision: the group may have changed between the
+  passage and the review of the video. The recording time is entered when a
+  video is uploaded (default: upload time); for a live camera it is the
+  session start. How many animals entered or left the group in the register
+  after the recording is shown as a hint. The history is the register as
+  entered by that time: an event entered later with an earlier date is not
+  in the snapshot. A later correction recalculates the reconciliation;
 - a match gets the status "Matched"; a discrepancy gets "Open" and a
   notification to the owner, administrator and zootechnician;
 - **the register is never changed automatically.** A staff member records a
@@ -422,16 +432,18 @@ only. Passage counting is reported separately for "in" and "out":
 
 | Model | Input | Per-frame MAE | MAPE, % | P | R | mAP@0.5 | mAP@0.5:0.95 | Passage in/out | Latency p50, ms |
 |---|---|---|---|---|---|---|---|---|---|
-| YOLO11n COCO | 640 | 32.32 | 93.6 | 0.728 | 0.044 | 0.376 | 0.154 | 9 / 0 | 52 |
-| YOLO11n COCO | 1280 | 26.87 | 80.1 | 0.790 | 0.173 | 0.598 | 0.267 | 8 / 1 | 180 |
-| YOLO11s COCO | 1280 | 5.31 | 15.5 | 0.888 | 0.751 | 0.850 | 0.435 | 43 / 1 | 380 |
+| YOLO11n COCO | 640 | 32.32 | 93.6 | 0.728 | 0.044 | 0.376 | 0.154 | 7 / 0 | 52 |
+| YOLO11n COCO | 1280 | 26.87 | 80.1 | 0.790 | 0.173 | 0.598 | 0.267 | 6 / 0 | 180 |
+| YOLO11s COCO | 1280 | 5.31 | 15.5 | 0.888 | 0.751 | 0.850 | 0.435 | 44 / 0 | 380 |
 | YOLO11n fine-tuned | 1280 | 1.14 | 3.4 | 0.977 | 0.957 | 0.968 | 0.680 | 46 / 0 | 179 |
-| YOLO11s fine-tuned | 1280 | 1.57 | 4.4 | 0.977 | 0.939 | 0.956 | 0.675 | 45 / 0 | 352 |
+| YOLO11s fine-tuned | 1280 | 1.57 | 4.4 | 0.977 | 0.939 | 0.956 | 0.675 | 44 / 0 | 352 |
 
 Best epochs: YOLO11n, epoch 23 (validation mAP@0.5 0.993, mAP@0.5:0.95
 0.866); YOLO11s, epoch 42 (0.993 and 0.887). Upper bounds on the same clip:
-the line rule on the ground-truth tracks gives 45 "in", the ASTRA tracker on
-the ground-truth boxes gives 46. There is only one test clip, so the exact
+the line rule on the ground-truth tracks gives 45 "in", and so does the ASTRA
+tracker on the ground-truth boxes: ground-truth track 35 crosses the line
+between the first and second frames of the clip and is shorter than three
+observations, so the double-count guard does not count it. There is only one test clip, so the exact
 passage count is a single observation, not an accuracy estimate.
 
 **Cross-dataset evaluation on AUTH-Sheep** (`docs/en/DATASETS.md`,
@@ -494,14 +506,17 @@ tracker gives the same 46/0 on clip 13 as `cv_evaluate`.
 
 | Model | Per-frame MAE (mean ± SD) | MAPE, % | mAP@0.5 | Passage error, step 1 | step 2 | step 3 |
 |---|---|---|---|---|---|---|
-| YOLO11n fine-tuned | 1.45 ± 0.31 | 7.3 ± 3.6 | 0.973 ± 0.009 | 1 of 160 | 7 | 19 |
-| YOLO11s fine-tuned | 1.55 ± 0.49 | 7.9 ± 5.1 | 0.971 ± 0.023 | 1 of 160 | 3 | 20 |
+| YOLO11n fine-tuned | 1.45 ± 0.31 | 7.3 ± 3.6 | 0.973 ± 0.009 | 1 of 160 | 9 | 24 |
+| YOLO11s fine-tuned | 1.55 ± 0.49 | 7.9 ± 5.1 | 0.971 ± 0.023 | 2 of 160 | 6 | 23 |
 
 The passage error is the sum of |predicted − reference| over the four clips;
 ByteTrack on the same boxes gives 2 / 8 / 19 (YOLO11n) and 2 / 8 / 20
 (YOLO11s). Conclusion: at the full frame rate the passage count is almost
-exact on every clip; at 3 fps the error grows to 12%; ByteTrack is no better
-than the simple tracker on this scene. Latencies from the LOVO runs are not
+exact on every clip and the two trackers are equal; at 4.5 and 3 fps the
+ASTRA tracker undercounts more than ByteTrack (up to 15% of crossings at
+3 fps). These figures were obtained after the tracker fix in the release
+after 2.2.0 (CHANGELOG): before it, a new track received two centres in its
+first frame, and a crossing was counted one observation early. Latencies from the LOVO runs are not
 used: evaluation ran on the same PC while training was in progress.
 
 **Undercount signal** (section 3.2): the share of weak candidates
