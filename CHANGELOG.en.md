@@ -7,6 +7,95 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 
 ## [Unreleased]
 
+### Upgrade steps
+
+- Migration `cv.0007` adds the frame number and video time to counting
+  events; events recorded before the upgrade leave these fields empty.
+- Migration `cv.0008` adds a count purpose to counting sessions and uploaded
+  videos; existing records get "Full group recount", so their reconciliation
+  with the register does not change.
+- New optional `.env` settings: `CV_CANDIDATE_SCORE` (0.05) and
+  `CV_UNDERCOUNT_WARN_SHARE` (0.15); the defaults work without changes.
+
+### Added
+
+- **Frame and time for every counting event.** An event stores its frame
+  number and its time from the start of the uploaded video; on the session
+  page the time links to the annotated video (or the source file) at that
+  moment, so the reviewer can see each counted crossing. The fields are in
+  the events API and the CSV report. Previously, events from a video kept
+  only the processing time.
+- **Count purpose: group recount or moving part of the group.** Only a full
+  group recount is reconciled with the recorded headcount. When part of the
+  group is moved, the confirmed number is compared with the expected number
+  given by the operator, and no false headcount discrepancy is raised. The
+  purpose and expected number are set in the session form and on video
+  upload, and are available in the API (`purpose`, `expected_count`,
+  `expected_difference`).
+- **Possible undercount signal.** The model also returns weak boxes (from
+  `CV_CANDIDATE_SCORE`, 0.05); they are not counted, but the session stores
+  their share. If it is at least `CV_UNDERCOUNT_WARN_SHARE` (15%), the
+  reviewer sees a "Possible undercount" warning; the API has
+  `weak_candidate_share` and `possible_undercount`. The threshold is based on
+  an experiment (`docs/en/CV.md`, section 4.6). Counted crossings do not
+  change.
+- **Leave-one-video-out validation and counting ablations.**
+  `scripts/experiment_icaerus.py export-yolo --fold` prepares the
+  leave-one-video-out split; `scripts/experiment_passage.py` computes, on the
+  same detections, the passage count at frame steps 1/2/3, a comparison with
+  ByteTrack and the undercount signal; `scripts/experiment_lovo_table.py`
+  builds the summary. Procedure and results: `docs/en/CV.md`, section 4.6.
+- **Comparison of YOLO generations.** The experiment scripts train and
+  evaluate YOLOv5u, YOLOv8, YOLOv10, YOLO11 and YOLO26 (n/s/m) under one
+  protocol; `scripts/experiment_generations.py` builds a summary over folds
+  and external datasets, `scripts/experiment_latency.py` measures CPU latency
+  separately from the evaluation, and `scripts/experiment_passage.py` adds a
+  tracker variant whose missing-frame tolerance is multiplied by the frame
+  step. Procedure: `docs/en/CV.md`, section 4.7.
+- **NMS-free models (YOLOv10, YOLO26).** The ONNX backend understands the
+  `yolo_end2end` output (`[1, 300, 6]`: final boxes, no NMS is run), so such
+  models are used the way they were designed. `scripts/experiment_icaerus.py`
+  exports them in this form and records the output format in the model
+  metadata; fine-tuning in the CV lab takes the format from the output of the
+  exported model instead of always recording `yolo`.
+- **"The model found no animals" warning.** If a trained model returned no
+  boxes at all, not even weak ones, the review page and the API
+  (`no_candidates`) say so separately: the weak-box share is undefined in
+  this case, and an empty result often means the frame does not suit the
+  model (viewing angle, altitude, lighting).
+- **External open datasets for evaluation.** `scripts/import_icaerus_images.py`
+  loads into the CV lab the ICAERUS "sheep in different conditions" images
+  (Zenodo 18889623) and the "goats" images (Zenodo 14929694), both CC BY 4.0;
+  sources, checksums and contents are in `docs/en/DATASETS.md`.
+
+### Changed
+
+- `docs/en/DATASETS.md`: AUTH-Sheep is cited by its version 1.0 Zenodo
+  record (10.5281/zenodo.13843376), whose files match record 17486513; the
+  SHA-256 example for `video1.mp4` is corrected.
+- `scripts/experiment_figures.py`: figure values are rounded half up, as in
+  the tables; frame examples carry panel labels (a) and (b).
+- The README, the user guide and the data model (RU and EN) describe the
+  count purpose, the frame and time of events and the possible undercount
+  warning.
+- **A heuristic detector result cannot be confirmed unchanged.** The
+  heuristic is meant for demonstration only, so such a session has no
+  "Confirm" button and the API returns 400: only a number the reviewer
+  entered after checking the video goes into the register, or the result is
+  rejected.
+- CV lab evaluation (`cv_evaluate`): in a dataset annotated with boxes, a
+  frame without boxes now enters the count with a ground truth of 0 (no
+  animals) instead of being skipped; the summary adds the weak-box share
+  (`count_weak_share`) and the number of frames without a single box
+  (`count_no_candidate_images`), and `per_image.csv` adds a `weak` column.
+- Experiment image `scripts/experiment_gpu.Dockerfile`: Ultralytics 8.4.200
+  (all compared generations are trained with one version: YOLOv5u, YOLOv8,
+  YOLOv10, YOLO11, YOLO26).
+- Difficult frames where all boxes are weak are now saved during video
+  processing for a trained model too (at most 50 per video): before, the
+  model dropped weak boxes itself and such frames were never found. The
+  annotated video still shows only the boxes that take part in counting.
+
 ## [2.2.0] — 2026-11-20
 
 ### Upgrade steps

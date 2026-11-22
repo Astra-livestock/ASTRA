@@ -567,6 +567,11 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = env.int("FILE_UPLOAD_MAX_MEMORY_SIZE", default=5 *
 # Параметры инференса по умолчанию (переопределяются в ModelVersion.config_json)
 CV_DEFAULT_CONFIDENCE = env.float("CV_DEFAULT_CONFIDENCE", default=0.25)
 CV_DEFAULT_IOU = env.float("CV_DEFAULT_IOU", default=0.45)
+# Признак возможного недосчёта: модель отдаёт рамки от CV_CANDIDATE_SCORE, считаются
+# только рамки от CV_DEFAULT_CONFIDENCE; если доля слабых кандидатов в сессии не
+# меньше CV_UNDERCOUNT_WARN_SHARE, проверяющий видит предупреждение (docs/CV.md, 3.2).
+CV_CANDIDATE_SCORE = env.float("CV_CANDIDATE_SCORE", default=0.05)
+CV_UNDERCOUNT_WARN_SHARE = env.float("CV_UNDERCOUNT_WARN_SHARE", default=0.15)
 CV_DEFAULT_TRACKER_IOU = env.float("CV_DEFAULT_TRACKER_IOU", default=0.3)
 CV_DEFAULT_TRACKER_MAX_MISSING = env.int("CV_DEFAULT_TRACKER_MAX_MISSING", default=5)
 CV_DEFAULT_INPUT_SIZE = env.int("CV_DEFAULT_INPUT_SIZE", default=640)

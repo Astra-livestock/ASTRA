@@ -117,6 +117,23 @@ DEFAULT_PRETRAINED = "yolo11n.pt"
 ONNX_OPSET = 12
 
 
+def _onnx_output_format(path: Path) -> str:
+    """Формат выхода экспортированной модели для модуля ONNX основного образа.
+
+    NMS-free головы (YOLOv10, YOLO26) экспортируются с готовыми рамками —
+    выход [1, max_det, 6]; обычный выход YOLO — [1, 4 + nc, N]. Если файл
+    прочитать не удалось, остаётся обычный формат.
+    """
+    try:
+        import onnxruntime as ort
+
+        shape = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"]).get_outputs()[0].shape
+    except Exception as exc:  # noqa: BLE001 — модель всё равно регистрируется, формат по умолчанию
+        logger.warning("Не удалось прочитать выход ONNX %s: %s", path, exc)
+        return "yolo"
+    return "yolo_end2end" if len(shape) == 3 and shape[2] == 6 else "yolo"
+
+
 def _media_relative(path: Path) -> str:
     """Путь относительно MEDIA_ROOT в формате POSIX (так хранится weights_path)."""
     return Path(path).resolve().relative_to(Path(settings.MEDIA_ROOT).resolve()).as_posix()
@@ -215,7 +232,7 @@ def _execute_inner(job: LabTrainingJob) -> dict:
         weights_path=_media_relative(output_onnx),
         device=base.device,
         config_json={
-            "output_format": "yolo",
+            "output_format": _onnx_output_format(output_onnx),
             "input_size": imgsz,
             "class_names": class_names,
             "pt_weights": _media_relative(output_pt),  # для следующего дообучения

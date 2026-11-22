@@ -11785,6 +11785,38 @@ components:
           format: uuid
           nullable: true
           title: Целевая группа
+        purpose:
+          allOf:
+          - $ref: '#/components/schemas/PurposeEnum'
+          title: Цель подсчёта
+          description: |-
+            Пересчёт всей группы сверяется с поголовьем по учёту; при перемещении части животных результат сравнивается только с ожидаемым числом, если оно указано.
+
+            * `full_recount` - Пересчёт всей группы
+            * `movement` - Перемещение части животных
+        expected_count:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Ожидаемое число
+          description: Сколько животных оператор собирался провести через линию (для
+            перемещения части группы).
+        expected_difference:
+          type: integer
+          readOnly: true
+          nullable: true
+        weak_candidate_share:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        possible_undercount:
+          type: boolean
+          readOnly: true
+        no_candidates:
+          type: boolean
+          readOnly: true
         direction:
           allOf:
           - $ref: '#/components/schemas/CountingDirectionEnum'
@@ -11929,12 +11961,15 @@ components:
       - detector_kind
       - effective_count_in
       - effective_count_out
+      - expected_difference
       - finished_at
       - id
       - is_confirmed
       - net_count
+      - no_candidates
       - operator
       - pipeline_params
+      - possible_undercount
       - raw_count_in
       - raw_count_out
       - review_note
@@ -11946,6 +11981,7 @@ components:
       - started_at
       - status
       - updated_at
+      - weak_candidate_share
     CountingSessionRequest:
       type: object
       properties:
@@ -11972,6 +12008,23 @@ components:
           format: uuid
           nullable: true
           title: Целевая группа
+        purpose:
+          allOf:
+          - $ref: '#/components/schemas/PurposeEnum'
+          title: Цель подсчёта
+          description: |-
+            Пересчёт всей группы сверяется с поголовьем по учёту; при перемещении части животных результат сравнивается только с ожидаемым числом, если оно указано.
+
+            * `full_recount` - Пересчёт всей группы
+            * `movement` - Перемещение части животных
+        expected_count:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Ожидаемое число
+          description: Сколько животных оператор собирался провести через линию (для
+            перемещения части группы).
         direction:
           allOf:
           - $ref: '#/components/schemas/CountingDirectionEnum'
@@ -17657,6 +17710,23 @@ components:
           format: uuid
           nullable: true
           title: Целевая группа
+        purpose:
+          allOf:
+          - $ref: '#/components/schemas/PurposeEnum'
+          title: Цель подсчёта
+          description: |-
+            Пересчёт всей группы сверяется с поголовьем по учёту; при перемещении части животных результат сравнивается только с ожидаемым числом, если оно указано.
+
+            * `full_recount` - Пересчёт всей группы
+            * `movement` - Перемещение части животных
+        expected_count:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          title: Ожидаемое число
+          description: Сколько животных оператор собирался провести через линию (для
+            перемещения части группы).
         direction:
           allOf:
           - $ref: '#/components/schemas/CountingDirectionEnum'
@@ -18751,6 +18821,14 @@ components:
         * `planned` - Запланирована
         * `active` - Активна
         * `closed` - Закрыта
+    PurposeEnum:
+      enum:
+      - full_recount
+      - movement
+      type: string
+      description: |-
+        * `full_recount` - Пересчёт всей группы
+        * `movement` - Перемещение части животных
     Ration:
       type: object
       properties:
@@ -20051,6 +20129,23 @@ components:
           allOf:
           - $ref: '#/components/schemas/CountingDirectionEnum'
           title: Направление
+        target_group:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+          title: Целевая группа
+          description: С поголовьем этой группы сверяется подтверждённый подсчёт.
+        purpose:
+          allOf:
+          - $ref: '#/components/schemas/PurposeEnum'
+          readOnly: true
+          title: Цель подсчёта
+        expected_count:
+          type: integer
+          readOnly: true
+          nullable: true
+          title: Ожидаемое число
         status:
           allOf:
           - $ref: '#/components/schemas/UploadedVideoStatusEnum'
@@ -20110,6 +20205,7 @@ components:
       - created_at
       - duration_sec
       - error_message
+      - expected_count
       - file
       - file_url
       - finished_at
@@ -20119,12 +20215,14 @@ components:
       - mime_type
       - overlay_video_url
       - progress_pct
+      - purpose
       - report_csv_url
       - result_json
       - sha256
       - size_bytes
       - started_at
       - status
+      - target_group
       - tenant
       - updated_at
       - uploaded_by

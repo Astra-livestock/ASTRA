@@ -95,7 +95,11 @@ current record of each chain.
   camera list shows whether the camera responds.
 - "Head counting" → "New session": draw the passage line on the frame, choose
   the direction and, to check the result against the register, a target
-  group. Record the passage and click "Run the counting".
+  group. Choose the count purpose: "Full group recount" (the whole group
+  crosses the line, and the result is reconciled with the headcount) or
+  "Moving part of the group" (the headcount is not reconciled; you may enter
+  how many animals you expect and see the difference after review). Record
+  the passage and click "Run the counting".
 - The camera result is **preliminary**: the session gets the status "Awaiting
   review". Its page shows the counted values, the counting parameters and
   three actions: "Confirm unchanged", "Correct" (final numbers and a reason)
@@ -103,8 +107,18 @@ current record of each chain.
   decision does the result become the record; every decision is kept in the
   review journal. If the farm setting "Camera counts are reviewed by another
   employee" is on, you cannot review a session you ran yourself.
-- "Headcount reconciliations": a confirmed count with a target group is
-  compared with the group's headcount in the register. A discrepancy sends a
+- Every counted crossing shows its frame and its time in the video; the time
+  is a link that opens the video at that moment, so you can look at each
+  crossing before deciding.
+- The "Possible undercount" warning means that the model found many animals
+  with low confidence and did not count them. Review the video especially
+  carefully and correct the result if needed.
+- The "The model found no animals" warning means that there are no boxes at
+  all, not even weak ones. This happens on an empty passage and also when the
+  viewing angle or altitude does not suit the model, so check the zero result
+  against the video.
+- "Headcount reconciliations": a confirmed full group recount is compared
+  with the group's headcount in the register. A discrepancy sends a
   notification; the register is not changed automatically — record a
   transfer or culling and close the reconciliation with a link to those
   events (or mark it "counting error" / "accepted").
@@ -118,6 +132,9 @@ current record of each chain.
 
 Without a model trained on the farm's own data, counting and scoring run on a
 demonstration algorithm — production accuracy requires the lab (section 9).
+A result of the demonstration algorithm cannot be confirmed unchanged: count
+the animals in the video and enter the number with "Correct", or reject the
+result.
 
 ## 9. CV Lab (administrator, owner)
 

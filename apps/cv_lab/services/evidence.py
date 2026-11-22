@@ -32,6 +32,7 @@ SUMMARY_FIELDS = (
     "run", "model", "model_version", "dataset", "n_frames", "count_mae", "count_mape", "count_rmse",
     "count_bias", "count_n_images", "precision", "recall", "f1", "map_50", "map_50_95",
     "latency_p50_ms", "latency_p95_ms", "counting_mae_total", "counting_mape_total",
+    "count_weak_share", "count_no_candidate_images",
 )
 
 
@@ -122,7 +123,8 @@ def build_evidence_zip(runs: list[LabRun]) -> bytes:
             zf.writestr(
                 f"runs/{r.id}/per_image.csv",
                 _csv([{**row, "tags": ";".join(row["tags"])} for row in per_image],
-                     ("image", "tags", "gt", "pred", "signed_error", "abs_error")),
+                     ("image", "tags", "gt", "pred", "signed_error", "abs_error")
+                     + (("weak",) if per_image and "weak" in per_image[0] else ())),
             )
             for kind, data in sorted(snaps.items()):
                 zf.writestr(f"runs/{r.id}/{kind}.json", json.dumps(data, ensure_ascii=False, indent=2,

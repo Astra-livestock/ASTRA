@@ -179,7 +179,10 @@ class TestPollPhase:
         assert ref.entity_guid
         assert ref.record_uuid
 
-    def test_poll_in_process_schedules_next_poll(self, tenant, fast_mock):
+    def test_poll_in_process_schedules_next_poll(self, tenant, fast_mock, monkeypatch):
+        # Часы мока стоят: опрос идёт «сразу после submit» при любой загрузке машины.
+        # С реальными часами при задержке мока 0,02 с медленный опрос получал COMPLETED.
+        monkeypatch.setattr(MockVetisClient, "clock", staticmethod(lambda: 1000.0))
         event = self._create_submitted(tenant, fast_mock)
         # Сразу после submit — ACCEPTED → schedule_next_poll
         VetisOutboxProcessor(client=fast_mock).poll_event(event)

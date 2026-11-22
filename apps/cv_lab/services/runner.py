@@ -18,6 +18,7 @@ import time
 from typing import Any
 
 import psutil
+from django.conf import settings
 from django.core.cache import cache
 from django.db import transaction
 from django.utils import timezone as dj_tz
@@ -273,21 +274,31 @@ def _mlflow_end():
         import mlflow
 
         mlflow.end_run()
-def _image_count_rows(items, preds_eval, gts_eval, count_conf: float) -> list[dict]:
-    """Строки подсчёта по кадрам: эталон — gt_count кадра или число рамок разметки."""
+def _image_count_rows(items, preds_eval, gts_eval, count_conf: float, *, annotated: bool = False,
+                      candidate_score: float | None = None) -> list[dict]:
+    """Строки подсчёта по кадрам: эталон — gt_count кадра или число рамок разметки.
+
+    annotated — набор размечен рамками: кадр без рамок означает «животных нет»
+    (эталон 0), а не «эталона нет». weak — число рамок с уверенностью от
+    candidate_score до рабочего порога count_conf (признак возможного недосчёта).
+    """
     rows = []
     for idx, item in enumerate(items):
         if idx not in preds_eval:  # кадр не загрузился — в оценку не входит
             continue
         gts = gts_eval.get(idx, [])
-        if item.gt_count is None and not gts:
+        if item.gt_count is None and not gts and not annotated:
             continue  # нет эталона ни в каком виде
-        rows.append({
+        scores = [float(p.get("score", 0.0)) for p in preds_eval[idx]]
+        row = {
             "image": item.image.name.rsplit("/", 1)[-1] if item.image else str(item.id),
             "gt": item.gt_count if item.gt_count is not None else len(gts),
-            "pred": sum(1 for p in preds_eval[idx] if float(p.get("score", 0.0)) >= count_conf),
+            "pred": sum(1 for s in scores if s >= count_conf),
             "tags": item.tags or [],
-        })
+        }
+        if candidate_score is not None:
+            row["weak"] = sum(1 for s in scores if candidate_score <= s < count_conf)
+        rows.append(row)
     return rows
 
 
@@ -433,7 +444,10 @@ def _execute_inner(run: LabRun) -> dict[str, Any]:
         )
         det_metrics["class_policy"] = policy
         metrics_results["detection"] = det_metrics
-    image_rows = _image_count_rows(items, preds_eval, gts_eval, count_conf)
+    candidate_score = float(params.get("candidate_score", getattr(settings, "CV_CANDIDATE_SCORE", 0.05)))
+    image_rows = _image_count_rows(items, preds_eval, gts_eval, count_conf,
+                                   annotated=any(gts_per_image.values()),
+                                   candidate_score=min(candidate_score, count_conf))
     if image_rows:
         image_counting = evaluate_image_counts(image_rows)
         image_counting["count_conf"] = count_conf
@@ -487,6 +501,7 @@ def _execute_inner(run: LabRun) -> dict[str, Any]:
             summary.update({
                 "count_mae": ov["mae"], "count_mape": ov["mape"], "count_rmse": ov["rmse"],
                 "count_bias": ov["bias"], "count_n_images": ov["n_images"],
+                "count_weak_share": ov.get("weak_share"), "count_no_candidate_images": ov.get("n_no_candidates"),
             })
         if "behavioral" in metrics_results:
             summary["confidence_avg"] = metrics_results["behavioral"].get("confidence_avg")

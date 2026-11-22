@@ -135,6 +135,8 @@ erDiagram
     }
     cv_countingsession {
         string direction
+        string purpose
+        int expected_count
         string status
         int raw_count_in
         int raw_count_out
@@ -178,6 +180,12 @@ value only when `status = completed` and `review_outcome` is "confirmed" or
 "corrected". `HeadcountReconciliation` keeps a snapshot of the register at
 the time of the decision; it never changes the register, it links to the
 events that corrected it.
+A reconciliation is created only for a session whose purpose is a full group
+recount (`purpose = full_recount`); a session that moves part of a group
+shows the difference from `expected_count` instead. In
+`pipeline_params.candidates` a session stores the number of boxes above the
+working threshold and of weak candidates, which drives the possible
+undercount warning.
 
 ## CV Lab: datasets, runs, training
 

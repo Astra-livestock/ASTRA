@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ASTRA\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-19 23:08+0500\n"
+"POT-Creation-Date: 2026-11-21 04:34+0500\n"
 "PO-Revision-Date: 2026-11-13 00:00+0000\n"
 "Last-Translator: ASTRA team\n"
 "Language-Team: English\n"
@@ -1959,9 +1959,10 @@ msgid "Запись с такими данными уже существует �
 msgstr ""
 "A record with this data already exists or violates database constraints."
 
-#: apps/core/exports.py apps/core/models.py apps/integration/models.py
-#: templates/base.html templates/core/animal_detail.html
-#: templates/core/animal_form.html templates/core/animal_list.html
+#: apps/core/exports.py apps/core/models.py apps/core/tests/test_i18n.py
+#: apps/integration/models.py templates/base.html
+#: templates/core/animal_detail.html templates/core/animal_form.html
+#: templates/core/animal_list.html
 msgid "Животные"
 msgstr "Animals"
 
@@ -2484,6 +2485,11 @@ msgstr ""
 "Import aborted due to an internal error: {type}. Try again or contact the "
 "administrator."
 
+#: apps/core/tests/test_i18n.py apps/veterinary/apps.py templates/base.html
+#: templates/core/animal_detail.html
+msgid "Ветеринария"
+msgstr "Veterinary"
+
 #: apps/core/validators.py
 #, python-brace-format
 msgid ""
@@ -2821,10 +2827,44 @@ msgstr "Trained model"
 msgid "Эвристика (демонстрация)"
 msgstr "Heuristic (demo)"
 
+#: apps/cv/models.py
+msgid "Пересчёт всей группы"
+msgstr "Full group recount"
+
+#: apps/cv/models.py
+msgid "Перемещение части животных"
+msgstr "Moving part of the group"
+
 #: apps/cv/models.py apps/finance/models.py templates/cv/counting.html
 #: templates/cv/video_upload.html
 msgid "Целевая группа"
 msgstr "Target group"
+
+#: apps/cv/models.py templates/cv/counting.html
+#: templates/cv/counting_detail.html templates/cv/video_upload.html
+msgid "Цель подсчёта"
+msgstr "Count purpose"
+
+#: apps/cv/models.py
+msgid ""
+"Пересчёт всей группы сверяется с поголовьем по учёту; при перемещении части "
+"животных результат сравнивается только с ожидаемым числом, если оно указано."
+msgstr ""
+"A full group recount is reconciled with the recorded headcount; when only "
+"part of the group is moved, the result is compared only with the expected "
+"number, if one is given."
+
+#: apps/cv/models.py
+msgid "Ожидаемое число"
+msgstr "Expected number"
+
+#: apps/cv/models.py
+msgid ""
+"Сколько животных оператор собирался провести через линию (для перемещения "
+"части группы)."
+msgstr ""
+"How many animals the operator planned to move across the line (when moving "
+"part of the group)."
 
 #: apps/cv/models.py apps/integration/models.py templates/cv/counting.html
 #: templates/cv/counting_detail.html templates/cv/video_processing.html
@@ -2941,6 +2981,27 @@ msgstr "Confidence"
 #: templates/cv/health.html templates/cv/video_processing.html
 msgid "Кадр"
 msgstr "Frame"
+
+#: apps/cv/models.py templates/cv_lab/runs/detail.html
+msgid "Номер кадра"
+msgstr "Frame no."
+
+#: apps/cv/models.py
+msgid "Номер кадра видео или съёмки, на котором засчитано пересечение."
+msgstr ""
+"Number of the video or capture frame on which the crossing was counted."
+
+#: apps/cv/models.py
+msgid "Время в видео, с"
+msgstr "Time in the video, s"
+
+#: apps/cv/models.py
+msgid ""
+"Момент пересечения от начала загруженного видео: по нему проверяющий находит "
+"событие."
+msgstr ""
+"Moment of the crossing from the start of the uploaded video; the reviewer "
+"uses it to find the event."
 
 #: apps/cv/models.py
 msgid "Время события"
@@ -3657,6 +3718,10 @@ msgid "Ошибка модели."
 msgstr "Model error."
 
 #: apps/cv/serializers.py
+msgid "Ожидаемое число задаётся только для перемещения части животных."
+msgstr "An expected number can be set only when moving part of the group."
+
+#: apps/cv/serializers.py
 msgid "После запуска подсчёта это поле изменить нельзя."
 msgstr "This field cannot be changed after counting has started."
 
@@ -3688,6 +3753,12 @@ msgstr ""
 #: apps/cv/services.py
 msgid "Событие относится к другой сессии подсчёта."
 msgstr "The event belongs to another counting session."
+
+#: apps/cv/services.py
+msgid ""
+"Результат эвристического детектора нельзя подтвердить без изменений: введите "
+"число, проверенное по видео, или отклоните результат."
+msgstr "A heuristic detector result cannot be confirmed unchanged: enter a number checked against the video, or reject the result."
 
 #: apps/cv/services.py
 msgid "Корректировка чужого хозяйства запрещена."
@@ -7358,11 +7429,6 @@ msgstr "Gradings"
 msgid "{animal} — класс {grade} ({date})"
 msgstr "{animal} — grade {grade} ({date})"
 
-#: apps/veterinary/apps.py templates/base.html
-#: templates/core/animal_detail.html
-msgid "Ветеринария"
-msgstr "Veterinary"
-
 #: apps/veterinary/models.py templates/veterinary/drug_form.html
 #: templates/veterinary/drug_list.html
 msgid "Действующее вещество"
@@ -9686,9 +9752,22 @@ msgid "— без сверки с учётом —"
 msgstr "— no reconciliation with records —"
 
 #: templates/cv/counting.html
-msgid "Подтверждённый подсчёт будет сверен с поголовьем этой группы по учёту."
+msgid "Подтверждённый пересчёт группы будет сверен с её поголовьем по учёту."
 msgstr ""
-"The confirmed count will be reconciled with this group's recorded headcount."
+"A confirmed group recount will be reconciled with the group's recorded "
+"headcount."
+
+#: templates/cv/counting.html templates/cv/video_upload.html
+msgid ""
+"При перемещении части животных поголовье группы не сверяется: результат "
+"сравнивается с ожидаемым числом."
+msgstr ""
+"When only part of the group is moved, the headcount is not reconciled: the "
+"result is compared with the expected number."
+
+#: templates/cv/counting.html templates/cv/video_upload.html
+msgid "Ожидаемое число (необязательно)"
+msgstr "Expected number (optional)"
 
 #: templates/cv/counting.html
 msgid "Линия (x1,y1,x2,y2 в пикселях)"
@@ -9757,12 +9836,42 @@ msgid "Отклонил %(who)s, %(when)s."
 msgstr "Rejected by %(who)s, %(when)s."
 
 #: templates/cv/counting_detail.html
+msgid "Возможен недосчёт."
+msgstr "Possible undercount."
+
+#: templates/cv/counting_detail.html
+#, python-format
+msgid ""
+"Модель нашла много объектов с уверенностью ниже рабочего порога (%(pct)s %% "
+"всех кандидатов), и они не засчитаны. Проверьте видео особенно внимательно."
+msgstr ""
+"The model found many objects with confidence below the working threshold "
+"(%(pct)s%% of all candidates), and they were not counted. Review the video "
+"especially carefully."
+
+#: templates/cv/counting_detail.html
+msgid "Модель не нашла ни одного животного."
+msgstr "The model found no animals."
+
+#: templates/cv/counting_detail.html
+msgid ""
+"Ни одной рамки нет даже ниже рабочего порога. Это может быть пустой проход, "
+"а может быть сцена, которую модель не распознаёт. Нулевой итог надо "
+"проверить по видео."
+msgstr "There is not a single box, even below the working threshold. This may be an empty passage or a scene the model does not recognise. Check the zero result against the video."
+
+#: templates/cv/counting_detail.html
 msgid ""
 "Подсчёт выполнен эвристическим детектором для демонстрации интерфейса: "
-"обученная модель не была загружена. Для учёта такой результат не годится."
-msgstr ""
-"This count was produced by the heuristic demo detector because no trained "
-"model was loaded. Such a result is not suitable for inventory records."
+"обученная модель не была загружена. Подтвердить такой результат без "
+"изменений нельзя — в учёт попадёт только число, которое проверяющий введёт "
+"сам по видео."
+msgstr "This count was produced by the heuristic demo detector because no trained model was loaded. It cannot be confirmed unchanged: only a number the reviewer enters after checking the video goes into the register."
+
+#: templates/cv/counting_detail.html
+#, python-format
+msgid "ожидалось %(n)s"
+msgstr "expected %(n)s"
 
 #: templates/cv/counting_detail.html
 msgid "Средняя уверенность по пересечениям"
@@ -9810,6 +9919,24 @@ msgid "Открыть сверку"
 msgstr "Open reconciliation"
 
 #: templates/cv/counting_detail.html
+msgid ""
+"Перемещение части животных: поголовье группы по учёту с этим подсчётом не "
+"сверяется."
+msgstr ""
+"Moving part of the group: this count is not reconciled with the group's "
+"recorded headcount."
+
+#: templates/cv/counting_detail.html
+#, python-format
+msgid "Подтверждённое число совпало с ожидаемым (%(n)s)."
+msgstr "The confirmed number matches the expected one (%(n)s)."
+
+#: templates/cv/counting_detail.html
+#, python-format
+msgid "Подтверждено %(observed)s, ожидалось %(expected)s: разница %(diff)s."
+msgstr "Confirmed %(observed)s, expected %(expected)s: difference %(diff)s."
+
+#: templates/cv/counting_detail.html
 #, python-format
 msgid "После проверки результат будет сверен с поголовьем группы «%(group)s»."
 msgstr ""
@@ -9845,10 +9972,23 @@ msgstr "Track"
 msgid "Рамка"
 msgstr "Bounding box"
 
+#: templates/cv/counting_detail.html
+msgid "Время в видео"
+msgstr "Time in the video"
+
 #: templates/cv/counting_detail.html templates/cv/difficult_frames.html
 #: templates/cv/video_processing.html
 msgid "кадр"
 msgstr "frame"
+
+#: templates/cv/counting_detail.html
+msgid "Открыть видео на этом моменте"
+msgstr "Open the video at this moment"
+
+#: templates/cv/counting_detail.html
+#, python-format
+msgid "%(t)s с"
+msgstr "%(t)s s"
 
 #: templates/cv/counting_detail.html
 msgid "Событий нет. Запустите подсчёт."
@@ -11177,10 +11317,6 @@ msgstr "No ground truth — the ROC curve is unavailable."
 #: templates/cv_lab/runs/detail.html
 msgid "Нет данных об уверенности."
 msgstr "No confidence data."
-
-#: templates/cv_lab/runs/detail.html
-msgid "Номер кадра"
-msgstr "Frame no."
 
 #: templates/cv_lab/runs/detail.html
 msgid "Нет данных о задержке."

@@ -14,7 +14,7 @@ from apps.accounts.tests.factories import TenantFactory, UserFactory
 from apps.cameras.models import CameraDevice
 from apps.core.tests.factories import AnimalFactory, HousingGroupFactory
 from apps.cv import services
-from apps.cv.models import CountingSession, HeadcountReconciliation, ModelVersion, UploadedVideo
+from apps.cv.models import CountingCorrection, CountingSession, HeadcountReconciliation, ModelVersion, UploadedVideo
 from apps.cv.pipelines.counting import HeuristicDetector
 from apps.cv_lab.models import LabCountingGT, LabDataset, LabRun, LabSession
 from apps.cv_lab.services.counting_runner import evaluate_counting_for_run
@@ -88,7 +88,13 @@ def test_video_count_review_and_reconciliation(synthetic, settings, tmp_path):
     assert (session.raw_count_in, session.raw_count_out) == (gt["count_in"], gt["count_out"])
     assert session.confirmed_count_in is None  # до проверки учётного значения нет
 
-    services.confirm_counting_session(counting_session=session, user=zootech)
+    # Детектор эвристический (демонстрация): подтвердить его число без изменений нельзя,
+    # учётным становится только число, которое проверяющий ввёл сам по видео.
+    with pytest.raises(ValueError):
+        services.confirm_counting_session(counting_session=session, user=zootech)
+    services.apply_counting_correction(counting_session=session, after_in=gt["count_in"],
+                                       after_out=gt["count_out"], reason=CountingCorrection.Reason.OTHER,
+                                       note="Пересчитано по видео", user=zootech)
     session.refresh_from_db()
     assert session.is_confirmed and session.confirmed_net == gt["count_in"]
     recon = HeadcountReconciliation.objects.get(session=session)

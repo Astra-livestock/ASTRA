@@ -57,7 +57,18 @@ class CountingListView(_PageAccess, View):
             "cameras": cameras,
             "species_list": species_list,
             "groups": HousingGroup.objects.filter(tenant=tenant).order_by("name") if tenant else [],
+            "purposes": CountingSession.Purpose.choices,
         })
+
+
+def _review_video_url(session) -> str:
+    """Видео, по которому проверяющий находит события: с разметкой, иначе исходное."""
+    uv = UploadedVideo.objects.filter(counting_session=session).first()
+    if uv is None:
+        return ""
+    if uv.overlay_video_path:
+        return f"{settings.MEDIA_URL}{uv.overlay_video_path}"
+    return uv.file.url if uv.file else ""
 
 
 class CountingDetailView(_PageAccess, View):
@@ -80,6 +91,7 @@ class CountingDetailView(_PageAccess, View):
         reconciliation = HeadcountReconciliation.objects.filter(session=session).first()
         return render(request, self.template_name, {
             "session": session,
+            "video_url": _review_video_url(session),
             "reconciliation": reconciliation,
             "events": events,
             "corrections": corrections,
@@ -364,6 +376,7 @@ class VideoUploadListView(_PageAccess, View):
             "modes": UploadedVideo.Mode.choices,
             "directions": CountingSession.Direction.choices,
             "groups": HousingGroup.objects.filter(tenant=tenant).order_by("name") if tenant else [],
+            "purposes": CountingSession.Purpose.choices,
             "default_zone_json": json.dumps(self.DEMO_DEFAULT_ZONE, ensure_ascii=False),
             "demo_items": demo_items,
             "demo_items_count_available": sum(1 for it in demo_items if it["available"]),

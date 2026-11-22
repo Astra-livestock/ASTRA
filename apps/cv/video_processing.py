@@ -233,10 +233,11 @@ def validate_video_file(
 # CSV / overlay generation
 # ---------------------------------------------------------------------------
 def write_events_csv(events_qs, path: str) -> None:
-    """Записать CSV: time, track, direction, score, x1, y1, x2, y2, frame."""
+    """Записать CSV: time, track, direction, score, x1, y1, x2, y2, frame, номер кадра, время в видео."""
     with open(path, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f, delimiter=";")
-        w.writerow(["occurred_at", "track_id", "direction", "confidence", "x1", "y1", "x2", "y2", "frame_capture_id"])
+        w.writerow(["occurred_at", "track_id", "direction", "confidence", "x1", "y1", "x2", "y2", "frame_capture_id",
+                    "frame_index", "video_time_sec"])
         for ev in events_qs.iterator():
             bbox = (ev.bbox_json or {}).get("bbox") or [None, None, None, None]
             w.writerow([
@@ -246,6 +247,8 @@ def write_events_csv(events_qs, path: str) -> None:
                 f"{ev.confidence:.3f}",
                 *bbox,
                 str(ev.frame_capture_id) if ev.frame_capture_id else "",
+                "" if ev.frame_index is None else ev.frame_index,
+                "" if ev.video_time_sec is None else f"{ev.video_time_sec:.3f}",
             ])
 
 

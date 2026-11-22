@@ -45,7 +45,7 @@ class CountingEventSerializer(serializers.ModelSerializer):
         model = CountingEvent
         fields = [
             "id", "session", "direction", "track_id", "confidence",
-            "bbox_json", "frame_capture", "occurred_at",
+            "bbox_json", "frame_capture", "frame_index", "video_time_sec", "occurred_at",
             "is_corrected_out", "created_at",
         ]
         read_only_fields = fields
@@ -71,6 +71,10 @@ class CountingSessionSerializer(serializers.ModelSerializer):
     confirmed_count_in = serializers.IntegerField(read_only=True, allow_null=True)
     confirmed_count_out = serializers.IntegerField(read_only=True, allow_null=True)
     confirmed_net = serializers.IntegerField(read_only=True, allow_null=True)
+    expected_difference = serializers.IntegerField(read_only=True, allow_null=True)
+    weak_candidate_share = serializers.FloatField(read_only=True, allow_null=True)
+    possible_undercount = serializers.BooleanField(read_only=True)
+    no_candidates = serializers.BooleanField(read_only=True)
 
     # Пока сессия черновик, можно поправить её настройку; результат и статус
     # меняются только действиями run / confirm / correct / reject.
@@ -80,6 +84,8 @@ class CountingSessionSerializer(serializers.ModelSerializer):
         model = CountingSession
         fields = [
             "id", "camera", "camera_session", "species", "location", "target_group",
+            "purpose", "expected_count", "expected_difference",
+            "weak_candidate_share", "possible_undercount", "no_candidates",
             "direction", "status", "zone_config",
             "raw_count_in", "raw_count_out",
             "corrected_count_in", "corrected_count_out",
@@ -110,6 +116,11 @@ class CountingSessionSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({
                     field_name: gettext("{field_name} принадлежит другому хозяйству.").format(field_name=field_name),
                 })
+        purpose = attrs.get("purpose", getattr(self.instance, "purpose", CountingSession.Purpose.FULL_RECOUNT))
+        if attrs.get("expected_count") is not None and purpose != CountingSession.Purpose.MOVEMENT:
+            raise serializers.ValidationError({
+                "expected_count": gettext("Ожидаемое число задаётся только для перемещения части животных."),
+            })
         return attrs
 
     def update(self, instance, validated_data):
@@ -220,6 +231,7 @@ class UploadedVideoSerializer(serializers.ModelSerializer):
             "duration_sec", "fps", "width", "height",
             "species", "model_version",
             "mode", "frame_skip", "zone_config", "direction",
+            "target_group", "purpose", "expected_count",
             "status", "progress_pct",
             "started_at", "finished_at", "error_message",
             "result_json", "report_csv_url", "overlay_video_url",
@@ -230,6 +242,7 @@ class UploadedVideoSerializer(serializers.ModelSerializer):
             "id", "tenant", "uploaded_by", "file_url",
             "size_bytes", "sha256", "mime_type",
             "duration_sec", "fps", "width", "height",
+            "target_group", "purpose", "expected_count",
             "status", "progress_pct",
             "started_at", "finished_at", "error_message",
             "result_json", "report_csv_url", "overlay_video_url",
@@ -275,6 +288,19 @@ class UploadedVideoCreateSerializer(serializers.Serializer):
     )
     zone_config = serializers.JSONField(required=False, default=dict)
     target_group_id = serializers.UUIDField(required=False, allow_null=True)
+    purpose = serializers.ChoiceField(
+        choices=[c[0] for c in CountingSession.Purpose.choices],
+        required=False,
+        default=CountingSession.Purpose.FULL_RECOUNT,
+    )
+    expected_count = serializers.IntegerField(min_value=0, required=False, allow_null=True)
+
+    def validate(self, attrs):
+        if attrs.get("expected_count") is not None and attrs.get("purpose") != CountingSession.Purpose.MOVEMENT:
+            raise serializers.ValidationError({
+                "expected_count": gettext("Ожидаемое число задаётся только для перемещения части животных."),
+            })
+        return attrs
 
 
 class StartUploadedVideoSerializer(serializers.Serializer):

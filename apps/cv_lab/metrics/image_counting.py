@@ -29,7 +29,8 @@ def summarize_counts(rows: list[dict]) -> dict[str, Any]:
     abs_err = [abs(s) for s in signed]
     with_gt = [r for r in rows if r["gt"] > 0]
     ape = [abs(float(r["pred"]) - float(r["gt"])) / float(r["gt"]) * 100.0 for r in with_gt]
-    return {
+    pred_total = int(sum(r["pred"] for r in rows))
+    summary: dict[str, Any] = {
         "n_images": len(rows),
         "mae": _mean(abs_err),
         "rmse": math.sqrt(_mean([s * s for s in signed]) or 0.0),
@@ -38,8 +39,19 @@ def summarize_counts(rows: list[dict]) -> dict[str, Any]:
         "n_mape": len(with_gt),
         "n_zero_gt": len(rows) - len(with_gt),
         "gt_total": int(sum(r["gt"] for r in rows)),
-        "pred_total": int(sum(r["pred"] for r in rows)),
+        "pred_total": pred_total,
     }
+    if all("weak" in r for r in rows):
+        # Доля слабых кандидатов (ниже рабочего порога) среди всех кандидатов —
+        # тот же признак возможного недосчёта, что у сессии подсчёта.
+        weak = int(sum(r["weak"] for r in rows))
+        total = weak + pred_total
+        summary.update({
+            "weak_total": weak,
+            "weak_share": weak / total if total else None,
+            "n_no_candidates": sum(1 for r in rows if not r["pred"] and not r["weak"]),
+        })
+    return summary
 
 
 def evaluate_image_counts(rows: list[dict]) -> dict[str, Any]:
@@ -51,14 +63,17 @@ def evaluate_image_counts(rows: list[dict]) -> dict[str, Any]:
     per_image: list[dict[str, Any]] = []
     for r in rows:
         signed = int(r["pred"]) - int(r["gt"])
-        per_image.append({
+        row = {
             "image": str(r["image"]),
             "tags": list(r.get("tags") or []),
             "gt": int(r["gt"]),
             "pred": int(r["pred"]),
             "signed_error": signed,
             "abs_error": abs(signed),
-        })
+        }
+        if "weak" in r:
+            row["weak"] = int(r["weak"])
+        per_image.append(row)
     tags = sorted({t for r in per_image for t in r["tags"]})
     by_tag = {t: summarize_counts([r for r in per_image if t in r["tags"]]) for t in tags}
     return {"available": bool(per_image), "overall": summarize_counts(per_image),

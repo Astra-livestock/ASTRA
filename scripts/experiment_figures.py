@@ -22,6 +22,7 @@ import json
 import os
 import sys
 import zipfile
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -56,6 +57,15 @@ def read_zip(path: Path) -> dict:
     return runs
 
 
+def fmt2(value) -> str:
+    """Два знака, половина — вверх (как в таблицах статьи): 13.065 → 13.07.
+
+    Через Decimal из строки: float 13.065 хранится как 13.06499… и при
+    обычном форматировании округлился бы вниз.
+    """
+    return str(Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
 def label(name: str, version: str) -> str:
     size = "11n" if "11n" in name else "11s"
     kind = "fine-tuned" if "finetuned" in version else "COCO"
@@ -84,7 +94,7 @@ def fig_counts(runs: dict, picks: list[str], out: Path) -> None:
     for color, rid in zip(SERIES, picks, strict=False):
         rows = runs[rid]["per_image"]
         ax.plot(x, [int(r["pred"]) for r in rows], color=color, linewidth=1.6,
-                label=f"{runs[rid]['label']} (MAE {float(runs[rid]['summary']['count_mae']):.2f})")
+                label=f"{runs[rid]['label']} (MAE {fmt2(runs[rid]['summary']['count_mae'])})")
     _style(ax)
     ax.set_xlabel("Frame of test clip 13 (9 fps)", color=INK2, fontsize=8)
     ax.set_ylabel("Sheep per frame", color=INK2, fontsize=8)
@@ -104,12 +114,12 @@ def fig_mae(groups: list[tuple[str, dict]], out: Path) -> None:
     fig, axes = plt.subplots(1, len(groups), figsize=(7.0, 2.6), dpi=300, sharex=True)
     top = max(float(r["summary"]["count_mae"]) for _, runs in groups for r in runs.values())
     for ax, (title, runs) in zip(axes, groups, strict=True):
-        by_label = {r["label"]: float(r["summary"]["count_mae"]) for r in runs.values()}
+        by_label = {r["label"]: r["summary"]["count_mae"] for r in runs.values()}
         labels = [lb for lb in order if lb in by_label]
-        vals = [by_label[lb] for lb in labels]
+        vals = [float(by_label[lb]) for lb in labels]
         ax.barh(range(len(labels)), vals, color=SERIES[0], height=0.6)
-        for i, v in enumerate(vals):
-            ax.text(v + top * 0.01, i, f"{v:.2f}", va="center", fontsize=7, color=INK)
+        for i, (v, lb) in enumerate(zip(vals, labels, strict=True)):
+            ax.text(v + top * 0.01, i, fmt2(by_label[lb]), va="center", fontsize=7, color=INK)
         ax.set_yticks(range(len(labels)), labels)
         ax.invert_yaxis()
         ax.set_title(title, fontsize=8, color=INK)
@@ -150,7 +160,8 @@ def _item(dataset_name: str, image_name: str):
 
 
 def fig_example(dataset_name: str, image_name: str, panels: list[tuple[str, str, set[int] | None]],
-                out: Path, line: list[list[float]] | None = None, crop: bool = False) -> dict:
+                out: Path, line: list[list[float]] | None = None, crop: bool = False,
+                letter: str | None = None) -> dict:
     """Кадр набора: эталонные рамки и вывод моделей (по панели на модель)."""
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle
@@ -182,6 +193,10 @@ def fig_example(dataset_name: str, image_name: str, panels: list[tuple[str, str,
         ax.set_axis_off()
         ax.set_title(f"{title}: {len(dets)} detections / {len(gt)} reference", fontsize=7, color=INK)
     fig.tight_layout()
+    if letter:
+        # Метка части рисунка, на которую ссылается подпись: (a), (b).
+        fig.subplots_adjust(left=0.05)
+        fig.text(0.008, 0.97, f"({letter})", fontsize=10, fontweight="bold", color=INK, va="top")
     fig.savefig(out)
     plt.close(fig)
     return counts
@@ -210,12 +225,12 @@ def main(argv=None) -> int:
     ft_n, pt_s = ica[by["YOLO11n fine-tuned 1280"]]["model_id"], ica[by["YOLO11s COCO 1280"]]["model_id"]
     panels = [("YOLO11n fine-tuned", ft_n, None), ("YOLO11s COCO", pt_s, {18})]
     report = {"icaerus": fig_example(a.icaerus_dataset, a.icaerus_image, panels, a.out / "fig_example_icaerus_clip13.png",
-                                     line=[[0, 540], [1440, 540]])}
+                                     line=[[0, 540], [1440, 540]], letter="a")}
     if a.auth_image is None:
         rows = sorted(auth[next(iter(auth))]["per_image"], key=lambda r: float(r["abs_error"]))
         a.auth_image = rows[len(rows) // 2]["image"]
     report["auth_sheep"] = fig_example(a.auth_dataset, a.auth_image, panels, a.out / "fig_example_auth_sheep.png",
-                                       crop=True)
+                                       crop=True, letter="b")
     report["frames"] = {"icaerus": a.icaerus_image, "auth_sheep": a.auth_image}
     (a.out / "figures.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2))

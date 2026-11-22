@@ -75,8 +75,11 @@ class OnnxDetectionBackend(_BaseDetectionBackend):
     Форматы выхода (ModelVersion.config_json["output_format"]):
       * "xyxy" (по умолчанию) — [N, 6]: x1, y1, x2, y2, score, class_id
         в координатах входа модели;
-      * "yolo" — экспорт Ultralytics YOLOv8/YOLO11: [1, 4 + число классов, N]
-        (cx, cy, w, h и оценки классов), без встроенного NMS.
+      * "yolo" — экспорт Ultralytics YOLOv5u/YOLOv8/YOLO11: [1, 4 + число классов, N]
+        (cx, cy, w, h и оценки классов), без встроенного NMS;
+      * "yolo_end2end" — экспорт Ultralytics без NMS (YOLOv10, YOLO26, end2end=True):
+        [1, max_det, 6] — x1, y1, x2, y2, score, class_id. Повторяющихся рамок
+        модель не выдаёт, NMS не применяется.
 
     Кадр вписывается в квадрат input_size с сохранением пропорций и полями
     (letterbox); координаты детекций пересчитываются обратно с учётом масштаба
@@ -85,6 +88,7 @@ class OnnxDetectionBackend(_BaseDetectionBackend):
 
     name = "onnx"
     YOLO_PAD_VALUE = 114  # цвет полей, с которым обучаются модели Ultralytics
+    ULTRALYTICS_FORMATS = ("yolo", "yolo_end2end")
 
     def __init__(self, ort_session, input_name: str, config: dict[str, Any]):
         self.session = ort_session
@@ -105,7 +109,7 @@ class OnnxDetectionBackend(_BaseDetectionBackend):
         if rgb is None:
             return []
         input_size = int(self.config.get("input_size") or _settings_default("CV_DEFAULT_INPUT_SIZE", 640))
-        pad = self.YOLO_PAD_VALUE if self.output_format == "yolo" else 0
+        pad = self.YOLO_PAD_VALUE if self.output_format in self.ULTRALYTICS_FORMATS else 0
         img, scale, ox, oy = self._resize_letterbox(rgb, input_size, pad_value=pad)
         chw = img.astype("float32").transpose(2, 0, 1) / 255.0
         mean, std = self.config.get("mean"), self.config.get("std")
@@ -138,7 +142,7 @@ class OnnxDetectionBackend(_BaseDetectionBackend):
         # Не больше max_det рамок на кадр (как в Ultralytics, по умолчанию 300):
         # иначе на низком пороге оценки NMS разбирал бы тысячи кандидатов.
         max_det = int(self.config.get("max_det") or 300)
-        if self.config.get("apply_nms", True):
+        if self.config.get("apply_nms", self.output_format != "yolo_end2end"):
             iou_thr = float(self.config.get("nms_iou") or _settings_default("CV_DEFAULT_IOU", 0.45))
             raw = sorted(raw, key=lambda d: d.score, reverse=True)[: max_det * 10]
             return _greedy_nms(raw, iou_thr)[:max_det]

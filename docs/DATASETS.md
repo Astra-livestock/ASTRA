@@ -11,7 +11,7 @@
 ## Получение данных
 
 ```bash
-python scripts/fetch_eval_datasets.py                         # оба набора, ~2,5 ГБ
+python scripts/fetch_eval_datasets.py                         # все наборы, ~11 ГБ
 python scripts/fetch_eval_datasets.py --dataset icaerus-sheep-gate
 python scripts/fetch_eval_datasets.py --verify-only           # проверка без сети
 ```
@@ -27,6 +27,8 @@ python scripts/fetch_eval_datasets.py --verify-only           # проверка
 |---|---|---|---|---|---|
 | `icaerus-sheep-gate` | [10.5281/zenodo.12094356](https://doi.org/10.5281/zenodo.12094356) | CC BY 4.0 | 157,8 МБ | 4 (1440×1080, 9 к/с) | 14 365 |
 | `auth-sheep` | [10.5281/zenodo.17486513](https://doi.org/10.5281/zenodo.17486513) | CC BY 4.0 | 2,33 ГБ | 4 (3840×2160, 29,97 к/с) | 152 837 |
+| `icaerus-sheep-conditions` | [10.5281/zenodo.18889623](https://doi.org/10.5281/zenodo.18889623) | CC BY 4.0 | 8,43 ГБ | — (809 снимков) | в оценке 3 188 |
+| `icaerus-goats` | [10.5281/zenodo.14929694](https://doi.org/10.5281/zenodo.14929694) | CC BY 4.0 | 176,7 МБ | 5 полётов (287 снимков) | 3 501 |
 
 ## 1. ICAERUS: овцы на проходе через ворота
 
@@ -124,8 +126,8 @@ python scripts/fetch_eval_datasets.py --verify-only           # проверка
 запись [10.5281/zenodo.13843376](https://doi.org/10.5281/zenodo.13843376)
 (26.09.2024). Все 17 файлов данных в обеих записях побайтно одинаковы
 (совпадают MD5), в ранней записи дополнительно лежит PDF статьи. Скачиваем из
-17486513; в статье можно ссылаться на любую, главное — указать ту, по которой
-сверены суммы.
+17486513, а ссылаемся на запись версии 1.0 — 13843376, на которую ведут
+репозиторий и статья авторов; совпадение файлов указываем рядом со ссылкой.
 
 | Файл | Байт | MD5 |
 |---|---|---|
@@ -138,7 +140,7 @@ python scripts/fetch_eval_datasets.py --verify-only           # проверка
 
 SHA-256 всех файлов — в `data/external/auth-sheep/SOURCE.json` (пишется
 скриптом), например `video1.mp4` —
-`2b8249c6dc2f895f513d18c8556b5e25b57a673c4569dcef95f22150998fde1e`.
+`7a0eaa34f1ebb156c63a51578112bc24b0673787ba1020940885fd0ea7faf8f9`.
 
 ### Фактическое содержимое
 
@@ -176,10 +178,83 @@ SHA-256 всех файлов — в `data/external/auth-sheep/SOURCE.json` (п�
 > Austria, 5–6 September 2024; CEUR Workshop Proceedings, Vol. 3786,
 > pp. 57–70. https://ceur-ws.org/Vol-3786/paper6.pdf
 >
-> Doll, O.; Loos, A. *AUTHSheep* [Data set]; Zenodo, 2024.
-> https://doi.org/10.5281/zenodo.17486513. Licensed under CC BY 4.0.
+> Doll, O.; Loos, A. *AUTH-Sheep: An Annotated Video Dataset for Detection and
+> Tracking of Sheep in UAV Imagery* [Data set], Version 1.0; Zenodo, 2024.
+> https://doi.org/10.5281/zenodo.13843376. Licensed under CC BY 4.0. Те же
+> файлы (совпадают MD5) — в записи https://doi.org/10.5281/zenodo.17486513.
 
-## 3. Как используем
+## 3. ICAERUS: овцы в разных условиях (снимки)
+
+| | |
+|---|---|
+| Название | Drone images and their annotations of sheep in various conditions (for computer vision purpose) |
+| Авторы | Lebreton A., de Brito A., Blaise E., Jegorel T., Goin L., Grisot P.-G., Nicolas E., Helary L. |
+| Организации | Institut de l'Elevage, Campus Pyrénées Comminges, Ferme de Carmejane (Франция) |
+| Финансирование | Horizon Europe, проект ICAERUS, грант № 101060643 |
+| Публикация | Zenodo, DOI [10.5281/zenodo.18889623](https://doi.org/10.5281/zenodo.18889623), 06.03.2026 |
+| Лицензия | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Файл | `dataset_11_images_avec_annotations.zip`, 8 432 951 071 байт, MD5 `e4db4bf43c04754e3a1778421c1a06ce` |
+
+### Фактическое содержимое
+
+- `all/`: 809 снимков с БПЛА 2022–2025 годов с нескольких ферм, 770 файлов
+  разметки YOLO (один класс — овца). Снимков от 23.11.2023, дня съёмки
+  роликов раздела 1, нет — пересечения с данными обучения нет.
+- Тестовое подмножество авторов `test/Nadir_and_oblique`: 479 снимков, из
+  них 428 сняты вертикально вниз (они же — `test/Nadir_only`) и 51 под углом.
+  У одного снимка под углом нет файла разметки — на нём нет овец.
+- **Используем только тестовое подмножество авторов**, раздельно: надирные
+  снимки (428 кадров, 2 906 рамок) и снимки под углом (51 кадр, 282 рамки).
+  Это проверка детектора и подсчёта по кадру на других фермах, в другое
+  время года и при другой высоте полёта; эталона прохода здесь нет.
+
+### Ссылка для списка литературы
+
+> Lebreton, A.; de Brito, A.; Blaise, E.; Jegorel, T.; Goin, L.; Grisot,
+> P.-G.; Nicolas, E.; Helary, L. *Drone Images and Their Annotations of Sheep
+> in Various Conditions (for Computer Vision Purpose)* [Data set]; Zenodo,
+> 2026. https://doi.org/10.5281/zenodo.18889623. Licensed under CC BY 4.0.
+
+## 4. ICAERUS: козы (снимки)
+
+| | |
+|---|---|
+| Название | Drone images and their annotations of goats/small ruminants (for computer vision purpose) |
+| Авторы | Lebreton A., Duval L., Depuille L., Nicolas E., Helary L. |
+| Организация | Institut de l'Elevage (Франция) |
+| Финансирование | Horizon Europe, проект ICAERUS, грант № 101060643 |
+| Публикация | Zenodo, DOI [10.5281/zenodo.14929694](https://doi.org/10.5281/zenodo.14929694), 26.02.2025 |
+| Лицензия | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Файл | `Annotated_Goat_Dataset.zip`, 176 728 327 байт, MD5 `fc74c9d9e4eeb54134876e3b04c86fa5` |
+
+### Фактическое содержимое
+
+Одна козья ферма (Pradel, Ардеш), пять полётов 22–23.05.2024; снимки и
+разметка YOLO из CVAT во вложенных архивах (`obj_train_data`), рядом —
+исходные ролики и описание набора.
+
+| Полёт | Кадров | Рамок | Кадров без коз |
+|---|---|---|---|
+| `CUT_DJI_20240522155342_0001_V` | 100 | 941 | 6 |
+| `CUT_DJI_20240522175232_0005_V` | 85 | 1 164 | 0 |
+| `CUT_DJI_20240523085723_0001_V` | 76 | 605 | 10 |
+| `CUT_oblique_DJI_20240522173449_0002_V` (под углом) | 16 | 337 | 4 |
+| `DJI_20240522152825_0003_V` | 10 | 454 | 0 |
+| **Итого** | **287** | **3 501** | **20** |
+
+В описании записи указано 2 790 рамок; в файлах разметки их 3 501 — в оценке
+используется то, что лежит в файлах. Козы — другой вид: набор показывает,
+переносится ли детектор, обученный на овцах, на мелкий рогатый скот другой
+породы и окраски, а не точность для овец.
+
+### Ссылка для списка литературы
+
+> Lebreton, A.; Duval, L.; Depuille, L.; Nicolas, E.; Helary, L. *Drone
+> Images and Their Annotations of Goats/Small Ruminants (for Computer Vision
+> Purpose)* [Data set]; Zenodo, 2025. https://doi.org/10.5281/zenodo.14929694.
+> Licensed under CC BY 4.0.
+
+## 5. Как используем
 
 - **Разбиение — по видео, а не по кадрам.** Соседние кадры одного ролика почти
   одинаковы, и случайное разбиение кадров завысило бы метрики. Видео, на
@@ -195,23 +270,30 @@ SHA-256 всех файлов — в `data/external/auth-sheep/SOURCE.json` (п�
   равномерно-случайно с seed 0 (`manage.py cv_import_coco_video`, номера
   кадров — в отчёте импорта); в обучении не участвуют. Результаты —
   `docs/CV.md`, раздел 4.5.
+- **Снимки ICAERUS (разделы 3 и 4) — внешняя проверка.** Загружаются в
+  лабораторию CV скриптом `scripts/import_icaerus_images.py`: снимки
+  уменьшаются до 1920 px по длинной стороне, разметка YOLO не меняется (она
+  нормирована), кадр без файла разметки получает пустую разметку — на нём
+  нет животных. Каждое подмножество и каждый полёт — отдельный набор; в
+  обучении не участвуют.
 - **Классы.** Целевой класс — `sheep`. Козы, лошади и люди AUTH-Sheep
   не переразмечаются в овец: они остаются отдельными классами или
   исключаются из подсчёта с явным указанием этого в результатах.
 
-## 4. Что изменяем
+## 6. Что изменяем
 
 Исходные файлы не изменяются (суммы проверяются при каждом запуске). Все
 изменения — производные данные, которые в репозиторий не входят и
 перечисляются в статье, как требует CC BY 4.0:
 
 - извлечение отдельных кадров из видео (и, для AUTH-Sheep, уменьшение
-  разрешения для обучения);
+  разрешения для обучения); уменьшение снимков ICAERUS (разделы 3 и 4) до
+  1920 px по длинной стороне;
 - преобразование разметки COCO и MOT в формат, нужный для обучения и оценки,
   с отбором классов;
 - вычисление эталона пересечений из треков ICAERUS для выбранной линии.
 
-## 5. Отклонённые источники
+## 7. Отклонённые источники
 
 | Источник | Почему не используем |
 |---|---|
@@ -220,18 +302,32 @@ SHA-256 всех файлов — в `data/external/auth-sheep/SOURCE.json` (п�
 | Roboflow Universe (в т. ч. SheepCounter) | Лицензию задаёт загрузивший, проверить права на исходные изображения нельзя; набор может меняться без версии с DOI |
 | 11 фотографий из прежней демонстрации | Происхождение и лицензия неизвестны |
 
-## 6. Веса моделей
+## 8. Веса моделей
 
-Исходные веса скачиваются с выпуска Ultralytics `v8.3.0`
-(`https://github.com/ultralytics/assets/releases/download/v8.3.0/<имя>.pt`)
+Исходные веса (предобучены на COCO) скачиваются с выпусков Ultralytics
+(`https://github.com/ultralytics/assets/releases/download/<выпуск>/<имя>.pt`)
 в `data/models/` (в git не входит). Лицензия весов — AGPL-3.0
 (Ultralytics), см. `docs/CV.md`, раздел 5; дообученные на их основе модели
-наследуют эти условия.
+наследуют эти условия. Суммы совпадают с файлами выпусков (проверено
+скачиванием).
 
-| Файл | Размер, байт | SHA-256 |
-|---|---|---|
-| `yolo11n.pt` | 5 613 764 | `0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1` |
-| `yolo11s.pt` | 19 313 732 | `85a76fe86dd8afe384648546b56a7a78580c7cb7b404fc595f97969322d502d5` |
+| Файл | Выпуск | Размер, байт | SHA-256 |
+|---|---|---|---|
+| `yolov5nu.pt` | `v8.3.0` | 5 562 759 | `9e9c1be448b0e1b8598975a9abcab9a0fd0e21182eb422cda7f044a0442d0937` |
+| `yolov5su.pt` | `v8.3.0` | 18 581 255 | `054272ddbbb3035cea7ff6b97e5becea63d2cc57a4f06a2a8133f4d1a56e74ed` |
+| `yolov5mu.pt` | `v8.3.0` | 50 589 507 | `02a430d1cec02dfabdcaf8afa05e3b967c19d3795a42c0ab8ad78bf2e24d016c` |
+| `yolov8n.pt` | `v8.3.0` | 6 549 796 | `f59b3d833e2ff32e194b5bb8e08d211dc7c5bdf144b90d2c8412c47ccfc83b36` |
+| `yolov8s.pt` | `v8.3.0` | 22 588 772 | `1f47a78bf100391c2a140b7ac73a1caae18c32779be7d310658112f7ac9aa78a` |
+| `yolov8m.pt` | `v8.3.0` | 52 136 884 | `5d4a90cdc7a21786cc59cd19778e9eafff836df9e2da32524737c7ee6efe4fe5` |
+| `yolov10n.pt` | `v8.3.0` | 5 860 383 | `11287ed0735678e7ba1ac2a9b3098c049155b3fde123992e724c1264bcc16b6f` |
+| `yolov10s.pt` | `v8.3.0` | 16 623 111 | `65fa8332c38a7189597a268897bce6c1026f9499711b9761fb0c2c639b91d4d6` |
+| `yolov10m.pt` | `v8.3.0` | 33 643 667 | `6dc78f7a88591cec1e8716b8f5c7e3aefa9206684f025d202be34439ccb329a0` |
+| `yolo11n.pt` | `v8.3.0` | 5 613 764 | `0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1` |
+| `yolo11s.pt` | `v8.3.0` | 19 313 732 | `85a76fe86dd8afe384648546b56a7a78580c7cb7b404fc595f97969322d502d5` |
+| `yolo11m.pt` | `v8.3.0` | 40 684 120 | `d5ffc1a674953a08e11a8d21e022781b1b23a19b730afc309290bd9fb5305b95` |
+| `yolo26n.pt` | `v8.4.0` | 5 544 453 | `9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef` |
+| `yolo26s.pt` | `v8.4.0` | 20 422 725 | `646f8bc3fe0a656803d95c294f7852321748cb29d13466a1af8862e2db384a1b` |
+| `yolo26m.pt` | `v8.4.0` | 44 255 705 | `401cea9ab23ad19246ff7744859816bc599f350e93c9dd30367b6f0a0745d0b7` |
 
 Суммы экспортированных ONNX и дообученных весов записываются в
 `export.json` и `train.json` рядом с моделью и в `manifest.json` каждой

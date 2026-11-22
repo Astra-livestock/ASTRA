@@ -87,7 +87,18 @@
               <option value="">{% translate "— без сверки с учётом —" %}</option>
               {% for g in groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}
             </select>
-            <div class="form-text">{% translate "Подтверждённый подсчёт будет сверен с поголовьем этой группы по учёту." %}</div>
+            <div class="form-text">{% translate "Подтверждённый пересчёт группы будет сверен с её поголовьем по учёту." %}</div>
+          </div>
+          <div class="mb-2">
+            <label for="f_purpose" class="form-label small">{% translate "Цель подсчёта" %}</label>
+            <select id="f_purpose" class="form-select form-select-sm" name="purpose">
+              {% for value, label in purposes %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+            </select>
+            <div class="form-text">{% translate "При перемещении части животных поголовье группы не сверяется: результат сравнивается с ожидаемым числом." %}</div>
+          </div>
+          <div class="mb-2" id="expectedCountRow" hidden>
+            <label for="f_expected_count" class="form-label small">{% translate "Ожидаемое число (необязательно)" %}</label>
+            <input id="f_expected_count" class="form-control form-control-sm" type="number" min="0" name="expected_count">
           </div>
           <div class="mb-2">
             <label for="lineInput" class="form-label small">{% translate "Линия (x1,y1,x2,y2 в пикселях)" %}</label>
@@ -124,10 +135,14 @@ function formatApiErrors(d){
     (Array.isArray(v) ? v.join('; ') : String(v))
   ).join('; ');
 }
+document.getElementById('f_purpose')?.addEventListener('change', (e) => {
+  document.getElementById('expectedCountRow').hidden = e.target.value !== 'movement';
+});
 async function createCounting(){
   const form = document.getElementById('newCountingForm');
   const fd = new FormData(form);
   const payload = Object.fromEntries(fd.entries());
+  if (payload.purpose !== 'movement' || payload.expected_count === '') delete payload.expected_count;
   const line = document.getElementById('lineInput').value.trim();
   if (line){
     const parts = line.split(',').map(x => Number(x.trim()));

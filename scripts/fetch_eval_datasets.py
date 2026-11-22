@@ -94,6 +94,25 @@ DATASETS: dict[str, Dataset] = {
                 RemoteFile("video4_instances_default.json", "12973f51f92b7dd3c146b96f98eb0e8a", 12162736),
             ),
         ),
+        Dataset(
+            name="icaerus-sheep-conditions",
+            record=18889623,
+            doi="10.5281/zenodo.18889623",
+            license="cc-by-4.0",
+            title="Drone images and their annotations of sheep in various conditions (for computer vision purpose)",
+            files=(RemoteFile("dataset_11_images_avec_annotations.zip", "e4db4bf43c04754e3a1778421c1a06ce",
+                              8432951071),),
+            extract=("dataset_11_images_avec_annotations.zip",),
+        ),
+        Dataset(
+            name="icaerus-goats",
+            record=14929694,
+            doi="10.5281/zenodo.14929694",
+            license="cc-by-4.0",
+            title="Drone images and their annotations of goats/small ruminants (for computer vision purpose)",
+            files=(RemoteFile("Annotated_Goat_Dataset.zip", "fc74c9d9e4eeb54134876e3b04c86fa5", 176728327),),
+            extract=("Annotated_Goat_Dataset.zip",),
+        ),
     )
 }
 

@@ -36,10 +36,26 @@
 </div>
 {% endif %}
 
+{% if session.possible_undercount %}
+<div class="alert alert-warning small" role="alert">
+  <i class="bi bi-exclamation-triangle"></i>
+  <strong>{% translate "Возможен недосчёт." %}</strong>
+  {% blocktranslate with pct=session.weak_candidate_percent %}Модель нашла много объектов с уверенностью ниже рабочего порога ({{ pct }} % всех кандидатов), и они не засчитаны. Проверьте видео особенно внимательно.{% endblocktranslate %}
+</div>
+{% endif %}
+
+{% if session.no_candidates %}
+<div class="alert alert-warning small" role="alert">
+  <i class="bi bi-exclamation-triangle"></i>
+  <strong>{% translate "Модель не нашла ни одного животного." %}</strong>
+  {% translate "Ни одной рамки нет даже ниже рабочего порога. Это может быть пустой проход, а может быть сцена, которую модель не распознаёт. Нулевой итог надо проверить по видео." %}
+</div>
+{% endif %}
+
 {% if session.detector_kind == 'heuristic' %}
 <div class="alert alert-info small" role="note">
   <i class="bi bi-info-circle"></i>
-  {% translate "Подсчёт выполнен эвристическим детектором для демонстрации интерфейса: обученная модель не была загружена. Для учёта такой результат не годится." %}
+  {% translate "Подсчёт выполнен эвристическим детектором для демонстрации интерфейса: обученная модель не была загружена. Подтвердить такой результат без изменений нельзя — в учёт попадёт только число, которое проверяющий введёт сам по видео." %}
 </div>
 {% endif %}
 
@@ -47,6 +63,7 @@
   <div class="row small g-2">
     <div class="col-md-3"><strong>{% translate "Статус" %}</strong><div>{{ session.get_status_display }}</div></div>
     <div class="col-md-3"><strong>{% translate "Камера" %}</strong><div>{{ session.camera.name }}</div></div>
+    <div class="col-md-3"><strong>{% translate "Цель подсчёта" %}</strong><div>{{ session.get_purpose_display }}{% if session.purpose == 'movement' and session.expected_count is not None %} · {% blocktranslate with n=session.expected_count %}ожидалось {{ n }}{% endblocktranslate %}{% endif %}</div></div>
     <div class="col-md-3"><strong>{% translate "Модель" %}</strong><div>{{ session.model_version|default:"—" }}{% if session.detector_kind %} · {{ session.get_detector_kind_display }}{% endif %}</div></div>
     <div class="col-md-3"><strong>{% translate "Средняя уверенность по пересечениям" %}</strong><div>{{ session.confidence|floatformat:"2g"|default:"—" }}</div></div>
     <div class="col-md-3"><strong>{% translate "Запустил" %}</strong><div>{{ session.operator.email|default:"—" }}</div></div>
@@ -89,6 +106,17 @@
   </div>
   <a href="{% url 'cv:reconciliation_detail' reconciliation.id %}" class="btn btn-sm btn-outline-dark">{% translate "Открыть сверку" %}</a>
 </div>
+{% elif session.purpose == 'movement' %}
+<div class="alert alert-light border small" role="note">
+  {% translate "Перемещение части животных: поголовье группы по учёту с этим подсчётом не сверяется." %}
+  {% if session.expected_difference is not None %}
+  {% if session.expected_difference == 0 %}
+  {% blocktranslate with n=session.expected_count %}Подтверждённое число совпало с ожидаемым ({{ n }}).{% endblocktranslate %}
+  {% else %}
+  <strong>{% blocktranslate with observed=session.observed_count expected=session.expected_count diff=session.expected_difference %}Подтверждено {{ observed }}, ожидалось {{ expected }}: разница {{ diff }}.{% endblocktranslate %}</strong>
+  {% endif %}
+  {% endif %}
+</div>
 {% elif session.target_group %}
 <p class="small text-muted">{% blocktranslate with group=session.target_group.name %}После проверки результат будет сверен с поголовьем группы «{{ group }}».{% endblocktranslate %}</p>
 {% endif %}
@@ -101,7 +129,7 @@
       <i class="bi bi-play-fill"></i> {% translate "Запустить подсчёт по кадрам съёмки" %}
     </button>
     {% endif %}
-    {% if can_review and session.status == 'awaiting_review' %}
+    {% if can_review and session.status == 'awaiting_review' and session.detector_kind != 'heuristic' %}
     <button class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#confirmModal">
       <i class="bi bi-check2-circle"></i> {% translate "Подтвердить без изменений" %}
     </button>
@@ -123,7 +151,7 @@
 <div class="card p-3 mb-3">
   <div class="table-responsive">
     <table class="table table-sm">
-      <thead><tr><th>{% translate "Время" %}</th><th>{% translate "Трек" %}</th><th>{% translate "Направление" %}</th><th>{% translate "Уверенность" %}</th><th>{% translate "Рамка" %}</th><th>{% translate "Кадр" %}</th></tr></thead>
+      <thead><tr><th>{% translate "Время" %}</th><th>{% translate "Трек" %}</th><th>{% translate "Направление" %}</th><th>{% translate "Уверенность" %}</th><th>{% translate "Рамка" %}</th><th>{% translate "Кадр" %}</th><th>{% translate "Время в видео" %}</th></tr></thead>
       <tbody>
         {% for ev in events %}
         <tr>
@@ -132,10 +160,11 @@
           <td>{{ ev.get_direction_display }}</td>
           <td>{{ ev.confidence|floatformat:"2g" }}</td>
           <td><code>{{ ev.bbox_json.bbox }}</code></td>
-          <td>{% if ev.frame_capture %}<a href="{% url 'cameras:capture_file' ev.frame_capture_id %}" target="_blank">{% translate "кадр" %}</a>{% else %}—{% endif %}</td>
+          <td>{% if ev.frame_capture %}<a href="{% url 'cameras:capture_file' ev.frame_capture_id %}" target="_blank" rel="noopener">{% if ev.frame_index is not None %}{{ ev.frame_index }}{% else %}{% translate "кадр" %}{% endif %}</a>{% elif ev.frame_index is not None %}{{ ev.frame_index }}{% else %}—{% endif %}</td>
+          <td>{% if ev.video_time_sec is not None %}{% if video_url %}<a href="{{ video_url }}#t={{ ev.video_time_sec|stringformat:'.2f' }}" target="_blank" rel="noopener" title="{% translate 'Открыть видео на этом моменте' %}">{% blocktranslate with t=ev.video_time_sec|floatformat:1 %}{{ t }} с{% endblocktranslate %}</a>{% else %}{% blocktranslate with t=ev.video_time_sec|floatformat:1 %}{{ t }} с{% endblocktranslate %}{% endif %}{% else %}—{% endif %}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="6" class="text-muted">{% translate "Событий нет. Запустите подсчёт." %}</td></tr>
+        <tr><td colspan="7" class="text-muted">{% translate "Событий нет. Запустите подсчёт." %}</td></tr>
         {% endfor %}
       </tbody>
     </table>

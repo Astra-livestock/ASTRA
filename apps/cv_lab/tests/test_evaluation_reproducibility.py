@@ -91,12 +91,17 @@ class TestRunnerEvaluation:
         assert det["score_threshold"] == 0.5 and det["n_predictions"] == 8 and det["n_predictions_at_threshold"] == 4
         assert det["tp"] == 2 and det["class_policy"]["class_map"] == {"18": 0}
         ic = LabMetricSnapshot.objects.get(run=run, kind="image_counting").data_json
-        # кадр 3 без эталона не входит; кадр 2 — явный эталон 3 при 1 рамке
-        assert ic["overall"]["n_images"] == 3
+        # набор размечен: кадр 3 без рамок — эталон 0 (животных нет), а не «эталона нет»;
+        # кадр 2 — явный эталон 3 при 1 рамке
+        assert ic["overall"]["n_images"] == 4
         by_image = {r["image"]: r for r in ic["per_image"]}
-        assert [by_image[k]["gt"] for k in sorted(by_image)] == [2, 1, 3]
+        assert [by_image[k]["gt"] for k in sorted(by_image)] == [2, 1, 3, 0]
         assert set(ic["by_tag"]) == {"near", "dense", "distant"}
-        assert summary["count_mae"] == pytest.approx((1 + 0 + 2) / 3)
+        assert summary["count_mae"] == pytest.approx((1 + 0 + 2 + 1) / 4)
+        # на каждом кадре одна рамка овцы 0,1 — слабый кандидат (от 0,05 до рабочего порога 0,5)
+        assert [by_image[k]["weak"] for k in sorted(by_image)] == [1, 1, 1, 1]
+        assert ic["overall"]["weak_share"] == pytest.approx(0.5) and ic["overall"]["n_no_candidates"] == 0
+        assert summary["count_weak_share"] == pytest.approx(0.5)
         prov = summary["provenance"]
         assert prov["thresholds"] == {"eval_conf": 0.001, "count_conf": 0.5, "iou_for_eval": 0.5}
         assert prov["dataset"]["n_items"] == 4 and prov["dataset"]["n_annotations"] == 3

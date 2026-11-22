@@ -94,15 +94,17 @@ class TestValidate:
 
 def test_write_events_csv(tmp_path):
     ev = SimpleNamespace(occurred_at=datetime(2026, 1, 1, tzinfo=UTC), track_id="t-1", direction="in",
-                         confidence=0.912, bbox_json={"bbox": [1, 2, 3, 4]}, frame_capture_id=None)
+                         confidence=0.912, bbox_json={"bbox": [1, 2, 3, 4]}, frame_capture_id=None,
+                         frame_index=7, video_time_sec=0.7)
     ev2 = SimpleNamespace(occurred_at=None, track_id="t-2", direction="out", confidence=0.5,
-                          bbox_json=None, frame_capture_id="cap-1")
+                          bbox_json=None, frame_capture_id="cap-1", frame_index=None, video_time_sec=None)
     qs = SimpleNamespace(iterator=lambda: iter([ev, ev2]))
     out = tmp_path / "e.csv"
     vp.write_events_csv(qs, str(out))
     rows = list(csv.reader(out.open(encoding="utf-8-sig"), delimiter=";"))
     assert rows[1][:4] == ["2026-01-01T00:00:00+00:00", "t-1", "in", "0.912"]
-    assert rows[2][-1] == "cap-1"
+    assert rows[1][-2:] == ["7", "0.700"]
+    assert rows[2][-3:] == ["cap-1", "", ""]
 
 
 class TestOverlayVideo:

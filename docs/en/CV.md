@@ -82,11 +82,16 @@ Each frame goes through four steps (`apps/cv/pipelines/counting.py`):
    boxes with a confidence and a class. Only boxes of the model's
    `keep_classes` (for COCO models, sheep is class 18; empty means all
    classes) with confidence of at least `CV_DEFAULT_CONFIDENCE` (0.25) are kept.
+   The model also returns weaker boxes, from `CV_CANDIDATE_SCORE` (0.05): they
+   are not counted, but their share signals a possible undercount (section
+   3.2). NMS goes from strong to weak boxes, so the set of boxes above the
+   working threshold does not change.
 2. **Tracking.** A greedy IoU tracker: the detections of a frame are taken in
    order, and each is linked to the free track with the highest IoU above
    `CV_DEFAULT_TRACKER_IOU` (0.3); a detection without a match starts a new
    track. A track not seen for more than `CV_DEFAULT_TRACKER_MAX_MISSING` (5)
-   frames is dropped. The tracker does not predict motion: if an animal moves
+   source-video frames is dropped; with `frame_skip` = 3 this means two
+   processed frames in a row without a detection. The tracker does not predict motion: if an animal moves
    by more than about half of its box between frames (IoU of consecutive boxes
    below the threshold), the track breaks — use a smaller `frame_skip` for fast
    passages.
@@ -96,16 +101,23 @@ Each frame goes through four steps (`apps/cv/pipelines/counting.py`):
    "out" according to `direction`. Instead of a line, a polygon (entering /
    leaving it) or a gate of two lines (`gate`: the crossing is confirmed by
    the second line) can be set.
-4. **Double-count protection.** A crossing counts only if the track is older
-   than `CV_DEFAULT_MIN_TRACK_LENGTH` (3) frames and more than
-   `CV_DEFAULT_CROSS_COOLDOWN_FRAMES` (15) + `MIN_TRACK_LENGTH` frames have
-   passed since the previous counted crossing of the same track.
+4. **Double-count protection.** A crossing counts only if the track has
+   lived for at least `CV_DEFAULT_MIN_TRACK_LENGTH` (3) processed frames
+   (track observations) and more than `CV_DEFAULT_CROSS_COOLDOWN_FRAMES` (15)
+   + `MIN_TRACK_LENGTH` source-video frames (about 2 s at 9 fps) have passed
+   since the previous counted crossing of the same track.
+
+Units: the frame number used by the tracker and the zone is the frame number
+of the source video, so the missing-frame tolerance and the cooldown are set
+in time and do not depend on `frame_skip`, while the track length is counted
+in processed frames.
 
 All run parameters (detector, threshold, classes, tracker, zone,
 `frame_skip`, library versions) are stored in the session (`pipeline_params`)
 and shown on its page. If the model weights fail to load, a heuristic
 detector runs: the session is marked "demo" (`detector_kind = heuristic`)
-instead of being presented as a model result.
+instead of being presented as a model result. Such a result cannot be
+confirmed unchanged (section 3.2).
 
 ### 3.2. Counting session and operator review
 
@@ -132,10 +144,49 @@ instead of being presented as a model result.
 - Four-eyes principle: the farm setting "Camera counts are reviewed by another
   employee" (off by default) prevents the person who ran the count from
   confirming, correcting or rejecting it.
+- Every crossing event stores its frame number (`frame_index`) and, for an
+  uploaded video, its time from the start of the clip (`video_time_sec`). On
+  the session page the time links to the annotated video (or the source
+  file) at that moment, so the reviewer can see each counted crossing. The
+  same fields are in the API `/api/counting-sessions/{id}/events/` and in the
+  CSV report.
+- **Possible undercount signal.** A session stores how many boxes passed the
+  working threshold and how many stayed between `CV_CANDIDATE_SCORE` and it
+  (`pipeline_params.candidates`). If the share of weak candidates is at least
+  `CV_UNDERCOUNT_WARN_SHARE` (15%), the review page shows a "Possible
+  undercount" warning; the API has `weak_candidate_share` and
+  `possible_undercount`. The threshold comes from the experiment (section
+  4.6): on the ICAERUS clips, where the count is accurate, the share is
+  2.6–9.8%; on AUTH-Sheep, where the model misses most sheep, it is 34–44%.
+  The signal catches undercounts only; it does not reveal extra counted
+  crossings, so operator review is still needed.
+- **The model found no animals.** If a trained model returned no boxes at
+  all, not even weak ones, the weak-candidate share is undefined and the
+  undercount warning cannot fire. The review page therefore shows a separate
+  warning, and the API has `no_candidates = true`. An empty result often
+  means that the viewing angle, altitude or lighting does not suit the model;
+  the reviewer checks the number against the video.
+- **Heuristic detector.** A result of the demonstration detector
+  (`detector_kind = heuristic`) cannot be confirmed unchanged: there is no
+  "Confirm" button, and `POST …/confirm/` returns 400. Only a number the
+  reviewer entered after checking the video ("Correct") goes into the
+  register, or the result is rejected.
 
 ### 3.3. Reconciliation with the herd register
 
-If a session has a target group, the confirmed count is compared with the
+Each session has a count purpose (the `purpose` field):
+
+- **"Full group recount"** (`full_recount`, the default): the whole group
+  crosses the line. If a target group is set, the confirmed count is compared
+  with its recorded headcount as described below;
+- **"Moving part of the group"** (`movement`): only part of the group crosses
+  the line, so the result is not reconciled with the headcount; otherwise every
+  partial move would produce a false discrepancy. The operator may give an
+  expected number (`expected_count`). After confirmation, the session page and
+  the API (`expected_difference`) show the difference "confirmed − expected";
+  the register and notifications are not affected.
+
+Reconciliation of a full group recount compares the confirmed count with the
 group's headcount in the register (animals with the status active, sick or
 quarantine — the same rule as in the group list and analytics):
 
@@ -214,7 +265,9 @@ The "CV Lab" section is available to the administrator and the farm owner.
   the last one;
 - the result is `best.pt` (for the next fine-tuning) and `best.onnx`; a new
   `ModelVersion` with the "Draft" status: `framework=onnx`,
-  `output_format=yolo`, class names, the weights path relative to
+  `output_format=yolo` (for YOLOv10 and YOLO26, which output final boxes
+  without NMS, `yolo_end2end`: a `[1, 300, 6]` output, and ASTRA runs no
+  NMS), class names, the weights path relative to
   `MEDIA_ROOT`. The main image runs it with ONNX Runtime — PyTorch and
   Ultralytics are not needed to use the model. The model is trained on the
   farm's frames and belongs to that farm: other farms on the server do not
@@ -412,6 +465,103 @@ P, R and mAP are underestimated by construction; the per-frame count error
 does not depend on this. The practical conclusion: fine-tune the model on
 frames from your own camera and review the count (section 3.2).
 
+### 4.6. Leave-one-video-out validation and counting ablations
+
+**Leave-one-video-out (LOVO) validation.** Each of the four ICAERUS clips
+becomes the test clip in turn: validation is the previous clip in the cycle
+8 → 10 → 12 → 13, training is the other two
+(`experiment_icaerus.py export-yolo --fold <clip>`; fold 13 is the main
+split of section 4.5). Training and evaluation parameters are those of
+section 4.5.
+
+```bash
+python scripts/experiment_icaerus.py export-yolo --fold 8 --out data/experiments/icaerus/lovo/fold8/yolo
+# training as in section 4.5, --data …/lovo/fold8/yolo/data.yaml
+python scripts/experiment_icaerus.py register --onnx …/onnx/model.onnx   --name "yolo11n ICAERUS" --version finetuned-1280-fold8 --dataset "ICAERUS crop_23.11.23-8"
+python manage.py cv_evaluate --dataset <clip 8> --model <fold model>   --params '{"zone_config":{"line":[[0,540],[1440,540]]},"direction_mode":"into_pen"}'   --out data/experiments/icaerus/lovo/eval-finetuned-n-v8.zip
+python scripts/experiment_lovo_table.py   # summary lovo_summary.csv / .json
+```
+
+**Ablations on the same detections** (`scripts/experiment_passage.py`). The
+model runs once per frame and boxes from 0.05 are cached in JSON; from this
+cache the script computes the passage count at frame steps 1, 2 and 3 (9,
+4.5 and 3 fps) for the ASTRA tracker and ByteTrack (`supervision` 0.25.1,
+MIT; not part of the product, installed separately with `--no-deps
+--target`), and the undercount signal. Cache check: step 1 with the ASTRA
+tracker gives the same 46/0 on clip 13 as `cv_evaluate`.
+
+**Results** (the test clip of each fold, 160 crossings in total):
+
+| Model | Per-frame MAE (mean ± SD) | MAPE, % | mAP@0.5 | Passage error, step 1 | step 2 | step 3 |
+|---|---|---|---|---|---|---|
+| YOLO11n fine-tuned | 1.45 ± 0.31 | 7.3 ± 3.6 | 0.973 ± 0.009 | 1 of 160 | 7 | 19 |
+| YOLO11s fine-tuned | 1.55 ± 0.49 | 7.9 ± 5.1 | 0.971 ± 0.023 | 1 of 160 | 3 | 20 |
+
+The passage error is the sum of |predicted − reference| over the four clips;
+ByteTrack on the same boxes gives 2 / 8 / 19 (YOLO11n) and 2 / 8 / 20
+(YOLO11s). Conclusion: at the full frame rate the passage count is almost
+exact on every clip; at 3 fps the error grows to 12%; ByteTrack is no better
+than the simple tracker on this scene. Latencies from the LOVO runs are not
+used: evaluation ran on the same PC while training was in progress.
+
+**Undercount signal** (section 3.2): the share of weak candidates
+(0.05–0.25) in a session is 2.6–9.8% on the ICAERUS clips and 34% (YOLO11n)
+and 44% (YOLO11s) on AUTH-Sheep, where the model undercounts by 13–16 sheep
+per frame on average. On individual ICAERUS frames the share separates
+frames undercounted by more than two sheep with ROC AUC 0.68–0.97. Hence the
+15% warning threshold; it was chosen on two datasets and needs checking on
+your own data.
+
+### 4.7. Comparison of YOLO generations and external datasets
+
+**Models.** The five generations most often used in animal-counting work,
+each in sizes n, s and m: YOLOv5u, YOLOv8, YOLOv10, YOLO11 and YOLO26 (COCO
+weights from Ultralytics releases; checksums in `docs/en/DATASETS.md`,
+section 8). All 15 models are trained with one Ultralytics version (the
+`scripts/experiment_gpu.Dockerfile` image, 8.4.200) under one protocol:
+the leave-one-video-out folds of section 4.6, input 1280, 50 epochs, batch 2
+(so that m models fit into 8 GB of video memory; Ultralytics accumulates
+gradients up to the nominal batch of 64), seed 0, deterministic mode, best
+epoch by fitness on the fold's validation clip. YOLOv10 and YOLO26 are
+exported without NMS (`output_format = yolo_end2end`), the others with NMS in
+ASTRA.
+
+**Evaluation data.** The test clip of each fold (per-frame and passage
+counting) and external datasets not used for training: AUTH-Sheep (200
+pasture frames, section 4.5), ICAERUS "sheep in various conditions" (nadir
+and angled images) and ICAERUS "goats" (five flights) (`docs/en/DATASETS.md`,
+sections 3 and 4; loaded with `scripts/import_icaerus_images.py`). The
+pretrained COCO models (class 18) are evaluated on clip 13 and the external
+datasets.
+
+**Passage.** On the box cache (section 4.6): frame steps 1, 2 and 3 and three
+trackers: the ASTRA tracker as shipped, the same tracker with its
+missing-frame tolerance multiplied by the step (`astra_iou_scaled`: at step 3
+a track survives the same 5 missed processed frames instead of 2), and
+ByteTrack.
+
+**Undercount signal on new data.** The 15% threshold is not re-tuned: for
+every model × dataset pair we check whether the warning (weak-box share
+≥ 15%) coincides with an undercount of the dataset (the model counted fewer
+than 90% of the reference animals), and per frame the ROC AUC of the
+weak-box share for frames undercounted by more than two animals.
+
+**Latency** is measured separately (`scripts/experiment_latency.py`) on an
+idle PC: 100 frames of clip 13 after 10 warm-up frames, a full call of the
+ASTRA detector; latencies from the ZIP files of these runs are not used.
+
+```bash
+# train one model for one fold (GPU), then register and evaluate it (CPU)
+python scripts/experiment_icaerus.py train --weights data/models/yolov8s.pt \
+    --data data/experiments/icaerus/lovo/fold8/yolo/data.yaml \
+    --out data/experiments/gen/fold8/yolov8s-1280 --epochs 50 --imgsz 1280 --batch 2 --seed 0
+python scripts/experiment_icaerus.py register --onnx data/experiments/gen/fold8/yolov8s-1280/onnx/model.onnx \
+    --name "yolov8s ICAERUS" --version u84-fold8 --dataset "ICAERUS crop_23.11.23-8"
+python manage.py cv_evaluate --dataset <dataset> --model <model> --out data/experiments/gen/fold8/yolov8s-1280/ext-sc-nadir.zip
+python scripts/experiment_generations.py   # summary in data/experiments/gen/summary/
+python scripts/experiment_latency.py --model "yolov8s ICAERUS:u84-fold13" --video <clip 13> --out latency.json
+```
+
 ## 5. Licenses
 
 | Component | License | Where it is used |
@@ -438,10 +588,11 @@ weights. The main application image contains no Ultralytics code.
 | `CAMERA_AGENT_ALLOW_MOCK` | `true` | demo camera |
 | `RECORDING_STOP_WAIT_SEC` | 15 | how long "Stop" waits for the recording to finish when another process runs it |
 | `CV_DEFAULT_CONFIDENCE` / `CV_DEFAULT_IOU` | 0.25 / 0.45 | detection and NMS thresholds |
+| `CV_CANDIDATE_SCORE` / `CV_UNDERCOUNT_WARN_SHARE` | 0.05 / 0.15 | confidence from which the model returns weak candidates; share of weak candidates from which "Possible undercount" is shown |
 | `CV_DEFAULT_INPUT_SIZE` | 640 | model input size |
-| `CV_DEFAULT_TRACKER_IOU` / `CV_DEFAULT_TRACKER_MAX_MISSING` | 0.3 / 5 | IoU threshold for linking a detection to a track; how many frames a track lives without a detection |
-| `CV_DEFAULT_MIN_TRACK_LENGTH` | 3 | frames in a track before a crossing counts |
-| `CV_DEFAULT_CROSS_COOLDOWN_FRAMES` | 15 | cooldown after a crossing |
+| `CV_DEFAULT_TRACKER_IOU` / `CV_DEFAULT_TRACKER_MAX_MISSING` | 0.3 / 5 | IoU threshold for linking a detection to a track; how many source-video frames a track lives without a detection |
+| `CV_DEFAULT_MIN_TRACK_LENGTH` | 3 | processed frames in a track before a crossing counts |
+| `CV_DEFAULT_CROSS_COOLDOWN_FRAMES` | 15 | cooldown after a crossing, source-video frames |
 | `CV_VIDEO_MAX_SIZE_MB` | 2048 | size limit for videos and dataset archives; shared by the application and nginx (substituted into `nginx/nginx.conf` at startup) — run `docker compose up -d` after changing it |
 | `CV_VIDEO_RETENTION_DAYS` | 30 | how long uploaded videos are kept |
 | `TRAINER_MEMORY_LIMIT` | `6g` | training container memory |

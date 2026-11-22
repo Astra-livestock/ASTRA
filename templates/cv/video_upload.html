@@ -121,6 +121,19 @@
                             {% for g in groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}
                         </select>
                     </div>
+                    <div class="col-6">
+                        <label for="f_purpose" class="form-label">{% translate "Цель подсчёта" %}</label>
+                        <select id="f_purpose" name="purpose" class="form-select">
+                            {% for value, label in purposes %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-6" id="expectedCountRow" hidden>
+                        <label for="f_expected_count" class="form-label">{% translate "Ожидаемое число (необязательно)" %}</label>
+                        <input id="f_expected_count" type="number" name="expected_count" class="form-control" min="0">
+                    </div>
+                    <div class="col-12">
+                        <small class="text-muted">{% translate "При перемещении части животных поголовье группы не сверяется: результат сравнивается с ожидаемым числом." %}</small>
+                    </div>
                     <div class="col-12">
                         <label for="f_zone_config" class="form-label">{% translate "Конфигурация зоны (JSON)" %}</label>
                         <textarea id="f_zone_config" name="zone_config" class="form-control" rows="3"
@@ -227,6 +240,9 @@
         }
     });
     file.addEventListener('change', updatePreview);
+    document.getElementById('f_purpose').addEventListener('change', (e) => {
+        document.getElementById('expectedCountRow').hidden = e.target.value !== 'movement';
+    });
 
     function updatePreview() {
         if (!file.files.length) return;
@@ -289,6 +305,7 @@
             return;
         }
         const fd = new FormData(form);
+        if (fd.get('purpose') !== 'movement') fd.delete('expected_count');
         // Подчистим zone_config если он пустой — Django не примет ""
         const zc = fd.get('zone_config');
         if (zc && zc.trim()) {

@@ -219,9 +219,23 @@ class ModelBackedDetector:
         return self.backend.detect(rgb)
 
 
-def get_detector(model_version=None):
+def get_detector(model_version=None, candidate_score: float | None = None):
+    """
+    Детектор для подсчёта. candidate_score — порог, до которого модель отдаёт
+    рамки (ниже рабочего порога подсчёта): по числу слабых кандидатов
+    CountingPipeline оценивает риск недосчёта. NMS идёт от сильных рамок к
+    слабым, поэтому набор рамок выше рабочего порога от этого не меняется.
+    """
     if model_version is None or model_version.is_baseline or not model_version.weights_path:
         return HeuristicDetector()
+    if candidate_score is not None:
+        import copy
+
+        config = dict(model_version.config_json or {})
+        current = float(config.get("score_threshold") or _settings_default("CV_DEFAULT_CONFIDENCE", 0.25))
+        config["score_threshold"] = min(current, float(candidate_score))
+        model_version = copy.copy(model_version)
+        model_version.config_json = config
     detector = ModelBackedDetector(model_version)
     if detector.backend is None:
         # Веса не загрузились (нет рантайма, файла или формат не тот): иначе
@@ -549,6 +563,7 @@ class CountingPipeline:
         cooldown_frames: int | None = None,
         difficult_callback=None,
         keep_classes: list | tuple | None = None,
+        candidate_score: float | None = None,
     ):
         self.detector = detector
         self.direction_mode = direction_mode
@@ -578,6 +593,14 @@ class CountingPipeline:
         self._confidence_sum = 0.0
         self._confidence_n = 0
         self._difficult_callback = difficult_callback
+        # Слабые кандидаты (candidate_score ≤ score < min_score) не считаются,
+        # но их доля — признак возможного недосчёта (docs/CV.md, раздел 3.2).
+        self.candidate_score = (
+            candidate_score if candidate_score is not None
+            else _settings_default("CV_CANDIDATE_SCORE", 0.05)
+        )
+        self._n_counted_candidates = 0
+        self._n_weak_candidates = 0
 
     def _class_allowed(self, det: Detection) -> bool:
         if not self.keep_classes:
@@ -607,6 +630,17 @@ class CountingPipeline:
             "zone": zone_desc,
             "min_track_length": zone.min_track_length,
             "cooldown_frames": zone.cooldown_frames,
+            "candidates": self.candidate_stats(),
+        }
+
+    def candidate_stats(self) -> dict:
+        """Сколько рамок прошло рабочий порог и сколько осталось ниже него за всю сессию."""
+        total = self._n_counted_candidates + self._n_weak_candidates
+        return {
+            "candidate_score": self.candidate_score,
+            "counted": self._n_counted_candidates,
+            "weak": self._n_weak_candidates,
+            "weak_share": round(self._n_weak_candidates / total, 4) if total else None,
         }
 
     def step(self, frame_rgb, frame_index: int, detections: list[Detection] | None = None) -> list[CrossingEvent]:
@@ -614,6 +648,8 @@ class CountingPipeline:
         dets_all = detections if detections is not None else self.detector.detect(frame_rgb)
         dets_all = [d for d in dets_all if self._class_allowed(d)]
         dets = [d for d in dets_all if d.score >= self.min_score]
+        self._n_counted_candidates += len(dets)
+        self._n_weak_candidates += sum(1 for d in dets_all if self.candidate_score <= d.score < self.min_score)
         # Сообщить о «спорном» кадре, если есть детекции — но все слабые (<0.5).
         if (
             self._difficult_callback is not None

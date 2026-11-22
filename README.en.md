@@ -197,14 +197,16 @@ stateDiagram-v2
    3. Crossing of a directed line, polygon or gate.
    4. Double-count protection: a track must be at least 3 frames old, and a repeated crossing by the same track is not counted for 15 frames.
 
-   All parameters used, the model version and the crossing events are stored with the session.
+   All parameters used, the model version and the crossing events are stored with the session. Each event has a frame number and a time in the video; on the session page the time opens the video at that moment.
 2. **Review gate.** While a session is `awaiting_review`, its confirmed values are `null`. It can be completed by one of three actions:
    - confirm unchanged;
    - correct, with a reason;
    - reject.
 
    Each decision is an immutable correction-log entry and an action-log entry. Status and count values cannot be changed through the general `PATCH`. The farm setting "Camera counts are reviewed by another employee" (off by default) prevents an operator from reviewing their own count.
-3. **Reconciliation with the register.** If a session has a target group, the confirmed count is compared with the group's headcount in the register, and a snapshot of the register is stored.
+
+   If many of a session's candidate boxes are weak (below the working threshold; 15% by default), the reviewer sees a "Possible undercount" warning.
+3. **Reconciliation with the register.** If a session has a target group and the purpose "full group recount", the confirmed count is compared with the group's headcount in the register, and a snapshot of the register is stored. A session that moves part of a group is not reconciled with the headcount: its result is compared with the expected number, if one is given.
    - On a discrepancy, the owner, administrator and zootechnician are notified.
    - The register is never changed automatically. A discrepancy is closed by linking transfer or exit events, or by recording a counting error or an accepted difference.
 4. **Review quality** (`/review-quality/`, CSV export) shows, by model and detector kind:
@@ -427,7 +429,8 @@ These rules are checked by tests and must be preserved by any code change.
 | Every query on farm data is filtered by farm; another farm's object returns 404 | model managers and `save()`, serializers | `apps/core/tests/test_tenant_isolation.py`, `test_cov_tenant_crawl.py` |
 | Record events and telemetry are never changed or deleted (405); a fix is a correction or cancellation | `apps/events`, `apps/iot` | `apps/core/tests/test_immutability.py` |
 | Confirmed count values are `null` until a reviewer decides; only review actions change the status | `apps/cv/services.py`, `apps/cv/serializers.py` | `apps/cv/tests/test_review_gate.py` |
-| Reconciliation of a count with the register never changes the register | `apps/cv/services.py` | `apps/cv/tests/test_reconciliation.py` |
+| Reconciliation of a count with the register never changes the register; only a full group recount is reconciled with the headcount | `apps/cv/services.py` | `apps/cv/tests/test_reconciliation.py`, `test_counting_purpose.py` |
+| A counting event never changes once written, including its frame and video time | `apps/cv/models.py` | `apps/cv/tests/test_event_frame.py` |
 | An event and its request to an external system are saved in one transaction | `apps/integration` | `apps/integration/tests/test_outbox_state_machine.py` |
 | Permissions follow `RBAC_MATRIX` for the API, pages and menu | `apps/accounts/permissions.py` | `apps/accounts/tests/test_rbac.py` |
 | All interface text goes through gettext and has an English translation | templates, `locale/en` | `apps/core/tests/test_i18n.py` |

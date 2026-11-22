@@ -271,7 +271,7 @@ class TestApi:
 
 class TestDetailPage:
     def test_awaiting_review_shows_decisions(self, tenant, camera, operator, reviewer):
-        cs = _session(tenant, camera, operator, detector_kind=CountingSession.DetectorKind.HEURISTIC,
+        cs = _session(tenant, camera, operator, detector_kind=CountingSession.DetectorKind.MODEL,
                       pipeline_params={"min_score": 0.25})
         client = Client()
         client.force_login(reviewer)
@@ -280,6 +280,43 @@ class TestDetailPage:
         assert "#rejectModal" in html
         assert "min_score" in html
         assert 'data-action="submitReviewDecision"' in html
+
+    def test_heuristic_session_offers_no_plain_confirmation(self, tenant, camera, operator, reviewer):
+        cs = _session(tenant, camera, operator, detector_kind=CountingSession.DetectorKind.HEURISTIC)
+        client = Client()
+        client.force_login(reviewer)
+        html = client.get(reverse("cv:counting_detail", args=[cs.pk])).content.decode()
+        assert 'data-bs-target="#confirmModal"' not in html
+        assert 'data-bs-target="#correctionModal"' in html and 'data-bs-target="#rejectModal"' in html
+
+
+class TestHeuristicResult:
+    """Число демонстрационного детектора не становится учётным без ввода человеком."""
+
+    def test_confirm_unchanged_refused(self, tenant, camera, operator, reviewer):
+        cs = _session(tenant, camera, operator, detector_kind=CountingSession.DetectorKind.HEURISTIC)
+        with pytest.raises(ValueError, match="эвристического"):
+            services.confirm_counting_session(counting_session=cs, user=reviewer)
+        with pytest.raises(ValueError, match="эвристического"):
+            services.apply_counting_correction(counting_session=cs, after_in=cs.raw_count_in,
+                                               after_out=cs.raw_count_out,
+                                               reason=CountingCorrection.Reason.CONFIRMED, user=reviewer)
+        cs.refresh_from_db()
+        assert cs.status == CountingSession.Status.AWAITING_REVIEW and cs.is_confirmed is False
+
+    def test_reviewer_entered_count_accepted(self, tenant, camera, operator, reviewer):
+        cs = _session(tenant, camera, operator, detector_kind=CountingSession.DetectorKind.HEURISTIC)
+        services.apply_counting_correction(counting_session=cs, after_in=7, after_out=0,
+                                           reason=CountingCorrection.Reason.MISSED, user=reviewer)
+        cs.refresh_from_db()
+        assert cs.is_confirmed and cs.confirmed_count_in == 7
+
+    def test_api_confirm_refused(self, tenant, camera, operator, reviewer):
+        cs = _session(tenant, camera, operator, detector_kind=CountingSession.DetectorKind.HEURISTIC)
+        r = _api(reviewer).post(f"/api/counting-sessions/{cs.id}/confirm/", {}, format="json")
+        assert r.status_code == 400
+        cs.refresh_from_db()
+        assert cs.status == CountingSession.Status.AWAITING_REVIEW
 
     def test_operator_blocked_by_independent_review(self, tenant, camera, operator):
         tenant.require_independent_count_review = True

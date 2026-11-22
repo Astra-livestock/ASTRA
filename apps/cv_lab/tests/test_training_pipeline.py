@@ -142,6 +142,21 @@ def test_training_registers_onnx_model_usable_by_main_image(dataset, fake_ultral
     assert job.best_metrics_json["val_is_train"] is False and job.best_metrics_json["n_val"] > 0
 
 
+@pytest.mark.parametrize(("shape", "expected"), [
+    ([1, 300, 6], "yolo_end2end"),  # YOLOv10 / YOLO26: готовые рамки без NMS
+    ([1, 6, 8400], "yolo"),         # обычная голова, 2 класса: 4 + 2 = 6 строк
+    ([1, 84, 8400], "yolo"),
+])
+def test_onnx_output_format_from_exported_shape(monkeypatch, tmp_path, shape, expected):
+    import onnxruntime as ort
+
+    from apps.cv_lab.training.yolo_trainer import _onnx_output_format
+
+    session = types.SimpleNamespace(get_outputs=lambda: [types.SimpleNamespace(shape=shape)])
+    monkeypatch.setattr(ort, "InferenceSession", lambda path, providers: session)
+    assert _onnx_output_format(tmp_path / "best.onnx") == expected
+
+
 @pytest.mark.django_db
 def test_second_finetune_starts_from_previous_pt(dataset, fake_ultralytics, settings):
     from apps.cv_lab.training.yolo_trainer import execute_training_job

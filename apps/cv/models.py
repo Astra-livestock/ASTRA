@@ -259,6 +259,11 @@ class CountingSession(models.Model):
         MODEL = "model", gettext_lazy("Обученная модель")
         HEURISTIC = "heuristic", gettext_lazy("Эвристика (демонстрация)")
 
+    class Purpose(models.TextChoices):
+        """Что считали: от этого зависит, с чем сравнивать подтверждённый результат."""
+        FULL_RECOUNT = "full_recount", gettext_lazy("Пересчёт всей группы")
+        MOVEMENT = "movement", gettext_lazy("Перемещение части животных")
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     tenant = models.ForeignKey(
         "accounts.Tenant",
@@ -301,6 +306,22 @@ class CountingSession(models.Model):
         on_delete=models.SET_NULL,
         related_name="counting_sessions_as_target",
         verbose_name=gettext_lazy("Целевая группа"),
+    )
+    purpose = models.CharField(
+        gettext_lazy("Цель подсчёта"),
+        max_length=20,
+        choices=Purpose.choices,
+        default=Purpose.FULL_RECOUNT,
+        help_text=gettext_lazy(
+            "Пересчёт всей группы сверяется с поголовьем по учёту; при перемещении части животных "
+            "результат сравнивается только с ожидаемым числом, если оно указано."
+        ),
+    )
+    expected_count = models.PositiveIntegerField(
+        gettext_lazy("Ожидаемое число"),
+        null=True,
+        blank=True,
+        help_text=gettext_lazy("Сколько животных оператор собирался провести через линию (для перемещения части группы)."),
     )
 
     direction = models.CharField(
@@ -436,6 +457,66 @@ class CountingSession(models.Model):
         """Чистый прирост после проверки; None, пока результат не подтверждён."""
         return self.net_count if self.is_confirmed else None
 
+    @property
+    def observed_count(self) -> int:
+        """Сколько животных прошло по рабочим значениям: вышло для «из загона», иначе вошло − вышло."""
+        if self.direction == self.Direction.OUT_OF_PEN:
+            return self.effective_count_out
+        return self.net_count
+
+    @property
+    def weak_candidate_share(self) -> float | None:
+        """Доля рамок ниже рабочего порога среди всех кандидатов сессии (pipeline_params)."""
+        share = ((self.pipeline_params or {}).get("candidates") or {}).get("weak_share")
+        return float(share) if share is not None else None
+
+    @property
+    def weak_candidate_percent(self) -> int | None:
+        """weak_candidate_share в процентах, округлённо (для страницы проверки)."""
+        share = self.weak_candidate_share
+        return round(share * 100) if share is not None else None
+
+    @property
+    def possible_undercount(self) -> bool:
+        """
+        Много слабых кандидатов: модель видит животных, но не уверена в них, и
+        подсчёт может быть занижен. Только для обученной модели: у эвристики
+        уверенность не откалибрована.
+        """
+        from django.conf import settings
+
+        share = self.weak_candidate_share
+        return (
+            self.detector_kind == self.DetectorKind.MODEL
+            and share is not None
+            and share >= float(getattr(settings, "CV_UNDERCOUNT_WARN_SHARE", 0.15))
+        )
+
+    @property
+    def no_candidates(self) -> bool:
+        """
+        Обученная модель не нашла за сессию ни одной рамки, даже слабой. Это не
+        надёжный ноль: модель могла не увидеть животных вовсе (другая сцена,
+        освещение), и доля слабых кандидатов тогда ничего не говорит.
+        """
+        cands = (self.pipeline_params or {}).get("candidates") or {}
+        return (
+            self.detector_kind == self.DetectorKind.MODEL
+            and "counted" in cands
+            and not cands.get("counted")
+            and not cands.get("weak")
+        )
+
+    @property
+    def expected_difference(self) -> int | None:
+        """
+        Перемещение части группы: подтверждённое число минус ожидаемое оператором.
+        None, если это пересчёт группы, ожидаемое число не задано или результат не подтверждён.
+        """
+        if self.purpose != self.Purpose.MOVEMENT or self.expected_count is None or not self.is_confirmed:
+            return None
+        return self.observed_count - self.expected_count
+
 
 # ---------------------------------------------------------------------------
 # CountingEvent — событие пересечения линии/зоны (per track).
@@ -476,6 +557,18 @@ class CountingEvent(models.Model):
         related_name="counting_events",
         verbose_name=gettext_lazy("Кадр"),
     )
+    frame_index = models.PositiveIntegerField(
+        gettext_lazy("Номер кадра"),
+        null=True,
+        blank=True,
+        help_text=gettext_lazy("Номер кадра видео или съёмки, на котором засчитано пересечение."),
+    )
+    video_time_sec = models.FloatField(
+        gettext_lazy("Время в видео, с"),
+        null=True,
+        blank=True,
+        help_text=gettext_lazy("Момент пересечения от начала загруженного видео: по нему проверяющий находит событие."),
+    )
     occurred_at = models.DateTimeField(gettext_lazy("Время события"), db_index=True)
     is_corrected_out = models.BooleanField(
         gettext_lazy("Исключено корректировкой"),
@@ -500,11 +593,10 @@ class CountingEvent(models.Model):
         if not self._state.adding:
             allowed = kwargs.pop("_allow_update", False)
             if not allowed:
-                original = CountingEvent.objects.filter(pk=self.pk).only(
-                    "direction", "track_id", "confidence", "occurred_at",
-                ).first()
+                immutable = ("direction", "track_id", "confidence", "occurred_at", "frame_index", "video_time_sec")
+                original = CountingEvent.objects.filter(pk=self.pk).only(*immutable).first()
                 if original is not None:
-                    for f in ("direction", "track_id", "confidence", "occurred_at"):
+                    for f in immutable:
                         if getattr(original, f) != getattr(self, f):
                             raise ValueError(
                                 gettext('Поле {f} события подсчёта изменять нельзя.').format(f=f),
@@ -979,6 +1071,13 @@ class UploadedVideo(models.Model):
         verbose_name=gettext_lazy("Целевая группа"),
         help_text=gettext_lazy("С поголовьем этой группы сверяется подтверждённый подсчёт."),
     )
+    purpose = models.CharField(
+        gettext_lazy("Цель подсчёта"),
+        max_length=20,
+        choices=CountingSession.Purpose.choices,
+        default=CountingSession.Purpose.FULL_RECOUNT,
+    )
+    expected_count = models.PositiveIntegerField(gettext_lazy("Ожидаемое число"), null=True, blank=True)
     mode = models.CharField(gettext_lazy("Режим"), max_length=20, choices=Mode.choices, default=Mode.FAST)
     frame_skip = models.PositiveSmallIntegerField(
         gettext_lazy("Шаг между кадрами"),

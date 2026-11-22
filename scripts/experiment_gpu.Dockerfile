@@ -7,7 +7,8 @@
 #     python scripts/experiment_icaerus.py train --weights data/models/yolo11n.pt \
 #       --data data/experiments/icaerus/yolo/data.yaml --out data/experiments/icaerus/train-yolo11n
 FROM pytorch/pytorch:2.7.1-cuda12.6-cudnn9-runtime
-RUN pip install --no-cache-dir "ultralytics==8.3.253" "onnx==1.23.2" \
+# 8.4: YOLO26; в одной версии обучаются все сравниваемые поколения (YOLOv5u, v8, v10, 11, 26).
+RUN pip install --no-cache-dir "ultralytics==8.4.200" "onnx==1.23.2" "onnxslim==0.1.99" \
     && apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 ENV YOLO_CONFIG_DIR=/tmp/Ultralytics

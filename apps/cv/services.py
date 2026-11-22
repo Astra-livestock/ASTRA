@@ -18,6 +18,7 @@ import io
 import logging
 import time
 
+from django.conf import settings as dj_settings
 from django.db import transaction
 from django.utils import timezone as dj_tz
 from django.utils.translation import gettext
@@ -129,7 +130,7 @@ def run_counting_on_session(
     if counting_session.status not in {CountingSession.Status.DRAFT, CountingSession.Status.RUNNING}:
         raise ValueError(gettext('Сессия в статусе {status} — запуск запрещён.').format(status=counting_session.status))
 
-    detector = get_detector(model_version)
+    detector = get_detector(model_version, candidate_score=dj_settings.CV_CANDIDATE_SCORE)
     pipeline = CountingPipeline(
         detector=detector,
         zone_config=counting_session.zone_config or {},
@@ -174,6 +175,7 @@ def run_counting_on_session(
                 confidence=ev.score,
                 bbox_json={"bbox": list(ev.bbox)},
                 frame_capture=capture,
+                frame_index=idx,
                 occurred_at=dj_tz.now(),
             )
 
@@ -241,6 +243,8 @@ def apply_counting_correction(
     before_out = counting_session.effective_count_out
     if reason == CountingCorrection.Reason.CONFIRMED and (after_in, after_out) != (before_in, before_out):
         raise ValueError(gettext("Причина «Подтверждено без изменений» не подходит, если значения изменены."))
+    if reason == CountingCorrection.Reason.CONFIRMED:
+        _forbid_heuristic_confirmation(counting_session)
     if target_event is not None and target_event.session_id != counting_session.id:
         raise ValueError(gettext("Событие относится к другой сессии подсчёта."))
 
@@ -269,6 +273,19 @@ def apply_counting_correction(
         metadata={"before": [before_in, before_out], "after": [after_in, after_out], "reason": reason},
     )
     return correction
+
+
+def _forbid_heuristic_confirmation(counting_session: CountingSession) -> None:
+    """Число демонстрационного (эвристического) детектора не становится учётным само по себе.
+
+    Проверяющий может отклонить такую сессию или ввести число, проверенное по
+    видео (исправление), — тогда источник учётного значения — человек.
+    """
+    if counting_session.detector_kind == CountingSession.DetectorKind.HEURISTIC:
+        raise ValueError(gettext(
+            "Результат эвристического детектора нельзя подтвердить без изменений: "
+            "введите число, проверенное по видео, или отклоните результат."
+        ))
 
 
 def _lock_for_review(counting_session: CountingSession, user) -> CountingSession:
@@ -300,15 +317,19 @@ def _finish_review(counting_session, user, *, outcome, note="", after_in=None, a
         else CountingSession.Status.COMPLETED
     )
     counting_session.save(update_fields=fields)
-    if counting_session.is_confirmed and counting_session.target_group_id:
+    # С поголовьем по учёту сравнивается только пересчёт всей группы: при перемещении
+    # части животных через линию проходит не вся группа, и сверка дала бы ложное расхождение.
+    if (
+        counting_session.is_confirmed
+        and counting_session.target_group_id
+        and counting_session.purpose == CountingSession.Purpose.FULL_RECOUNT
+    ):
         reconcile_with_registry(counting_session)
 
 
 def observed_headcount(counting_session: CountingSession) -> int:
     """Сколько животных в группе по подтверждённому подсчёту (см. HeadcountReconciliation)."""
-    if counting_session.direction == CountingSession.Direction.OUT_OF_PEN:
-        return counting_session.effective_count_out
-    return counting_session.net_count
+    return counting_session.observed_count
 
 
 def reconcile_with_registry(counting_session: CountingSession) -> HeadcountReconciliation:
@@ -422,6 +443,7 @@ def confirm_counting_session(*, counting_session: CountingSession, user, note: s
     counting_session = _lock_for_review(counting_session, user)
     if counting_session.status != CountingSession.Status.AWAITING_REVIEW:
         raise ValueError(gettext("Подтвердить можно только результат, ожидающий проверки."))
+    _forbid_heuristic_confirmation(counting_session)
     raw_in, raw_out = counting_session.raw_count_in, counting_session.raw_count_out
     correction = CountingCorrection.objects.create(
         tenant=counting_session.tenant,
@@ -728,6 +750,8 @@ def process_uploaded_video(
                 direction=uv.direction,
                 zone_config=uv.zone_config or {},
                 target_group=uv.target_group,
+                purpose=uv.purpose,
+                expected_count=uv.expected_count,
                 status=CountingSession.Status.RUNNING,
                 started_at=dj_tz.now(),
                 model_version=uv.model_version,
@@ -737,7 +761,7 @@ def process_uploaded_video(
             uv.counting_session = cs
             uv.save(update_fields=["counting_session", "updated_at"])
 
-        detector = get_detector(uv.model_version)
+        detector = get_detector(uv.model_version, candidate_score=dj_settings.CV_CANDIDATE_SCORE)
 
         # Difficult-frame callback с лимитом, чтобы не забить БД.
         df_count = {"n": 0}
@@ -792,7 +816,8 @@ def process_uploaded_video(
             # статистику и pipeline.step.
             dets_all = detector.detect(rgb)
             if render_overlay:
-                detections_per_frame[frame_idx] = dets_all
+                # На видео с разметкой — только рамки, которые участвуют в подсчёте.
+                detections_per_frame[frame_idx] = [d for d in dets_all if d.score >= pipeline.min_score]
             if dets_all:
                 # Считаем confidence для итоговой статистики.
                 top = max((d.score for d in dets_all), default=0.0)
@@ -810,6 +835,8 @@ def process_uploaded_video(
                     track_id=ev.track_id,
                     confidence=ev.score,
                     bbox_json={"bbox": list(ev.bbox)},
+                    frame_index=frame_idx,
+                    video_time_sec=(round(frame_idx / meta.fps, 3) if meta.fps else None),
                     occurred_at=dj_tz.now(),
                 )
                 events_total += 1

@@ -135,6 +135,8 @@ erDiagram
     }
     cv_countingsession {
         string direction
+        string purpose
+        int expected_count
         string status
         int raw_count_in
         int raw_count_out
@@ -177,6 +179,11 @@ erDiagram
 определено только при `status = completed` и `review_outcome` «подтверждено»
 или «исправлено». `HeadcountReconciliation` хранит снимок учёта на момент
 решения; учёт она не меняет, а ссылается на события, которыми его исправили.
+Сверка создаётся только для сессии с целью «пересчёт всей группы»
+(`purpose = full_recount`); у сессии «перемещение части животных» вместо неё
+показывается разница с `expected_count`. В `pipeline_params.candidates` сессия
+хранит число рамок выше рабочего порога и слабых кандидатов — основу
+предупреждения о возможном недосчёте.
 
 ## Лаборатория CV: датасеты, прогоны, обучение
 

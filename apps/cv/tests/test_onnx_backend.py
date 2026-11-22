@@ -60,6 +60,28 @@ def test_yolo_letterbox_pads_with_ultralytics_gray():
     assert tensor[0, 0, 0, 0] == pytest.approx(114 / 255)  # поле, а не чёрный
 
 
+def test_yolo_end2end_rows_kept_without_nms_and_gray_padding():
+    # YOLOv10 / YOLO26 без NMS: [1, max_det, 6] — x1, y1, x2, y2, score, class во входе модели.
+    # Две сильно перекрытые рамки остаются обе: дублей такая голова не выдаёт, NMS не нужен.
+    out = np.zeros((1, 4, 6), dtype=np.float32)
+    out[0, 0] = [80, 140, 120, 180, 0.90, 0]
+    out[0, 1] = [82, 141, 121, 181, 0.70, 0]
+    out[0, 2] = [10, 90, 20, 100, 0.10, 0]   # кандидат ниже порога 0,25 — отброшен
+    session = FakeSession(out)
+    backend = OnnxDetectionBackend(session, "images",
+                                   {"output_format": "yolo_end2end", "input_size": 320, "class_names": {"0": "sheep"}})
+    dets = backend.detect(_frame())
+    assert [d.bbox for d in dets] == [(160, 120, 240, 200), (164, 122, 242, 202)]
+    assert session.inputs[0][0, 0, 0, 0] == pytest.approx(114 / 255)
+
+
+def test_yolo_end2end_nms_can_be_forced():
+    out = np.array([[[80, 140, 120, 180, 0.9, 0], [82, 141, 121, 181, 0.7, 0]]], dtype=np.float32)
+    backend = OnnxDetectionBackend(FakeSession(out), "images",
+                                   {"output_format": "yolo_end2end", "input_size": 320, "apply_nms": True})
+    assert len(backend.detect(_frame())) == 1
+
+
 def test_class_names_list_and_unknown_id():
     out = np.array([[[0, 0, 10, 10, 0.9, 3]]], dtype=np.float32)
     backend = OnnxDetectionBackend(FakeSession(out), "images",
