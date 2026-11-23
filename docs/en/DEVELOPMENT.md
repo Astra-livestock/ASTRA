@@ -64,7 +64,7 @@ celery -A config beat -l info --scheduler django_celery_beat.schedulers:Database
 
 ## Tests and quality
 
-About 2400 pytest tests (PostgreSQL and Redis, as in production; SQLite is not used). Line coverage of the application code is 100 %; CI rejects changes that lower it.
+About 2,700 pytest tests (PostgreSQL and Redis, as in production; SQLite is not used). Line coverage of the application code is 100 %; CI rejects changes that lower it.
 
 | Kind | Where | What it checks |
 |---|---|---|

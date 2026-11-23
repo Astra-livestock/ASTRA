@@ -10,9 +10,10 @@ license: MIT
 repository-code: "https://github.com/andreyandreyka56-cloud/ASTRA"
 abstract: >-
   Self-hosted herd management system for sheep and cattle farms: animal
-  registry, veterinary plans and treatments, feed stock and rations, finance,
-  analytics, IoT sensors, computer-vision head counting from video, and
-  export to the Russian VetIS (Mercury / Herriot) state systems.
+  registry with immutable accounting events, veterinary plans and treatments,
+  feed stock and rations, finance, analytics, IoT sensors, camera-based head
+  counting that enters the records only after a mandatory reviewer decision,
+  and exchange with the Russian VetIS (Herriot animal registry).
 keywords:
   - livestock
   - herd management
@@ -20,6 +21,8 @@ keywords:
   - computer vision
   - django
   - veterinary
+  - precision livestock farming
+  - animal counting
 # DOI появится после первого архива выпуска в Zenodo (docs/DEVELOPMENT.md,
 # «Отчёты тестов и DOI»). Тогда раскомментируйте блок и подставьте DOI:
 # concept DOI — все версии, version DOI — конкретный выпуск.

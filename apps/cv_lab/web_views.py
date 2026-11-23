@@ -94,7 +94,7 @@ class LabSessionDetailView(View):
 
 
 # ---------------------------------------------------------------------------
-# Этап 2 — Датасеты
+# Датасеты
 # ---------------------------------------------------------------------------
 @method_decorator(permission_required("cv_lab:write"), name="dispatch")
 class DatasetListView(View):
@@ -132,7 +132,7 @@ class DatasetDetailView(View):
 
 
 # ---------------------------------------------------------------------------
-# Этап 5 — Live-сессии
+# Live-сессии
 # ---------------------------------------------------------------------------
 @method_decorator(permission_required("cv_lab:write"), name="dispatch")
 class LiveListView(View):
@@ -164,7 +164,7 @@ class LiveDetailView(View):
 
 
 # ---------------------------------------------------------------------------
-# Этап 7 — Дообучение
+# Дообучение
 # ---------------------------------------------------------------------------
 @method_decorator(permission_required("cv_lab:write"), name="dispatch")
 class TrainingListView(View):
@@ -203,7 +203,7 @@ class TrainingDetailView(View):
 
 
 # ---------------------------------------------------------------------------
-# Этап 3 — Прогоны
+# Прогоны
 # ---------------------------------------------------------------------------
 @method_decorator(permission_required("cv_lab:write"), name="dispatch")
 class RunListView(View):

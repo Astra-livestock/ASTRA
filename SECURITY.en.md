@@ -8,9 +8,9 @@ Security fixes are released for the latest minor version.
 
 | Version | Supported |
 |---|---|
-| 2.1.x | yes |
-| 2.0.x | critical fixes only, until 2.2 is released |
-| < 2.0 | no |
+| 2.2.x | yes |
+| 2.1.x | critical fixes only, until 2.3 is released |
+| < 2.1 | no |
 
 ## Reporting a vulnerability
 
@@ -26,7 +26,7 @@ Security fixes are released for the latest minor version.
    - logs and requests **without** passwords, tokens or personal data.
 
 Response times: acknowledgement within 3 business days, assessment and plan
-within 10 business days. The fix ships as a separate `2.1.N` release noted in
+within 10 business days. The fix ships as a separate `2.2.N` release noted in
 [CHANGELOG.md](CHANGELOG.md); the reporter is credited unless they ask
 otherwise. Reports in Russian or English are equally welcome.
 

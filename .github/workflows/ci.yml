@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: docker compose config
         run: |
@@ -89,7 +89,7 @@ jobs:
         run: shellcheck -S warning scripts/*.sh postgres/*.sh
 
       - name: Hadolint
-        uses: hadolint/hadolint-action@54c9adbab1582c2ef04b2016b760714a4bfde3cf  # v3.1.0
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387  # v3.5.0
         with:
           dockerfile: Dockerfile
           failure-threshold: error
@@ -102,7 +102,7 @@ jobs:
     timeout-minutes: 45
     needs: [test, infra]
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Запуск по README (cp .env.example .env; docker compose up)
         run: |
@@ -127,7 +127,7 @@ jobs:
           docker compose exec -T web python manage.py backup_now
           docker compose exec -T web bash scripts/dr_drill.sh
 
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: "3.12"
 
@@ -150,7 +150,7 @@ jobs:
       # Отчёты браузерной проверки (страницы, ошибки JS, нарушения axe) — и при падении
       - name: Сохранение отчётов браузерной проверки
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: browser-smoke
           path: browser-smoke-*.json
@@ -220,7 +220,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       # Trivy в режиме fs не читает requirements-training.lock и инструменты
       # разработки — их проверяет pip-audit (база PyPI/OSV). Сборки torch +cpu

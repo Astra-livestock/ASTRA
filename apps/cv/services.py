@@ -539,7 +539,7 @@ def score_health_from_capture(
     rgb = _load_rgb_from_capture(capture) if capture else None
     depth = None
     points = None
-    # depth / point_cloud при наличии — TODO будущее расширение для health.
+    # Глубина и облако точек здесь не используются: оценка идёт по RGB-кадру.
 
     scorer = get_scorer(model_version=model_version, species_code=species.code)
     result = scorer.score(rgb=rgb, depth=depth, points=points)

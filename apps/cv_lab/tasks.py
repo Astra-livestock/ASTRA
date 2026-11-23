@@ -1,7 +1,7 @@
 """Celery-задачи apps.cv_lab.
 
-Этап 2: lab_extract_frames_task, lab_import_dataset_task.
-Этап 3+: добавятся execute_lab_run_task, run_live_session_task, train_lab_model_task.
+Извлечение кадров и импорт датасетов, прогоны моделей, live-сессии, PDF-отчёты,
+перенос трудных кадров в датасет и дообучение.
 """
 from __future__ import annotations
 
@@ -85,7 +85,7 @@ def execute_lab_run_task(self, run_id: str) -> dict:
 
 @shared_task(bind=True, max_retries=1, soft_time_limit=600)
 def generate_lab_pdf_task(self, run_id: str) -> dict:
-    """Генерация PDF-отчёта по LabRun (этап 6)."""
+    """Генерация PDF-отчёта по LabRun."""
     from .services.report import render_run_pdf
 
     path = render_run_pdf(run_id)
@@ -94,7 +94,7 @@ def generate_lab_pdf_task(self, run_id: str) -> dict:
 
 @shared_task(bind=True, max_retries=1)
 def promote_difficult_frames_task(self, dataset_id: str, reason: str | None, limit: int) -> dict:
-    """Перенос DifficultFrame → LabDatasetItem (этап 6)."""
+    """Перенос DifficultFrame → LabDatasetItem."""
     from .models import LabDataset
     from .services.difficult_to_dataset import promote_difficult_frames
 
@@ -104,7 +104,7 @@ def promote_difficult_frames_task(self, dataset_id: str, reason: str | None, lim
 
 @shared_task(bind=True, max_retries=0, soft_time_limit=86400)
 def train_lab_model_task(self, job_id: str) -> dict:
-    """Дообучение модели (этап 7). Длинная задача, soft_time_limit = сутки."""
+    """Дообучение модели. Длинная задача, soft_time_limit = сутки."""
     from .models import LabTrainingJob
     from .training.yolo_trainer import execute_training_job
 

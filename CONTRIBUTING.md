@@ -55,6 +55,24 @@ python manage.py seed_test_data
 `apps/cameras/tests/test_cov_realsense.py` и
 `apps/cv_lab/tests/test_cov_runner_branches.py`.
 
+## Где что находится
+
+| Задача | Файлы |
+|---|---|
+| Модель или поле | `apps/<приложение>/models.py`, миграция, сериализатор и форма; тесты изоляции хозяйств и прав |
+| Эндпоинт API | `apps/<приложение>/views.py`, `urls.py`; право в `RBAC_MATRIX` (`apps/accounts/permissions.py`); `docs/openapi.yaml` |
+| Страница интерфейса | `apps/<приложение>/web_views.py`, `web_urls.py`, `templates/<приложение>/`; пункт бокового меню — `templates/base.html` |
+| Подсчёт камерой | детекция, трекер и зоны — `apps/cv/pipelines/counting.py`; обработка видео — `apps/cv/video_processing.py`; проверка и сверка — `apps/cv/services.py` |
+| Лаборатория CV и оценка моделей | `apps/cv_lab/` (метрики — `metrics/`, прогоны — `services/runner.py`, команда `cv_evaluate`) |
+| Обмен с ВетИС | `apps/integration/`: outbox и обработка — `services.py`, операции — `operations/`, транспорт SOAP и симулятор — `transport/` |
+| Фоновые задачи и расписание | `apps/<приложение>/tasks.py`; расписание — `CELERY_BEAT_SCHEDULE` в `config/settings/base.py` |
+| Параметр конфигурации | `config/settings/base.py`, `.env.example`, `docs/DEPLOYMENT.md` (RU и EN) |
+| Демо-хозяйство | `apps/accounts/management/commands/seed_test_data.py` и `_demo_*.py` |
+| CI и выпуск | `.github/workflows/` (`ci.yml`, `tests.yml`, `release.yml`, `security-weekly.yml`) |
+
+Инварианты, которые нельзя нарушать, и тесты к ним перечислены в
+[README](README.md#инварианты-данных).
+
 ## Правила кода
 
 - **Изоляция хозяйств.** Любой запрос к данным ограничивается хозяйством

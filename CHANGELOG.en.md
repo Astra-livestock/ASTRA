@@ -29,6 +29,10 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 
 ### Security
 
+- The PostgreSQL image is updated to 17.12 (`postgres:17-alpine`, new
+  digest); the weekly patch-release lag check passes again.
+- GitHub Actions are updated to their Node 24 releases (checkout 7,
+  setup-python 7, upload-artifact 7, download-artifact 8, hadolint 3.5).
 - The nginx image is updated to the current `nginx:1.30-alpine` (libxslt
   1.1.43-r4 with fixes). The libxml2 vulnerability CVE-2026-86144 is not yet
   fixed in this image; the library is used only by the XSLT and njs modules,
@@ -88,6 +92,17 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 
 ### Changed
 
+- **The repository is renamed to `ASTRA`** (the former `Diplom_HMS` address
+  redirects). Links in the README, `CITATION.cff` and templates are updated.
+  The raw materials of the computer-vision evaluation (S1–S9) are published
+  as a separate release, `supplementary-s1-s9`; local paths in them are
+  replaced with `<repo>`.
+- README (RU and EN): the exact tracker deduplication rule, the frame-rate
+  requirement, reconciliation at the recording time, the results of the
+  leave-one-video-out validation and of the comparison of YOLO generations,
+  the experiment scripts. The issue chooser sends vulnerabilities to
+  SECURITY.md; the description in `CITATION.cff` and `.zenodo.json` is
+  corrected: the VetIS exchange is implemented for Herriot.
 - **Reconciliation with the register at the recording time.** The group
   headcount and the register snapshot are taken from the history of the
   animal records at the recording time, not at the time of the reviewer's

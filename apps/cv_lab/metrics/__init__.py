@@ -3,7 +3,7 @@
 Архитектура:
   detection.py — Precision/Recall/F1, mAP, PR-curve, ROC, confusion matrix
                  через pycocotools (COCOeval) + sklearn.
-  counting.py  — MAE/RMSE/R²/direction accuracy через sklearn (этап 4).
+  counting.py  — MAE/RMSE/R²/direction accuracy через sklearn.
   technical.py — FPS, latency p50/p95/p99 через pandas; CPU/GPU через psutil/pynvml.
   behavioral.py — гистограмма confidence, bbox-size distribution.
 """

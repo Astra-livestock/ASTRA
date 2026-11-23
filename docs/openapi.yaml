@@ -3551,7 +3551,7 @@ paths:
   /api/cv/lab/datasets/{id}/import-difficult/:
     post:
       operationId: cv_lab_datasets_import_difficult_create
-      description: Перенести DifficultFrame в LabDatasetItem (этап 6).
+      description: Перенести DifficultFrame в LabDatasetItem.
       parameters:
       - in: path
         name: id
@@ -4317,7 +4317,7 @@ paths:
   /api/cv/lab/runs/{id}/evaluate-counting/:
     post:
       operationId: cv_lab_runs_evaluate_counting_create
-      description: Запустить расчёт counting-метрик после изменения GT (этап 4).
+      description: Запустить расчёт counting-метрик после изменения GT.
       parameters:
       - in: path
         name: id
@@ -4425,8 +4425,7 @@ paths:
   /api/cv/lab/runs/{id}/report-pdf/:
     post:
       operationId: cv_lab_runs_report_pdf_create
-      description: POST /api/cv/lab/runs/{id}/report-pdf/ — запустить генерацию PDF
-        (этап 6).
+      description: POST /api/cv/lab/runs/{id}/report-pdf/ — запустить генерацию PDF.
       parameters:
       - in: path
         name: id

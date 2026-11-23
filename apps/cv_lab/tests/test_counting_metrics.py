@@ -1,4 +1,4 @@
-"""Юнит-тесты counting-метрик (этап 4)."""
+"""Юнит-тесты counting-метрик."""
 from __future__ import annotations
 
 import pytest

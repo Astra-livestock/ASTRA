@@ -321,7 +321,6 @@ def _execute_inner(run: LabRun) -> dict[str, Any]:
         # iter_video_frames внутри цикла.
         items = []
         total = 0
-        # (Поддержка видео-источника будет расширена в этапе 4 — counting_runner.)
     else:
         raise ValueError(gettext("Для прогона нужен датасет или загруженное видео."))
 

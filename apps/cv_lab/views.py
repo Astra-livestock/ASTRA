@@ -286,7 +286,7 @@ class LabDatasetViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"], url_path="import-difficult")
     def import_difficult(self, request, pk=None):
-        """Перенести DifficultFrame в LabDatasetItem (этап 6)."""
+        """Перенести DifficultFrame в LabDatasetItem."""
         dataset = self.get_object()
         reason = request.data.get("reason")
         limit = int(request.data.get("limit", 200))
@@ -456,7 +456,7 @@ class LabRunViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"], url_path="report-pdf")
     def report_pdf(self, request, pk=None):
-        """POST /api/cv/lab/runs/{id}/report-pdf/ — запустить генерацию PDF (этап 6)."""
+        """POST /api/cv/lab/runs/{id}/report-pdf/ — запустить генерацию PDF."""
         run = self.get_object()
         task = generate_lab_pdf_task.delay(str(run.id))
         return Response({"task_id": task.id})
@@ -508,7 +508,7 @@ class LabRunViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=["post"], url_path="evaluate-counting")
     def evaluate_counting_action(self, request, pk=None):
-        """Запустить расчёт counting-метрик после изменения GT (этап 4)."""
+        """Запустить расчёт counting-метрик после изменения GT."""
         from .services.counting_runner import evaluate_counting_for_run
 
         run = self.get_object()

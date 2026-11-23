@@ -10,8 +10,8 @@ Namespaces используем те же, что Хорриот WSDL v1.0b-2025
     base  = http://api.vetrf.ru/schema/cdm/base
     dt    = http://api.vetrf.ru/schema/cdm/dictionary/v2
 
-Полный XSD-комплаенс будет проверен на T2; на этапе mock — XML строится
-под структуру, которую парсит наш MockVetisClient.
+Соответствие полной XSD-схеме Хорриота не проверялось: XML строится под
+структуру, которую разбирает MockVetisClient (к ВетИС модуль не подключён).
 """
 from __future__ import annotations
 

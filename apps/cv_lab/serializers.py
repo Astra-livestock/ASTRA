@@ -206,7 +206,7 @@ class ImportDatasetSerializer(serializers.Serializer):
 
 
 # ---------------------------------------------------------------------------
-# Этап 3 — Прогоны и метрики
+# Прогоны и метрики
 # ---------------------------------------------------------------------------
 class LabRunSerializer(VisibleModelVersionsMixin, serializers.ModelSerializer):
     from .models import LabRun  # noqa: PLC0415
@@ -296,7 +296,7 @@ class LabMetricSnapshotSerializer(serializers.ModelSerializer):
 
 
 # ---------------------------------------------------------------------------
-# Этап 5 — Live-сессии
+# Live-сессии
 # ---------------------------------------------------------------------------
 class LabLiveSessionSerializer(VisibleModelVersionsMixin, serializers.ModelSerializer):
     from .models import LabLiveSession  # noqa: PLC0415

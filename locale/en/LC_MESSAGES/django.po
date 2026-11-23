@@ -5462,7 +5462,6 @@ msgstr "Quantity (product volume)"
 
 #: apps/finance/models.py apps/iot/models.py templates/feed/item_list.html
 #: templates/finance/revenue_form.html templates/rations/detail.html
-#: templates/rations/line_form.html
 msgid "Единица"
 msgstr "Unit"
 
@@ -7718,7 +7717,6 @@ msgstr "Users — ASTRA"
 #: templates/accounts/admin_users.html templates/cameras/list.html
 #: templates/core/animal_detail.html templates/core/animal_list.html
 #: templates/core/breed_list.html templates/core/group_list.html
-#: templates/rations/line_form.html
 msgid "Добавить"
 msgstr "Add"
 
@@ -7768,7 +7766,7 @@ msgstr "Close"
 #: templates/feed/warehouse_form.html templates/finance/batch_form.html
 #: templates/finance/cost_entry_form.html templates/finance/revenue_form.html
 #: templates/rations/assign_form.html templates/rations/feeding_form.html
-#: templates/rations/form.html templates/rations/line_form.html
+#: templates/rations/form.html
 #: templates/veterinary/action_form.html templates/veterinary/drug_form.html
 #: templates/veterinary/schedule_form.html
 msgid "Отмена"
@@ -10213,7 +10211,6 @@ msgstr "RGB capture"
 #: templates/cv/health.html templates/feed/issue_form.html
 #: templates/feed/purchase_form.html templates/finance/cost_entry_form.html
 #: templates/rations/assign_form.html templates/rations/feeding_form.html
-#: templates/rations/line_form.html
 msgid "— выберите —"
 msgstr "— select —"
 
@@ -12037,7 +12034,6 @@ msgstr ""
 "Write-off from the warehouse on a \"first batch in — first issued\" basis."
 
 #: templates/feed/issue_form.html templates/feed/purchase_form.html
-#: templates/rations/line_form.html
 msgid "Корм *"
 msgstr "Feed *"
 
@@ -12375,7 +12371,6 @@ msgstr "Start *"
 
 #: templates/finance/batch_form.html templates/rations/assign_form.html
 #: templates/rations/detail.html templates/rations/feeding_form.html
-#: templates/rations/line_form.html
 msgid "Заметка"
 msgstr "Note"
 
@@ -13136,23 +13131,6 @@ msgstr "Animal species"
 #: templates/rations/form.html
 msgid "После создания можно будет добавить корма в рацион."
 msgstr "After creating the ration you can add feeds to it."
-
-#: templates/rations/line_form.html
-msgid "Добавить корм в рацион — АСТРА"
-msgstr "Add feed to the ration — ASTRA"
-
-#: templates/rations/line_form.html
-#, python-format
-msgid "Добавить корм в «%(name)s»"
-msgstr "Add feed to \"%(name)s\""
-
-#: templates/rations/line_form.html
-msgid "К рациону"
-msgstr "To the ration"
-
-#: templates/rations/line_form.html
-msgid "Кол-во на голову/день *"
-msgstr "Qty per head/day *"
 
 #: templates/rations/list.html
 msgid "Рационы — АСТРА"

@@ -54,6 +54,24 @@ SDKs (RealSense, ZED, pynvml) and external services, use stub modules via
 `sys.modules` — see `apps/cameras/tests/test_cov_realsense.py` and
 `apps/cv_lab/tests/test_cov_runner_branches.py` for examples.
 
+## Where things are
+
+| Task | Files |
+|---|---|
+| Model or field | `apps/<app>/models.py`, a migration, the serializer and the form; tenant-isolation and permission tests |
+| API endpoint | `apps/<app>/views.py`, `urls.py`; the permission in `RBAC_MATRIX` (`apps/accounts/permissions.py`); `docs/openapi.yaml` |
+| Interface page | `apps/<app>/web_views.py`, `web_urls.py`, `templates/<app>/`; the side-menu item is in `templates/base.html` |
+| Camera counting | detection, tracker and zones in `apps/cv/pipelines/counting.py`; video processing in `apps/cv/video_processing.py`; review and reconciliation in `apps/cv/services.py` |
+| CV Lab and model evaluation | `apps/cv_lab/` (metrics in `metrics/`, runs in `services/runner.py`, the `cv_evaluate` command) |
+| VetIS exchange | `apps/integration/`: outbox and processing in `services.py`, operations in `operations/`, SOAP transport and simulator in `transport/` |
+| Background tasks and schedule | `apps/<app>/tasks.py`; the schedule is `CELERY_BEAT_SCHEDULE` in `config/settings/base.py` |
+| Configuration parameter | `config/settings/base.py`, `.env.example`, `docs/en/DEPLOYMENT.md` (and the Russian version) |
+| Demo farm | `apps/accounts/management/commands/seed_test_data.py` and `_demo_*.py` |
+| CI and releases | `.github/workflows/` (`ci.yml`, `tests.yml`, `release.yml`, `security-weekly.yml`) |
+
+The invariants that must not be broken, and their tests, are listed in the
+[README](README.en.md#data-invariants).
+
 ## Code rules
 
 - **Farm isolation.** Every data query is limited to the user's farm; a UUID
