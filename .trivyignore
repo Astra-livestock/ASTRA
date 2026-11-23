@@ -2,10 +2,4 @@
 # сроком: после даты exp находка снова валит CI и требует пересмотра.
 # Перечень и обоснование дублируются в docs/SECURITY.md («Принятые риски»).
 
-# nginx:1.30-alpine — libxml2 2.13.9-r2 (исправлено в r3, в официальном образе
-# ещё нет). Библиотеку используют только динамические модули
-# ngx_http_xslt_filter_module и njs (ngx_http_js_module, ngx_stream_js_module);
-# конфигурация АСТРА их не загружает (load_module в nginx/nginx.conf
-# отсутствует). Проверка: ldd /usr/lib/nginx/modules/*.so в образе;
-# при обновлении образа — scripts/update-image-pins.sh.
-CVE-2026-86144 exp:2026-12-31
+# Сейчас принятых находок нет.

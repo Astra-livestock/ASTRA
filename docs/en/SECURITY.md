@@ -83,8 +83,8 @@
    internal tool enabled by the `training` profile and publishes no services. Its packages
    (`requirements-training.lock`), like the main lock and the development tools, are checked
    by pip-audit in CI; PyTorch `+cpu` builds are not on PyPI and are skipped.
-9. Trivy findings accepted with a review date are listed in `.trivyignore` (currently libxml2 in the
-   nginx image, used only by the XSLT and njs modules that are not loaded; review by 31 Dec 2026).
+9. Trivy findings accepted with a review date are listed in `.trivyignore` with a reason and a
+   date; after that date the finding fails CI again. There are no accepted findings at present.
 
 ## Reporting a vulnerability
 

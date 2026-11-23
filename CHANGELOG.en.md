@@ -33,11 +33,9 @@ Before updating a server, read the version's **"Upgrade steps"** section.
   digest); the weekly patch-release lag check passes again.
 - GitHub Actions are updated to their Node 24 releases (checkout 7,
   setup-python 7, upload-artifact 7, download-artifact 8, hadolint 3.5).
-- The nginx image is updated to the current `nginx:1.30-alpine` (libxslt
-  1.1.43-r4 with fixes). The libxml2 vulnerability CVE-2026-86144 is not yet
-  fixed in this image; the library is used only by the XSLT and njs modules,
-  which ASTRA does not load, so the finding is accepted until 31 Dec 2026
-  (`.trivyignore`, `docs/en/SECURITY.md`).
+- The nginx image is updated to 1.30.8 (`nginx:1.30-alpine`, new digest):
+  libxml2 2.13.9-r3 with the fix for CVE-2026-86144, and libxslt 1.1.43-r4.
+  The temporary CVE-2026-86144 exception is removed from `.trivyignore`.
 
 ### Added
 
