@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/andreyandreyka56-cloud/Diplom_HMS/actions/workflows/ci.yml"><img src="https://github.com/andreyandreyka56-cloud/Diplom_HMS/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/andreyandreyka56-cloud/ASTRA/actions/workflows/ci.yml"><img src="https://github.com/andreyandreyka56-cloud/ASTRA/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/coverage-100%25-2F6B3B" alt="Покрытие тестами 100 %">
   <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
   <img src="https://img.shields.io/badge/Django-5.2_LTS-092E20?logo=django&logoColor=white" alt="Django 5.2 LTS">
@@ -95,8 +95,8 @@
 Нужны Docker Engine с Compose 2.24+ (Linux) или Docker Desktop (Windows 10/11 с WSL 2, macOS), Git и свободные порты 80 и 443.
 
 ```bash
-git clone https://github.com/andreyandreyka56-cloud/Diplom_HMS.git
-cd Diplom_HMS
+git clone https://github.com/andreyandreyka56-cloud/ASTRA.git
+cd ASTRA
 docker compose up -d --build
 ```
 
