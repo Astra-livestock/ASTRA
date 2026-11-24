@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/andreyandreyka56-cloud/ASTRA/actions/workflows/ci.yml"><img src="https://github.com/andreyandreyka56-cloud/ASTRA/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Astra-livestock/ASTRA/actions/workflows/ci.yml"><img src="https://github.com/Astra-livestock/ASTRA/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/coverage-100%25-2F6B3B" alt="Покрытие тестами 100 %">
   <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
   <img src="https://img.shields.io/badge/Django-5.2_LTS-092E20?logo=django&logoColor=white" alt="Django 5.2 LTS">
@@ -95,7 +95,7 @@
 Нужны Docker Engine с Compose 2.24+ (Linux) или Docker Desktop (Windows 10/11 с WSL 2, macOS), Git и свободные порты 80 и 443.
 
 ```bash
-git clone https://github.com/andreyandreyka56-cloud/ASTRA.git
+git clone https://github.com/Astra-livestock/ASTRA.git
 cd ASTRA
 docker compose up -d --build
 ```
@@ -227,7 +227,7 @@ stateDiagram-v2
 - 15 моделей пяти поколений YOLO (v5u, v8, v10, 11, 26; размеры n, s, m) по одному протоколу: MAE 1,30–2,39, новые поколения не точнее;
 - на других фермах, на козах и на пастбище AUTH-Sheep все модели недосчитывали.
 
-Поэтому без размеченных данных своего хозяйства подсчёт камерой нужно считать предварительным. Порядок эксперимента и результаты — в [docs/CV.md, раздел 4](docs/CV.md), источники данных — в [docs/DATASETS.md](docs/DATASETS.md), исходные материалы S1–S9 — в [выпуске supplementary-s1-s9](https://github.com/andreyandreyka56-cloud/ASTRA/releases/tag/supplementary-s1-s9).
+Поэтому без размеченных данных своего хозяйства подсчёт камерой нужно считать предварительным. Порядок эксперимента и результаты — в [docs/CV.md, раздел 4](docs/CV.md), источники данных — в [docs/DATASETS.md](docs/DATASETS.md), исходные материалы S1–S9 описаны в [supplementary/](supplementary/README.md).
 
 ## Скриншоты
 
@@ -464,6 +464,7 @@ flowchart LR
 ├── locale/en/             # английский перевод интерфейса (gettext)
 ├── scripts/               # развёртывание, бэкапы, восстановление, учения, lock-файлы, SDK камер, эксперимент CV
 ├── docs/                  # документация; docs/en — английские версии
+├── supplementary/         # описание и контрольные суммы материалов S1–S9 к статье (архивы — в выпуске)
 ├── nginx/, postgres/, mosquitto/, seaweedfs/   # конфигурация сервисов
 ├── loadtests/             # нагрузочный сценарий Locust
 ├── .github/workflows/     # CI, еженедельная проверка безопасности, выпуск
@@ -679,7 +680,7 @@ pytest -q --cov=apps --cov-fail-under=100      # тесты на PostgreSQL и R
 
 ## Цитирование
 
-Данные для ссылки на проект — в [CITATION.cff](CITATION.cff); GitHub показывает их в боковой панели репозитория как «Cite this repository». Исходные материалы оценки компьютерного зрения (S1–S9) — в выпуске [supplementary-s1-s9](https://github.com/andreyandreyka56-cloud/ASTRA/releases/tag/supplementary-s1-s9).
+Данные для ссылки на проект — в [CITATION.cff](CITATION.cff); GitHub показывает их в боковой панели репозитория как «Cite this repository». Исходные материалы оценки компьютерного зрения (S1–S9) описаны в [supplementary/](supplementary/README.md): там состав каждого файла, контрольные суммы и ссылки на архивы в выпуске [supplementary-s1-s9](https://github.com/Astra-livestock/ASTRA/releases/tag/supplementary-s1-s9).
 
 ## Лицензия
 

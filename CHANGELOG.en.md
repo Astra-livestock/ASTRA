@@ -90,11 +90,15 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 
 ### Changed
 
-- **The repository is renamed to `ASTRA`** (the former `Diplom_HMS` address
-  redirects). Links in the README, `CITATION.cff` and templates are updated.
+- **The repository is renamed to `ASTRA` and moved to the `Astra-livestock`
+  organization:** the address is `https://github.com/Astra-livestock/ASTRA`,
+  and the former addresses redirect. Links in the README, `CITATION.cff` and
+  templates are updated.
   The raw materials of the computer-vision evaluation (S1–S9) are published
   as a separate release, `supplementary-s1-s9`; local paths in them are
-  replaced with `<repo>`.
+  replaced with `<repo>`. The `supplementary/` folder describes each file,
+  names the tables and figures of the article it supports, and holds SHA-256
+  checksums (`SHA256SUMS`) for verifying the downloaded archives.
 - README (RU and EN): the exact tracker deduplication rule, the frame-rate
   requirement, reconciliation at the recording time, the results of the
   leave-one-video-out validation and of the comparison of YOLO generations,

@@ -7,7 +7,7 @@ authors:
 version: 2.2.0
 date-released: 2026-11-20
 license: MIT
-repository-code: "https://github.com/andreyandreyka56-cloud/ASTRA"
+repository-code: "https://github.com/Astra-livestock/ASTRA"
 abstract: >-
   Self-hosted herd management system for sheep and cattle farms: animal
   registry with immutable accounting events, veterinary plans and treatments,
@@ -36,5 +36,5 @@ keywords:
 #     value: 10.5281/zenodo.YYYYYYY
 #     description: "Version DOI — v2.2.0"
 #   - type: url
-#     value: "https://github.com/andreyandreyka56-cloud/ASTRA/releases/tag/v2.2.0"
+#     value: "https://github.com/Astra-livestock/ASTRA/releases/tag/v2.2.0"
 #     description: "GitHub Release с отчётом тестов / with the test report"

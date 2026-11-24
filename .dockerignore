@@ -26,3 +26,4 @@ staticfiles/
 *.dump
 .deploy-state
 loadtests/
+supplementary/

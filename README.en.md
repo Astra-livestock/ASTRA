@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/andreyandreyka56-cloud/ASTRA/actions/workflows/ci.yml"><img src="https://github.com/andreyandreyka56-cloud/ASTRA/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Astra-livestock/ASTRA/actions/workflows/ci.yml"><img src="https://github.com/Astra-livestock/ASTRA/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/coverage-100%25-2F6B3B" alt="Test coverage 100%">
   <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
   <img src="https://img.shields.io/badge/Django-5.2_LTS-092E20?logo=django&logoColor=white" alt="Django 5.2 LTS">
@@ -95,7 +95,7 @@ The system runs with Docker Compose on a server in the farm's local network. No 
 You need Docker Engine with Compose 2.24+ (Linux) or Docker Desktop (Windows 10/11 with WSL 2, macOS), Git, and free ports 80 and 443.
 
 ```bash
-git clone https://github.com/andreyandreyka56-cloud/ASTRA.git
+git clone https://github.com/Astra-livestock/ASTRA.git
 cd ASTRA
 docker compose up -d --build
 ```
@@ -227,7 +227,7 @@ Evaluation on open data (ICAERUS sheep-passage videos and AUTH-Sheep frames, CC 
 - 15 models of five YOLO generations (v5u, v8, v10, 11, 26; sizes n, s, m) under one protocol: MAE 1.30–2.39, newer generations were not more accurate;
 - on other farms, on goats and on AUTH-Sheep pasture frames, all models undercounted.
 
-Without annotated data from the farm itself, a camera count should therefore be treated as provisional. The experiment procedure and results are in [docs/en/CV.md, section 4](docs/en/CV.md), data sources in [docs/en/DATASETS.md](docs/en/DATASETS.md), and the raw materials S1–S9 in the [supplementary-s1-s9 release](https://github.com/andreyandreyka56-cloud/ASTRA/releases/tag/supplementary-s1-s9).
+Without annotated data from the farm itself, a camera count should therefore be treated as provisional. The experiment procedure and results are in [docs/en/CV.md, section 4](docs/en/CV.md), data sources in [docs/en/DATASETS.md](docs/en/DATASETS.md), and the raw materials S1–S9 are described in [supplementary/](supplementary/README.en.md).
 
 ## Screenshots
 
@@ -464,6 +464,7 @@ These rules are checked by tests and must be preserved by any code change.
 ├── locale/en/             # English interface translation (gettext)
 ├── scripts/               # deployment, backups, restore, drills, lock files, camera SDKs, CV experiment
 ├── docs/                  # documentation (Russian); docs/en — English versions
+├── supplementary/         # description and checksums of the S1–S9 article materials (archives in the release)
 ├── nginx/, postgres/, mosquitto/, seaweedfs/   # service configuration
 ├── loadtests/             # Locust load scenario
 ├── .github/workflows/     # CI, weekly security check, release
@@ -679,7 +680,7 @@ The workflow and change requirements are described in [CONTRIBUTING.en.md](CONTR
 
 ## Citation
 
-Citation data is in [CITATION.cff](CITATION.cff); GitHub shows it in the repository sidebar as "Cite this repository". The raw materials of the computer-vision evaluation (S1–S9) are in the [supplementary-s1-s9](https://github.com/andreyandreyka56-cloud/ASTRA/releases/tag/supplementary-s1-s9) release.
+Citation data is in [CITATION.cff](CITATION.cff); GitHub shows it in the repository sidebar as "Cite this repository". The raw materials of the computer-vision evaluation (S1–S9) are described in [supplementary/](supplementary/README.en.md): the content of each file, checksums and links to the archives in the [supplementary-s1-s9](https://github.com/Astra-livestock/ASTRA/releases/tag/supplementary-s1-s9) release.
 
 ## License
 

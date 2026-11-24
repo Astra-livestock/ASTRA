@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Уязвимость / Security vulnerability
-    url: https://github.com/andreyandreyka56-cloud/ASTRA/blob/main/SECURITY.md
+    url: https://github.com/Astra-livestock/ASTRA/blob/main/SECURITY.md
     about: Не сообщайте об уязвимостях в issue — порядок в SECURITY.md. / Do not report vulnerabilities in issues; see SECURITY.md.
   - name: Документация / Documentation
-    url: https://github.com/andreyandreyka56-cloud/ASTRA#документация
+    url: https://github.com/Astra-livestock/ASTRA#документация
     about: Установка, эксплуатация, API, компьютерное зрение, ВетИС. / Installation, operation, API, computer vision, VetIS.
