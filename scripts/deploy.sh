@@ -98,7 +98,7 @@ rollback() {
 echo "=== 2/4 Код и образ ==="
 git checkout --quiet --detach "$TARGET_SHA"
 NEW_VERSION=$(git rev-parse --short HEAD)
-if ! APP_VERSION="$NEW_VERSION" docker compose build web; then
+if ! APP_VERSION="$NEW_VERSION" docker compose build web nginx; then
   git checkout --quiet --detach "$PREV_COMMIT"
   echo "ОШИБКА: образ $NEW_VERSION не собран. Работающая версия $PREV_VERSION не менялась."
   exit 1

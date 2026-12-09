@@ -257,7 +257,9 @@ lock-файлам, Trivy по образу приложения и nginx, отс
 nginx, Redis, Python) от последних патч-выпусков (`scripts/check_release_lag.py`; локально —
 `python scripts/check_release_lag.py`). Упавший запуск GitHub присылает владельцу репозитория
 письмом. Обновление: Django — `requirements.txt` и `bash scripts/lock-requirements.sh`,
-образы — `bash scripts/update-image-pins.sh`, затем тесты и `deploy.sh`. Дополнительно
+образы — `bash scripts/update-image-pins.sh`, затем тесты и `deploy.sh`. Образ nginx собирается
+из `nginx/Dockerfile`: официальный образ по digest плюс обновление пакетов Alpine при сборке,
+поэтому `deploy.sh` пересобирает его вместе с приложением. Дополнительно
 подпишитесь на объявления безопасности: рассылка `django-announce` и
 [раздел безопасности PostgreSQL](https://www.postgresql.org/support/security/).
 

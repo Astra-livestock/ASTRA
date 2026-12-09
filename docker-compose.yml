@@ -68,8 +68,10 @@ services:
   # Образы закреплены по digest (тег@sha256): обновление — scripts/update-image-pins.sh.
   # ---------------------------------------------------------------------------
   nginx:
-    # Актуальная stable-ветка nginx (1.24 и 1.28 сняты с поддержки)
-    image: ${NGINX_IMAGE:-nginx:1.30-alpine@sha256:8eb2b5540eae779603cc3db84b3986a15ecb5308b54303146eee9837c137b51a}
+    # Официальный образ nginx 1.30 (stable), закреплённый по digest, с обновлёнными
+    # при сборке пакетами Alpine — nginx/Dockerfile
+    build: ./nginx
+    image: astra-nginx:latest
     logging: *logging
     # Без .env сайт открывается только на этом компьютере (демо с известными
     # паролями не видно из сети). Для сервера фермы в .env.example WEB_BIND=0.0.0.0.
@@ -150,7 +152,7 @@ services:
   #   docker compose exec db psql -U farmuser farmdb
   # ---------------------------------------------------------------------------
   db:
-    image: ${POSTGRES_IMAGE:-postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73}
+    image: ${POSTGRES_IMAGE:-postgres:17-alpine@sha256:cc4e2396139bef278ab10859a6c70354cdf388d845381a01ca0aadce12f104c0}
     logging: *logging
     stop_grace_period: 60s
     environment:

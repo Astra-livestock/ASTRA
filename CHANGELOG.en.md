@@ -26,6 +26,9 @@ Before updating a server, read the version's **"Upgrade steps"** section.
   processed.
 - New optional `.env` settings: `CV_CANDIDATE_SCORE` (0.05) and
   `CV_UNDERCOUNT_WARN_SHARE` (0.15); the defaults work without changes.
+- The nginx image is now built locally (`nginx/Dockerfile`), so update the
+  server with `scripts/deploy.sh` or `docker compose up -d --build`. If `.env`
+  sets `NGINX_IMAGE`, remove it: the variable is no longer used.
 
 ### Security
 
@@ -36,6 +39,18 @@ Before updating a server, read the version's **"Upgrade steps"** section.
 - The nginx image is updated to 1.30.8 (`nginx:1.30-alpine`, new digest):
   libxml2 2.13.9-r3 with the fix for CVE-2026-86144, and libxslt 1.1.43-r4.
   The temporary CVE-2026-86144 exception is removed from `.trivyignore`.
+- Django 5.2.20 (a security release of the 5.2 branch).
+- `filelock` 4.4.1 in the training image dependencies (CVE fixes over
+  4.2.10, which PyTorch pulled in).
+- Updated digests of the python:3.12-slim, PostgreSQL 17.12, nginx 1.30.8,
+  Redis 7, Mosquitto 2.0.21 and SeaweedFS 3.80 images.
+- **The nginx image is built from `nginx/Dockerfile`:** the official
+  `nginx:1.30-alpine` pinned by digest plus `apk upgrade` at build time.
+  Alpine fixes for OpenSSL, busybox and libxml2 come out before the official
+  image is rebuilt; they now reach deployments at once (Trivy: 13 HIGH
+  findings in the official image, 0 in the built one). `deploy.sh` rebuilds
+  nginx together with the application, and CI checks the built image. The
+  `NGINX_IMAGE` variable is no longer used.
 
 ### Added
 

@@ -4,7 +4,8 @@
 
 * Django из requirements.txt — есть ли на PyPI более новый выпуск той же
   ветки (например, 5.2.19 при закреплённой 5.2.18);
-* образы ``тег@sha256:digest`` в docker-compose*.yml и Dockerfile — совпадает
+* образы ``тег@sha256:digest`` в docker-compose*.yml, Dockerfile и
+  nginx/Dockerfile — совпадает
   ли закреплённый digest с текущим digest тега в Docker Hub. Другой digest
   значит, что под тем же тегом вышла новая сборка (патч-выпуск PostgreSQL,
   nginx, Redis, Python или исправления базовой ОС).
@@ -27,7 +28,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-IMAGE_FILES = ("docker-compose.yml", "docker-compose.dev.yml", "Dockerfile")
+IMAGE_FILES = ("docker-compose.yml", "docker-compose.dev.yml", "Dockerfile", "nginx/Dockerfile")
 PINNED_IMAGE = re.compile(r"(?<![\w./])([a-z0-9][a-z0-9./-]*):([0-9][a-z0-9.-]*)@(sha256:[0-9a-f]{64})")
 INDEX_TYPES = ", ".join((
     "application/vnd.oci.image.index.v1+json",

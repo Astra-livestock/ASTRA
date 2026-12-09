@@ -1,5 +1,6 @@
 #!/bin/bash
-# Обновить закрепление (digest) Docker-образов в docker-compose*.yml и Dockerfile.
+# Обновить закрепление (digest) Docker-образов в docker-compose*.yml, Dockerfile
+# и nginx/Dockerfile.
 #
 # Образы закреплены как «тег@sha256:digest»: сборка и запуск воспроизводимы и
 # защищены от подмены образа в реестре; тег оставлен для читаемости. Этот скрипт
@@ -11,7 +12,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-FILES="docker-compose.yml docker-compose.dev.yml Dockerfile"
+FILES="docker-compose.yml docker-compose.dev.yml Dockerfile nginx/Dockerfile"
 TAGS=$(grep -hoE '[a-z0-9][a-z0-9./-]*:[0-9][a-z0-9.-]*(-alpine|-slim)?@sha256:[0-9a-f]{64}' $FILES | sed 's/@sha256.*//' | sort -u)
 
 for tag in $TAGS; do

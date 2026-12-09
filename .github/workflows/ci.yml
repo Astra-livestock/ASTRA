@@ -49,13 +49,14 @@ jobs:
 
       - name: Образы закреплены по digest
         run: |
-          unpinned=$(docker compose -f docker-compose.yml --profile storage --profile iot --profile training config --images | grep -v '@sha256:' | grep -vE '^astra-(app|trainer)' || true)
+          unpinned=$(docker compose -f docker-compose.yml --profile storage --profile iot --profile training config --images | grep -v '@sha256:' | grep -vE '^astra-(app|trainer|nginx)' || true)
           unpinned_dev=$(docker compose -f docker-compose.dev.yml config --images | grep -v '@sha256:' || true)
           # FROM <этап сборки> (deps, app, …) — не внешний образ, закреплять нечего
           stages=$(grep -oiE ' AS [A-Za-z0-9_-]+' Dockerfile | awk '{print $2}' | paste -sd'|')
           from_lines=$(grep -E '^FROM ' Dockerfile | grep -v '@sha256:' | grep -vE "^FROM (${stages})( |$)" || true)
-          if [ -n "$unpinned$unpinned_dev$from_lines" ]; then
-            echo "Не закреплены по digest: $unpinned $unpinned_dev $from_lines"; exit 1
+          nginx_from=$(grep -E '^FROM ' nginx/Dockerfile | grep -v '@sha256:' || true)
+          if [ -n "$unpinned$unpinned_dev$from_lines$nginx_from" ]; then
+            echo "Не закреплены по digest: $unpinned $unpinned_dev $from_lines $nginx_from"; exit 1
           fi
 
       - name: Учение восстановления (restore.sh обратим)
@@ -92,6 +93,12 @@ jobs:
         uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387  # v3.5.0
         with:
           dockerfile: Dockerfile
+          failure-threshold: error
+
+      - name: Hadolint — nginx
+        uses: hadolint/hadolint-action@06be81baf89a55ffd0e24b8f04a4185738dd3387  # v3.5.0
+        with:
+          dockerfile: nginx/Dockerfile
           failure-threshold: error
 
   # ---------------------------------------------------------------------------
@@ -255,14 +262,14 @@ jobs:
           format: table
           exit-code: "1"
 
-      - name: Trivy — образ nginx (внешний TLS-прокси)
-        run: |
-          echo "NGINX_REF=$(grep -oE 'nginx:[0-9.]+-alpine@sha256:[0-9a-f]{64}' docker-compose.yml)" >> "$GITHUB_ENV"
+      - name: Build nginx image
+        run: docker build -t astra-nginx:ci nginx
 
-      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
+      - name: Trivy — образ nginx (внешний TLS-прокси)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
           scan-type: image
-          image-ref: ${{ env.NGINX_REF }}
+          image-ref: astra-nginx:ci
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           format: table

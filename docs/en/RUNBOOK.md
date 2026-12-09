@@ -262,7 +262,9 @@ Trivy over the application and nginx images, and the lag of Django and the image
 nginx, Redis, Python) behind the latest patch releases (`scripts/check_release_lag.py`; locally,
 `python scripts/check_release_lag.py`). GitHub emails a failed run to the repository owner.
 To update: Django via `requirements.txt` and `bash scripts/lock-requirements.sh`, images via
-`bash scripts/update-image-pins.sh`, then the tests and `deploy.sh`. Also subscribe to the
+`bash scripts/update-image-pins.sh`, then the tests and `deploy.sh`. The nginx image is built from
+`nginx/Dockerfile`: the official image pinned by digest plus an Alpine package upgrade at build
+time, so `deploy.sh` rebuilds it together with the application. Also subscribe to the
 security announcements: the `django-announce` mailing list and the
 [PostgreSQL security page](https://www.postgresql.org/support/security/).
 

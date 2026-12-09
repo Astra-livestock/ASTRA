@@ -57,15 +57,14 @@ jobs:
 
       # nginx — строго (внешний TLS-прокси), тем же trivy-action, что в ci.yml:
       # старый Trivy 0.58 ошибочно относит CVE Chromium к libxslt.
-      - name: Trivy — образ nginx (ссылка)
-        run: |
-          echo "NGINX_REF=$(grep -oE 'nginx:[0-9.]+-alpine@sha256:[0-9a-f]{64}' docker-compose.yml)" >> "$GITHUB_ENV"
+      - name: Build nginx image
+        run: docker build -t astra-nginx:weekly nginx
 
       - name: Trivy — образ nginx
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with:
           scan-type: image
-          image-ref: ${{ env.NGINX_REF }}
+          image-ref: astra-nginx:weekly
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           format: table
