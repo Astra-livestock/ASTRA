@@ -524,7 +524,7 @@ and documentation.
    default value is used and a warning is printed at startup).
 3. **`docker compose up -d --build`** recreates all services, including `db`: it
    got `pg_hba.conf` (the replication permission for base backups) and access to
-   the backup volume. If WAL archiving was configured before version `687791e`,
+   the backup volume. If WAL archiving was configured before this release,
    `db` must be recreated in any case.
 4. **Make the first base backup right away** (otherwise PITR is unavailable until
    Sunday): `docker compose exec web python manage.py shell -c "from apps.monitoring.tasks import weekly_base_backup; weekly_base_backup()"`.
