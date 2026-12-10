@@ -195,7 +195,7 @@ stateDiagram-v2
    1. Detection by an ONNX model with a confidence threshold of 0.25 and the model's class filter.
    2. Greedy IoU tracker: threshold 0.3, a track is dropped after 5 missed frames.
    3. Crossing of a directed line, polygon or gate.
-   4. Double-count protection: a crossing counts only if the track has been observed in at least 3 processed frames; a repeated crossing by the same track is not counted for 15 frames.
+   4. Double-count protection: a crossing counts only if the track has been observed in at least 3 processed frames; a repeated crossing by the same track is not counted within 15 + 3 source-video frames (about 2 s at 9 fps).
 
    The tracker has no motion model: process video at no less than about 9 frames per second (the default frame step of 3 assumes a 25–30 fps source).
 
@@ -207,8 +207,8 @@ stateDiagram-v2
 
    Each decision is an immutable correction-log entry and an action-log entry. Status and count values cannot be changed through the general `PATCH`. The farm setting "Camera counts are reviewed by another employee" (off by default) prevents an operator from reviewing their own count.
 
-   If many of a session's candidate boxes are weak (below the working threshold; 15% by default), the reviewer sees a "Possible undercount" warning.
-3. **Reconciliation with the register.** If a session has a target group and the purpose "full group recount", the confirmed count is compared with the group's headcount in the register at the time of recording (reconstructed from the record history), and a snapshot of the register is stored. Transfers entered between recording and review do not create a false discrepancy. A session that moves part of a group is not reconciled with the headcount: its result is compared with the expected number, if one is given.
+   If the share of low-confidence candidate boxes reaches 15% (default), the reviewer sees a "Possible undercount" warning. This exploratory cue can miss undercounted sessions and generate false warnings; it is not a validated undercount predictor.
+3. **Reconciliation with the register.** If a session has a target group and the purpose "full group recount", the confirmed count is compared with the group's headcount in the register at the time of recording (reconstructed from the record history), and a snapshot of the register is stored. The snapshot uses the record history available at the recording time (or upload time if recording time is unknown). Late-entered, backdated events are not automatically included and require explicit review. A session that moves part of a group is not reconciled with the headcount: its result is compared with the expected number, if one is given.
    - On a discrepancy, the owner, administrator and zootechnician are notified.
    - The register is never changed automatically. A discrepancy is closed by linking transfer or exit events, or by recording a counting error or an accepted difference.
 4. **Review quality** (`/review-quality/`, CSV export) shows, by model and detector kind:
@@ -223,8 +223,8 @@ stateDiagram-v2
 
 Evaluation on open data (ICAERUS sheep-passage videos and AUTH-Sheep frames, CC BY 4.0; CPU inference):
 
-- fine-tuned YOLO11n in leave-one-video-out validation over four videos: per-frame count error (MAE) 1.45 ± 0.31 sheep; in passage counting, one error in 160 crossings at the full frame rate;
-- 15 models of five YOLO generations (v5u, v8, v10, 11, 26; sizes n, s, m) under one protocol: MAE 1.30–2.39, newer generations were not more accurate;
+- fine-tuned YOLO11n in leave-one-video-out validation over four videos: per-frame count error (MAE) 1.45 ± 0.31 sheep; across four held-out clips (160 reference crossings), the sum of absolute differences between predicted and reference passage totals was 1 at the full source frame rate. This agreement of totals does not establish event-level crossing accuracy;
+- 15 models of five YOLO generations (v5u, v8, v10, 11, 26; sizes n, s, m) under one protocol: MAE 1.30–2.39 — these results do not establish general superiority of a model generation;
 - on other farms, on goats and on AUTH-Sheep pasture frames, all models undercounted.
 
 Without annotated data from the farm itself, a camera count should therefore be treated as provisional. The experiment procedure and results are in [docs/en/CV.md, section 4](docs/en/CV.md), data sources in [docs/en/DATASETS.md](docs/en/DATASETS.md), and the raw materials S1–S9 are described in [supplementary/](supplementary/README.en.md).
@@ -404,7 +404,7 @@ Design decisions:
   - a check in the model's `save()`.
 
   A CI test walks every API list and page as another farm.
-- **A camera estimate is not a record.** A count becomes a record value only after a reviewer's decision; reconciliation with the register never changes the register.
+- **A camera estimate is not a record.** Only confirmation or correction creates a confirmed count; rejection does not; reconciliation with the register never changes the register.
 - **ONNX Runtime for inference, a separate image for training.** The main image contains neither PyTorch nor Ultralytics; a trained model is exported to ONNX.
 - **Closed by default.** Tests check that every page and endpoint requires sign-in and a permission from the role matrix.
 - **Reversible restore.** A dump is restored into a separate database and replaces the working one only after a check.
@@ -614,7 +614,7 @@ Limitations:
 - **Computer vision accuracy depends on the farm's data.** Without the farm's own model, counting and body-condition scoring run on heuristics and are labelled as demonstration results. Working accuracy requires annotated frames from the farm and fine-tuning ([docs/en/CV.md](docs/en/CV.md)).
 - **Body-condition scoring** is a baseline image heuristic, not a validated model.
 - **The released training image targets the CPU.** Fine-tuning a small model takes from minutes to hours. `scripts/experiment_gpu.Dockerfile` is provided for GPU training.
-- **Frame rate.** The tracker has no motion model and loses crossings when fewer than about 9 frames per second are processed; ByteTrack lost fewer in the experiment.
+- **Frame rate.** The tracker has no motion model. At lower sampling rates, the tested ASTRA configuration showed larger net undercounts than the evaluated ByteTrack configuration; individual missed crossings were not matched.
 - **Live camera recording** ends with the "Partial" status if the web server process restarts during recording; for long recordings, uploading a finished video is more reliable.
 - **Species-specific events** (lambing, shearing, milk yields, shoeing and others) are managed through the API and the Django admin, without dedicated pages.
 - **CIS government systems other than VetIS** receive data as a file that the operator submits manually.

@@ -161,8 +161,10 @@ confirmed unchanged (section 3.2).
   `possible_undercount`. The threshold comes from the experiment (section
   4.6): on the ICAERUS clips, where the count is accurate, the share is
   2.6–9.8%; on AUTH-Sheep, where the model misses most sheep, it is 34–44%.
-  The signal catches undercounts only; it does not reveal extra counted
-  crossings, so operator review is still needed.
+  The share of low-confidence candidate boxes is an exploratory cue, not a
+  validated undercount predictor; it can miss undercounted sessions and
+  generate false warnings. It does not reveal extra counted crossings.
+  Operator review remains necessary.
 - **The model found no animals.** If a trained model returned no boxes at
   all, not even weak ones, the weak-candidate share is undefined and the
   undercount warning cannot fire. The review page therefore shows a separate
@@ -504,15 +506,17 @@ tracker gives the same 46/0 on clip 13 as `cv_evaluate`.
 
 **Results** (the test clip of each fold, 160 crossings in total):
 
-| Model | Per-frame MAE (mean ± SD) | MAPE, % | mAP@0.5 | Passage error, step 1 | step 2 | step 3 |
+| Model | Per-frame MAE (mean ± SD) | MAPE, % | mAP@0.5 | Sum of absolute passage-total differences, step 1 | step 2 | step 3 |
 |---|---|---|---|---|---|---|
-| YOLO11n fine-tuned | 1.45 ± 0.31 | 7.3 ± 3.6 | 0.973 ± 0.009 | 1 of 160 | 9 | 24 |
-| YOLO11s fine-tuned | 1.55 ± 0.49 | 7.9 ± 5.1 | 0.971 ± 0.023 | 2 of 160 | 6 | 23 |
+| YOLO11n fine-tuned | 1.45 ± 0.31 | 7.3 ± 3.6 | 0.973 ± 0.009 | 1 | 9 | 24 |
+| YOLO11s fine-tuned | 1.55 ± 0.49 | 7.9 ± 5.1 | 0.971 ± 0.023 | 2 | 6 | 23 |
 
-The passage error is the sum of |predicted − reference| over the four clips;
+The metric is the sum of |predicted − reference| over four clips (160
+reference crossings). Individual crossing events were not matched.
 ByteTrack on the same boxes gives 2 / 8 / 19 (YOLO11n) and 2 / 8 / 20
 (YOLO11s). Conclusion: at the full frame rate the passage count is almost
-exact on every clip and the two trackers are equal; at 4.5 and 3 fps the
+exact on every clip and the two tracking configurations have similar
+aggregate errors; at 4.5 and 3 fps the
 ASTRA tracker undercounts more than ByteTrack (up to 15% of crossings at
 3 fps). These figures were obtained after the tracker fix in the release
 after 2.2.0 (CHANGELOG): before it, a new track received two centres in its
